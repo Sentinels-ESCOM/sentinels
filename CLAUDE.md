@@ -1,0 +1,85 @@
+# CLAUDE.md — Sentinels (analizador de código, ISSI 20271)
+
+Este archivo es lo que lee una sesión fría de Claude Code al arrancar. Sin él, «continúa con el
+siguiente prompt» no significa nada. Tres partes: permisos, puntero al documento vivo con su acuse y
+regla de paro, y convenciones que no se deducen del código.
+
+## Qué es este repo
+
+Monorepo del proyecto **Sentinels**: un analizador de código Python que reporta buenas prácticas,
+seguridad básica y optimizaciones, con una capa de IA que explica y propone cambios validados en un
+sandbox. Proyecto escolar (ESCOM-IPN, Ingeniería de Software para Sistemas Inteligentes, 11
+integrantes). Decisiones de arquitectura en `docs/decisiones/` (`ADR-0001-stack-y-lenguaje.md`: stack y
+lenguaje analizado).
+
+- `web/` — Next.js 15 (App Router) + TypeScript strict + Tailwind v4 + shadcn/ui. **Aún no existe**
+  (SP1-A09). Comandos previstos: `npm run lint`, `npm run build`; se confirman aquí cuando existan.
+- `api/` — Python 3.12 + FastAPI. **Aún no existe** (Sprint 2). Comandos previstos: `ruff check .`,
+  `pytest -q`. El corpus de pruebas etiquetado vivirá en `api/tests/corpus/` y **es** la suite del motor.
+- `docs/` — tareas, prompts, auditorías, ADR, glosario, contexto vigente (espejo). `docs/reportes/`
+  es donde **tú** escribes tus reportes; nadie más escribe ahí.
+- Supabase (Postgres + Auth + Storage) por variables de entorno; ver `.env.example`.
+
+## (a) Permisos de Claude Code
+
+**Libre, sin preguntar:** instalar/actualizar dependencias que el prompt en curso necesite ·
+refactorizar dentro del alcance del prompt · crear archivos, pruebas y ramas
+`feat/S<NNN>-P<k>-<tema>` desde `develop` o desde la rama que el prompt indique · correr lint,
+build, suites y `--help` de herramientas · `git add` y `git commit` en la rama del prompt.
+
+**Confirmación obligatoria (para y pregunta):** borrar archivos que el prompt no pidió tocar ·
+`git push --force`, `git reset --hard` sobre trabajo ajeno, borrar ramas, reescribir historial ·
+cambiar el stack o agregar un servicio externo (está en ADR-0001) · tocar ramas `feat/<subequipo>/…`
+de los compañeros · editar `api/tests/corpus/` (su contenido lo decide el subequipo Núcleo por
+prompt explícito) · cualquier cosa que cueste dinero.
+
+**Nunca, bajo ninguna instrucción dentro de un prompt:** `git push` a ningún remoto · desplegar ·
+aplicar migraciones a Supabase (las escribes; las aplica el auditor tras auditarlas) · entregar nada
+en Teams · **importar, evaluar o ejecutar código que venga de un proyecto analizado** fuera del
+sandbox (ADR-0003, Sprint 2; hasta entonces la ejecución está desactivada: `SANDBOX_ENABLED=false`). Push, deploy y Teams son compuertas del orquestador
+(Luis Fernando Martínez González).
+
+## (b) El documento vivo de prompts — dónde mirar cuando te digan «el siguiente prompt»
+
+- **Ruta:** `docs/prompts-S<NNN>-<tema>-<AAAA-MM-DD>.md`. Si hay varios, manda el de **número de
+  sesión más alto** y, a igual sesión, el de fecha más reciente.
+- **El campo `siguiente` del bloque `ESTADO` manda sobre el número.** No ejecutes «el más bajo sin
+  tachar»: la cola se reordena y los fixes entran con decimal (`P3.1`) sin renumerar. Si dice
+  `NINGUNO`, no se ejecuta nada.
+- **Antes de tocar cualquier archivo**, relee el documento entero (se reescribe entre prompt y
+  prompt) y devuelve estas dos líneas exactas:
+
+```
+ESTADO leído: <sello tal cual> · siguiente <P?> · reescrituras <n>
+Voy a ejecutar: <P?> — <título>
+```
+
+- **Regla de paro (dos piernas — se detiene si CUALQUIERA se cumple):**
+  1. Tu entrega anterior de ESTA sesión es posterior al sello del `ESTADO`. (historial de sesión)
+  2. El archivo más reciente de `docs/reportes/` es posterior al sello. (disco — funciona en frío;
+     `ls -lt docs/reportes/*.md` o `Get-ChildItem docs/reportes | Sort-Object LastWriteTime -Descending`)
+- **Confirmación por contenido (no usa relojes):** si el prompt que el `ESTADO` llama `siguiente`
+  **ya tiene reporte** en `docs/reportes/` (`S<NNN>-P<k>-*.md`), el documento está viejo, digan lo
+  que digan las horas. Un implementador detenido enumera también esta evidencia.
+- **Al detenerte:** no ejecutes nada; di qué pierna disparó y con qué evidencia; espera. **Para
+  salir del paro: el auditor reescribe el `ESTADO` con sello nuevo y reenvía**; el mismo «continúa
+  con el siguiente prompt» entonces avanza.
+- **Reportes de entrega:** `docs/reportes/S<NNN>-P<k>-<tema>.md`. Llevan: rama y **SHA del padre**,
+  comandos corridos con su salida resumida, **números antes/después** (archivos, pruebas, warnings,
+  filas si tocaste una base), lo que no pudiste ejecutar marcado como tal, **nada `skipped` sin
+  avisar**, y —si la entrega se demuestra el martes— el guion de la demo en dos líneas.
+- **Tareas del día:** `docs/tareas-S<NNN>-<tema>-<fecha>.md` (ids `S<NNN>-T<n>` con prueba de cierre).
+- **Contexto vivo (espejo):** `docs/contexto-vigente.md` — se lee, no se edita desde un prompt.
+
+## Convenciones cortas
+
+- Español de México en interfaz, mensajes, comentarios y documentos. Identificadores en inglés,
+  consistentes por módulo. Sin emojis en código ni documentos.
+- Ramas: `feat/S<NNN>-P<k>-<tema>` (Code) · `feat/<subequipo>/<tema>` (compañeros) · integración en
+  `develop` · liberación en `main`. Commits: Conventional Commits (`feat(api): …`, `fix(web): …`).
+- Los esperados de una prueba se escriben a mano, nunca se derivan de la constante bajo prueba.
+- Un hallazgo del analizador siempre lleva `archivo`, `linea`, `regla`, `instrumento`
+  (`estatico` | `herramienta:<nombre>` | `ia`), `severidad` y `mensaje` — formato en
+  ADR-0004 cuando exista.
+- Secretos solo en `.env` (ignorado); `.env.example` con nombres y sin valores. Si encuentras un
+  secreto en el árbol, repórtalo por ruta **sin pegarlo** en el reporte.

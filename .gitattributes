@@ -1,0 +1,6 @@
+# Fines de línea normalizados a LF en el repo (Windows y Linux en el mismo equipo)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary
+*.zip binary
