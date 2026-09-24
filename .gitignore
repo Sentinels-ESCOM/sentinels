@@ -25,3 +25,14 @@ venv/
 Thumbs.db
 .vscode/
 .idea/
+
+# Coordinación del proyecto: vive solo en la laptop del líder, nunca en GitHub (decisión S002, 2026-09-24).
+# El contexto vivo, los guiones de sesión, las tareas y prompts del coordinador, sus auditorías y los
+# reportes de Claude Code son administración del líder, no del equipo.
+docs/contexto-vigente.md
+docs/prompt-inicial-S*.md
+docs/tareas-S*.md
+docs/prompts-S*.md
+docs/auditoria-S*.md
+docs/reportes/*
+!docs/reportes/.gitkeep
