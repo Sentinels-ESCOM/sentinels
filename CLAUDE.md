@@ -69,7 +69,9 @@ Voy a ejecutar: <P?> — <título>
   filas si tocaste una base), lo que no pudiste ejecutar marcado como tal, **nada `skipped` sin
   avisar**, y —si la entrega se demuestra el martes— el guion de la demo en dos líneas.
 - **Tareas del día:** `docs/tareas-S<NNN>-<tema>-<fecha>.md` (ids `S<NNN>-T<n>` con prueba de cierre).
-- **Contexto vivo (espejo):** `docs/contexto-vigente.md` — se lee, no se edita desde un prompt.
+- **Contexto vivo:** `docs/contexto-vigente.md` — **léelo al arrancar**, empezando por el bloque
+  «SI ESTÁS ABRIENDO LA SESIÓN SIGUIENTE» y §RAMAS. Es el estado del proyecto (sprint, ramas, decisiones,
+  pendientes). Se lee; **no se edita desde un prompt** (lo mantiene el coordinador).
 
 ## Convenciones cortas
 
