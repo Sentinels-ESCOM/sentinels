@@ -72,6 +72,11 @@ Voy a ejecutar: <P?> — <título>
 - **Contexto vivo:** `docs/contexto-vigente.md` — **léelo al arrancar**, empezando por el bloque
   «SI ESTÁS ABRIENDO LA SESIÓN SIGUIENTE» y §RAMAS. Es el estado del proyecto (sprint, ramas, decisiones,
   pendientes). Se lee; **no se edita desde un prompt** (lo mantiene el coordinador).
+- **Estos documentos son locales.** `docs/prompts-S*`, `docs/tareas-S*`, `docs/prompt-inicial-S*`,
+  `docs/auditoria-S*`, `docs/contexto-vigente.md` y lo que escribas en `docs/reportes/` están en
+  `.gitignore`: viven solo en la laptop del líder y **no se suben a GitHub** (decisión S002, 24-sep).
+  No los agregues con `git add -f`. Si clonaste el repo en otra máquina y no existen, no eres la
+  sesión del coordinador: trabaja solo con lo que te pidan en el chat.
 
 ## Convenciones cortas
 
