@@ -1,4 +1,4 @@
-## 2.1.1 Requerimientos funcionales
+## 2.1.1 Requerimientos funcionales 
 
 ### 1. Criterios de Aceptación Medibles y Duplicados
 * **Ausencia de duplicados:** No se detectan requerimientos duplicados en las tablas. Funciones similares, como la carga de proyectos, están correctamente separadas en requerimientos distintos según su naturaleza: carga por archivo zip (RF-03), por URL de GitHub (RF-04) y por código pegado directamente (RF-05).
