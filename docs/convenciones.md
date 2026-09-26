@@ -110,3 +110,7 @@ Las tareas del sprint deben dejar evidencia clara en el repositorio:
 - Revisión de PRs: asignada por coordinador y subequipo responsable
 
 Este documento tiene prioridad operativa y debe mantenerse actualizado conforme cambien las responsabilidades del equipo.
+
+## 7. Tablero del proyecto (GitHub Projects)
+
+- **Sprint 1:** https://github.com/users/luisfernandomtzg/projects/1
