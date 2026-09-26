@@ -29,3 +29,4 @@
 |---|---|---|---|
 | Martínez González · Luis Fernando | Núcleo | líder del proyecto | luisfernandomtzg |
 | Santiago Illoldi · Francisco Javier | Análisis y documentación | documentador | paquito123santiago-prog |
+| Santiago de Luis · Mauricio | Núcleo | integrante | Maurisantiagol |
