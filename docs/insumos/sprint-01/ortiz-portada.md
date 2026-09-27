@@ -41,17 +41,17 @@ Idalia Maldonado Castillo
 
 **Equipo Sentinels:**
 
-- Flores López Mariana - 202 Análisis y documentación
-- González Hernández Diego - 202  Plataforma
-- Martínez González Luis Fernando - 2024630859  Núcleo(líder del proyecto)
-- Mendoza Domínguez Jorge Samuel - 202  Plataforma(representante)
-- Olivares Morales María Fernanda -2025630453 Análisis y documentación(representante)
-- Ortiz Santillan Hannia Maybelline - 2022410800 Análisis y documentación
-- Santiago de Luis Mauricio - 202  Núcleo 
-- Santiago Illoldi Francisco Javier - 2024630114 Análisis y documentación
-- Valois Domínguez Juan José - 202   Plataforma
-- Vera Martínez Sergio Alejandro - 202 Núcleo(representante)
-- Toribio Segura Alma Jessica - 202  Plataforma
+- Flores López Mariana - Análisis y documentación
+- González Hernández Diego - Plataforma
+- Martínez González Luis Fernando - Núcleo(líder del proyecto)
+- Mendoza Domínguez Jorge Samuel - Plataforma(representante)
+- Olivares Morales María Fernanda - Análisis y documentación(representante)
+- Ortiz Santillan Hannia Maybelline - Análisis y documentación
+- Santiago de Luis Mauricio - Núcleo
+- Santiago Illoldi Francisco Javier - Análisis y documentación
+- Valois Domínguez Juan José - Plataforma
+- Vera Martínez Sergio Alejandro - Núcleo(representante)
+- Toribio Segura Alma Jessica - Plataforma
 
 <div align="center">
 
