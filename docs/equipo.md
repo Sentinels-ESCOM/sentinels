@@ -33,3 +33,4 @@
 | Mendoza Dominguez · Jorge Samuel | Plataforma | líder de Plataforma | YORCH12 |
 | González Hernández · Diego | Plataforma| integrante | Diegod1234 |  
  Ortiz Santillan · Hannia Maybelline | Análisis y Documentación| integrante | Hannia-mos7 |  
+  Valois Dominguez · Juan José | Plataforma| integrante | Acerina014 |
