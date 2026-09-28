@@ -28,7 +28,7 @@
 | Apellidos · Nombre(s) | Subequipo | Rol | Usuario de GitHub |
 |---|---|---|---|
 | Martínez González · Luis Fernando | Núcleo | líder del proyecto | luisfernandomtzg |
-| Santiago Illoldi · Francisco Javier | Análisis y documentación | documentador | paquito123santiago-prog |
+| Santiago Illoldi · Francisco Javier | Análisis y documentación | integrante | paquito123santiago-prog |
 | Santiago de Luis · Mauricio | Núcleo | integrante | Maurisantiagol |
 | Mendoza Dominguez · Jorge Samuel | Plataforma | líder de Plataforma | YORCH12 |
 | González Hernández · Diego | Plataforma| integrante | Diegod1234 |  
