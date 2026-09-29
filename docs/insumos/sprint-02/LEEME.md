@@ -66,8 +66,8 @@ Usa **exactamente** este nombre de archivo. La última columna es lo que se revi
 | SP2-A20 | Francisco Javier | `santiago-illoldi-trazabilidad-v1.md` | matriz con RF-01…RF-34, RNF-01…RNF-17 y RN-01…RN-10 × actor × sprint **de la planeación nueva**; lista de requerimientos sin sprint y de sprints sin requerimientos |
 | SP2-A21 | Mary | `flores-aceptacion-ia-v0.md` | **jueves 1-oct 20:00, primero:** conjunto de evaluación v0: para los 5 archivos con defecto del `corpus-v0`, la explicación esperada escrita a mano (≤ 120 palabras), **antes** de que Sergio consulte al modelo, y un contexto de prueba con una regla de negocio relacionada y otra que no lo está. **Sábado:** escenarios de aceptación de RF-21, 22, 23, 24, 32, 33 y 34 (qué se abre, qué se hace, qué se ve) |
 | SP2-A18 | María Fernanda | `olivares-revision-sprint2.md` | Fer comparte el borrador el **domingo 4-oct**; entregas el **lunes 5-oct a las 18:00** (el documento se cierra esa noche con tu revisión): nombre exacto del archivo revisado y ≥ 1 hallazgo o «sin hallazgos» por sección |
-| SP2-A24 | Sergio, Jess, María Fernanda | tu línea en `docs/equipo.md` | un commit tuyo (pendiente de SP1-A22) |
-| SP2-A24 | los 11 | Teams | tu reporte individual del Sprint 2, subido por ti antes del martes 6-oct 07:00 |
+| SP2-A24 | Sergio, Jess | tu línea en `docs/equipo.md` | un commit tuyo (pendiente de SP1-A22) |
+| SP2-A24 | los 11 | Teams | tu reporte individual del Sprint 2, subido por ti antes del martes 6-oct 07:00. El domingo te llega en **.docx editable**; **pega tú las capturas de pantalla de lo que hiciste** (al menos una por actividad, con una línea de qué muestra; sin contraseñas, llaves ni correos) y súbelo en PDF |
 
 Fer (SP2-A06, A11 y A23) no entrega aquí: su evidencia es el documento.
 
