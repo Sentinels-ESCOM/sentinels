@@ -35,3 +35,4 @@
  Ortiz Santillan · Hannia Maybelline | Análisis y Documentación| integrante | Hannia-mos7 |  
   Valois Dominguez · Juan José | Plataforma| integrante | Acerina014 |
 | Flores López · Mariana | Análisis y Documentación| integrante | marianafloreslopez99 |  
+| Olivares · Morales | Análisis y Documentación| líder de Análisis y Documentación | ferlolivares |  
