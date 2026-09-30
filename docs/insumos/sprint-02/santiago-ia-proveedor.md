@@ -1,87 +1,111 @@
-# SP2-A08 - Capa del proveedor de IA
+# SP2-A08 — Capa del proveedor de IA
 
-- **Responsable:** Mauricio Santiago de Luis
-- **Fecha:** 2026-09-29
-- **Rama:** `feat/nucleo/ia-proveedor`
-- **Alcance:** RNF-05 y RNF-12; contrato provisional de explicación de RF-21.
+- **Responsable:** Mauricio Santiago De Luis.
+- **Fecha:** 29 de septiembre de 2026 (hora de Ciudad de México).
+- **Rama:** `feat/nucleo/ia-proveedor`.
+- **Resultado:** implementación validada con pruebas locales y respuestas reales de Gemini.
+- **Alcance:** RNF-05, RNF-12 y contrato provisional de RF-21; integración posterior con SP2-A12/A09.
 
-## Entrega implementada
+## Qué se entrega
 
-La capa está en `api/app/ia/` y no depende de FastAPI para poder integrarse después con el esqueleto
-de SP2-A12. No importa, evalúa ni ejecuta código analizado: recibe un fragmento como texto y lo delimita
-como `DATOS_NO_CONFIABLES` en el prompt.
+La capa recibe un hallazgo estático y un fragmento como texto. El proveedor simulado permite trabajar
+sin red; Gemini explica el hallazgo. El servicio valida esquema, máximo 120 palabras, identidad
+(id, archivo, línea y regla) e ids de contexto. Una respuesta aceptada queda `sin_validar`: el JSON
+pasó los controles, pero no se ejecutó ninguna recomendación en sandbox.
 
-| Archivo | Propósito |
+El llamador conserva siempre el reporte estático. Esta capa devuelve una explicación opcional y un
+aviso; no construye por sí sola el reporte completo ni expone todavía un endpoint de FastAPI.
+
+| Archivo en `api/app/ia/` | Función |
 |---|---|
-| `contracts.py` y `explanation.schema.json` | Contrato de la explicación: `hallazgo_id`, archivo, línea, regla, explicación, contexto usado y advertencias. Rechaza claves ausentes/sobrantes, tipos incorrectos y explicaciones de más de 120 palabras. |
-| `provider.py` | Interfaz `LlmProvider` y error controlado ante indisponibilidad. |
-| `simulated.py` | Proveedor determinista, con modo de espera infinita para probar timeout; no usa red ni llave. |
-| `gemini.py` | Adaptador REST de Gemini con temperatura 0, salida JSON estructurada y llave enviada solo como encabezado. |
-| `service.py` | Aplica el tope de tokens, timeout, validación de la respuesta y los estados `sin_presupuesto`, `sin_respuesta`, `descartada` o `sin_validar`. |
-| `factory.py` | Elige `simulado` por defecto o Gemini con `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL` y un timeout de transporte configurable. |
-| `manual_check.py` | Consulta manual sobre el caso sintético `03_eval_inseguro.py`; no imprime la llave. |
+| `provider.py` | Interfaz común y error externo con código HTTP seguro. |
+| `simulated.py` | Respuesta determinista y simulación de espera infinita. |
+| `gemini.py` | API REST autenticada en encabezado, temperatura 0 y salida estructurada. |
+| `contracts.py` / `explanation.schema.json` | Contrato, límite de palabras e identidad del hallazgo. |
+| `service.py` | Presupuesto compartido por análisis, timeout y fallos controlados. |
+| `factory.py` | Variables de Sprint 2 y compatibilidad con los nombres anteriores. |
+| `manual_check.py` | Una consulta real reproducible; devuelve código 0 solo si hay respuesta válida. |
+| `benchmark.py` | Dos modelos × cinco casos × dos repeticiones, sin ejecutar el corpus. |
+| `LEEME.md` | Guía de uso, integración y comandos con entrada oculta de la llave. |
 
-Con `LLM_MAX_TOKENS_PER_ANALYSIS=0`, el servicio no llama al proveedor y devuelve un aviso. Si el
-proveedor tarda más que el tiempo configurado, no rompe el análisis: devuelve el reporte estático con
-aviso, conforme a RNF-12. La salida válida queda en estado `sin_validar`; no se presenta como una
-recomendación validada porque todavía no existe la comprobación del sandbox.
+## Configuración comprobada
 
-## Pruebas automatizadas
+Gemini `gemini-3.5-flash-lite`, temperatura 0, máximo 1,024 tokens de salida por consulta y 5,120
+por análisis. Una instancia del servicio se comparte entre los hallazgos del mismo análisis.
+Cada consulta reserva su máximo antes de enviarse; incluso si falla, la reserva no se devuelve.
+Con presupuesto cero o agotado no se consulta. No hay reintentos automáticos.
 
-Comando ejecutado el 2026-09-29, desde `api/` con Python 3.12:
+El límite de salida no incluye tokens de entrada ni representa un tope monetario. La comparación
+registra ambos consumos reportados por Google. Los 120 de RF-21 son **palabras**: una prueba real con
+120 tokens terminó en `MAX_TOKENS`, por lo que se corrigió esa confusión.
+
+El transporte espera 30 s y el servicio 35 s. Las excepciones HTTP, de conexión y timeout se convierten
+en aviso para el reporte estático. Un JSON truncado, inválido o con identidad cambiada se descarta.
+
+## Pruebas automatizadas, sin llave ni red
+
+Ejecutado en Windows / Python 3.12.8 desde `api/`:
 
 ```powershell
 py -3.12 -m ruff check --target-version py312 app/ia tests/test_ia_provider.py
 py -3.12 -m pytest -q
 ```
 
-Resultado:
-
 ```text
 All checks passed!
-8 passed in 0.17s
+...............................                                          [100%]
+31 passed in 0.30s
 ```
 
-Las ocho pruebas no usan red ni `LLM_API_KEY`: cubren proveedor simulado, tope 0, timeout,
-respuesta inválida, contrato JSON de Gemini con transporte falso, configuración de fábrica sin
-exponer la llave y límite de 120 palabras.
+La suite bloquea conexiones y limpia la configuración externa. Comprueba proveedor simulado, tope
+cero, presupuesto concurrente, timeout, errores HTTP 400/401/403/404/429/503, salida truncada,
+esquema, identidad, contexto y variables. Detalle en
+[pruebas-automatizadas.md](santiago-evidencias-ia/pruebas-automatizadas.md).
 
-## Consulta real de Gemini
+## Evidencia real
 
-Se realizaron pruebas reales el 2026-09-29 usando una llave cargada exclusivamente como variable
-temporal de la sesión; no se guardó en `.env`, Git, este archivo, capturas ni salida de comandos. El
-caso consultado fue `CORPUS-03-L20` de `03_eval_inseguro.py` (código sintético). En ambos modelos se
-configuraron temperatura `0`, máximo `120` tokens, timeout de servicio `5 s` y timeout de transporte
-`15 s`.
+La llave autenticó correctamente `GET /v1beta/models` (HTTP 200). El adaptador Python del repositorio
+obtuvo respuestas reales de Flash-Lite y el servicio validó los cinco hallazgos en dos rondas:
+**10 de 10 con formato e identidad válidos**. Las respuestas y sus tiempos están en
+[comparativa-2026-09-29.json](santiago-evidencias-ia/comparativa-2026-09-29.json), junto con todos los
+resultados del modelo Flash, incluidos sus fallos.
+La [tabla resumida](santiago-evidencias-ia/comparativa-resumen.md) facilita revisar las veinte
+mediciones. La [consulta manual final](santiago-evidencias-ia/consulta-manual.md) conserva la salida
+completa del comando y el caso de presupuesto cero.
 
-| Modelo | Caso | Resultado observable | Interpretación |
-|---|---|---|---|
-| `gemini-3.7-flash` | CORPUS-03-L20 | `sin_respuesta`; aviso de tiempo de espera | La explicación no llegó dentro del tiempo límite; el reporte estático se conservó. |
-| `gemini-3.5-flash` | CORPUS-03-L20 | `sin_respuesta`; aviso de tiempo de espera | Mismo comportamiento seguro; no se afirma que el modelo o la llave sean inválidos. |
+Ejemplo real del caso `CORPUS-03-L20`, primera ronda, Flash-Lite: HTTP 200 en **1,550 ms**, 237 tokens
+de entrada y 168 de salida; estado `sin_validar`. La explicación señala que `eval()` con entrada
+del usuario puede ejecutar código arbitrario y aconseja usar un analizador limitado. Archivo,
+línea y regla coinciden con el hallazgo de entrada. No se ejecutó el fragmento.
 
-Una comprobación TCP a `generativelanguage.googleapis.com:443` fue exitosa, pero una llamada directa
-del primer modelo agotó el timeout de lectura de `15 s` antes de recibir respuesta HTTP. Por ello no
-hay base confiable para medir formato, calidad ni duración del modelo, y **no se ejecutaron las diez
-consultas de la comparación** (dos modelos por cinco hallazgos): repetir solicitudes sin respuesta
-podría consumir cuota sin aportar evidencia. La ADR queda en estado de propuesta.
+Los timeouts iniciales no probaban que la llave fuera inválida. El diagnóstico posterior identificó
+alta demanda (HTTP 503), un límite de espera demasiado corto para Flash y truncamiento con 120
+tokens. Se conserva el detalle de esos sondeos en
+[diagnostico-2026-09-29.md](santiago-evidencias-ia/diagnostico-2026-09-29.md).
 
-Para completar la comparación pendiente, primero hay que verificar en Google AI Studio que la llave y
-el proyecto tengan Gemini API habilitada y cuota Free disponible, y ejecutar desde una red que reciba
-respuesta HTTP. Solo entonces se corren los cinco casos con cada modelo y se registran formato válido,
-milisegundos, estado y límites RPM/TPM/RPD visibles en la cuenta.
+## Cómo reproducir y explicarlo
 
-En una terminal local, con las variables cargadas solo para esa sesión:
+La [guía de uso](../../../api/app/ia/LEEME.md) contiene el comando completo para introducir la llave
+sin mostrarla ni escribirla en el historial. Desde `api/`, con variables ya configuradas:
 
 ```powershell
-$env:LLM_PROVIDER = "gemini"
-$env:LLM_MODEL = "gemini-3.7-flash"
-$env:LLM_MAX_TOKENS_PER_ANALYSIS = "120"
-$env:LLM_TIMEOUT_SECONDS = "5"
-$env:LLM_PROVIDER_TIMEOUT_SECONDS = "15"
-$env:LLM_API_KEY = "<llave-local-no-compartir>"
-Set-Location api
 py -3.12 -m app.ia.manual_check
+py -3.12 -m app.ia.benchmark --repeats 2 --interval 15 --output ../docs/insumos/sprint-02/santiago-evidencias-ia/comparativa-nueva.json
 ```
 
-La evidencia a pegar después es el estado, proveedor, modelo y explicación devuelta, sin registrar la
-llave. Si la cuota se agota o el proveedor falla, la salida esperada es `sin_respuesta`, no una caída.
+Guion de demostración: «El motor estático detecta el problema; esta capa envía el hallazgo a Gemini y
+valida su explicación. Si Gemini falla, el aviso permite mostrar el reporte estático; con presupuesto
+cero ni siquiera se consulta».
+
+## Alcances pendientes y revisión de contenido
+
+SP2-A08 tiene evidencia técnica local y real. La integración HTTP depende de SP2-A12; el contrato
+final se coordina con Sergio en A09. No se declara que toda la aplicación web/API esté desplegada.
+
+Formato válido no demuestra corrección semántica. Por ejemplo, la respuesta del caso de docstrings
+en la primera ronda menciona también `__init__`, además de la clase señalada: debe revisarse para
+mantener la explicación centrada en un solo hallazgo. La evaluación independiente de Mary (A21) y
+el sandbox siguen siendo necesarios. Estas respuestas no son el conjunto de esperados de A21.
+
+La ADR de A10 conserva como pendientes los límites reales de la cuenta y el resultado de la votación
+del equipo. La llave, número de proyecto y datos de cuenta no forman parte de la evidencia publicada.
