@@ -73,11 +73,16 @@ los fallidos.
 ## Evidencia
 
 - Implementación local de la capa en `api/app/ia/`: proveedor simulado, adaptador Gemini, límite 0,
-  timeout y validación de esquema; `7 passed` y `ruff` sin hallazgos el 2026-09-29.
+  timeout y validación de esquema; `8 passed` y `ruff` sin hallazgos el 2026-09-29.
 - Documentación de Gemini: la capa Free ofrece acceso limitado a modelos y sus límites se aplican por
   proyecto; se consultan en AI Studio. Fuentes: [precios](https://ai.google.dev/gemini-api/docs/pricing)
   y [límites](https://ai.google.dev/gemini-api/docs/rate-limits).
-- **No medida todavía:** la comparación real de diez consultas y los RPM/TPM/RPD de la llave, porque
-  esta computadora no tiene `LLM_API_KEY` configurada.
+- Prueba real, sin persistir la llave: los preflights de `gemini-3.7-flash` y `gemini-3.5-flash` sobre
+  `CORPUS-03-L20` devolvieron `sin_respuesta` al agotarse el timeout de 5 s; una llamada directa de
+  3.7 agotó la lectura de red a 15 s sin recibir HTTP. TCP 443 hacia el servicio sí fue accesible. No
+  permite concluir si la causa es llave, habilitación, cuota o ruta de red.
+- **No medida todavía:** la comparación real de diez consultas y los RPM/TPM/RPD visibles en Google AI
+  Studio. Se pospone hasta resolver el preflight; no se inventan métricas ni se repiten consultas que
+  no devuelven respuesta.
 - **No recibido todavía:** resultado de la encuesta/votación del equipo sobre proveedor/modelo. No se
   inventa ni se infiere de la encuesta de especialización del Sprint 1.

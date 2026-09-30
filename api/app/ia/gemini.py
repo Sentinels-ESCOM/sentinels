@@ -76,7 +76,11 @@ class GeminiProvider:
         try:
             with urlopen(request, timeout=timeout_seconds) as response:  # nosec B310: URL fija del proveedor
                 return json.loads(response.read().decode("utf-8"))
-        except (HTTPError, URLError, TimeoutError, ValueError) as error:
+        except HTTPError as error:
+            raise ProviderUnavailableError(
+                f"Gemini rechazó la solicitud (HTTP {error.code})."
+            ) from error
+        except (URLError, TimeoutError, ValueError) as error:
             raise ProviderUnavailableError(f"Gemini no respondió: {type(error).__name__}") from error
 
     @staticmethod

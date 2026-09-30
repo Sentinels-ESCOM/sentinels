@@ -18,7 +18,7 @@ como `DATOS_NO_CONFIABLES` en el prompt.
 | `simulated.py` | Proveedor determinista, con modo de espera infinita para probar timeout; no usa red ni llave. |
 | `gemini.py` | Adaptador REST de Gemini con temperatura 0, salida JSON estructurada y llave enviada solo como encabezado. |
 | `service.py` | Aplica el tope de tokens, timeout, validación de la respuesta y los estados `sin_presupuesto`, `sin_respuesta`, `descartada` o `sin_validar`. |
-| `factory.py` | Elige `simulado` por defecto o Gemini con `LLM_PROVIDER`, `LLM_API_KEY` y `LLM_MODEL`. |
+| `factory.py` | Elige `simulado` por defecto o Gemini con `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL` y un timeout de transporte configurable. |
 | `manual_check.py` | Consulta manual sobre el caso sintético `03_eval_inseguro.py`; no imprime la llave. |
 
 Con `LLM_MAX_TOKENS_PER_ANALYSIS=0`, el servicio no llama al proveedor y devuelve un aviso. Si el
@@ -39,19 +39,36 @@ Resultado:
 
 ```text
 All checks passed!
-7 passed in 0.17s
+8 passed in 0.17s
 ```
 
-Las siete pruebas no usan red ni `LLM_API_KEY`: cubren proveedor simulado, tope 0, timeout,
-respuesta inválida, contrato JSON de Gemini con transporte falso, fábrica sin llave y límite de 120
-palabras.
+Las ocho pruebas no usan red ni `LLM_API_KEY`: cubren proveedor simulado, tope 0, timeout,
+respuesta inválida, contrato JSON de Gemini con transporte falso, configuración de fábrica sin
+exponer la llave y límite de 120 palabras.
 
 ## Consulta real de Gemini
 
-No se realizó consulta real en esta computadora al momento de la entrega: no existe `.env` local ni
-`LLM_API_KEY` configurada. Esto se registra como pendiente, no como resultado exitoso. La persona que
-ejecute esta evidencia debe usar únicamente la llave gratuita propia y el corpus sintético, sin subir
-la llave ni copiarla en el reporte.
+Se realizaron pruebas reales el 2026-09-29 usando una llave cargada exclusivamente como variable
+temporal de la sesión; no se guardó en `.env`, Git, este archivo, capturas ni salida de comandos. El
+caso consultado fue `CORPUS-03-L20` de `03_eval_inseguro.py` (código sintético). En ambos modelos se
+configuraron temperatura `0`, máximo `120` tokens, timeout de servicio `5 s` y timeout de transporte
+`15 s`.
+
+| Modelo | Caso | Resultado observable | Interpretación |
+|---|---|---|---|
+| `gemini-3.7-flash` | CORPUS-03-L20 | `sin_respuesta`; aviso de tiempo de espera | La explicación no llegó dentro del tiempo límite; el reporte estático se conservó. |
+| `gemini-3.5-flash` | CORPUS-03-L20 | `sin_respuesta`; aviso de tiempo de espera | Mismo comportamiento seguro; no se afirma que el modelo o la llave sean inválidos. |
+
+Una comprobación TCP a `generativelanguage.googleapis.com:443` fue exitosa, pero una llamada directa
+del primer modelo agotó el timeout de lectura de `15 s` antes de recibir respuesta HTTP. Por ello no
+hay base confiable para medir formato, calidad ni duración del modelo, y **no se ejecutaron las diez
+consultas de la comparación** (dos modelos por cinco hallazgos): repetir solicitudes sin respuesta
+podría consumir cuota sin aportar evidencia. La ADR queda en estado de propuesta.
+
+Para completar la comparación pendiente, primero hay que verificar en Google AI Studio que la llave y
+el proyecto tengan Gemini API habilitada y cuota Free disponible, y ejecutar desde una red que reciba
+respuesta HTTP. Solo entonces se corren los cinco casos con cada modelo y se registran formato válido,
+milisegundos, estado y límites RPM/TPM/RPD visibles en la cuenta.
 
 En una terminal local, con las variables cargadas solo para esa sesión:
 
@@ -59,6 +76,8 @@ En una terminal local, con las variables cargadas solo para esa sesión:
 $env:LLM_PROVIDER = "gemini"
 $env:LLM_MODEL = "gemini-3.7-flash"
 $env:LLM_MAX_TOKENS_PER_ANALYSIS = "120"
+$env:LLM_TIMEOUT_SECONDS = "5"
+$env:LLM_PROVIDER_TIMEOUT_SECONDS = "15"
 $env:LLM_API_KEY = "<llave-local-no-compartir>"
 Set-Location api
 py -3.12 -m app.ia.manual_check
