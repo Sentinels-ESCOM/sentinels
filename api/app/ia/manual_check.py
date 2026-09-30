@@ -5,13 +5,13 @@ import json
 import os
 
 from .contracts import ExplanationRequest
-from .factory import provider_from_environment
+from .factory import environment_setting, provider_from_environment
 from .service import ExplanationService
 
 
 def main() -> None:
-    if os.getenv("LLM_PROVIDER", "").strip().lower() != "gemini":
-        raise SystemExit("Configura LLM_PROVIDER=gemini antes de ejecutar esta comprobación.")
+    if environment_setting("LLM_PROVEEDOR", "LLM_PROVIDER", "").strip().lower() != "gemini":
+        raise SystemExit("Configura LLM_PROVEEDOR=gemini antes de ejecutar esta comprobación.")
 
     request = ExplanationRequest(
         finding_id="CORPUS-03-L20",
@@ -24,8 +24,10 @@ def main() -> None:
     outcome = asyncio.run(
         ExplanationService(
             provider=provider_from_environment(),
-            max_tokens_per_analysis=int(os.getenv("LLM_MAX_TOKENS_PER_ANALYSIS", "120")),
-            timeout_seconds=float(os.getenv("LLM_TIMEOUT_SECONDS", "25")),
+            max_tokens_per_analysis=int(environment_setting(
+                "LLM_MAX_TOKENS_POR_ANALISIS", "LLM_MAX_TOKENS_PER_ANALYSIS", "5120"
+            )),
+            timeout_seconds=float(os.getenv("LLM_TIMEOUT_SECONDS") or "35"),
         ).explain(request)
     )
     payload = {
@@ -33,9 +35,10 @@ def main() -> None:
         "proveedor": outcome.provider,
         "modelo": outcome.model,
         "advertencia": outcome.warning,
-        "explicacion": outcome.explanation.explanation if outcome.explanation else None,
+        "respuesta": outcome.explanation.to_mapping() if outcome.explanation else None,
     }
     print(json.dumps(payload, ensure_ascii=False, indent=2))
+    raise SystemExit(0 if outcome.explanation else 1)
 
 
 if __name__ == "__main__":

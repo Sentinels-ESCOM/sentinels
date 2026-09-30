@@ -1,11 +1,30 @@
 import asyncio
 import json
+from urllib.error import HTTPError
+
+import pytest
 
 from app.ia.contracts import ExplanationRequest
 from app.ia.factory import provider_from_environment
 from app.ia.gemini import GeminiProvider
+from app.ia.provider import ProviderUnavailableError
 from app.ia.service import ExplanationService
 from app.ia.simulated import SimulatedProvider
+
+
+@pytest.fixture(autouse=True)
+def isolated_environment(monkeypatch):
+    for name in (
+        "LLM_API_KEY", "LLM_PROVIDER", "LLM_PROVEEDOR", "LLM_MODEL", "LLM_MODELO",
+        "LLM_PROVIDER_TIMEOUT_SECONDS",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+    def forbidden_network(*args, **kwargs):
+        raise AssertionError("Las pruebas unitarias no pueden acceder a la red")
+
+    monkeypatch.setattr("socket.create_connection", forbidden_network)
+    monkeypatch.setattr("app.ia.gemini.urlopen", forbidden_network)
 
 
 def sample_request():
@@ -137,3 +156,111 @@ def test_schema_rejects_explanation_longer_than_120_words():
     outcome = run(ExplanationService(provider, max_tokens_per_analysis=120).explain(sample_request()))
 
     assert outcome.status == "descartada"
+
+
+@pytest.mark.parametrize("field,value", [
+    ("hallazgo_id", "otro"), ("archivo", "otro.py"), ("linea", 99), ("regla", "inventada"),
+    ("contexto_usado", ["contexto-inventado"]),
+])
+def test_rejects_changed_finding_or_invented_context(field, value):
+    payload = run(SimulatedProvider().generate_explanation(sample_request(), 1024))
+    payload[field] = value
+    result = run(ExplanationService(SimulatedProvider(response=payload), 1024).explain(sample_request()))
+    assert result.status == "descartada"
+
+
+def test_budget_is_shared_across_concurrent_findings():
+    provider = SimulatedProvider()
+    service = ExplanationService(provider, 2048, max_tokens_per_explanation=1024)
+
+    async def batch():
+        return await asyncio.gather(*(service.explain(sample_request()) for _ in range(3)))
+
+    outcomes = run(batch())
+    assert [item.status for item in outcomes] == ["sin_validar", "sin_validar", "sin_presupuesto"]
+    assert service.remaining_output_tokens == 0
+    assert provider.calls == 2
+
+
+def test_failed_request_does_not_refund_budget_or_retry():
+    provider = SimulatedProvider(delay_seconds=None)
+    service = ExplanationService(provider, 1024, timeout_seconds=0.01)
+    assert run(service.explain(sample_request())).status == "sin_respuesta"
+    assert run(service.explain(sample_request())).status == "sin_presupuesto"
+    assert provider.calls == 1
+
+
+@pytest.mark.parametrize("status", [400, 401, 403, 404, 429, 503])
+def test_http_failures_are_safe_and_preserve_static_notice(monkeypatch, status):
+    def fail(request, timeout):
+        raise HTTPError(request.full_url, status, "No exponer detalles externos", {}, None)
+
+    monkeypatch.setattr("app.ia.gemini.urlopen", fail)
+    provider = GeminiProvider("credencial-sintetica")
+    with pytest.raises(ProviderUnavailableError) as caught:
+        run(provider.generate_explanation(sample_request(), 1024))
+    assert caught.value.http_status == status
+    assert "credencial-sintetica" not in str(caught.value)
+    outcome = run(ExplanationService(provider, 1024).explain(sample_request()))
+    assert outcome.status == "sin_respuesta"
+    assert "reporte estático" in outcome.warning
+
+
+@pytest.mark.parametrize("response", [
+    {}, {"candidates": []},
+    {"candidates": [{"finishReason": "MAX_TOKENS", "content": {"parts": [{"text": "{}"}]}}]},
+    {"candidates": [{"content": {"parts": [{"text": "no es JSON"}]}}]},
+    {"candidates": [{"content": {"parts": [{"text": "[]"}]}}]},
+])
+def test_malformed_or_truncated_gemini_response_is_discarded(response):
+    provider = GeminiProvider("prueba", transport=lambda request, timeout: response)
+    result = run(ExplanationService(provider, 1024).explain(sample_request()))
+    assert result.status == "descartada"
+
+
+def test_gemini_joins_text_parts_ignoring_thought_parts():
+    payload = run(SimulatedProvider().generate_explanation(sample_request(), 1024))
+    encoded = json.dumps(payload)
+    response = {"candidates": [{"finishReason": "STOP", "content": {"parts": [
+        {"text": "razonamiento privado", "thought": True},
+        {"text": encoded[:25]}, {"text": encoded[25:]},
+    ]}}]}
+    provider = GeminiProvider("prueba", transport=lambda request, timeout: response)
+    assert run(ExplanationService(provider, 1024).explain(sample_request())).status == "sin_validar"
+
+
+def test_spanish_configuration_names_take_precedence(monkeypatch):
+    monkeypatch.setenv("LLM_PROVEEDOR", "gemini")
+    monkeypatch.setenv("LLM_PROVIDER", "simulado")
+    monkeypatch.setenv("LLM_MODELO", "gemini-3.5-flash-lite")
+    monkeypatch.setenv("LLM_MODEL", "gemini-3.5-flash")
+    monkeypatch.setenv("LLM_API_KEY", "prueba")
+    assert provider_from_environment().model == "gemini-3.5-flash-lite"
+
+
+def test_gemini_requires_key_and_rejects_url_in_model():
+    with pytest.raises(ProviderUnavailableError):
+        GeminiProvider("")
+    with pytest.raises(ValueError):
+        GeminiProvider("prueba", model="gemini-test?key=exponer")
+
+
+def test_request_uses_header_not_url_and_respects_output_cap():
+    request = GeminiProvider("prueba-secreta")._build_payload(sample_request(), 512)
+    assert request.get_header("X-goog-api-key") == "prueba-secreta"
+    assert "prueba-secreta" not in request.full_url
+    body = json.loads(request.data)
+    assert body["generationConfig"]["maxOutputTokens"] == 512
+    assert body["generationConfig"]["temperature"] == 0
+
+
+def test_json_schema_file_matches_validation_contract():
+    from pathlib import Path
+
+    from app.ia.contracts import EXPLANATION_SCHEMA
+
+    schema_path = Path(__file__).parents[1] / "app/ia/explanation.schema.json"
+    published = json.loads(schema_path.read_text(encoding="utf-8"))
+    published.pop("$schema")
+    published.pop("title")
+    assert published == EXPLANATION_SCHEMA

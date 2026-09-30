@@ -82,6 +82,8 @@ class ExplanationResponse:
 
     @classmethod
     def from_mapping(cls, payload: Mapping[str, Any]) -> "ExplanationResponse":
+        if not isinstance(payload, Mapping):
+            raise ResponseValidationError("La respuesta debe ser un objeto JSON")
         expected = set(EXPLANATION_SCHEMA["required"])
         received = set(payload.keys())
         if received != expected:
@@ -115,6 +117,23 @@ class ExplanationResponse:
             context_used=context_used,
             warnings=warnings,
         )
+
+    def validate_against(self, request: ExplanationRequest) -> None:
+        """No acepta que la IA cambie el hallazgo ni invente contexto."""
+        if (self.finding_id, self.file_path, self.line, self.rule) != (
+            request.finding_id, request.file_path, request.line, request.rule
+        ):
+            raise ResponseValidationError("La respuesta cambió la identidad del hallazgo")
+        allowed = {item.identifier for item in request.context_items}
+        if not set(self.context_used).issubset(allowed):
+            raise ResponseValidationError("La respuesta citó contexto inexistente")
+
+    def to_mapping(self) -> dict[str, Any]:
+        return {
+            "hallazgo_id": self.finding_id, "archivo": self.file_path,
+            "linea": self.line, "regla": self.rule, "explicacion": self.explanation,
+            "contexto_usado": list(self.context_used), "advertencias": list(self.warnings),
+        }
 
 
 def _validate_string_list(value: Any, field_name: str) -> tuple[str, ...]:
