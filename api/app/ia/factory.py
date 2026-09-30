@@ -14,5 +14,6 @@ def provider_from_environment():
     if provider_name == "gemini":
         api_key = os.getenv("LLM_API_KEY", "")
         model = os.getenv("LLM_MODEL", "gemini-3.7-flash")
-        return GeminiProvider(api_key=api_key, model=model)
+        timeout_seconds = float(os.getenv("LLM_PROVIDER_TIMEOUT_SECONDS", "15"))
+        return GeminiProvider(api_key=api_key, model=model, timeout_seconds=timeout_seconds)
     raise ProviderUnavailableError(f"Proveedor de IA no soportado: {provider_name}")

@@ -25,6 +25,7 @@ def main() -> None:
         ExplanationService(
             provider=provider_from_environment(),
             max_tokens_per_analysis=int(os.getenv("LLM_MAX_TOKENS_PER_ANALYSIS", "120")),
+            timeout_seconds=float(os.getenv("LLM_TIMEOUT_SECONDS", "25")),
         ).explain(request)
     )
     payload = {

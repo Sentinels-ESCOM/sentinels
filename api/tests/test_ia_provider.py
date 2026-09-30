@@ -109,6 +109,19 @@ def test_factory_defaults_to_simulated_provider_without_key(monkeypatch):
     assert isinstance(provider_from_environment(), SimulatedProvider)
 
 
+def test_factory_configures_gemini_from_environment_without_exposing_key(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("LLM_API_KEY", "llave-de-prueba")
+    monkeypatch.setenv("LLM_MODEL", "gemini-3.5-flash")
+    monkeypatch.setenv("LLM_PROVIDER_TIMEOUT_SECONDS", "22")
+
+    provider = provider_from_environment()
+
+    assert isinstance(provider, GeminiProvider)
+    assert provider.model == "gemini-3.5-flash"
+    assert provider.timeout_seconds == 22
+
+
 def test_schema_rejects_explanation_longer_than_120_words():
     provider = SimulatedProvider(
         response={
