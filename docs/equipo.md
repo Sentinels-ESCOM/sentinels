@@ -36,3 +36,4 @@
   Valois Dominguez · Juan José | Plataforma| integrante | Acerina014 |
 | Flores López · Mariana | Análisis y Documentación| integrante | marianafloreslopez99 |  
 | Olivares Morales · Maria Fernanda | Análisis y Documentación| líder de Análisis y Documentación | ferlolivares |  
+| Toribio Segura · Alma Jessica | Plataforma | integrante | jessica20051111-pixel |
