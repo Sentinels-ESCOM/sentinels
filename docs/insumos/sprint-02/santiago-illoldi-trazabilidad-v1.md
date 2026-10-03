@@ -64,37 +64,37 @@
 
 ## Requerimientos sin Sprint asignado
 
-### 1. RF-32 (Requerimiento Funcional 32)
+### 1. RF-32
 
 - **Ámbito:** Integración y procesamiento del Modelo de Lenguaje (LLM).
 - **Explicación:** Este requerimiento define la lógica funcional mediante la cual el sistema se comunica con la capa de inteligencia artificial. Se encarga de estructurar las solicitudes (prompts), gestionar los parámetros de generación (como la temperatura o el límite de tokens) y asegurar que las peticiones del usuario se traduzcan en entradas comprensibles para el motor de IA. Operativamente se alinea con las fases iniciales de integración de la IA (Sprint 3).
 
-### 2. RF-33 (Requerimiento Funcional 33)
+### 2. RF-33
 
 - **Ámbito:** Validación, filtrado y post-procesamiento de respuestas de la IA.
 - **Explicación:** Regula cómo el sistema recibe, interpreta y limpia la respuesta generada por el modelo antes de mostrarla al usuario o integrarla en el flujo de la aplicación. Incluye mecanismos para detectar respuestas vacías, errores de formato o contenido no deseado, garantizando que la salida cumpla con la estructura esperada por la interfaz.
 
-### 3. RF-34 (Requerimiento Funcional 34)
+### 3. RF-34
 
 - **Ámbito:** Gestión de contexto e historial para la IA.
 - **Explicación:** Controla la persistencia y el acoplamiento del historial de conversación o el estado del proyecto dentro de la sesión de IA. Permite que el modelo mantenga el hilo conductor de las interacciones previas (memoria de corto plazo en la sesión), lo cual es crítico para herramientas interactivas o asistentes basados en contexto.
 
-### 4. RNF-16 (Requerimiento No Funcional 16)
+### 4. RNF-16
 
 - **Ámbito:** Rendimiento, latencia y disponibilidad de la Capa de IA.
 - **Explicación:** Establece los criterios de calidad técnica relacionados con los tiempos de respuesta del modelo de lenguaje. Define umbrales aceptables de latencia para la inferencia, tolerancia a fallos ante caídas del proveedor o servicio de IA, y estrategias de reintento (*retries*) para asegurar una experiencia de usuario fluida sin bloqueos prolongados.
 
-### 5. RNF-17 (Requerimiento No Funcional 17)
+### 5. RNF-17
 
 - **Ámbito:** Seguridad, privacidad y cumplimiento regulatorio de datos en la IA.
 - **Explicación:** Determina las políticas de protección de datos al interactuar con servicios de inteligencia artificial (por ejemplo, evitar la fuga de información sensible, cifrado de datos en tránsito hacia el modelo, o el cumplimiento de normativas de privacidad locales y de manejo de datos de usuarios).
 
-### 6. RN-09 (Regla de Negocio 09)
+### 6. RN-09
 
 - **Ámbito:** Restricciones de uso, gobernanza y costos del motor de IA.
 - **Explicación:** Establece las reglas corporativas u operativas sobre qué tipo de consultas o tareas están permitidas procesar mediante la IA, límites de uso por usuario/sesión para control de costes operativos, y políticas de restricción de contenido basadas en las directrices del negocio.
 
-### 7. RN-10 (Regla de Negocio 10)
+### 7. RN-10
 
 - **Ámbito:** Auditoría, trazabilidad y supervisión humana (*Human-in-the-Loop*).
 - **Explicación:** Regula la obligatoriedad de registrar las interacciones críticas con la IA para efectos de auditoría y cumplimiento normativo. Define cuándo una decisión o contenido generado por la máquina requiere una validación o visto bueno explícito por parte de un usuario con roles de administración antes de aplicarse definitivamente en el sistema.
