@@ -13,7 +13,7 @@ info:
       el modelo se etiqueta `instrumento: ia` y nunca se presenta como verificado (RF-24).
     - Antes de enviar código o contexto al proveedor, el usuario lo acepta de forma explícita (RN-09).
     - Si el proveedor no responde o se agota el tope de tokens, la API contesta con un error
-      controlado y el reporte estático sigue disponible (RNF-08).
+      controlado y el reporte estático sigue disponible (RNF-12).
     Los demás puntos de v0 (proyectos, carga, análisis, reportes) siguen como en
     `sprint-01/toribio-api-v0.md` y se incorporan a este archivo conforme se implementen.
 servers:
