@@ -1,0 +1,7 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["corpus", ".venv", "venv"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["tests/corpus"]
