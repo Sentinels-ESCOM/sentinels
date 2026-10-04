@@ -1,0 +1,120 @@
+# Capa de proveedor de IA — uso e integración
+
+Esta carpeta implementa SP2-A08. Recibe un hallazgo ya detectado por el motor estático y solicita
+una explicación. No ejecuta el código, no decide qué es un defecto y no implementa todavía una
+ruta HTTP de FastAPI: el esqueleto y los endpoints corresponden a SP2-A12.
+
+## Probar sin llave ni red
+
+Desde la raíz del repositorio:
+
+```powershell
+Set-Location api
+py -3.12 -m pip install pytest ruff
+py -3.12 -m ruff check --target-version py312 app/ia tests/test_ia_provider.py
+py -3.12 -m pytest -q tests/test_ia_provider.py
+```
+
+El adaptador de producción solo utiliza la biblioteca estándar de Python 3.12. Las pruebas
+bloquean conexiones de red y limpian las variables del proveedor para no consumir la llave local.
+No se importa ni ejecuta ningún archivo del corpus.
+
+## Consulta real desde PowerShell
+
+En una terminal local, estando en `api/`. El secreto se introduce de forma oculta y no se escribe
+en el historial de comandos. Este módulo lee variables del proceso; no carga `.env` automáticamente.
+
+```powershell
+$env:LLM_PROVEEDOR = 'gemini'
+$env:LLM_MODELO = 'gemini-3.5-flash-lite'
+$env:LLM_MAX_TOKENS_POR_ANALISIS = '5120'
+$taskSecret = Read-Host 'Llave de Gemini (entrada oculta)' -AsSecureString
+$env:LLM_API_KEY = [System.Net.NetworkCredential]::new('', $taskSecret).Password
+try {
+    py -3.12 -m app.ia.manual_check
+} finally {
+    Remove-Item Env:LLM_API_KEY -ErrorAction SilentlyContinue
+    Remove-Variable taskSecret -ErrorAction SilentlyContinue
+}
+```
+
+La consulta usa un fragmento sintético de `03_eval_inseguro.py`. Si funciona, el comando termina con
+código `0`, devuelve `estado: sin_validar` y el JSON completo. `sin_validar` significa que pasó las
+validaciones de formato e identidad, pero ninguna corrección fue ejecutada en sandbox. Si falla,
+termina con código `1` y un aviso. Con el tope en `0` no se consulta al proveedor.
+
+## Integración para Jess y Sergio
+
+```python
+from app.ia import ExplanationRequest, ExplanationService, provider_from_environment
+
+# Crear UNA instancia por análisis, compartirla entre todos sus hallazgos.
+service = ExplanationService(
+    provider_from_environment(),
+    max_tokens_per_analysis=5120,
+    max_tokens_per_explanation=1024,
+    timeout_seconds=35,
+)
+request = ExplanationRequest(
+    finding_id="CORPUS-03-L20", file_path="03_eval_inseguro.py", line=20,
+    rule="RF-13", severity="critica", code_fragment="resultado = eval(expresion_usuario)",
+)
+outcome = await service.explain(request)
+# Conservar siempre el hallazgo estático. Adjuntar outcome.explanation si existe;
+# en los otros estados, mostrar outcome.warning junto al reporte estático.
+```
+
+El llamador debe mantener el reporte estático: el servicio devuelve una explicación opcional y un
+aviso, no construye el reporte completo. El esquema provisional debe coordinarse con el de A09 al
+integrar el trabajo de Sergio.
+
+| Variable | Valor predeterminado / efecto |
+|---|---|
+| `LLM_PROVEEDOR` | `simulado`; usar `gemini` para llamada real. Alias: `LLM_PROVIDER`. |
+| `LLM_MODELO` | `gemini-3.5-flash-lite`. Alias: `LLM_MODEL`. |
+| `LLM_API_KEY` | Necesaria solo para Gemini; exclusivamente en servidor/proceso local. |
+| `LLM_MAX_TOKENS_POR_ANALISIS` | `5120` en el comando manual; alias `LLM_MAX_TOKENS_PER_ANALYSIS`. El integrador lo pasa al servicio. |
+| `LLM_TIMEOUT_SECONDS` | `35` en el comando manual; el integrador lo pasa al servicio. |
+| `LLM_PROVIDER_TIMEOUT_SECONDS` | `30` para la operación HTTP de Gemini. |
+
+Los nombres en español prevalecen cuando ambos alias tienen valor. La temperatura está fijada en 0.
+El proveedor simulado no requiere llave. Un proveedor desconocido, una llave ausente o una
+configuración inválida se reportan como error de configuración, antes de servir solicitudes.
+
+## Presupuesto y fallos
+
+Se reservan como máximo 1,024 **tokens de salida** por llamada, sin superar el remanente del análisis.
+Cinco llamadas reservan hasta 5,120. La reserva se hace antes de consultar y no se devuelve tras un
+fallo: el proveedor puede haber consumido cuota aunque la respuesta se pierda. No hay reintentos ni
+cambio automático de modelo. Si se agota el presupuesto, se devuelve `sin_presupuesto` sin red.
+Los tokens de entrada se registran en la comparación, pero **no están incluidos en este tope de
+salida**; no debe presentarse como un límite de tokens totales ni de costo.
+
+El transporte síncrono corre en un hilo. El timeout del servicio cancela la espera, pero no mata una
+petición HTTP ya enviada; ese hilo termina por su propio timeout. Por eso se recomienda transporte
+30 s y servicio 35 s. La biblioteca estándar usa timeout de socket, no una garantía de tiempo total
+ante un servidor que envíe datos lentamente. En CI se prueba la cancelación con el proveedor simulado.
+
+| Estado | Significado |
+|---|---|
+| `sin_validar` | JSON válido, identidad intacta, máximo 120 palabras; falta validación semántica/sandbox. |
+| `descartada` | JSON inválido/truncado, contenido bloqueado, identidad cambiada o contexto inventado. |
+| `sin_respuesta` | Error HTTP, conexión o timeout. Se conserva el reporte estático en el llamador. |
+| `sin_presupuesto` | Presupuesto cero o agotado; ninguna llamada adicional. |
+
+## Repetir la comparación
+
+Con `LLM_API_KEY` cargada temporalmente como en el ejemplo anterior:
+
+```powershell
+py -3.12 -m app.ia.benchmark --models gemini-3.5-flash-lite gemini-3.5-flash --repeats 2 --interval 15 --output ../docs/insumos/sprint-02/santiago-evidencias-ia/comparativa-nueva.json
+```
+
+Hace 20 solicitudes: dos modelos × cinco hallazgos × dos repeticiones. Cada repetición/modelo usa
+una instancia nueva de servicio con 5,120 tokens de salida. Registra duración, HTTP, JSON validado,
+identidad, consumo reportado y hash del fragmento. Espera 15 s entre llamadas para moderar la tasa;
+eso no constituye una garantía de no alcanzar las cuotas del proyecto. Ajustar el intervalo conforme
+a los límites visibles en AI Studio. El archivo de salida se actualiza tras cada resultado.
+
+No usar estas respuestas como explicaciones esperadas de A21: la comparación mide integración y
+formato. Las respuestas contienen material generado por IA y requieren revisión humana.
