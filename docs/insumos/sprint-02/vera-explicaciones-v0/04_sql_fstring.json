@@ -1,0 +1,7 @@
+{
+  "archivo": "04_sql_fstring.py",
+  "linea": 9,
+  "regla": "RF-14",
+  "explicacion": "La regla detectó que se está construyendo una consulta SQL insertando directamente la variable 'nombre_usuario' mediante una f-string. Esto es peligroso porque genera una vulnerabilidad de inyección SQL. Si alguien ingresa texto malicioso en lugar de un nombre válido, el sistema podría interpretar ese texto como órdenes de base de datos, permitiéndole ver información confidencial, modificar datos o incluso borrarlos. Para evitarlo, se deben usar consultas parametrizadas en lugar de unir texto directamente.",
+  "contexto_citado": []
+}
