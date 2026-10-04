@@ -113,5 +113,46 @@ Sprint 4 se ajusta al formato único de hallazgo (SP4-A03).
 }
 ```
 
+## Corte del domingo 4 de octubre (auditoría del coordinador)
+
+Medido contra la columna «Se da por hecho cuando…» de la tabla de arriba, ejecutando el código y leyendo
+`origin/develop` = `099be9e` y las ramas de cada quien. El % es el que se puede demostrar el martes (regla de
+la profesora: mejor un 0 % real que un 100 % que no lo es). Lo que llegó después del sábado 20:00 se revisó
+igual y se marca «tarde». Lo devuelto se puede corregir hasta el **lunes 5 de octubre a las 18:00**: si
+llega, el % sube en el documento y en tu reporte individual; si no, pasa al Sprint 3 como arrastre
+(SP3-A11…A15, ya con nombre).
+
+| Id | Quién | Commit · hora | A tiempo | % | Veredicto | Qué falta o qué se anotó |
+|---|---|---|---|---|---|---|
+| SP2-A01 | María Fernanda | — | — | **20 %** | Pendiente | Sube el diagrama (Mermaid o PNG) y las fichas CU-01…CU-11 a docs/insumos/sprint-02/olivares-casos-de-uso.md; el % sube cuando estén en el repo |
+| SP2-A02 | Maybe | 3-oct 19:21 | ✅ | **80 %** | Devuelto (fix chico) | En la pantalla 3 un hallazgo (RF-18) aparece con origen [IA]: el modelo no detecta defectos, debe decir [Estático]; el README es copia del de Diego (Sprint 1): una línea por elemento del mockup |
+| SP2-A03 | Sergio | 3-oct 20:35–20:36 | ⏰ tarde | **100 %** | Aprobado (36 min fuera de fecha) | Plantilla completa, Comprobación y Evidencia nombrables; parte de los insumos del Sprint 1 |
+| SP2-A04 | Valois | 3-oct 22:16 | ⏰ tarde | **80 %** | Aprobado con anotaciones (2 h fuera de fecha) | Las 7 capturas que lista el reporte no están en el repo; la redirección HTTP→HTTPS y /health de Render quedan reportadas (las mide Fer con curl) |
+| SP2-A05 | Yorch | 3-oct 15:24–15:53 | ✅ | **100 %** | Aprobado con anotaciones | SQL aplicado en un Postgres limpio: RLS activa, 4 políticas por dueño; al desactivar RLS la prueba se pone roja. Falta subir prueba.mjs (sin .env) para que otro la reproduzca |
+| SP2-A06 | Fer | — | ✅ | **100 %** | Aprobado | — |
+| SP2-A07 | Yorch | integrado en 03a1a98 | ✅ | **100 %** | Aprobado (S005) | — |
+| SP2-A08 | Mau | en develop vía 099be9e | ✅ | **100 %** | Aprobado con anotaciones | 33 pruebas verdes desde cero sin llave ni red; ruff limpio; tope 0 no consulta; timeout devuelve aviso sin romper. Pendiente para el Sprint 3: una prueba con una instrucción sembrada dentro del código analizado (RNF-16) |
+| SP2-A09 | Sergio | 3-oct 21:21 (directo a develop) | ⏰ tarde | **50 %** | Devuelto (81 min fuera de fecha) | Los 5 JSON pasan su propio esquema pero no el del LEEME ni el de la capa de IA (faltan hallazgo_id, contexto_usado, advertencias); el reporte no trae el comando de validación ni su salida; el script quedó en la raíz del repo y no delimita el código como dato |
+| SP2-A10 | Mau | 398d011 (3-oct 21:04) | ✅ | **80 %** | Aprobado con anotaciones | Los números del ADR coinciden con el JSON. Faltan las cifras de RPM/RPD de la capa gratuita y el resultado de la encuesta (el ADR dice, con honestidad, que no hubo encuesta) |
+| SP2-A11 | Fer | — | ✅ | **100 %** | Aprobado | — |
+| SP2-A12 | Jess | integrado en 9f8437e | ✅ | **100 %** | Aprobado (S005) | — |
+| SP2-A13 | Yorch | 3-oct 16:23–16:44 | ✅ | **80 %** | Aprobado con anotaciones | Los tres pasos corren (lint, build, pytest) y la prueba roja falla de verdad; faltan las ligas a las dos corridas de Actions en el PR |
+| SP2-A14 | Valois | 3-oct 22:16–22:18 | ⏰ tarde | **50 %** | Devuelto (2 h fuera de fecha) | .env.example no se tocó: faltan LLM_PROVEEDOR, LLM_MODELO, LLM_MAX_TOKENS_POR_ANALISIS (los nombres que lee la API); tres fuentes con tres listas distintas. El coordinador corrige .env.example para que la demo del martes arranque |
+| SP2-A15 | Diego | — | — | **0 %** | No verificable al corte | Se actualiza cuando Diego mande una captura de la vista «Sprint 2» con SP2-A01…A24, responsable y estado |
+| SP2-A16 | Diego | 3-oct 17:13 | ✅ | **100 %** | Aprobado con anotaciones | Las tres piezas están (consentimiento RN-09, contexto con frase de origen, detalle con [Estático]/[IA] y estado). Anotado: falta la versión del modelo (RF-24) y el conteo de elementos descartados |
+| SP2-A17 | Mary | 3-oct 20:35 | ⏰ tarde | **100 %** | Aprobado con anotaciones (35 min fuera de fecha) | 6/6 fichas completas, RF coinciden con la tabla, cada una dice qué recibe y devuelve el modelo y qué pasa si no responde (RNF-12) |
+| SP2-A18 | María Fernanda | — | ✅ | **0 %** | En plazo (lunes 18:00) | — |
+| SP2-A19 | Francisco | 3-oct 07:44–07:47 | ✅ | **80 %** | Devuelto (fix de una línea) | Cubre los 12 ids con observaciones accionables (RF-19 ≡ RF-33, ciclo de vida de RN-09, RF-34 ∩ RNF-16); no nombra el archivo revisado, que es lo que pide la regla 5 del LEEME |
+| SP2-A20 | Francisco | 3-oct 08:22–08:24 | ✅ | **50 %** | Devuelto | La tabla trae los 61 ids (34/17/10) sin duplicados; pero la sección «Requerimientos sin sprint» describe RF-32…RF-34, RNF-16/17 y RN-09/10 como cosas que no son (p. ej. RF-34 «historial de conversación») y contradice su propia tabla; los sprints de la IA siguen siendo los de la planeación vieja (RF-21 en el 6) |
+| SP2-A21 | Mary | 3-oct 19:58 | ⏰ tarde | **100 %** | Aprobado con anotaciones (la parte del jueves llegó el sábado) | Las 5 explicaciones describen el defecto real con la línea exacta; el contexto trae una regla relacionada y otra que no; su commit es anterior a las respuestas de Sergio (orden correcto). Fecha de la cabecera equivocada (2026-10-26) |
+| SP2-A22 | Maybe | 3-oct 19:58 | ✅ | **80 %** | Devuelto (fix de 15 min) | 8 referencias con autor, año, título y DOI/URL sobre los 5 temas pedidos; la tabla concepto → fuente no trae la columna de RF/RNF que pedía la fila (cero ids en el archivo) y el cuerpo no cita las fuentes |
+| SP2-A23 | Fer | — | ✅ | **80 %** | En curso | — |
+| SP2-A24 | los 11 | 2-oct 21:38 (Sergio) | ✅ | **50 %** | Parcial (la mitad se mide el martes) | — |
+
+**Promedio del sprint: 74 %** (1780/24). Integrado a `develop` el 4-oct: SP2-A05, SP2-A13 (`ci.yml`), SP2-A04/A14
+(`docs/entornos.md`); la capa de IA de SP2-A08 ya estaba en `develop` desde el 3-oct. **No se integra:**
+`feat/plataforma/ci-prueba-roja` (es evidencia, no código) ni `feat/nucleo/estandarizacion-reportes` (ver
+«Carpetas reservadas» en `docs/convenciones.md`; se reubica a `herramientas/` sin datos de avance dentro).
+
 Nadie edita el documento del sprint directamente: lo ensambla el coordinador con estos insumos, para
 que tenga una sola voz.

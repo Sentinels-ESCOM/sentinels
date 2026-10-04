@@ -30,11 +30,11 @@
 | Martínez González · Luis Fernando | Núcleo | líder del proyecto | luisfernandomtzg |
 | Santiago Illoldi · Francisco Javier | Análisis y documentación | integrante | paquito123santiago-prog |
 | Santiago de Luis · Mauricio | Núcleo | integrante | Maurisantiagol |
-| Mendoza Dominguez · Jorge Samuel | Plataforma | líder de Plataforma | YORCH12 |
-| González Hernández · Diego | Plataforma| integrante | Diegod1234 |  
- Ortiz Santillan · Hannia Maybelline | Análisis y Documentación| integrante | Hannia-mos7 |  
-  Valois Dominguez · Juan José | Plataforma| integrante | Acerina014 |
-| Flores López · Mariana | Análisis y Documentación| integrante | marianafloreslopez99 |  
-| Olivares Morales · Maria Fernanda | Análisis y Documentación| líder de Análisis y Documentación | ferlolivares |  
+| Mendoza Dominguez · Jorge Samuel | Plataforma | representante de Plataforma | YORCH12 |
+| González Hernández · Diego | Plataforma | integrante | Diegod1234 |
+| Ortiz Santillan · Hannia Maybelline | Análisis y documentación | integrante | Hannia-mos7 |
+| Valois Dominguez · Juan José | Plataforma | integrante | Acerina014 |
+| Flores López · Mariana | Análisis y documentación | integrante | marianafloreslopez99 |
+| Olivares Morales · Maria Fernanda | Análisis y documentación | representante de Análisis y documentación | ferlolivares |
 | Toribio Segura · Alma Jessica | Plataforma | integrante | jessica20051111-pixel |
-| Vera Martínez · Sergio Alejandro | Núcleo | representante | SergioAlejandroVeraMtz |
+| Vera Martínez · Sergio Alejandro | Núcleo | representante de Núcleo | SergioAlejandroVeraMtz |
