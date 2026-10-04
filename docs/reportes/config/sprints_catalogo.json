@@ -1,0 +1,190 @@
+{
+  "1": {
+    "numero": 1,
+    "fechas": "22 al 29 de septiembre de 2026",
+    "fechas_iso": "22 sep – 29 sep",
+    "objetivo": "Organización, requerimientos, actores, planeación global y repositorio.",
+    "actividades": [
+      {"id": "SP1-A01", "actividad": "Planeación global de los 10 sprints y del Sprint 1 con actividades por persona", "responsable_fijo": "Luis Fernando Martínez González", "subequipo": "Núcleo"},
+      {"id": "SP1-A02", "actividad": "Repositorio: creación, ramas, convenciones de documentación, colaboradores", "responsable_fijo": "Luis Fernando Martínez González", "subequipo": "Núcleo"},
+      {"id": "SP1-A03", "actividad": "Registro de decisión de arquitectura: stack y lenguaje analizado", "responsable_fijo": "Luis Fernando Martínez González", "subequipo": "Núcleo"},
+      {"id": "SP1-A04", "actividad": "Integrar, revisar y entregar el documento del Sprint 1", "responsable_fijo": "Luis Fernando Martínez González", "subequipo": "Núcleo"},
+      {"id": "SP1-A05", "actividad": "Comparativa de herramientas de análisis estático para Python", "responsable_fijo": "Sergio Alejandro Vera Martínez", "subequipo": "Núcleo"},
+      {"id": "SP1-A06", "actividad": "Corpus inicial de prueba: 5 archivos con defectos sembrados y 1 limpio", "responsable_fijo": "Sergio Alejandro Vera Martínez", "subequipo": "Núcleo"},
+      {"id": "SP1-A07", "actividad": "Investigación del entorno aislado de ejecución (sandbox) con recomendación", "responsable_fijo": "Mauricio Santiago De Luis", "subequipo": "Núcleo"},
+      {"id": "SP1-A08", "actividad": "Comparativa de proveedores de modelos de lenguaje: costo, límites, capa gratuita", "responsable_fijo": "Mauricio Santiago De Luis", "subequipo": "Núcleo"},
+      {"id": "SP1-A09", "actividad": "Esqueleto de la aplicación web (Next.js + TypeScript + Tailwind)", "responsable_fijo": "Jorge Samuel Mendoza Dominguez", "subequipo": "Plataforma"},
+      {"id": "SP1-A10", "actividad": "Convenciones de trabajo del repositorio: ramas, commits, solicitudes de integración", "responsable_fijo": "Jorge Samuel Mendoza Dominguez", "subequipo": "Plataforma"},
+      {"id": "SP1-A11", "actividad": "Borrador del contrato de la API (OpenAPI v0)", "responsable_fijo": "Alma Jessica Toribio Segura", "subequipo": "Plataforma"},
+      {"id": "SP1-A12", "actividad": "Revisión de los requerimientos funcionales desde el backend: viabilidad y dudas", "responsable_fijo": "Alma Jessica Toribio Segura", "subequipo": "Plataforma"},
+      {"id": "SP1-A13", "actividad": "Investigación de plataformas de despliegue (web, API con contenedores, base de datos)", "responsable_fijo": "Juan José Valois Domínguez", "subequipo": "Plataforma"},
+      {"id": "SP1-A14", "actividad": "Creación de las cuentas base del proyecto (Supabase de pruebas, Vercel)", "responsable_fijo": "Juan José Valois Domínguez", "subequipo": "Plataforma"},
+      {"id": "SP1-A15", "actividad": "Wireframes de baja fidelidad de 3 pantallas", "responsable_fijo": "Diego González Hernández", "subequipo": "Plataforma"},
+      {"id": "SP1-A16", "actividad": "Tablero de gestión con las actividades del sprint y sus responsables", "responsable_fijo": "Diego González Hernández", "subequipo": "Plataforma"},
+      {"id": "SP1-A17", "actividad": "Redacción de introducción, descripción general, objetivo general y glosario", "responsable_fijo": "María Fernanda Olivares Morales", "subequipo": "Análisis y Documentación"},
+      {"id": "SP1-A18", "actividad": "Revisión de requerimientos funcionales y no funcionales: criterios medibles, sin duplicados", "responsable_fijo": "Francisco Javier Santiago Illoldi", "subequipo": "Análisis y Documentación"},
+      {"id": "SP1-A19", "actividad": "Redacción de reglas de negocio y descripción de actores", "responsable_fijo": "Mariana Flores López", "subequipo": "Análisis y Documentación"},
+      {"id": "SP1-A20", "actividad": "Marco de referencia: buenas prácticas y seguridad básica en Python (APA 7)", "responsable_fijo": "Hannia Maybelline Ortiz Santillan", "subequipo": "Análisis y Documentación"},
+      {"id": "SP1-A21", "actividad": "Portada, índice y formato del documento", "responsable_fijo": "Hannia Maybelline Ortiz Santillan", "subequipo": "Análisis y Documentación"},
+      {"id": "SP1-A22", "actividad": "Aceptar la invitación al repositorio, primer commit propio, encuestas del equipo y reporte individual", "responsable_fijo": "Los 11 integrantes", "subequipo": "Todos"},
+      {"id": "SP1-A23", "actividad": "Revisión de coherencia y estilo único del borrador del documento", "responsable_fijo": "María Fernanda Olivares Morales", "subequipo": "Análisis y Documentación"},
+      {"id": "SP1-A24", "actividad": "Matriz de trazabilidad requerimiento–actor–sprint", "responsable_fijo": "Francisco Javier Santiago Illoldi", "subequipo": "Análisis y Documentación"},
+      {"id": "SP1-A25", "actividad": "Pruebas de aceptación v0 para RF-01 a RF-16", "responsable_fijo": "Mariana Flores López", "subequipo": "Análisis y Documentación"}
+    ]
+  },
+  "2": {
+    "numero": 2,
+    "fechas": "29 de septiembre al 6 de octubre de 2026",
+    "fechas_iso": "29 sep – 6 oct",
+    "objetivo": "Casos de uso, pantallas, arquitectura, primera versión desplegada y primer uso del modelo de lenguaje desde el servicio de análisis.",
+    "actividades": [
+      {"id": "SP2-A01", "actividad": "Diagrama de casos de uso y detalle de cada caso, salvo los de la capa de IA (SP2-A17)", "responsable_fijo": "María Fernanda Olivares Morales", "subequipo": "Análisis y Documentación"},
+      {"id": "SP2-A02", "actividad": "Mockups de media fidelidad de las pantallas principales", "responsable_fijo": "Hannia Maybelline Ortiz Santillan", "subequipo": "Análisis y Documentación"},
+      {"id": "SP2-A03", "actividad": "Registros de decisión: despliegue de la API y entorno aislado de ejecución", "responsable_fijo": "Sergio Alejandro Vera Martínez", "subequipo": "Núcleo"},
+      {"id": "SP2-A04", "actividad": "Servicio de análisis con punto de salud y aplicación web desplegados con HTTPS, incluida la cuenta de Vercel (RNF-10, RNF-13)", "responsable_fijo": "Juan José Valois Domínguez", "subequipo": "Plataforma"},
+      {"id": "SP2-A05", "actividad": "Base de datos de pruebas con autenticación de usuarios y RLS", "responsable_fijo": "Jorge Samuel Mendoza Dominguez", "subequipo": "Plataforma"},
+      {"id": "SP2-A06", "actividad": "Lista cerrada de reglas ratificada con la profesora", "responsable_fijo": "Luis Fernando Martínez González", "subequipo": "Núcleo"},
+      {"id": "SP2-A07", "actividad": "Esqueleto de la aplicación web (pendiente del Sprint 1)", "responsable_fijo": "Jorge Samuel Mendoza Dominguez", "subequipo": "Plataforma"},
+      {"id": "SP2-A08", "actividad": "Capa de abstracción del proveedor del modelo de lenguaje: proveedor simulado, primera consulta real y tope de consumo (RNF-05, RNF-12)", "responsable_fijo": "Mauricio Santiago De Luis", "subequipo": "Núcleo"},
+      {"id": "SP2-A09", "actividad": "Instrucciones (prompt) v0 y esquema JSON de la explicación de un hallazgo, probados sobre el corpus inicial (RF-21)", "responsable_fijo": "Sergio Alejandro Vera Martínez", "subequipo": "Núcleo"},
+      {"id": "SP2-A10", "actividad": "Registro de decisión del proveedor y el modelo de lenguaje, con una prueba comparativa mínima", "responsable_fijo": "Mauricio Santiago De Luis", "subequipo": "Núcleo"},
+      {"id": "SP2-A11", "actividad": "Especificación de los requerimientos de IA: qué recibe y qué devuelve el modelo en cada paso y cómo se mide", "responsable_fijo": "Luis Fernando Martínez González", "subequipo": "Núcleo"},
+      {"id": "SP2-A12", "actividad": "Esqueleto del servicio de análisis (FastAPI) con punto de salud, pruebas y contrato OpenAPI v0.1 con los puntos de la capa de IA", "responsable_fijo": "Alma Jessica Toribio Segura", "subequipo": "Plataforma"},
+      {"id": "SP2-A13", "actividad": "Integración continua: revisión automática de la web y del servicio en cada solicitud de integración", "responsable_fijo": "Jorge Samuel Mendoza Dominguez", "subequipo": "Plataforma"},
+      {"id": "SP2-A14", "actividad": "Variables y secretos de los entornos desplegados, incluida la llave del modelo, sin valores en el repositorio", "responsable_fijo": "Juan José Valois Domínguez", "subequipo": "Plataforma"},
+      {"id": "SP2-A15", "actividad": "Tablero del Sprint 2 con las actividades por persona y su avance", "responsable_fijo": "Diego González Hernández", "subequipo": "Plataforma"},
+      {"id": "SP2-A16", "actividad": "Wireframes de las pantallas de IA: explicación del hallazgo, contexto procesado y aviso de envío al proveedor", "responsable_fijo": "Diego González Hernández", "subequipo": "Plataforma"},
+      {"id": "SP2-A17", "actividad": "Detalle de los casos de uso de la capa de IA", "responsable_fijo": "Mariana Flores López", "subequipo": "Análisis y Documentación"},
+      {"id": "SP2-A18", "actividad": "Revisión de coherencia y estilo único del documento del Sprint 2", "responsable_fijo": "María Fernanda Olivares Morales", "subequipo": "Análisis y Documentación"},
+      {"id": "SP2-A19", "actividad": "Revisión de los requerimientos de IA especificados: criterios medibles y sin duplicados", "responsable_fijo": "Francisco Javier Santiago Illoldi", "subequipo": "Análisis y Documentación"},
+      {"id": "SP2-A20", "actividad": "Matriz de trazabilidad v1 con los requerimientos nuevos y la planeación recalibrada", "responsable_fijo": "Francisco Javier Santiago Illoldi", "subequipo": "Análisis y Documentación"},
+      {"id": "SP2-A21", "actividad": "Pruebas de aceptación de la capa de IA y conjunto de evaluación v0 (explicaciones esperadas escritas a mano)", "responsable_fijo": "Mariana Flores López", "subequipo": "Análisis y Documentación"},
+      {"id": "SP2-A22", "actividad": "Marco de referencia de la capa de IA: modelos de lenguaje, agentes, alucinación, inyección de instrucciones y evaluación (APA 7)", "responsable_fijo": "Hannia Maybelline Ortiz Santillan", "subequipo": "Análisis y Documentación"},
+      {"id": "SP2-A23", "actividad": "Integrar, revisar y entregar el documento del Sprint 2", "responsable_fijo": "Luis Fernando Martínez González", "subequipo": "Núcleo"},
+      {"id": "SP2-A24", "actividad": "Pendientes de SP1-A22 (commit propio en el repositorio de tres integrantes) y reporte individual de cada integrante", "responsable_fijo": "Los 11 integrantes", "subequipo": "Todos"},
+      {"id": "SP2-EXTRA", "actividad": "Diseño, desarrollo y automatización del sistema de reportes individuales (.docx) y reporte global (.tex/.pdf) para los 11 integrantes de Sentinels", "responsable_fijo": "Mauricio Santiago De Luis", "subequipo": "Núcleo"}
+    ]
+  },
+  "3": {
+    "numero": 3,
+    "fechas": "6 al 13 de octubre de 2026",
+    "fechas_iso": "6 oct – 13 oct",
+    "objetivo": "Carga de proyectos, cuentas y procesamiento del contexto con IA.",
+    "actividades": [
+      {"id": "SP3-A01", "actividad": "Crear proyecto y cargarlo por zip con validaciones (tamaño, rutas, extensiones)", "responsable_subequipo": "Plataforma", "subequipo": "Plataforma"},
+      {"id": "SP3-A02", "actividad": "Carga por URL de repositorio público de GitHub", "responsable_subequipo": "Plataforma", "subequipo": "Plataforma"},
+      {"id": "SP3-A03", "actividad": "Carga de código pegado y del contexto en lenguaje natural", "responsable_subequipo": "Plataforma", "subequipo": "Plataforma"},
+      {"id": "SP3-A04", "actividad": "Validación de archivos de entrada y rechazo de zips maliciosos", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP3-A05", "actividad": "Pruebas de aceptación de RF-02 a RF-06", "responsable_subequipo": "Análisis y documentación", "subequipo": "Análisis y Documentación"},
+      {"id": "SP3-A06", "actividad": "Cuentas: registro, inicio de sesión, recuperación de contraseña y borrado de proyecto (RF-01, RF-29, RF-30, RNF-06)", "responsable_subequipo": "Plataforma", "subequipo": "Plataforma"},
+      {"id": "SP3-A07", "actividad": "Procesamiento del contexto en lenguaje natural con el modelo (RF-32)", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP3-A08", "actividad": "Registro de cada consulta al modelo (proveedor, modelo, tokens, costo y duración), cuota diaria y bloqueo de la consulta sin la aceptación del usuario (RNF-05, RN-04, RN-09)", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP3-A09", "actividad": "Pantalla de revisión del contexto procesado y aceptación del envío al proveedor (RN-09)", "responsable_subequipo": "Plataforma", "subequipo": "Plataforma"},
+      {"id": "SP3-A10", "actividad": "Conjunto de evaluación de IA v1: 3 contextos con su lista esperada y 20 hallazgos con su explicación esperada", "responsable_subequipo": "Análisis y documentación", "subequipo": "Análisis y Documentación"}
+    ]
+  },
+  "4": {
+    "numero": 4,
+    "fechas": "13 al 20 de octubre de 2026",
+    "fechas_iso": "13 oct – 20 oct",
+    "objetivo": "Motor de buenas prácticas y explicación de cada hallazgo con IA.",
+    "actividades": [
+      {"id": "SP4-A01", "actividad": "Reglas de buenas prácticas RF-07 a RF-12 sobre el árbol sintáctico y herramientas externas", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP4-A02", "actividad": "Corpus de prueba etiquetado v1 con tasa de detección por regla", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP4-A03", "actividad": "Formato único de hallazgo con sus campos obligatorios (RNF-03)", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP4-A04", "actividad": "Tablero básico de hallazgos en la aplicación web", "responsable_subequipo": "Plataforma", "subequipo": "Plataforma"},
+      {"id": "SP4-A05", "actividad": "Pruebas de aceptación del motor de buenas prácticas", "responsable_subequipo": "Análisis y documentación", "subequipo": "Análisis y Documentación"},
+      {"id": "SP4-A06", "actividad": "Medición del tiempo de análisis sobre el proyecto de referencia (RNF-02)", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP4-A07", "actividad": "Explicación de cada hallazgo con el contexto del proyecto; sin respuesta del proveedor, reporte estático con aviso (RF-21, RNF-12)", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP4-A08", "actividad": "Instrumento y estado de verificación de cada hallazgo (RF-24)", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP4-A09", "actividad": "Pruebas de aceptación de la explicación con y sin contexto de negocio", "responsable_subequipo": "Análisis y documentación", "subequipo": "Análisis y Documentación"},
+      {"id": "SP4-A10", "actividad": "Tabla de métricas de la IA generada con un comando sobre el conjunto de evaluación (RNF-17)", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP4-A11", "actividad": "Pantalla de detalle del hallazgo con su explicación", "responsable_subequipo": "Plataforma", "subequipo": "Plataforma"}
+    ]
+  },
+  "5": {
+    "numero": 5,
+    "fechas": "20 al 27 de octubre de 2026",
+    "fechas_iso": "20 oct – 27 oct",
+    "objetivo": "Motor de seguridad básica y propuestas de corrección con IA.",
+    "actividades": [
+      {"id": "SP5-A01", "actividad": "Reglas de seguridad RF-13 a RF-16", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP5-A02", "actividad": "Enmascarado de secretos en el reporte", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP5-A03", "actividad": "Detección de dependencias vulnerables (RF-17), si cabe en el sprint", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP5-A04", "actividad": "Casos de prueba de seguridad, incluido un archivo que intenta manipular al modelo de lenguaje", "responsable_subequipo": "Análisis y documentación", "subequipo": "Análisis y Documentación"},
+      {"id": "SP5-A05", "actividad": "Vista de hallazgos de seguridad en la aplicación web", "responsable_subequipo": "Plataforma", "subequipo": "Plataforma"},
+      {"id": "SP5-A06", "actividad": "Propuesta de corrección como diff para hallazgos de buenas prácticas y seguridad (RF-33)", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP5-A07", "actividad": "Enmascarado de secretos antes de consultar al modelo y resistencia a instrucciones incrustadas en el código (RN-10, RNF-16)", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP5-A08", "actividad": "Vista del diff propuesto en la aplicación web", "responsable_subequipo": "Plataforma", "subequipo": "Plataforma"}
+    ]
+  },
+  "6": {
+    "numero": 6,
+    "fechas": "27 de octubre al 3 de noviembre de 2026",
+    "fechas_iso": "27 oct – 3 nov",
+    "objetivo": "Agente de diagnóstico, evaluación de la IA y prototipo del entorno aislado.",
+    "actividades": [
+      {"id": "SP6-A06", "actividad": "Resumen y priorización del diagnóstico por un agente con herramientas de solo lectura (RF-34)", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP6-A07", "actividad": "Vista del resumen del diagnóstico en la aplicación web", "responsable_subequipo": "Plataforma", "subequipo": "Plataforma"},
+      {"id": "SP6-A08", "actividad": "Conjunto de evaluación de IA v2 y pruebas de aceptación del resumen", "responsable_subequipo": "Análisis y documentación", "subequipo": "Análisis y Documentación"},
+      {"id": "SP6-A09", "actividad": "Prototipo del entorno aislado: ejecutar un archivo del corpus en un contenedor sin red y con límites, desde el servicio de análisis", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP6-A10", "actividad": "Comparación de dos modelos de lenguaje sobre el conjunto de evaluación (RNF-17)", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"}
+    ]
+  },
+  "7": {
+    "numero": 7,
+    "fechas": "3 al 10 de noviembre de 2026",
+    "fechas_iso": "3 nov – 10 nov",
+    "objetivo": "Optimización y pruebas generadas con IA en el entorno aislado.",
+    "actividades": [
+      {"id": "SP7-A01", "actividad": "Detección de patrones ineficientes (RF-18)", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP7-A02", "actividad": "Propuesta de código optimizado como diff (RF-19)", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP7-A03", "actividad": "Entorno aislado operativo y medición de tiempos (RNF-01, RF-20)", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP7-A05", "actividad": "Casos de prueba del entorno aislado (bucle infinito, acceso a red)", "responsable_subequipo": "Análisis y documentación", "subequipo": "Análisis y Documentación"},
+      {"id": "SP7-A06", "actividad": "Generación de pruebas con el modelo de lenguaje (RF-22)", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP7-A07", "actividad": "Vista de la optimización propuesta con los tiempos antes y después", "responsable_subequipo": "Plataforma", "subequipo": "Plataforma"}
+    ]
+  },
+  "8": {
+    "numero": 8,
+    "fechas": "10 al 17 de noviembre de 2026",
+    "fechas_iso": "10 nov – 17 nov",
+    "objetivo": "Validación de recomendaciones.",
+    "actividades": [
+      {"id": "SP8-A01", "actividad": "Validación de recomendaciones con las pruebas del proyecto (RF-23)", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP8-A03", "actividad": "Vista del resultado de la validación en la aplicación web", "responsable_subequipo": "Plataforma", "subequipo": "Plataforma"},
+      {"id": "SP8-A04", "actividad": "Pruebas de aceptación con una recomendación correcta y una saboteada", "responsable_subequipo": "Análisis y documentación", "subequipo": "Análisis y Documentación"},
+      {"id": "SP8-A05", "actividad": "Medición de las pruebas generadas: cuántas pasan sobre el original y cuántas detectan el sabotaje (RF-22, RNF-17)", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP8-A06", "actividad": "Medición de las recomendaciones del modelo validadas en el entorno aislado: cuántas conservan el comportamiento, por eje (RF-19, RF-33, RNF-17)", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"}
+    ]
+  },
+  "9": {
+    "numero": 9,
+    "fechas": "17 al 24 de noviembre de 2026",
+    "fechas_iso": "17 nov – 24 nov",
+    "objetivo": "Tablero, exportación, historial y administración.",
+    "actividades": [
+      {"id": "SP9-A01", "actividad": "Tablero completo del análisis (RF-25)", "responsable_subequipo": "Plataforma", "subequipo": "Plataforma"},
+      {"id": "SP9-A02", "actividad": "Exportación del reporte en PDF y JSON (RF-26)", "responsable_subequipo": "Plataforma", "subequipo": "Plataforma"},
+      {"id": "SP9-A03", "actividad": "Historial y comparación de análisis (RF-27)", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP9-A04", "actividad": "Administración de cuotas, reglas y cuentas (RF-28, RF-31)", "responsable_subequipo": "Plataforma", "subequipo": "Plataforma"},
+      {"id": "SP9-A05", "actividad": "Revisión de accesibilidad, idioma y navegadores, y manual de usuario (RNF-08, RNF-09, RNF-15)", "responsable_subequipo": "Análisis y documentación", "subequipo": "Análisis y Documentación"},
+      {"id": "SP9-A06", "actividad": "Análisis de los errores del modelo en el conjunto de evaluación y ajuste de las instrucciones (RNF-17)", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"}
+    ]
+  },
+  "10": {
+    "numero": 10,
+    "fechas": "24 de noviembre al 1 de diciembre de 2026",
+    "fechas_iso": "24 nov – 1 dic",
+    "objetivo": "Estabilización y entrega de la funcionalidad completa.",
+    "actividades": [
+      {"id": "SP10-A01", "actividad": "Corrección de todos los defectos graves abiertos", "responsable_subequipo": "Núcleo y Plataforma", "subequipo": "Núcleo"},
+      {"id": "SP10-A02", "actividad": "Instalación desde cero con el README en una máquina ajena (RNF-07)", "responsable_subequipo": "Plataforma", "subequipo": "Plataforma"},
+      {"id": "SP10-A03", "actividad": "Tabla de precisión por regla publicada (RNF-04)", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"},
+      {"id": "SP10-A04", "actividad": "Documento final del proyecto", "responsable_subequipo": "Análisis y documentación", "subequipo": "Análisis y Documentación"},
+      {"id": "SP10-A05", "actividad": "Ensayo del recorrido completo para la presentación", "responsable_subequipo": "Los tres subequipos", "subequipo": "Todos"},
+      {"id": "SP10-A06", "actividad": "Prueba de carga y simulacro de recuperación (RNF-11, RNF-14)", "responsable_subequipo": "Plataforma", "subequipo": "Plataforma"},
+      {"id": "SP10-A07", "actividad": "Tabla de métricas de la IA publicada con el modelo final (RNF-17)", "responsable_subequipo": "Núcleo", "subequipo": "Núcleo"}
+    ]
+  }
+}

@@ -1,0 +1,123 @@
+[
+  {
+    "id": "santiago-mauricio",
+    "nombre": "Santiago De Luis Mauricio",
+    "carpeta_nombre": "Santiago De Luis Mauricio",
+    "apellido_archivo": "SantiagoDeLuis_Mauricio",
+    "subequipo": "Núcleo (motor de análisis, IA, datos e infraestructura)",
+    "subequipo_corto": "Núcleo",
+    "rol": "integrante",
+    "github": "Maurisantiagol",
+    "alias": "Mau"
+  },
+  {
+    "id": "martinez-luis-fernando",
+    "nombre": "Martínez González Luis Fernando",
+    "carpeta_nombre": "Martinez Gonzalez Luis Fernando",
+    "apellido_archivo": "MartinezGonzalez_LuisFernando",
+    "subequipo": "Núcleo (motor de análisis, IA, datos e infraestructura)",
+    "subequipo_corto": "Núcleo",
+    "rol": "líder del proyecto",
+    "github": "luisfernandomtzg",
+    "alias": "Fer"
+  },
+  {
+    "id": "vera-sergio",
+    "nombre": "Vera Martínez Sergio Alejandro",
+    "carpeta_nombre": "Vera Martinez Sergio Alejandro",
+    "apellido_archivo": "VeraMartinez_SergioAlejandro",
+    "subequipo": "Núcleo (motor de análisis, IA, datos e infraestructura)",
+    "subequipo_corto": "Núcleo",
+    "rol": "representante",
+    "github": "SergioAlejandroVeraMtz",
+    "alias": "Sergio"
+  },
+  {
+    "id": "mendoza-jorge",
+    "nombre": "Mendoza Dominguez Jorge Samuel",
+    "carpeta_nombre": "Mendoza Dominguez Jorge Samuel",
+    "apellido_archivo": "MendozaDominguez_JorgeSamuel",
+    "subequipo": "Plataforma (web, API, CI/CD y despliegue)",
+    "subequipo_corto": "Plataforma",
+    "rol": "líder de Plataforma",
+    "github": "YORCH12",
+    "alias": "Yorch"
+  },
+  {
+    "id": "gonzalez-diego",
+    "nombre": "González Hernández Diego",
+    "carpeta_nombre": "Gonzalez Hernandez Diego",
+    "apellido_archivo": "GonzalezHernandez_Diego",
+    "subequipo": "Plataforma (web, API, CI/CD y despliegue)",
+    "subequipo_corto": "Plataforma",
+    "rol": "integrante",
+    "github": "Diegod1234",
+    "alias": "Diego"
+  },
+  {
+    "id": "toribio-jessica",
+    "nombre": "Toribio Segura Alma Jessica",
+    "carpeta_nombre": "Toribio Segura Alma Jessica",
+    "apellido_archivo": "ToribioSegura_AlmaJessica",
+    "subequipo": "Plataforma (web, API, CI/CD y despliegue)",
+    "subequipo_corto": "Plataforma",
+    "rol": "integrante",
+    "github": "jessica20051111-pixel",
+    "alias": "Jess"
+  },
+  {
+    "id": "valois-juan-jose",
+    "nombre": "Valois Dominguez Juan José",
+    "carpeta_nombre": "Valois Dominguez Juan Jose",
+    "apellido_archivo": "ValoisDominguez_JuanJose",
+    "subequipo": "Plataforma (web, API, CI/CD y despliegue)",
+    "subequipo_corto": "Plataforma",
+    "rol": "integrante",
+    "github": "Acerina014",
+    "alias": "Valois"
+  },
+  {
+    "id": "olivares-maria-fernanda",
+    "nombre": "Olivares Morales Maria Fernanda",
+    "carpeta_nombre": "Olivares Morales Maria Fernanda",
+    "apellido_archivo": "OlivaresMorales_MariaFernanda",
+    "subequipo": "Análisis y Documentación",
+    "subequipo_corto": "Análisis y Documentación",
+    "rol": "líder de Análisis y Documentación",
+    "github": "ferlolivares",
+    "alias": "Fernanda"
+  },
+  {
+    "id": "flores-mariana",
+    "nombre": "Flores López Mariana",
+    "carpeta_nombre": "Flores Lopez Mariana",
+    "apellido_archivo": "FloresLopez_Mariana",
+    "subequipo": "Análisis y Documentación",
+    "subequipo_corto": "Análisis y Documentación",
+    "rol": "integrante",
+    "github": "marianafloreslopez99",
+    "alias": "Mary"
+  },
+  {
+    "id": "ortiz-hannia",
+    "nombre": "Ortiz Santillan Hannia Maybelline",
+    "carpeta_nombre": "Ortiz Santillan Hannia Maybelline",
+    "apellido_archivo": "OrtizSantillan_HanniaMaybelline",
+    "subequipo": "Análisis y Documentación",
+    "subequipo_corto": "Análisis y Documentación",
+    "rol": "integrante",
+    "github": "Hannia-mos7",
+    "alias": "Maybe"
+  },
+  {
+    "id": "santiago-francisco",
+    "nombre": "Santiago Illoldi Francisco Javier",
+    "carpeta_nombre": "Santiago Illoldi Francisco Javier",
+    "apellido_archivo": "SantiagoIlloldi_FranciscoJavier",
+    "subequipo": "Análisis y Documentación",
+    "subequipo_corto": "Análisis y Documentación",
+    "rol": "integrante",
+    "github": "paquito123santiago-prog",
+    "alias": "Francisco / Paquito"
+  }
+]
