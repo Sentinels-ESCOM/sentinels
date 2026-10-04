@@ -1,4 +1,4 @@
-| **Id** | **Requerimiento (Resumen)** | **Actor Principal** | **Sprint de Desarrollo** |
+| **Id** | **Requerimiento (Resumen)** | **Actor Principal** | **Sprint de Desarrollo** | 
 | --- | --- | --- | --- |
 | RF-01 | Registrarse e iniciar sesión con correo y contraseña. | Desarrollador (ACT-1) | Sprint 3 |
 | RF-02 | Crear un proyecto dando nombre y descripción. | Desarrollador (ACT-1) | Sprint 3 |
