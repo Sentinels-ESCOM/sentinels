@@ -1,7 +1,7 @@
 # ADR-0005 — Proveedor inicial de IA y presupuesto de explicación
 
-- **Estado:** propuesta con validación técnica; ratificación del equipo pendiente.
-- **Fecha:** 2026-09-29 · **Decide:** equipo Sentinels · **Consultado:** Mauricio Santiago De Luis.
+- **Estado:** aceptada como decisión provisional para Sprint 2; sujeta a revisión del equipo en el siguiente sprint.
+- **Fecha:** 2026-10-03 · **Decide:** selección provisional tomada por Codex por instrucción expresa de Mauricio Santiago De Luis, responsable de SP2-A10; **Consulta al equipo:** no realizada (no es requisito para usar esta configuración provisional).
 - **Informado:** equipo y profesora mediante los insumos de Sprint 2.
 
 ## Contexto y problema
@@ -23,7 +23,10 @@ cinco hallazgos del corpus y registrar la encuesta del equipo.
 
 Se selecciona **Gemini 3.5 Flash-Lite** como configuración operativa de desarrollo: completó
 **10/10 solicitudes** de los cinco hallazgos repetidos dos veces, con formato e identidad válidos y
-promedio de **1,535 ms**. La decisión de equipo permanece en propuesta hasta registrar su votación.
+promedio de **1,535 ms**. El 3-oct Mauricio confirmó que Gemini será el proveedor provisional. Se
+registra esa decisión directa para fijar la selección operativa del sprint; no se presenta como una
+votación ni como unanimidad del equipo. Si el equipo propone otro proveedor en una revisión posterior,
+se documentará una nueva decisión.
 
 - Modelo: `gemini-3.5-flash-lite`; temperatura 0; salida JSON estructurada.
 - Presupuesto por análisis: **5,120 tokens de salida**; máximo **1,024 por explicación**.
@@ -39,21 +42,24 @@ esas operaciones existan.
 
 ## Cuota gratuita y consultas por análisis
 
-Google publica entrada/salida gratuitas para ambos candidatos en
-[precios oficiales](https://ai.google.dev/gemini-api/docs/pricing). La disponibilidad y los valores
-RPM (peticiones por minuto), TPM (tokens de entrada por minuto) y RPD (peticiones por día) dependen del
-proyecto/modelo; no son cifras universales ni garantizadas. Las RPD se reinician a medianoche del
-Pacífico. Fuente: [límites oficiales](https://ai.google.dev/gemini-api/docs/rate-limits), consultada
-el 29-sep-2026.
+Google indica que las cuotas RPM (peticiones por minuto), TPM (tokens de entrada por minuto) y RPD
+(peticiones por día) dependen del nivel, proyecto y modelo; el valor activo se consulta en AI Studio y
+puede cambiar. Las RPD se reinician a medianoche del Pacífico. La documentación consultada el
+3-oct-2026 confirma que `gemini-3.5-flash-lite` es estable y que su precio estándar de entrada/salida
+en nivel Free es gratuito. Fuentes oficiales: [modelo](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite),
+[precios](https://ai.google.dev/gemini-api/docs/pricing), [límites](https://ai.google.dev/gemini-api/docs/rate-limits).
 
 | Modelo | RPM del proyecto | TPM del proyecto | RPD del proyecto |
 |---|---|---|---|
-| Gemini 3.5 Flash-Lite | Pendiente de consultar en AI Studio | Pendiente | Pendiente |
-| Gemini 3.5 Flash | Pendiente de consultar en AI Studio | Pendiente | Pendiente |
+| Gemini 3.5 Flash-Lite | Valor activo visible solo en AI Studio del proyecto | Valor activo visible solo en AI Studio | Valor activo visible solo en AI Studio |
+| Gemini 3.5 Flash | Valor activo visible solo en AI Studio del proyecto | Valor activo visible solo en AI Studio | Valor activo visible solo en AI Studio |
 
-La página de cuotas requirió iniciar sesión en el navegador disponible. La llave permite consultar
-Gemini, pero no sustituye la sesión del dueño para leer esos límites. **No se considera A10 cerrado
-al 100 %** mientras falten estos valores y la encuesta.
+Se intentó abrir la consola de cuotas, pero la sesión del navegador no está autenticada. No se ingresó
+ningún correo, contraseña ni llave. Por ello no es posible certificar los números concretos de este
+proyecto desde esta sesión. La selección provisional no depende de una votación: se tomó por
+instrucción directa de Mauricio. Queda anotado que el titular de la cuenta puede revisar las cuotas
+en AI Studio si necesita ajustar la configuración. No se inventan cifras ni se declara una encuesta
+inexistente.
 
 Con cinco hallazgos y esta configuración se hacen **cinco solicitudes de generación por análisis**,
 una por explicación; con tope 0 se hacen cero. Con H hallazgos, a lo sumo `min(H, 5)` para el
@@ -99,9 +105,11 @@ de Mary ni ejecuta los fragmentos.
 - [Diagnóstico](../insumos/sprint-02/santiago-evidencias-ia/diagnostico-2026-09-29.md):
   autenticación HTTP 200, alta demanda, truncamiento con 120 tokens y correcciones.
 
-## Encuesta del equipo
+## Registro de consulta y decisión
 
-**Pendiente de recibir.** No hay resultado de encuesta sobre proveedor/modelo en los insumos
-consultados. La preferencia técnica de Mauricio es Flash-Lite por los resultados anteriores; no
-equivale a una votación de once personas. Para ratificar, agregar fecha, opciones, número de votos por
-opción y acuerdo del equipo, junto con las cuotas reales.
+**No hubo encuesta formal.** Por instrucción directa de Mauricio Santiago De Luis, responsable de A10,
+se selecciona Gemini 3.5 Flash-Lite como modelo inicial y el proveedor simulado para CI y desarrollo
+sin red. Es una decisión provisional de configuración, no una afirmación de votos ni de unanimidad.
+Los valores numéricos RPM/TPM/RPD son específicos de la cuenta y no se muestran en la documentación
+pública; se pueden consultar en AI Studio si el titular decide ajustar el límite operativo documentado
+arriba.
