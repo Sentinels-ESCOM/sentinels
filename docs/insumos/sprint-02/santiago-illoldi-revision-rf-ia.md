@@ -1,4 +1,7 @@
-## RF-19 (Propuesta de corrección - optimización) 
+## Revisión y correción de los requerimientos de IA del archivo Sentinels_Sprint-02_Documento-BORRADOR.pdf · 29-sep 14:43
+
+
+## RF-19 (Propuesta de corrección - optimización)
 - ¿Se puede medir?: Sí. Es altamente medible al exigir que 9 de cada 10 propuestas generadas en formato diff se apliquen sin conflictos y produzcan código Python válido comprobable mediante la herramienta ast.parse.
 - ¿Duplica a otro?: Sí, comparte identidad funcional con el RF-33. A nivel de arquitectura y conexión con el LLM, representan la misma operación, cambiando únicamente el tipo de regla analizada (optimización vs. buenas prácticas).
 - ¿Falta algo?: Falta definir la complejidad ciclomatica máxima del código de prueba y establecer un tiempo de respuesta (latencia) máximo esperado para la generación de la propuesta.
