@@ -18,7 +18,7 @@ Resultado:
 - Cerca de 852 927 bytes (852.93 KB) escaneados en 693 ms.
 - `no leaks found`: 0 resultados.
 
-Captura: `evidencialeaks1.jpg`.
+![alt text](evidencialeaks1.jpg)
 
 ## 2. Caso de control (sí se detecta)
 
@@ -43,7 +43,7 @@ Resultado:
 | Escaneo | 50 bytes en 113 ms |
 | Resultado | `leaks found: 1` |
 
-Captura: la de la ejecución del caso de control (`control-tmp`).
+![alt text](evidencialeaks2.jpg)
 
 ## 3. Limpieza
 
@@ -56,7 +56,7 @@ git status
 
 `git status` ya no muestra `control-tmp`. Solo aparecen los archivos modificados de esta actividad (`docs/entornos.md`) y `web/.gitignore`.
 
-Captura: `evidencialeaks3.jpg`.
+![alt text](evidencialeaks3.jpg)
 
 ## Conclusión
 

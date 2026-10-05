@@ -63,13 +63,19 @@ Resultado: la primera responde 308 con Location: https://sentinels-web-phi.verce
 ## Capturas (Sólo reporte de evidencia)
 
 1. Vercel: despliegue en estado Ready con la URL de producción.
+![alt text](evidencia2vercel.jpg)
 2. Vercel: Settings → Domains, dominio con certificado válido.
+![alt text](image.png)
 3. Vercel: Deployment Protection con Vercel Authentication desactivado.
+![alt text](image-1.png)
 4. Terminal: `curl.exe` de la web (HTTP → redirección y HTTPS → 200).
-5. Navegador: la web con el candado y la URL `https://`.
+![alt text](evidencia1powrshell.jpg)
+5. Navegador: la web con el candado y la URL `https://sentinels-web-phi.vercel.app`.
+![alt text](image-2.png)
 6. Render: servicio en estado Live con los registros de `GET /health` 200 OK.
+![alt text](evidencia4renderdespliegue.jpg)
 7. Terminal: `curl.exe` de la API (HTTPS → 200 y HTTP → 301).
-
+![alt text](evidencia5rendercurl.jpg)
 ## Observaciones
 
 - Render en capa gratuita suspende el servicio tras 15 minutos sin uso; la primera petición después de ese tiempo tarda de 30 a 50 s. Las verificaciones se hicieron con el servicio activo.
