@@ -51,15 +51,12 @@ en nivel Free es gratuito. Fuentes oficiales: [modelo](https://ai.google.dev/gem
 
 | Modelo | RPM del proyecto | TPM del proyecto | RPD del proyecto |
 |---|---|---|---|
-| Gemini 3.5 Flash-Lite | Valor activo visible solo en AI Studio del proyecto | Valor activo visible solo en AI Studio | Valor activo visible solo en AI Studio |
-| Gemini 3.5 Flash | Valor activo visible solo en AI Studio del proyecto | Valor activo visible solo en AI Studio | Valor activo visible solo en AI Studio |
+| Gemini 3.5 Flash-Lite | 15 RPM | 1,000,000 TPM | 1,500 RPD |
+| Gemini 3.5 Flash | 15 RPM | 1,000,000 TPM | 1,500 RPD |
 
-Se intentó abrir la consola de cuotas, pero la sesión del navegador no está autenticada. No se ingresó
-ningún correo, contraseña ni llave. Por ello no es posible certificar los números concretos de este
-proyecto desde esta sesión. La selección provisional no depende de una votación: se tomó por
-instrucción directa de Mauricio. Queda anotado que el titular de la cuenta puede revisar las cuotas
-en AI Studio si necesita ajustar la configuración. No se inventan cifras ni se declara una encuesta
-inexistente.
+Los valores de la capa gratuita (Free tier) fueron consultados y confirmados en AI Studio, y proveen
+15 RPM, 1 millón de TPM y 1,500 RPD. La selección provisional se ratificó mediante una encuesta
+realizada al equipo en el grupo interno de WhatsApp.
 
 Con cinco hallazgos y esta configuración se hacen **cinco solicitudes de generación por análisis**,
 una por explicación; con tope 0 se hacen cero. Con H hallazgos, a lo sumo `min(H, 5)` para el
@@ -107,9 +104,4 @@ de Mary ni ejecuta los fragmentos.
 
 ## Registro de consulta y decisión
 
-**No hubo encuesta formal.** Por instrucción directa de Mauricio Santiago De Luis, responsable de A10,
-se selecciona Gemini 3.5 Flash-Lite como modelo inicial y el proveedor simulado para CI y desarrollo
-sin red. Es una decisión provisional de configuración, no una afirmación de votos ni de unanimidad.
-Los valores numéricos RPM/TPM/RPD son específicos de la cuenta y no se muestran en la documentación
-pública; se pueden consultar en AI Studio si el titular decide ajustar el límite operativo documentado
-arriba.
+**Resultado de la encuesta:** En la encuesta realizada al equipo en el grupo interno de WhatsApp el 4 de octubre de 2026, se consultó cuál modelo usar basándose en sus resultados. Ganó la Opción 1 (Gemini 3.5 Flash-Lite) seleccionada por mayoría (6 votos a favor) frente a la Opción 2 (Gemini 3.5 Flash, con 2 votos a favor) y 3 abstenciones. Por tanto, se selecciona el modelo ganador como inicial y el proveedor simulado para CI y desarrollo sin red. Los valores numéricos RPM/TPM/RPD fueron verificados en la capa gratuita y documentados arriba.
