@@ -5,7 +5,7 @@ Como lo usas:
 1. pip install google-generativeai
 2. En tu terminal (NUNCA en el codigo): export GOOGLE_API_KEY="tu_key_de_aistudio"
    (en Windows: set GOOGLE_API_KEY=tu_key_de_aistudio)
-3. Corre: python generar_explicaciones.py
+3. Corre: python docs/insumos/sprint-02/vera-generar-explicaciones.py
 4. Revisa que se haya creado la carpeta vera-explicaciones-v0/ con un .json por hallazgo.
 """
 
@@ -15,7 +15,8 @@ from pathlib import Path
 
 import google.generativeai as genai
 
-PROMPT_BASE = Path("vera-prompt-explicacion-v0.md").read_text(encoding="utf-8")
+AQUI = Path(__file__).resolve().parent  # el script vive junto a sus insumos (movido desde la raíz, S006)
+PROMPT_BASE = (AQUI / "vera-prompt-explicacion-v0.md").read_text(encoding="utf-8")
 
 # Los 5 hallazgos reales de tu corpus (SP1-A06), uno por archivo con defecto.
 HALLAZGOS = [
@@ -89,7 +90,7 @@ def main():
     genai.configure(api_key=api_key)
     modelo = genai.GenerativeModel("gemini-3.8-flash") # ajusta si usas otro modelo
 
-    salida = Path("vera-explicaciones-v0")
+    salida = AQUI / "vera-explicaciones-v0"
     salida.mkdir(exist_ok=True)
 
     for hallazgo in HALLAZGOS:

@@ -17,7 +17,7 @@ lenguaje analizado).
 - `api/` — Python 3.12 + FastAPI. **Aún no existe** (Sprint 2). Comandos previstos: `ruff check .`,
   `pytest -q`. El corpus de pruebas etiquetado vivirá en `api/tests/corpus/` y **es** la suite del motor.
 - `docs/` — tareas, prompts, auditorías, ADR, glosario, contexto vigente (espejo). `docs/reportes/`
-  es donde **tú** escribes tus reportes; nadie más escribe ahí.
+  es donde **tú** escribes tus reportes; nadie más escribe ahí. Las herramientas del equipo viven en `herramientas/` (convenciones §1), no aquí.
 - Supabase (Postgres + Auth + Storage) por variables de entorno; ver `.env.example`.
 
 ## (a) Permisos de Claude Code

@@ -1,5 +1,6 @@
 # Entornos — Sentinels
 
+**La lista oficial de variables es `.env.example` (raíz del repositorio).** Este documento solo describe para qué sirve cada una; si hay diferencias, manda `.env.example`.
 
 ## Correo del equipo
 
@@ -26,7 +27,7 @@
 ## Variables de entorno
 
 Esta tabla lista solo los **nombres**. Los valores nunca van en el repositorio (RNF-06).
-La plantilla está en `.env.example` (raíz del repositorio).
+La plantilla y lista oficial está en `.env.example` (raíz del repositorio).
 
 | Variable | Qué es | Secreta | Dónde vive |
 |---|---|---|---|
@@ -37,7 +38,10 @@ La plantilla está en `.env.example` (raíz del repositorio).
 | `LLM_MODELO` | Modelo que consulta la capa de IA | No | `.env` local y Render |
 | `LLM_API_KEY` | Llave del proveedor del modelo | **Sí** | `.env` local de quien la usa y Render. Jamás en el repositorio, capturas ni mensajes |
 | `LLM_MAX_TOKENS_POR_ANALISIS` | Tope de tokens por análisis (RNF-05) | No | `.env` local y Render |
+| `LLM_PROVIDER_TIMEOUT_SECONDS` | Segundos máximos de espera al proveedor antes de devolver el aviso de IA no disponible (RNF-12) | No | `.env` local y Render |
 | `SANDBOX_ENABLED` | `false` = la ejecución de código analizado queda desactivada (ADR-0003) | No | `.env` local y Render |
+
+Valores actuales en Render: `LLM_PROVEEDOR=simulado`, `LLM_MODELO=gemini-3.5-flash-lite`, `LLM_MAX_TOKENS_POR_ANALISIS=5120`, `LLM_PROVIDER_TIMEOUT_SECONDS=30`. `LLM_API_KEY` queda sin crear hasta que se decida la llave del servidor con Fer.
 
 ## Modelo de lenguaje (ADR-0005)
 
@@ -47,8 +51,6 @@ La plantilla está en `.env.example` (raíz del repositorio).
 - Cada integrante que consulta al modelo usa una llave gratuita propia, sin tarjeta y sin activar pago, solo con el código sintético del corpus (RN-09). Nadie activa un plan de pago.
 - La llave del servidor se crea con la cuenta del correo del equipo y se carga únicamente en el servicio de Render (Environment → Environment Variables). Render la muestra enmascarada.
 
-
-
 ## Reglas
 
 1. `.env` está en `.gitignore`; solo se sube `.env.example`, sin valores.
@@ -56,5 +58,3 @@ La plantilla está en `.env.example` (raíz del repositorio).
 3. Una variable que empieza con `NEXT_PUBLIC_` queda visible en el navegador; nunca se usa para secretos.
 4. `SUPABASE_SERVICE_ROLE_KEY` y `LLM_API_KEY` solo existen en el servidor (`api/`).
 5. Si una llave se expone, se revoca en su plataforma, se crea otra y se carga de nuevo en Render.
-
-

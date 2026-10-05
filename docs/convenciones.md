@@ -22,6 +22,20 @@ La integración a `develop` la realiza el líder del proyecto, Luis Fernando Mar
 
 No se hace push directo a `develop` desde una rama de trabajo sin revisión previa.
 
+**Medido en el Sprint 2 (4 de octubre):** entraron a `develop` sin solicitud de integración una rama completa de
+código y varios insumos. No se deshace (ya está auditado), pero desde el Sprint 3 aplica así:
+
+1. **Código** (`api/`, `web/`, `supabase/`, `.github/`): siempre por rama `feat/<subequipo>/<tema>` y solicitud de
+   integración a `develop`; integran Luis Fernando o Jorge después de la revisión.
+2. **Insumos de documentación** (`docs/insumos/sprint-NN/`, `docs/decisiones/`, `docs/equipo.md`): se admite el commit
+   directo a `develop`, **un commit por archivo**, con el id de la actividad en el mensaje (`docs(SP3-A05): …`).
+3. Antes de `git push` a `develop`: `git pull --rebase`. Si el push falla, no se fuerza; se avisa en el grupo.
+4. **Carpetas reservadas:** `docs/reportes/` es exclusiva de los reportes de Claude Code (está en `.gitignore` a propósito;
+   no se cambia esa regla). Las herramientas del equipo (generadores, scripts de apoyo) van en `herramientas/` en la raíz
+   del repositorio, con su `LEEME.md`, y **nunca llevan dentro porcentajes, evidencias ni nombres de la profesora**: los
+   datos de avance salen de la auditoría del domingo, no del código.
+5. Ningún script ni insumo se deja en la raíz del repositorio: cada archivo vive en la carpeta de su actividad.
+
 ## 2. Formato de commits
 
 Se usa Conventional Commits en español y en inglés según la convención del código y la documentación, con el siguiente patrón:
