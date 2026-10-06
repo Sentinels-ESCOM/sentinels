@@ -154,5 +154,31 @@ llega, el % sube en el documento y en tu reporte individual; si no, pasa al Spri
 `feat/plataforma/ci-prueba-roja` (es evidencia, no código) ni `feat/nucleo/estandarizacion-reportes` (ver
 «Carpetas reservadas» en `docs/convenciones.md`; se reubica a `herramientas/` sin datos de avance dentro).
 
+## Corte final del lunes 5 de octubre (19:00, después del plazo de gracia de las 18:00)
+
+Medido sobre `origin/develop` = `06d09bb`. Solo cambian estas filas; las demás quedan como en el corte del
+domingo. Es el % que lleva el documento entregado en Teams y la presentación del martes.
+
+| Id | Quién | Commit · hora | % | Veredicto | Nota |
+|---|---|---|---|---|---|
+| SP2-A01 | María Fernanda | `ae79752` · `4ceb3a9` · `06d09bb` · 5-oct 17:43–17:59 | **100 %** | Aprobado (plazo de gracia) | Diagrama con 6 actores y 17 casos; fichas CU-01…CU-11 |
+| SP2-A04 | Valois | `b69191e` · `a20fa30` · 5-oct 16:45 | **100 %** | Aprobado | Las 7 capturas ya están en el repo |
+| SP2-A10 | Mau | `69b7a8d` (rama `feat/nucleo/ia-proveedor`) | **100 %** | Aprobado | Encuesta del 4-oct confirmada por Fer; falta corregir el conteo del ADR (la captura muestra 5 👍) |
+| SP2-A14 | Valois | `243b4d8` · `a20fa30` · 5-oct 16:41–16:45 | **100 %** | Aprobado (plazo de gracia) | Una sola lista de variables; aclarar si `LLM_API_KEY` ya existe en Render |
+| SP2-A15 | Diego | — | **100 %** | Aprobado | Vista «Sprint 2» verificada por Fer en GitHub (5-oct 19:10) |
+| SP2-A18 | María Fernanda | `4ceb3a9` · `06d09bb` · 5-oct 17:53–17:59 | **100 %** | Aprobado | Archivo revisado nombrado; 5 de 5 secciones |
+| SP2-A19 | Francisco | `2780155` · 5-oct 14:23 | **100 %** | Aprobado (plazo de gracia) | Nombra el borrador revisado |
+| SP2-A20 | Francisco | `dbdd5ab` · 5-oct 14:25 | **100 %** | Aprobado (plazo de gracia) | Sprints de la planeación nueva |
+| SP2-A22 | Maybe | `89ae4a2` · 3-oct 19:58 | **100 %** | Aprobado | El criterio de RF/RNF no se le pidió en el mensaje (error de la indicación, no suyo) |
+| SP2-A23 | Fer | — | **80 %** | Aprobado | Sube al 100 % al quedar en Teams |
+
+**Sin cambio, pasan al Sprint 3 con nombre:** SP2-A02 (80 %) → **SP3-A14** Maybe · SP2-A09 (50 %) → **SP3-A12** Sergio.
+SP2-A13 queda en 80 % (faltan las ligas de las dos corridas): entra al Sprint 3 dentro de SP3-A34 (Yorch).
+
+**Promedio final del Sprint 2: 93 %** (2240/24). En el reporte individual, SP2-A24 cuenta 100 % al subirlo
+(decisión de Fer, 5-oct 19:25); el documento del equipo conserva lo medido al corte (A23 80 %, A24 50 %).
+**Revisión del martes 6-oct:** asistieron 11 de 11 y los 11 subieron su reporte (Fer). ⚠️ En clase se dijo
+«95 %»; el número del documento es **93 %**: la cifra que se dice en clase es siempre la del documento.
+
 Nadie edita el documento del sprint directamente: lo ensambla el coordinador con estos insumos, para
 que tenga una sola voz.
