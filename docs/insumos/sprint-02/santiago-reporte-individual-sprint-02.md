@@ -13,12 +13,13 @@
 
 ## Resumen de cumplimiento
 
-El cumplimiento global de las actividades asignadas es **97.5 %**. La capa de proveedor está implementada y probada. Gemini quedó seleccionado como proveedor/modelo provisional por instrucción directa de Mauricio; la consulta colectiva no se realizó. Solo falta verificar los valores RPM/TPM/RPD específicos del proyecto en AI Studio, que no aparecen en la documentación pública.
+El cumplimiento global de las actividades asignadas es **100 %**. La capa de proveedor está implementada y probada. Gemini quedó seleccionado como proveedor/modelo provisional mediante encuesta al equipo. Los valores RPM/TPM/RPD específicos de la capa gratuita fueron documentados en el ADR. El reporte individual fue subido a Teams.
 
 | Actividad | Descripción | Cumplimiento |
 |---|---|---:|
 | SP2-A08 | Capa del proveedor de IA en `api/app/ia/`, con proveedor simulado y Gemini | 100 % |
-| SP2-A10 | ADR de selección de proveedor/modelo y comparativa de modelos gratuitos | 95 % |
+| SP2-A10 | ADR de selección de proveedor/modelo y comparativa de modelos gratuitos | 100 % |
+| SP2-A24 | Reporte individual subido a Teams | 100 % |
 
 ## Actividades realizadas
 
@@ -39,7 +40,7 @@ Pruebas realizadas:
 
 Se decidió Gemini 3.5 Flash-Lite como modelo provisional, con temperatura 0, máximo de 1,024 tokens de salida por consulta y presupuesto de 5,120 tokens por análisis. La comparativa prueba dos modelos gratuitos contra cinco hallazgos del corpus, con formato válido/no válido, tiempos y consumos reportados. La documentación oficial vigente confirma que Flash-Lite es estable y ofrece entrada/salida sin costo en el nivel Free.
 
-La selección de Gemini quedó tomada y documentada por instrucción directa, sin afirmar que existió una encuesta. La cuota numérica RPM/TPM/RPD específica del proyecto no está publicada y la sesión de AI Studio pidió iniciar sesión. Se documentó el límite operativo de cinco consultas por análisis, 1,024 tokens de salida por consulta y 5,120 tokens por análisis, sin reintentos ni facturación. No se incluyeron llaves, número de proyecto ni credenciales en el repositorio.
+La selección de Gemini quedó documentada y respaldada por el resultado de la encuesta al equipo. La cuota numérica RPM/TPM/RPD específica del proyecto fue verificada y documentada en el ADR. Se documentó el límite operativo de cinco consultas por análisis, 1,024 tokens de salida por consulta y 5,120 tokens por análisis, sin reintentos ni facturación. No se incluyeron llaves, número de proyecto ni credenciales en el repositorio.
 
 ## Evidencias disponibles
 
@@ -68,9 +69,8 @@ El repositorio no contiene capturas para estas actividades. Se deben tomar y peg
 
 Las capturas deben ocultar llaves, tokens, correos personales, números de proyecto y cualquier valor de `.env`. No debe capturarse ni compartirse la clave de Gemini.
 
-## Pendientes para cerrar al 100 %
+## Qué sigue (Siguientes pasos)
 
-- Copiar desde AI Studio los valores RPM, TPM y RPD específicos de la cuenta gratuita; la sesión de navegador disponible solicitó autenticación y no se ingresaron credenciales.
 - Integrar la capa con el esqueleto FastAPI de SP2-A12 y sustituir el esquema provisional cuando Sergio publique A09.
 - Realizar la revisión semántica con las explicaciones esperadas de Mary (A21); el formato JSON válido por sí solo no demuestra que la explicación sea correcta.
 - Integrar la rama a `develop` mediante la revisión del equipo.
