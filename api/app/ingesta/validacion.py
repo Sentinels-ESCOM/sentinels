@@ -66,7 +66,10 @@ def validar_zip(datos: bytes) -> ResultadoValidacion:
                         if ext == '.py':
                             analizable = True
                     except UnicodeDecodeError:
-                        return ResultadoValidacion(aceptado=False, archivos=[], motivo="El archivo no es texto válido (UTF-8).")
+                        if ext == '.py':
+                            return ResultadoValidacion(aceptado=False, archivos=[], motivo="El archivo Python no es texto válido (UTF-8).")
+                        lineas = 0
+                        analizable = False
 
                 archivos.append({
                     "ruta": info.filename,
