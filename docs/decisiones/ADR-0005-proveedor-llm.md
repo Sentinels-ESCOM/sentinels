@@ -104,4 +104,4 @@ de Mary ni ejecuta los fragmentos.
 
 ## Registro de consulta y decisión
 
-**Resultado de la encuesta:** En la encuesta realizada al equipo en el grupo interno de WhatsApp el 4 de octubre de 2026, se consultó cuál modelo usar basándose en sus resultados. Ganó la Opción 1 (Gemini 3.5 Flash-Lite) seleccionada por mayoría (6 votos a favor) frente a la Opción 2 (Gemini 3.5 Flash, con 2 votos a favor) y 3 abstenciones. Por tanto, se selecciona el modelo ganador como inicial y el proveedor simulado para CI y desarrollo sin red. Los valores numéricos RPM/TPM/RPD fueron verificados en la capa gratuita y documentados arriba.
+**Resultado de la encuesta:** En la encuesta realizada al equipo en el grupo interno de WhatsApp el 4 de octubre de 2026, se consultó cuál modelo usar basándose en sus resultados. Ganó la Opción 1 (Gemini 3.5 Flash-Lite) seleccionada por mayoría (6 votos a favor) frente a la Opción 2 (Gemini 3.5 Flash, con 0 votos a favor) y 6 abstenciones. Por tanto, se selecciona el modelo ganador como inicial y el proveedor simulado para CI y desarrollo sin red. Los valores numéricos RPM/TPM/RPD fueron verificados en la capa gratuita y documentados arriba.
