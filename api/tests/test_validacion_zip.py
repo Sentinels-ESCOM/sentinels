@@ -1,3 +1,4 @@
+from __future__ import annotations
 import io
 import zipfile
 from app.ingesta.validacion import validar_zip
