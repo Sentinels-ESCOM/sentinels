@@ -39,6 +39,7 @@ La plantilla y lista oficial está en `.env.example` (raíz del repositorio).
 | `LLM_API_KEY` | Llave del proveedor del modelo | **Sí** | `.env` local de quien la usa y Render. Jamás en el repositorio, capturas ni mensajes |
 | `LLM_MAX_TOKENS_POR_ANALISIS` | Tope de tokens por análisis (RNF-05) | No | `.env` local y Render |
 | `LLM_PROVIDER_TIMEOUT_SECONDS` | Segundos máximos de espera al proveedor antes de devolver el aviso de IA no disponible (RNF-12) | No | `.env` local y Render |
+| `LLM_CUOTA_DIARIA_POR_USUARIO` | Consultas al modelo por usuario y día, contado en hora de la Ciudad de México (RN-04). Default 20; `0` = ninguna consulta; negativo o no numérico impide arrancar la API | No | `.env` local y Render |
 | `SANDBOX_ENABLED` | `false` = la ejecución de código analizado queda desactivada (ADR-0003) | No | `.env` local y Render |
 
 Valores actuales en Render: `LLM_PROVEEDOR=simulado`, `LLM_MODELO=gemini-3.5-flash-lite`, `LLM_MAX_TOKENS_POR_ANALISIS=5120`, `LLM_PROVIDER_TIMEOUT_SECONDS=30`. `LLM_API_KEY` queda sin crear hasta que se decida la llave del servidor con Fer.
