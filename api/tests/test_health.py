@@ -10,4 +10,4 @@ def test_health_responde_200():
 
 
 def test_health_cuerpo():
-    assert client.get("/health").json() == {"status": "ok", "version": "0.1.0"}
+    assert client.get("/health").json() == {"status": "ok", "version": "0.2.0"}
