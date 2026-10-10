@@ -243,16 +243,14 @@ export default function ContextReviewPage() {
               </dl>
             </div>
             <span
-              className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium ring-1 ${
-                consent.vigente
+              className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium ring-1 ${consent.vigente
                   ? "bg-emerald-500/15 text-emerald-300 ring-emerald-500/30"
                   : "bg-amber-500/15 text-amber-300 ring-amber-500/30"
-              }`}
+                }`}
             >
               <span
-                className={`h-2 w-2 rounded-full ${
-                  consent.vigente ? "bg-emerald-400" : "bg-amber-400"
-                }`}
+                className={`h-2 w-2 rounded-full ${consent.vigente ? "bg-emerald-400" : "bg-amber-400"
+                  }`}
               />
               {consent.vigente ? "Aceptación vigente" : "Sin aceptación"}
             </span>
@@ -332,11 +330,10 @@ export default function ContextReviewPage() {
                 {elements.map((el) => (
                   <li
                     key={el.id}
-                    className={`rounded-xl border bg-slate-900/60 p-5 transition ${
-                      el.accepted
+                    className={`rounded-xl border bg-slate-900/60 p-5 transition ${el.accepted
                         ? "border-emerald-500/40 shadow-md shadow-emerald-900/20"
                         : "border-slate-800 hover:border-slate-700"
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center gap-3">
                       <span className="font-mono text-xs text-slate-500">{el.id}</span>
@@ -404,11 +401,10 @@ export default function ContextReviewPage() {
                         id={`btn-aceptar-${el.id}`}
                         type="button"
                         onClick={() => handleToggleAccept(el.id)}
-                        className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
-                          el.accepted
+                        className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${el.accepted
                             ? "bg-emerald-600/20 text-emerald-300 ring-1 ring-emerald-500/40 hover:bg-emerald-600/30"
                             : "border border-slate-700 text-slate-300 hover:border-emerald-500/60 hover:text-emerald-300"
-                        }`}
+                          }`}
                       >
                         {el.accepted ? "Aceptado" : "Aceptar"}
                       </button>
