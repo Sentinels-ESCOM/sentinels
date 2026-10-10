@@ -1,5 +1,6 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "--disable-socket --allow-unix-socket"
 norecursedirs = ["corpus", ".venv", "venv"]
 
 [tool.ruff]
