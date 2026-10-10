@@ -76,26 +76,26 @@ export function AuthForm({ mode, initialError }: AuthFormProps) {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-zinc-950 px-6 py-12 text-zinc-50">
-      <section className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-8 shadow-xl">
-        <Link href="/" className="text-sm font-semibold text-cyan-300 hover:text-cyan-200">
+    <main className="flex min-h-screen items-center justify-center bg-fondo px-6 py-12 text-texto">
+      <section className="w-full max-w-md rounded-2xl border border-borde bg-superficie p-8 shadow-xl">
+        <Link href="/" className="text-sm font-semibold text-marca hover:underline">
           Sentinels
         </Link>
         <h1 className="mt-6 text-3xl font-semibold tracking-tight">
           {isRegister ? "Crear cuenta" : "Iniciar sesión"}
         </h1>
-        <p className="mt-2 text-sm text-zinc-300">
+        <p className="mt-2 text-sm text-texto-suave">
           {isRegister
             ? "Regístrate con tu correo y una contraseña."
             : "Entra para continuar a tus proyectos."}
         </p>
 
         <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
-          <label className="block text-sm font-medium text-zinc-200">
+          <label className="block text-sm font-medium text-texto">
             Correo electrónico
             <input
               autoComplete="email"
-              className="mt-2 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-zinc-50 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30"
+              className="mt-2 w-full rounded-lg border border-borde bg-superficie px-3 py-2.5 text-texto outline-none focus:border-acento focus:ring-2 focus:ring-acento"
               onChange={(event) => setEmail(event.target.value)}
               required
               type="email"
@@ -103,11 +103,11 @@ export function AuthForm({ mode, initialError }: AuthFormProps) {
             />
           </label>
 
-          <label className="block text-sm font-medium text-zinc-200">
+          <label className="block text-sm font-medium text-texto">
             Contraseña
             <input
               autoComplete={isRegister ? "new-password" : "current-password"}
-              className="mt-2 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-zinc-50 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30"
+              className="mt-2 w-full rounded-lg border border-borde bg-superficie px-3 py-2.5 text-texto outline-none focus:border-acento focus:ring-2 focus:ring-acento"
               onChange={(event) => setPassword(event.target.value)}
               required
               type="password"
@@ -116,18 +116,18 @@ export function AuthForm({ mode, initialError }: AuthFormProps) {
           </label>
 
           {error && (
-            <p className="rounded-lg border border-red-900 bg-red-950/50 px-3 py-2 text-sm text-red-200" role="alert">
+            <p className="rounded-lg border border-critica bg-superficie-suave px-3 py-2 text-sm text-critica" role="alert">
               {error}
             </p>
           )}
           {message && (
-            <p className="rounded-lg border border-emerald-900 bg-emerald-950/50 px-3 py-2 text-sm text-emerald-200" role="status">
+            <p className="rounded-lg border border-acento bg-acento-suave px-3 py-2 text-sm text-marca" role="status">
               {message}
             </p>
           )}
 
           <button
-            className="w-full rounded-lg bg-cyan-400 px-4 py-2.5 font-semibold text-zinc-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-lg bg-acento px-4 py-2.5 font-semibold text-marca transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
             disabled={isSubmitting}
             type="submit"
           >
@@ -139,10 +139,10 @@ export function AuthForm({ mode, initialError }: AuthFormProps) {
           </button>
         </form>
 
-        <p className="mt-6 text-sm text-zinc-300">
+        <p className="mt-6 text-sm text-texto-suave">
           {isRegister ? "¿Ya tienes cuenta? " : "¿Aún no tienes cuenta? "}
           <Link
-            className="font-medium text-cyan-300 underline-offset-4 hover:underline"
+            className="font-medium text-marca underline-offset-4 hover:underline"
             href={isRegister ? "/entrar" : "/registro"}
           >
             {isRegister ? "Inicia sesión" : "Regístrate"}
