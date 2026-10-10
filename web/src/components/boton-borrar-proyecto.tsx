@@ -48,7 +48,7 @@ export function BotonBorrarProyecto({
   return (
     <>
       <button
-        className="rounded-lg border border-critica px-3 py-2 font-medium text-critica hover:bg-superficie-suave"
+        className="rounded-lg border border-critica px-3 py-2 font-medium text-critica focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento hover:bg-superficie-suave"
         onClick={() => {
           setError("");
           setIsConfirming(true);
@@ -91,7 +91,7 @@ export function BotonBorrarProyecto({
 
             <div className="mt-6 flex justify-end gap-3">
               <button
-                className="rounded-lg border border-borde bg-superficie px-4 py-2 font-medium text-texto hover:bg-superficie-suave disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-lg border border-borde bg-superficie px-4 py-2 font-medium text-texto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento hover:bg-superficie-suave disabled:cursor-not-allowed disabled:opacity-60"
                 disabled={isDeleting}
                 onClick={cancelDelete}
                 type="button"
@@ -99,7 +99,7 @@ export function BotonBorrarProyecto({
                 Cancelar
               </button>
               <button
-                className="rounded-lg bg-critica px-4 py-2 font-semibold text-superficie hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-lg bg-critica px-4 py-2 font-semibold text-superficie focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
                 disabled={isDeleting}
                 onClick={handleDelete}
                 type="button"
