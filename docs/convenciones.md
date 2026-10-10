@@ -139,15 +139,17 @@ componentes ni de íconos sin ADR (shadcn/ui se evalúa en el Sprint 4).
 |---|---|---|---|
 | Fondo de la página | `bg-fondo` | `#EAF1F3` | `bg-zinc-950`, `bg-slate-950`, `bg-gray-*` |
 | Tarjetas, formularios, barra lateral | `bg-superficie` | `#FFFFFF` | `bg-zinc-900`, `bg-slate-900` |
-| Barra superior, títulos, texto de marca | `bg-marca` / `text-marca` | `#123C4A` | `bg-zinc-800`, `text-white` en la barra |
-| Botón primario, enlaces, foco | `bg-acento` / `text-acento` / `ring-acento` | `#19C7A5` | `bg-cyan-400`, `bg-indigo-*`, `bg-emerald-*` |
+| Barra superior, títulos, texto de marca, **enlaces (subrayados)** | `bg-marca` / `text-marca` | `#123C4A` | `bg-zinc-800`, `text-white` en la barra |
+| Botón primario (**con texto `text-marca`, nunca blanco**), bordes activos, foco | `bg-acento text-marca` / `border-acento` / `ring-acento` | `#19C7A5` | `bg-cyan-400`, `bg-indigo-*`, `bg-emerald-*` |
 | Texto normal | `text-texto` | `#111827` | `text-zinc-100`, `text-slate-200` |
-| Texto secundario, ayudas | `text-texto-suave` | `#667085` | `text-zinc-400`, `text-slate-400` |
+| Texto secundario, ayudas (**solo sobre `superficie` o `superficie-suave`**) | `text-texto-suave` | `#667085` | `text-zinc-400`, `text-slate-400` |
 | Bordes y separadores | `border-borde` | `#E5E7EB` | `border-zinc-800`, `border-slate-800` |
 | Fondo de filas alternas, cajas de ayuda | `bg-superficie-suave` | `#F9FAFB` | `bg-zinc-900/50` |
 | Fondo de la zona de carga activa | `bg-acento-suave` | `#F0FDFA` | — |
-| Severidad crítica / alta / media | `text-critica` / `text-alta` / `text-media` | rojo / naranja / ámbar (los fija el PR de tokens con contraste AA) | `text-red-500`, `text-amber-*` |
+| Severidad crítica / alta / media | `text-critica` / `text-alta` / `text-media` (y `border-*`) | `#DC2626` / `#C2410C` / `#A16207` | `text-red-500`, `text-amber-*` |
 
 Antes de abrir un PR a `web/`: `grep -rnE "(zinc|slate|cyan|indigo|violet|emerald|amber)-[0-9]{2,3}|dark:" web/src` debe devolver 0 líneas
 en tu rama. Textos en español de México; la tipografía es la del sistema (`font-sans`).
 
+**Contraste medido (S010-P2, WCAG AA ≥ 4.5):** blanco sobre `acento` = **2.15 ✗** · `marca` sobre `acento` = 5.51 ✓ · `acento` como texto sobre blanco = 2.15 ✗ ·
+`texto-suave` sobre `fondo` = 4.35 ✗ (sobre blanco 4.97 ✓) · severidades sobre blanco 4.83 / 5.18 / 4.92 ✓. El muestrario vive en `/estilo`.
