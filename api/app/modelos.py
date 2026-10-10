@@ -1,5 +1,7 @@
 """Modelos de entrada y salida de la API (coinciden con toribio-api-v0-2.yaml)."""
 
+from enum import Enum
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -29,3 +31,22 @@ class Proyecto(BaseModel):
 
 class ListaProyectos(BaseModel):
     proyectos: list[Proyecto]
+
+
+class TipoElemento(str, Enum):
+    regla_negocio = "regla_negocio"
+    requerimiento = "requerimiento"
+    caso_de_uso = "caso_de_uso"
+
+
+class Elemento(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    id: str
+    tipo: TipoElemento
+    texto: str
+    frase_origen: str
+
+
+class ListaElementos(BaseModel):
+    elementos: list[Elemento]
+

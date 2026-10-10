@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
-from app.modelos import ListaProyectos, Proyecto, ProyectoNuevo
+from app.modelos import ListaElementos, ListaProyectos, Proyecto, ProyectoNuevo
 from app.supabase import ClienteSupabase, ErrorSupabase, get_supabase
 
 router = APIRouter(prefix="/proyectos", tags=["proyectos"])
@@ -36,3 +36,18 @@ def listar_proyectos(
     except ErrorSupabase as error:
         raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
     return ListaProyectos(proyectos=[Proyecto.desde_fila(f) for f in filas])
+
+
+# Almacén provisional en memoria para SP3-A09
+almacen_elementos: dict[str, ListaElementos] = {}
+
+
+@router.put("/{id}/contexto/elementos", response_model=ListaElementos)
+def guardar_elementos(
+    id: str,
+    payload: ListaElementos,
+    sesion: Annotated[Sesion, Depends(sesion_actual)],
+) -> ListaElementos:
+    """Guarda la lista de elementos validados (SP3-A09)."""
+    almacen_elementos[id] = payload
+    return payload
