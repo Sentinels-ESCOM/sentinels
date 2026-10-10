@@ -23,7 +23,27 @@ CUOTA_DIARIA_POR_DEFECTO = 20
 MOTIVO_SIN_ACEPTACION = "sin_aceptacion"
 MOTIVO_CUOTA_AGOTADA = "cuota_agotada"
 
+# Lo que el usuario ve antes de aceptar el envío (RN-09: «después de ver qué proveedor se usa y si
+# puede usar los datos»). Un proveedor sin texto aquí no se puede aceptar (SP3-A08.3).
+USO_DE_DATOS_POR_PROVEEDOR = {
+    "simulado": (
+        "Proveedor simulado: el código no sale del servidor de Sentinels ni se envía a ningún tercero."
+    ),
+    "gemini": (
+        "Google Gemini, capa gratuita: según los términos de Google para servicios sin pago, el "
+        "contenido enviado puede usarse para mejorar sus productos y puede ser revisado por personas. "
+        "No envíes datos personales ni secretos."
+    ),
+}
+
 T = TypeVar("T")
+
+
+def proveedor_configurado() -> str:
+    """El proveedor vigente, con la misma regla que factory.py (LLM_PROVEEDOR; simulado por defecto)."""
+    from .factory import environment_setting
+
+    return environment_setting("LLM_PROVEEDOR", "LLM_PROVIDER", "simulado").strip().lower()
 
 
 class ConfiguracionInvalidaError(ValueError):
