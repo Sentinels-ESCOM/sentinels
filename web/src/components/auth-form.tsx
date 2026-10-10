@@ -10,6 +10,20 @@ type AuthFormProps = {
   initialError?: string;
 };
 
+function getAuthErrorMessage(error: unknown) {
+  if (typeof error === "object" && error !== null && "code" in error) {
+    if (error.code === "invalid_credentials") {
+      return "Correo o contraseña incorrectos, intenta de nuevo.";
+    }
+
+    if (error.code === "weak_password") {
+      return "La contraseña no cumple los requisitos mínimos de seguridad.";
+    }
+  }
+
+  return "No se pudo completar la solicitud.";
+}
+
 export function AuthForm({ mode, initialError }: AuthFormProps) {
   const router = useRouter();
   const isRegister = mode === "register";
@@ -65,11 +79,7 @@ export function AuthForm({ mode, initialError }: AuthFormProps) {
       router.replace("/proyectos");
       router.refresh();
     } catch (submissionError) {
-      setError(
-        submissionError instanceof Error
-          ? submissionError.message
-          : "No se pudo completar la solicitud.",
-      );
+      setError(getAuthErrorMessage(submissionError));
     } finally {
       setIsSubmitting(false);
     }
