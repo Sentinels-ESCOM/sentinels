@@ -149,6 +149,17 @@ export function AuthForm({ mode, initialError }: AuthFormProps) {
           </button>
         </form>
 
+        {!isRegister && (
+          <p className="mt-4 text-sm">
+            <Link
+              className="font-medium text-marca underline-offset-4 hover:underline"
+              href="/recuperar"
+            >
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </p>
+        )}
+
         <p className="mt-6 text-sm text-texto-suave">
           {isRegister ? "¿Ya tienes cuenta? " : "¿Aún no tienes cuenta? "}
           <Link
