@@ -45,4 +45,4 @@ jobs:
           cache: pip
           cache-dependency-path: api/requirements.txt
       - run: pip install -r requirements.txt
-      - run: pytest --ignore=tests/corpus
+      - run: pytest --ignore-glob='*/tests/corpus*'
