@@ -1,1 +1,14 @@
 @import "tailwindcss";
+
+@theme {
+  --color-fondo: #f8fafc;
+  --color-superficie: #ffffff;
+  --color-borde: #e2e8f0;
+  --color-texto: #0f172a;
+  --color-texto-secundario: #64748b;
+  --color-marca: #0f4c5c;
+  --color-marca-hover: #0b3945;
+  --color-acento: #00b4d8;
+  --color-acento-hover: #0096c7;
+  --color-peligro: #dc2626;
+}@import "tailwindcss";
