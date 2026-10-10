@@ -11,13 +11,13 @@ export default function Home() {
       </p>
       <nav aria-label="Acceso a la cuenta" className="mt-8 flex gap-4">
         <Link
-          className="rounded-lg border border-borde px-4 py-2 font-medium hover:border-marca hover:text-marca"
+          className="rounded-lg border border-borde px-4 py-2 font-medium text-marca underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento hover:border-marca"
           href="/entrar"
         >
           Iniciar sesión
         </Link>
         <Link
-          className="rounded-lg bg-acento px-4 py-2 font-semibold text-marca hover:brightness-95"
+          className="rounded-lg bg-acento px-4 py-2 font-semibold text-marca focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento hover:brightness-95"
           href="/registro"
         >
           Crear cuenta

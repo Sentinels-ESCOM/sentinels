@@ -88,7 +88,10 @@ export function AuthForm({ mode, initialError }: AuthFormProps) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-fondo px-6 py-12 text-texto">
       <section className="w-full max-w-md rounded-2xl border border-borde bg-superficie p-8 shadow-xl">
-        <Link href="/" className="text-sm font-semibold text-marca hover:underline">
+        <Link
+          href="/"
+          className="text-sm font-semibold text-marca underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento"
+        >
           Sentinels
         </Link>
         <h1 className="mt-6 text-3xl font-semibold tracking-tight">
@@ -137,7 +140,7 @@ export function AuthForm({ mode, initialError }: AuthFormProps) {
           )}
 
           <button
-            className="w-full rounded-lg bg-acento px-4 py-2.5 font-semibold text-marca transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-lg bg-acento px-4 py-2.5 font-semibold text-marca transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
             disabled={isSubmitting}
             type="submit"
           >
@@ -152,7 +155,7 @@ export function AuthForm({ mode, initialError }: AuthFormProps) {
         {!isRegister && (
           <p className="mt-4 text-sm">
             <Link
-              className="font-medium text-marca underline-offset-4 hover:underline"
+              className="font-medium text-marca underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento"
               href="/recuperar"
             >
               ¿Olvidaste tu contraseña?
@@ -163,7 +166,7 @@ export function AuthForm({ mode, initialError }: AuthFormProps) {
         <p className="mt-6 text-sm text-texto-suave">
           {isRegister ? "¿Ya tienes cuenta? " : "¿Aún no tienes cuenta? "}
           <Link
-            className="font-medium text-marca underline-offset-4 hover:underline"
+            className="font-medium text-marca underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento"
             href={isRegister ? "/entrar" : "/registro"}
           >
             {isRegister ? "Inicia sesión" : "Regístrate"}

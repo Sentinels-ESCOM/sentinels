@@ -64,7 +64,10 @@ export function PasswordRecoveryRequestForm() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-fondo px-6 py-12 text-texto">
       <section className="w-full max-w-md rounded-2xl border border-borde bg-superficie p-8 shadow-xl">
-        <Link href="/" className="text-sm font-semibold text-marca hover:underline">
+        <Link
+          href="/"
+          className="text-sm font-semibold text-marca underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento"
+        >
           Sentinels
         </Link>
         <h1 className="mt-6 text-3xl font-semibold tracking-tight">
@@ -105,7 +108,7 @@ export function PasswordRecoveryRequestForm() {
           )}
 
           <button
-            className="w-full rounded-lg bg-acento px-4 py-2.5 font-semibold text-marca transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-lg bg-acento px-4 py-2.5 font-semibold text-marca transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
             disabled={isSubmitting}
             type="submit"
           >
@@ -115,7 +118,7 @@ export function PasswordRecoveryRequestForm() {
 
         <p className="mt-6 text-sm">
           <Link
-            className="font-medium text-marca underline-offset-4 hover:underline"
+            className="font-medium text-marca underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento"
             href="/entrar"
           >
             Volver a iniciar sesión
@@ -166,7 +169,10 @@ export function PasswordUpdateForm({
   return (
     <main className="flex min-h-screen items-center justify-center bg-fondo px-6 py-12 text-texto">
       <section className="w-full max-w-md rounded-2xl border border-borde bg-superficie p-8 shadow-xl">
-        <Link href="/" className="text-sm font-semibold text-marca hover:underline">
+        <Link
+          href="/"
+          className="text-sm font-semibold text-marca underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento"
+        >
           Sentinels
         </Link>
         <h1 className="mt-6 text-3xl font-semibold tracking-tight">
@@ -181,7 +187,7 @@ export function PasswordUpdateForm({
               {error || INVALID_RECOVERY_LINK_MESSAGE}
             </p>
             <Link
-              className="mt-6 inline-block font-medium text-marca underline-offset-4 hover:underline"
+              className="mt-6 inline-block font-medium text-marca underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento"
               href="/recuperar"
             >
               Solicitar otro enlace
@@ -223,7 +229,7 @@ export function PasswordUpdateForm({
               )}
 
               <button
-                className="w-full rounded-lg bg-acento px-4 py-2.5 font-semibold text-marca transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+                className="w-full rounded-lg bg-acento px-4 py-2.5 font-semibold text-marca transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
                 disabled={isSubmitting}
                 type="submit"
               >
@@ -234,7 +240,7 @@ export function PasswordUpdateForm({
         )}
         <p className="mt-6 text-sm">
           <Link
-            className="font-medium text-marca underline-offset-4 hover:underline"
+            className="font-medium text-marca underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento"
             href="/entrar"
           >
             Ir a iniciar sesión
