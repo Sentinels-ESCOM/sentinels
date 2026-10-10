@@ -10,7 +10,7 @@ evidencia. Si esa semana no puedes usar git, mándaselo a Fer por WhatsApp y él
 |---|---|
 | **Jueves 8-oct 12:00** | SP3-A18 (plantilla de la ficha v2, María Fernanda) — sin ella nadie empieza su ficha |
 | **Jueves 8-oct 20:00** | Las piezas de las que dependen otros (marcadas 🕗 en la tabla): validador de zips (Mau), inicio de sesión y `api.ts` (Yorch), `POST /proyectos` y OpenAPI v0.2 (Jess), instrucciones y esquema único (Sergio), contextos esperados (Mary), registro y candado de consultas (Fer) |
-| **Viernes 9-oct 22:00** | Las 9 fichas v2 de casos de uso (SP3-A19…A27), para que Mary las revise el sábado |
+| ~~Viernes 9-oct 22:00~~ → **sábado 10-oct 20:00** | Las 9 fichas v2 de casos de uso (SP3-A19…A27). **Corrido el 10-oct:** la profesora corrigió la plantilla el viernes 9 por la mañana y la versión final se publicó el viernes 16:49; nadie pierde puntos por el cambio (Fer, 9-oct 18:59). Mary las revisa el **domingo 11-oct antes de las 12:00** (SP3-A28) |
 | **Sábado 10-oct 20:00** | **Todo lo demás.** Es la fecha que manda |
 | **Lunes 12-oct** | SP3-A30 (Francisco, 16:00) y SP3-A29 (María Fernanda, 18:00) sobre lo integrado el domingo |
 | **Martes 13-oct 07:00** | Documento en Teams (Fer) y **tu reporte individual en Teams (tú)** |
@@ -214,8 +214,9 @@ representantes. Fer lleva además la coordinación (SP3-A37).
 **SP3-A18 · Plantilla de la ficha v2 de caso de uso** — María Fernanda · S · `cu-v2/PLANTILLA.md` · **jueves 8-oct 12:00**
 | Sub | Se da por hecho cuando… |
 |---|---|
-| A18.1 | Campos: actor(es) · precondiciones · disparador · flujo principal numerado · flujos alternos · excepciones (con el mensaje que ve el usuario) · postcondición · RF/RN que cubre · pantalla o mockup · **qué implementa el Sprint 3 y qué queda para después** · cambios respecto a la v1 |
+| A18.1 | Campos **según lo que corrigió la profesora el viernes 9-oct** (lo que ella pide es alcance): **autor del caso de uso** y **objetivo** al principio · tabla con actor(es) · precondiciones · flujos alternos · excepciones (con el mensaje exacto que ve el usuario) · postcondición · RF/RN que cubre · pantalla o mockup · **flujo principal fuera de la tabla, numerado, diciendo qué pantalla se ejecuta en cada paso**. ~~disparador~~ y ~~qué implementa el Sprint 3 / cambios respecto a la v1~~ **salen de la ficha** por indicación de la profesora (eso lo pone el coordinador en la planeación del documento) |
 | A18.2 | Un ejemplo llenado (CU-01 con su v1) para que nadie adivine el nivel de detalle |
+**Medido 10-oct (S010):** `PLANTILLA.md` final publicada en el grupo el vie 9-oct 16:49 (2 kB) — **A18 = 2/2, aprobada con anotaciones** (ver `auditoria-S010-insumos-2026-10-10.md`).
 
 **SP3-A17 · Diagrama de casos de uso en notación UML** — María Fernanda · M · `olivares-casos-de-uso-uml.puml` + `.png`
 | Sub | Se da por hecho cuando… |
@@ -251,7 +252,7 @@ representantes. Fer lleva además la coordinación (SP3-A37).
 | A10.4 | `LEEME.md` de la carpeta: qué hay, para qué sprint y cómo se compara contra la respuesta del modelo |
 **No incluye:** correr el modelo (A07).
 
-**SP3-A28 · Revisión cruzada de las 9 fichas v2** — Mary · M · `flores-revision-fichas-v2.md` · sábado: por ficha, ¿sigue la plantilla?, ¿el flujo coincide con lo que se programó (cita del PR o del `.md` del autor)?, ¿RF/RN correctos?, y ≥ 1 observación o «sin observaciones».
+**SP3-A28 · Revisión cruzada de las 9 fichas v2** — Mary · M · `flores-revision-fichas-v2.md` · ~~sábado~~ **domingo 11-oct antes de las 12:00** (las fichas llegan el sábado 20:00): por ficha, ¿sigue la plantilla?, ¿el flujo coincide con lo que se programó (cita del PR o del `.md` del autor)?, ¿RF/RN correctos?, y ≥ 1 observación o «sin observaciones».
 
 **SP3-A14 · Arrastre de SP2-A02: mockup 3 con `[Estático]`** — Maybe · S
 | Sub | Se da por hecho cuando… |
@@ -272,13 +273,14 @@ representantes. Fer lleva además la coordinación (SP3-A37).
 ### Las 9 fichas v2 (SP3-A19…A27) — subactividades comunes
 
 Una por persona: A19 CU-01 Yorch · A20 CU-02 Diego · A21 CU-03 Valois · A22 CU-04 Jess · A23 CU-05 Francisco · A24 CU-06
-Maybe · A25 CU-09 Luis · A26 CU-12 Sergio · A27 CU-13 Mau. **Viernes 9-oct 22:00.**
+Maybe · A25 CU-09 Luis · A26 CU-12 Sergio · A27 CU-13 Mau. ~~Viernes 9-oct 22:00~~ → **sábado 10-oct 20:00** (plantilla final del viernes 16:49; sin penalización por el cambio).
 
 | Sub | Se da por hecho cuando… |
 |---|---|
-| .1 | Todos los campos de la plantilla (A18) llenos; flujo principal de ≥ 5 pasos y ≥ 2 flujos alternos o excepciones con el mensaje que ve el usuario |
-| .2 | «Qué implementa el Sprint 3» coincide con lo que tú o tu subequipo programan esta semana (o «nada este sprint», dicho a propósito) |
-| .3 | «Cambios respecto a la v1»: ≥ 1 cambio con su razón, o «la v1 se conserva» con su razón |
+| .1 | Todos los campos de la **plantilla final (vie 9-oct 16:49)** llenos: autor, objetivo, la tabla de 7 campos y el flujo principal **fuera de la tabla** con ≥ 5 pasos que nombran la pantalla (en negritas, como el ejemplo) y ≥ 2 flujos alternos o excepciones con el mensaje exacto que ve el usuario |
+| .2 | RF/RN con los ids **del documento del Sprint 2** (los que valen; p. ej. RF-29 = borrar proyecto, RF-30 = recuperar contraseña), actores vigentes (**sin ACT-6 ni CU-11**) y una pantalla o mockup que existe por nombre (mockups de Maybe o wireframes de Diego) |
+| .3 | El flujo principal coincide con lo que tú o tu subequipo programan esta semana o con lo ya desplegado — lo verifica Mary en A28 con cita del PR o del `.md` del autor; si tu caso no se programa este sprint, lo dices en tu `.md` de evidencias o en el mensaje del commit, **no en la ficha** |
+*(Reescritas el 10-oct: la profesora quitó de la ficha «disparador», «qué implementa el Sprint 3» y «cambios respecto a la v1». Las ids .1–.3 no cambian; cambia lo que miden.)*
 
 ### Coordinación (Fer)
 
