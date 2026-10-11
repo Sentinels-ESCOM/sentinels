@@ -13,6 +13,9 @@ from fastapi import HTTPException
 
 registro = logging.getLogger(__name__)
 
+TABLA_CONTEXTO = "contextos"
+COLUMNA_TEXTO_CONTEXTO = "texto"
+
 
 class ErrorSupabase(Exception):
     """Supabase no respondió, respondió con error o falta configuración."""
@@ -202,6 +205,32 @@ class ClienteSupabase:
             return
         registro.warning("Supabase registrar consulta respondió %s: %s", r.status_code, r.text[:200])
         raise ErrorSupabase("No se pudo registrar la consulta")
+
+
+    # --- Contexto guardado por el usuario (SP3-A03 de Jessica; lo lee SP3-A07) ---------------------
+
+    def contexto_guardado(self, token: str, proyecto_id: str) -> str | None:
+        """El texto del contexto del proyecto, o None si todavía no hay uno guardado.
+
+        SUPUESTO A CONFIRMAR CON JESSICA: tabla `contextos` con columnas `proyecto_id` y `texto`
+        (ver TABLA_CONTEXTO y COLUMNA_TEXTO_CONTEXTO). Si su migración usa otros nombres, solo hay
+        que cambiar esas dos constantes.
+        """
+        r = self._peticion(
+            "GET",
+            f"/rest/v1/{TABLA_CONTEXTO}",
+            token,
+            params={
+                "select": COLUMNA_TEXTO_CONTEXTO,
+                "proyecto_id": f"eq.{proyecto_id}",
+                "limit": "1",
+            },
+        )
+        if r.status_code == 200:
+            filas = r.json()
+            return filas[0].get(COLUMNA_TEXTO_CONTEXTO) if filas else None
+        registro.warning("Supabase leer contexto respondió %s: %s", r.status_code, r.text[:200])
+        raise ErrorSupabase("No se pudo leer el contexto")
 
 
 class AceptacionDuplicadaError(ErrorSupabase):
