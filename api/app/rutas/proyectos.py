@@ -1,8 +1,8 @@
-"""POST /proyectos y GET /proyectos (SP3-A01.1)."""
+"""POST/GET /proyectos (SP3-A01.1) y DELETE /proyectos/{id} (SP3-A01.4)."""
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
 from app.modelos import ListaProyectos, Proyecto, ProyectoNuevo
@@ -36,3 +36,15 @@ def listar_proyectos(
     except ErrorSupabase as error:
         raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
     return ListaProyectos(proyectos=[Proyecto.desde_fila(f) for f in filas])
+
+
+@router.delete("/{id}", status_code=204)
+def borrar_proyecto(
+    id: str,
+    sesion: Annotated[Sesion, Depends(sesion_actual)],
+    supabase: Annotated[ClienteSupabase, Depends(get_supabase)],
+) -> Response:
+    """Borra el proyecto con sus archivos y su contexto (en cascada, RN-07)."""
+    if not supabase.borrar_proyecto(sesion.token, id):
+        raise HTTPException(404, "Proyecto no encontrado.")
+    return Response(status_code=204)

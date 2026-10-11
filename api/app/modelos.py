@@ -29,3 +29,27 @@ class Proyecto(BaseModel):
 
 class ListaProyectos(BaseModel):
     proyectos: list[Proyecto]
+
+
+class ArchivoInfo(BaseModel):
+    ruta: str
+    lineas: int
+    analizable: bool
+
+
+class ListaArchivos(BaseModel):
+    archivos: list[ArchivoInfo]
+
+
+class PegadoNuevo(BaseModel):
+    nombre_archivo: str
+    codigo: str
+
+
+class ContextoNuevo(BaseModel):
+    texto: str
+
+
+class Contexto(BaseModel):
+    texto: str
+    actualizado_en: str | None = None
