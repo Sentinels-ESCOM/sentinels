@@ -78,6 +78,13 @@ class ClienteSupabase:
         registro.warning("Supabase listar proyectos respondió %s: %s", r.status_code, r.text[:200])
         raise ErrorSupabase("No se pudo listar los proyectos")
 
+    def guardar_archivos(self, token: str, proyecto_id: str, archivos: list[dict]) -> None: 
+         r = self._peticion("POST", "/rest/v1/archivos", token, json=[{"proyecto_id": proyecto_id, **a} for a in archivos], extra={"Prefer": "return=minimal"},)
+
+         if r.status_code != 201:
+          registro.warning("Supabase guardar archivos respondió %s: %s", r.status_code, r.text[:200])
+          raise ErrorSupabase("No se pudieron guardar los archivos")
+
 
 def get_supabase() -> ClienteSupabase:
     """Dependencia de FastAPI. Los nombres de variables están en .env.example."""
