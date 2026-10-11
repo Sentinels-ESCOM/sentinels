@@ -12,6 +12,7 @@ class SupabaseFalso:
         self.usuarios = {"token-ana": {"id": "ana-id"}, "token-beto": {"id": "beto-id"}}
         self.filas = []
         self.caido = False
+        self.archivos = []
 
     def usuario_de_token(self, token):
         if self.caido:
@@ -38,6 +39,11 @@ class SupabaseFalso:
         dueno = self.usuarios[token]["id"]
         mios = [f for f in self.filas if f["owner_id"] == dueno]
         return sorted(mios, key=lambda f: f["created_at"], reverse=True)
+
+    def guardar_archivos(self, token, proyecto_id, archivos):
+        if self.caido:
+            raise ErrorSupabase("caído")
+        self.archivos.extend({"proyecto_id": proyecto_id, **a} for a in archivos)
 
 
 @pytest.fixture
