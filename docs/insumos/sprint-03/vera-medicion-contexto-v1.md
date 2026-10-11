@@ -4,16 +4,16 @@
 - Responsable: Sergio Alejandro Vera Martínez
 - Fecha: 2026-10-10 19:50
 - Subactividades:
-  - A07.1 ✓/✗ — completar según el PR (contexto.schema.json)
-  - A07.2 ✓/✗ — completar según el PR (prompts/contexto-v1.md y capa de proveedor)
-  - A07.3 ✓/✗ — completar según la prueba con la API local
-  - A07.4 ✓/✗ — completar según la salida de pytest
+  - A07.1 ✓ — contexto.schema.json, en el PR #115
+  - A07.2 ✓ — prompts/contexto-v1.md y capa de proveedor, en el PR #115
+  - A07.3 ✗ — probado con TestClient en pytest; la prueba con la API local sigue pendiente (falta el contexto guardado de A03 y confirmar la tabla con Jessica)
+  - A07.4 ✓ — pytest sin red ni llave: 167 passed
   - A07.5 ✓ — este archivo y las respuestas originales en `vera-medicion-contexto-v1-respuestas/`
 
 ## Cómo se obtuvo
 
 - Proveedor: `gemini` · modelo: `gemini-3.5-flash-lite` · temperatura 0.
-- Comando: `py -3.12 -m app.ia.medir_contexto`
+- Comando: `python -m app.ia.medir_contexto`
 - Se envió solo el archivo `NN-contexto-*.md` de cada caso (nunca su lista esperada).
 - Los números cuentan sobre todo lo que devolvió el modelo, antes de descartar elementos.
 - Emparejamiento automático por frase de origen; los elementos que no emparejan quedan en «por revisar» para decidirlos a mano (significado, no solo frase).
