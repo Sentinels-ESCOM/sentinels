@@ -8,12 +8,18 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.ia.candado import cuota_diaria_desde_entorno
+from app.rutas.aceptacion_ia import router as aceptacion_ia_router
 from app.rutas.proyectos import router as proyectos_router
 
 VERSION = "0.2.0"
 
+# Se lee al arrancar: un valor negativo o no numérico detiene la API con un mensaje claro (SP3-A08).
+CUOTA_DIARIA_POR_USUARIO = cuota_diaria_desde_entorno()
+
 app = FastAPI(title="Sentinels API", version=VERSION)
 app.include_router(proyectos_router)
+app.include_router(aceptacion_ia_router)
 
 
 @app.exception_handler(RequestValidationError)
