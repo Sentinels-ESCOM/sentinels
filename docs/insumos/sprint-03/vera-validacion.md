@@ -22,13 +22,13 @@ python3 -c "import json,glob,jsonschema; s=json.load(open('api/app/ia/explanatio
 Salida:
 
 ```
-(pega aquí la salida completa: deben ser 5 líneas terminadas en OK)
-```
 CORPUS-01: guardado 01_nombres_incorrectos.json · OK
 CORPUS-02: guardado 02_sin_docstrings.json · OK
 CORPUS-03: guardado 03_eval_inseguro.json · OK
 CORPUS-04: guardado 04_sql_fstring.json · OK
 CORPUS-05: guardado 05_contrasena_hardcodeada.json · OK
+```
+
 
 Comprobación adicional del script (desde `docs/insumos/sprint-02/`), que además revisa el máximo de 120 palabras:
 
@@ -37,7 +37,13 @@ python3 generar_explicaciones.py --validar
 ```
 
 ```
-(pega aquí la salida: debe terminar en «Resultado: 5 × OK de 5»)
+01_nombres_incorrectos.json: OK
+02_sin_docstrings.json: OK
+03_eval_inseguro.json: OK
+04_sql_fstring.json: OK
+05_contrasena_hardcodeada.json: OK
+
+Resultado: 5 × OK de 5
 ```
 
 ## 2. Cómo se generaron las respuestas (A12.3)
