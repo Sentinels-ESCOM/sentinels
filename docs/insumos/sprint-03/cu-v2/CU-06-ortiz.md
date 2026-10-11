@@ -1,44 +1,27 @@
 **ACTIVIDAD:** SP3-A24 CU-06 Consultar el tablero y el detalle de un hallazgo  
 **RESPONSABLE:** Ortiz Santillan Hannia Maybelline   
-**FECHA:** 09-Octubre-2026          
-Incompleto: Pendiente de revisar si ya están definidos los mensajes exactos que debe mostrar el sistema en casos no aprobados (errores), para tambien poder ponerlos en las trayectorias. 
+**FECHA:** 09-Octubre-2026      ✓  Subida el 10-Oct-26  
+Se encuentran en docs/insumos/sprint-03/cu-v2/cu-o6-ortiz.md
 
 **CU-06: Consultar el tablero y el detalle de un hallazgo**   
-**Autor:** Ortiz Santillan Hannia Maybelline 
+**Autor:** Ortiz Santillan Hannia Maybelline   
+**Objetivo del caso de uso:** Que el desarrollador consulte el reporte de análisis de un proyecto, revise los hallazgos encontrados y acceda al detalle de cada uno para conocer su severidad, ubicación, explicación y estado de validación de las recomendaciones. 
 
-| Caso de Uso:  | CU-06: Consultar el tablero y el detalle de un hallazgo  |
-| :---- | :---- |
-| **Actor:** | Desarrollador |
-| **Propósito:**  | Permitir al desarrollador consultar los resultados del análisis mediante un tablero que presenta conteos por eje y severidad, así como una lista de hallazgos y el detalle de cada uno. |
-| **Entradas:**  | En la Pantalla 1: Lista de proyectos, el Desarrollador selecciona el proyecto que desea consultar, si así lo establece el flujo. En la Pantalla 3: Tablero de hallazgos, el Desarrollador selecciona un hallazgo para consultar su detalle. |
-| **Salidas:**  | En la Pantalla 3: Tablero de hallazgos, el sistema presenta los conteos del análisis por eje y severidad. El sistema muestra la lista de hallazgos con el archivo y la línea correspondientes. Al seleccionar un hallazgo, el sistema presenta su detalle. |
-| **Precondiciones:** |  Debe existir un proyecto con un análisis realizado y resultados disponibles para consultar. El Desarrollador debe poder acceder a esos resultados. |
-| **Poscondiciones:**   | El Desarrollador puede visualizar el resumen del análisis y consultar el detalle del hallazgo seleccionado. La consulta no modifica los resultados del análisis. |
-| **Errores:** |  Pendiente  |
-| **Fuente:** | RF-25 y diagrama de casos de uso de Sentinels. |
+| Campo | Descripción |
+| ----- | ----- |
+| **Actor(es)** | Desarrollador  |
+| **Precondiciones** | El Desarrollador inicia sesión, tiene acceso a un proyecto y existe un análisis completado con un reporte disponible para consultar (CU-05).  |
+| **Flujos alternos** | **\[A\] Sin hallazgos registrados:** si el análisis no generó hallazgos, el sistema muestra el tablero sin elementos en la lista y muestra mensaje: «Este análisis no tiene hallazgos registrados.» (propuesto).  |
+| **Excepciones**  | **\[E1\] Reporte no disponible:** si el sistema no puede recuperar el reporte, muestra el mensaje: «No se pudo cargar el reporte de este proyecto. Intenta consultarlo de nuevo.» (propuesto). **\[E2\] Detalle no disponible:** si el sistema no puede recuperar el detalle de un hallazgo seleccionado, muestra el mensaje: «No se pudo cargar el detalle de este hallazgo. Intenta seleccionarlo de nuevo.» (propuesto).  |
+| **Postcondición** | El desarrollador consulta el tablero y, cuando la información está disponible, revisa el detalle de uno o varios hallazgos. |
+| **RF/RN que cubre** | RF-25 (tablero resumen, conteos por eje y severidad, lista de hallazgos con archivo y línea, y detalle de cada hallazgo); RN-02 (clasificación de severidad); RN-03 (estado de validación de las recomendaciones); RN-06 (declaración de las reglas evaluadas); RNF-03 (identificación y trazabilidad de los hallazgos); RNF-08 (interfaz y mensajes en español de México).  |
+| **Pantalla o mockup** | **Pantalla 1:** Lista de proyectos (acceso al reporte) y **Pantalla 3:** Tablero de hallazgos (mockup de Sprint 2).  |
 
-**Trayectoria principal**  
-1\. 	El desarrollador accede a la Pantalla 1: Lista de proyectos y selecciona el proyecto cuyos resultados desea consultar, si este es el punto de entrada definido.  
-2\. 	El sistema muestra la información del proyecto y permite acceder a los resultados del análisis, según el flujo establecido.  
-3\. 	El desarrollador accede a la Pantalla 3: Tablero de hallazgos.  
-4\. 	El sistema presenta el tablero con los conteos de hallazgos por eje y severidad.  
-5\. 	El sistema muestra la lista de hallazgos identificados, incluyendo el archivo y la línea donde se localiza cada uno.  
-6\. 	El desarrollador selecciona un hallazgo de la lista para consultar su información.  
-7\. 	El sistema presenta el detalle del hallazgo seleccionado.  
-8\. 	El sistema mantiene la correspondencia entre los conteos del tablero y la lista de hallazgos, conforme al RF-25.  
-9\. 	El desarrollador consulta la información del hallazgo y termina el caso de uso.
+### **Flujo Principal**
 
-**Trayectoria alternativa A:** No hay resultados disponibles, es decir, cuando se seleccione un proyecto y no tenga resultados de análisis disponibles.
-
-A-1 El sistema detecta que no hay resultados disponibles para mostrar.  
-A-2 El sistema maneja la ausencia de resultados conforme al comportamiento definido en los requisitos del proyecto.  
-A-3 El desarrollador no puede consultar los conteos ni la lista de hallazgos de ese análisis.  
-A-4 El sistema finaliza esta trayectoria sin mostrar resultados inexistentes.  
-   
-**Trayectoria alternativa B:** No se puede consultar el detalle, es decir, cuando se seleccione el detalle de un hallazgo y no este disponible.  
-   
-B-1 El desarrollador selecciona un hallazgo de la lista para consultar su detalle.  
-B-2 El sistema intenta recuperar la información del hallazgo seleccionado.  
-B-3 El sistema maneja la imposibilidad de mostrar el detalle conforme a los requisitos definidos.  
-B-3 El desarrollador continúa utilizando el tablero si el sistema permite regresar a él.
-
+1. El desarrollador, en la **Pantalla 1: Lista de proyectos**, selecciona el proyecto cuyo reporte desea consultar.  
+2. El sistema recupera el reporte del análisis completado. \[E1\]  
+3. El sistema abre la **Pantalla 3: Tablero de hallazgos** y muestra el resumen del análisis, con los conteos por eje y severidad, y la lista de hallazgos con su severidad, regla o herramienta relacionada, archivo y línea.  
+4. El desarrollador selecciona un hallazgo de la lista para consultar su detalle. \[E2\]  
+5. El sistema muestra la explicación del hallazgo, el diff propuesto y el resultado de validación de la recomendación, cuando corresponda.  
+6. El sistema presenta las reglas evaluadas y permite al desarrollador regresar a la lista para consultar otro hallazgo.
