@@ -110,3 +110,11 @@ create policy "consultas_llm_insert_dueno" on public.consultas_llm
       where p.id = proyecto_id and p.owner_id = (select auth.uid())
     )
   );
+
+-- ---------------------------------------------------------------------------
+-- REVERSA (no se ejecuta): deshace esta migración. Borra el historial de aceptaciones y de
+-- consultas al modelo; solo para PRUEBAS o con respaldo. Las políticas y los índices caen con
+-- sus tablas.
+-- ---------------------------------------------------------------------------
+-- drop table if exists public.consultas_llm;
+-- drop table if exists public.aceptaciones_ia;
