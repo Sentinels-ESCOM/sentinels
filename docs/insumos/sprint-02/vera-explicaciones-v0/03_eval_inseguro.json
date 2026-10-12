@@ -1,7 +1,9 @@
 {
+  "hallazgo_id": "CORPUS-03",
   "archivo": "03_eval_inseguro.py",
   "linea": 20,
   "regla": "RF-13",
-  "explicacion": "La regla detectó el uso de la función eval con datos ingresados directamente por el usuario. Esto representa un riesgo grave porque eval no solo resuelve cuentas matemáticas, sino que ejecuta cualquier instrucción de Python como código real. Si una persona malintencionada escribe comandos maliciosos en lugar de números, podría acceder a información confidencial, borrar archivos o tomar el control del sistema. Para calcular expresiones de forma segura, se deben usar librerías de análisis matemático específicas en lugar de evaluar directamente texto sin validar.",
-  "contexto_citado": []
+  "explicacion": "La regla detectó el uso de la función eval() con datos proporcionados directamente por el usuario. Esto es un problema grave porque permite ejecutar código malicioso de Python en el servidor, lo que podría comprometer todo el sistema y la información almacenada.",
+  "contexto_usado": [],
+  "advertencias": []
 }

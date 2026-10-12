@@ -6,6 +6,7 @@ base decide qué ve cada quien. Nunca se usa la service_role aquí.
 
 import logging
 import os
+import uuid
 from datetime import datetime, timezone
 
 import httpx
@@ -13,9 +14,19 @@ from fastapi import HTTPException
 
 registro = logging.getLogger(__name__)
 
+LOTE_ARCHIVOS = 50
+
 
 class ErrorSupabase(Exception):
     """Supabase no respondió, respondió con error o falta configuración."""
+
+
+def _uuid_o_none(valor: str) -> str | None:
+    """Devuelve el uuid normalizado, o None si el texto no es un uuid (no es de nadie)."""
+    try:
+        return str(uuid.UUID(str(valor)))
+    except ValueError:
+        return None
 
 
 class ClienteSupabase:
@@ -45,6 +56,11 @@ class ClienteSupabase:
         except httpx.HTTPError as error:
             registro.warning("Supabase no respondió: %s", type(error).__name__)
             raise ErrorSupabase("Supabase no respondió") from error
+
+    @staticmethod
+    def _fallo(accion: str, r: httpx.Response) -> ErrorSupabase:
+        registro.warning("Supabase: %s respondió %s: %s", accion, r.status_code, r.text[:200])
+        return ErrorSupabase(f"No se pudo {accion}")
 
     def usuario_de_token(self, token: str) -> dict | None:
         """Devuelve el usuario dueño del token, o None si el token no es válido."""
@@ -78,6 +94,123 @@ class ClienteSupabase:
             return sorted(filas, key=lambda f: f.get("created_at") or "", reverse=True)
         registro.warning("Supabase listar proyectos respondió %s: %s", r.status_code, r.text[:200])
         raise ErrorSupabase("No se pudo listar los proyectos")
+
+    # --- Proyectos, archivos y contexto (SP3-A01 y SP3-A03) ---------------------------------
+
+    def obtener_proyecto(self, token: str, proyecto_id: str) -> dict | None:
+        """El proyecto, o None si no existe o no es del usuario (la RLS lo oculta)."""
+        pid = _uuid_o_none(proyecto_id)
+        if pid is None:
+            return None
+        r = self._peticion(
+            "GET", "/rest/v1/proyectos", token, params={"id": f"eq.{pid}", "select": "id"}
+        )
+        if r.status_code == 200:
+            filas = r.json()
+            return filas[0] if filas else None
+        raise self._fallo("consultar el proyecto", r)
+
+    def borrar_proyecto(self, token: str, proyecto_id: str) -> bool:
+        """Borra el proyecto; la base borra en cascada sus archivos y su contexto (RN-07)."""
+        pid = _uuid_o_none(proyecto_id)
+        if pid is None:
+            return False
+        r = self._peticion(
+            "DELETE",
+            "/rest/v1/proyectos",
+            token,
+            params={"id": f"eq.{pid}", "select": "id"},
+            extra={"Prefer": "return=representation"},
+        )
+        if r.status_code == 200:
+            return bool(r.json())
+        raise self._fallo("borrar el proyecto", r)
+
+    def reemplazar_archivos(
+        self, token: str, owner_id: str, proyecto_id: str, filas: list[dict]
+    ) -> None:
+        """Deja en el proyecto exactamente estos archivos (borra los anteriores)."""
+        pid = _uuid_o_none(proyecto_id)
+        if pid is None:
+            raise ErrorSupabase("Proyecto inválido")
+        r = self._peticion(
+            "DELETE",
+            "/rest/v1/archivos",
+            token,
+            params={"proyecto_id": f"eq.{pid}"},
+            extra={"Prefer": "return=minimal"},
+        )
+        if r.status_code not in (200, 204):
+            raise self._fallo("limpiar los archivos anteriores", r)
+        completas = [dict(f, owner_id=owner_id, proyecto_id=pid) for f in filas]
+        for i in range(0, len(completas), LOTE_ARCHIVOS):
+            r = self._peticion(
+                "POST",
+                "/rest/v1/archivos",
+                token,
+                json=completas[i : i + LOTE_ARCHIVOS],
+                extra={"Prefer": "return=minimal"},
+            )
+            if r.status_code != 201:
+                raise self._fallo("guardar los archivos", r)
+
+    def listar_archivos(self, token: str, proyecto_id: str) -> list[dict]:
+        """Ruta, líneas y si es analizable. No trae el contenido."""
+        pid = _uuid_o_none(proyecto_id)
+        if pid is None:
+            return []
+        r = self._peticion(
+            "GET",
+            "/rest/v1/archivos",
+            token,
+            params={
+                "proyecto_id": f"eq.{pid}",
+                "select": "ruta,lineas,analizable",
+                "order": "ruta.asc",
+            },
+        )
+        if r.status_code == 200:
+            return r.json()
+        raise self._fallo("listar los archivos", r)
+
+    def leer_contexto(self, token: str, proyecto_id: str) -> dict | None:
+        pid = _uuid_o_none(proyecto_id)
+        if pid is None:
+            return None
+        r = self._peticion(
+            "GET",
+            "/rest/v1/contextos",
+            token,
+            params={"proyecto_id": f"eq.{pid}", "select": "texto,updated_at"},
+        )
+        if r.status_code == 200:
+            filas = r.json()
+            return filas[0] if filas else None
+        raise self._fallo("leer el contexto", r)
+
+    def guardar_contexto(
+        self, token: str, owner_id: str, proyecto_id: str, texto: str, actualizado_en: str
+    ) -> dict:
+        """Crea o reemplaza el contexto del proyecto (un contexto por proyecto)."""
+        pid = _uuid_o_none(proyecto_id)
+        if pid is None:
+            raise ErrorSupabase("Proyecto inválido")
+        r = self._peticion(
+            "POST",
+            "/rest/v1/contextos",
+            token,
+            params={"on_conflict": "proyecto_id"},
+            json={
+                "proyecto_id": pid,
+                "owner_id": owner_id,
+                "texto": texto,
+                "updated_at": actualizado_en,
+            },
+            extra={"Prefer": "resolution=merge-duplicates,return=representation"},
+        )
+        if r.status_code in (200, 201):
+            return r.json()[0]
+        raise self._fallo("guardar el contexto", r)
 
     # --- Aceptación del envío al modelo y registro de consultas (SP3-A08.3) ----------------
     # Tablas de supabase/migrations/20261007183000_sp3_a08_aceptaciones_consultas.sql. Las fechas
