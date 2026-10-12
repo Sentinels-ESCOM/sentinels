@@ -7,6 +7,8 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.supabase import AceptacionDuplicadaError, ErrorSupabase, get_supabase
 
+collect_ignore_glob = ["corpus*"]
+
 
 class SupabaseFalso:
     """Simula Supabase en memoria. Filtra por dueño, como lo hace la RLS."""
