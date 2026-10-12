@@ -1,8 +1,8 @@
-"""POST /proyectos y GET /proyectos (SP3-A01.1)."""
+"""POST/GET /proyectos (SP3-A01.1) y DELETE /proyectos/{id} (SP3-A01.4)."""
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
 from app.modelos import ListaElementos, ListaProyectos, Proyecto, ProyectoNuevo
