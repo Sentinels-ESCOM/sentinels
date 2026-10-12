@@ -19,7 +19,7 @@
 3. El sistema comprueba que no se haya alcanzado la cuota de consultas ni el tope de consumo. [E2]
 4. El Motor de análisis envía el texto del contexto al Proveedor del modelo de lenguaje, delimitado como dato: el modelo no debe seguir instrucciones que aparezcan dentro del texto (RNF-16).
 5. El Proveedor devuelve la lista en formato JSON: reglas de negocio, requerimientos y casos de uso, cada uno con un identificador y la frase del texto de la que salió. [E3]
-6. El Motor de análisis valida el formato de la respuesta [E4] y comprueba que la frase de origen de cada elemento exista en el texto, sin distinguir espacios, mayúsculas ni acentos. Descarta los elementos sin respaldo y cuenta cuántos fueron. [B]
+6. El Motor de análisis valida el formato de la respuesta [E4] y comprueba que la frase de origen de cada elemento exista en el texto, sin distinguir espacios repetidos. Descarta los elementos sin respaldo y cuenta cuántos fueron. [B]
 7. El sistema muestra, en la pantalla de **revisión del contexto procesado**, la lista admitida marcada como [IA], con la frase de origen de cada elemento y el número de elementos descartados.
 8. El Desarrollador revisa la lista: corrige, elimina o acepta cada elemento.
 9. El sistema guarda la lista revisada ligada al proyecto y regresa al Desarrollador a la **Pantalla 2: Subir código + contexto**, listo para lanzar el análisis (CU-05).
