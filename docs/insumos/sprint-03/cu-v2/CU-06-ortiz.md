@@ -1,7 +1,12 @@
 ***ACTIVIDAD:** SP3-A24 CU-06 Consultar el tablero y el detalle de un hallazgo  
 **RESPONSABLE:** Ortiz Santillan Hannia Maybelline   
 **FECHA:** 10-Octubre-2026      ✓  Subida el 10-Oct-26  
-Se encuentran en docs/insumos/sprint-03/cu-v2/cu-o6-ortiz.md
+            Corrección          ✓  Subida el 11-Oct-26  
+Se encuentran en docs/insumos/sprint-03/cu-v2/cu-o6-ortiz.mdgit status
+
+**Nota de alcance:** Durante el Sprint 3 se documenta el caso de uso CU-06 Consultar el tablero y el detalle de un hallazgo; la implementación del tablero queda fuera del alcance de este sprint.
+
+
 **CU-06: Consultar el tablero y el detalle de un hallazgo**   
 **Autor:** Ortiz Santillan Hannia Maybelline   
 **Objetivo del caso de uso:** Que el desarrollador consulte el reporte de análisis de un proyecto, revise los hallazgos encontrados y acceda al detalle de cada uno para conocer su severidad, ubicación, explicación y estado de validación de las recomendaciones. 
