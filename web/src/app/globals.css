@@ -11,4 +11,9 @@
   --color-acento: #00b4d8;
   --color-acento-hover: #0096c7;
   --color-peligro: #dc2626;
-}@import "tailwindcss";
+  --color-peligro-fondo: #fef2f2;
+  --color-peligro-borde: #fecaca;
+  --color-exito: #166534;
+  --color-exito-fondo: #f0fdf4;
+  --color-exito-borde: #bbf7d0;
+}

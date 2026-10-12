@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { api } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 
 interface ArchivoInfo {
   ruta: string;
@@ -15,42 +15,35 @@ export default function DetalleProyectoPage() {
   const params = useParams();
   const proyectoId = params.id as string;
 
-  // Pestañas: 'zip' | 'github' | 'pegar'
   const [pestanaActiva, setPestanaActiva] = useState<'zip' | 'github' | 'pegar'>('zip');
 
-  // Estados de carga de código
   const [archivoZip, setArchivoZip] = useState<File | null>(null);
   const [urlGithub, setUrlGithub] = useState('');
   const [nombreArchivoPegado, setNombreArchivoPegado] = useState('main.py');
   const [codigoPegado, setCodigoPegado] = useState('');
 
-  // Estados generales
   const [enviando, setEnviando] = useState(false);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [mensajeExito, setMensajeExito] = useState<string | null>(null);
 
-  // Archivos cargados
-  const [archivos, setArchivos] = useState<ArchivoInfo[]>([
-    { ruta: 'src/main.py', lineas: 142, analizable: true },
-    { ruta: 'src/utils/helpers.py', lineas: 58, analizable: true },
-    { ruta: 'requirements.txt', lineas: 12, analizable: false },
-  ]);
+  const [archivos, setArchivos] = useState<ArchivoInfo[]>([]);
+  const [errorArchivos, setErrorArchivos] = useState<string | null>(null);
 
-  // Contexto en lenguaje natural
-  const [contexto, setContexto] = useState(
-    'Regla de negocio: la función transferir() nunca debe permitir saldos negativos.\nRequerimiento: El procesamiento de lotes debe tolerar archivos individuales corruptos.'
-  );
+  const [contexto, setContexto] = useState('');
   const [guardandoContexto, setGuardandoContexto] = useState(false);
+  const [errorContexto, setErrorContexto] = useState<string | null>(null);
   const [contextoGuardadoMsg, setContextoGuardadoMsg] = useState(false);
 
   const cargarArchivos = useCallback(async () => {
+    setErrorArchivos(null);
     try {
-      const data = await api<{ archivos: ArchivoInfo[] }>(`/proyectos/${proyectoId}/archivos`);
+      const data = await apiFetch<{ archivos: ArchivoInfo[] }>(`/proyectos/${proyectoId}/archivos`);
       if (data?.archivos) {
         setArchivos(data.archivos);
       }
-    } catch {
-      // Conserva los datos de muestra si la API local aún no está activa
+    } catch (err: unknown) {
+      setArchivos([]);
+      setErrorArchivos(err instanceof Error ? err.message : 'No se pudieron consultar los archivos');
     }
   }, [proyectoId]);
 
@@ -58,7 +51,6 @@ export default function DetalleProyectoPage() {
     cargarArchivos();
   }, [cargarArchivos]);
 
-  // Subir Zip
   const handleSubirZip = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!archivoZip) {
@@ -74,7 +66,7 @@ export default function DetalleProyectoPage() {
     formData.append('archivo', archivoZip);
 
     try {
-      const data = await api<{ archivos: ArchivoInfo[] }>(`/proyectos/${proyectoId}/zip`, {
+      const data = await apiFetch<{ archivos: ArchivoInfo[] }>(`/proyectos/${proyectoId}/zip`, {
         method: 'POST',
         body: formData,
       });
@@ -89,7 +81,6 @@ export default function DetalleProyectoPage() {
     }
   };
 
-  // Cargar GitHub
   const handleCargarGithub = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!urlGithub.trim()) {
@@ -102,7 +93,7 @@ export default function DetalleProyectoPage() {
     setMensajeExito(null);
 
     try {
-      const data = await api<{ archivos: ArchivoInfo[] }>(`/proyectos/${proyectoId}/github`, {
+      const data = await apiFetch<{ archivos: ArchivoInfo[] }>(`/proyectos/${proyectoId}/github`, {
         method: 'POST',
         body: JSON.stringify({ url: urlGithub.trim() }),
       });
@@ -117,7 +108,6 @@ export default function DetalleProyectoPage() {
     }
   };
 
-  // Pegar Código
   const handlePegarCodigo = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!codigoPegado.trim()) {
@@ -130,7 +120,7 @@ export default function DetalleProyectoPage() {
     setMensajeExito(null);
 
     try {
-      const data = await api<{ archivos: ArchivoInfo[] }>(`/proyectos/${proyectoId}/pegado`, {
+      const data = await apiFetch<{ archivos: ArchivoInfo[] }>(`/proyectos/${proyectoId}/pegado`, {
         method: 'POST',
         body: JSON.stringify({
           nombre_archivo: nombreArchivoPegado.trim() || 'main.py',
@@ -147,7 +137,6 @@ export default function DetalleProyectoPage() {
     }
   };
 
-  // Subir archivo de contexto (.md o .txt)
   const handleSubirArchivoContexto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -156,20 +145,19 @@ export default function DetalleProyectoPage() {
     }
   };
 
-  // Guardar contexto
   const handleGuardarContexto = async () => {
     setGuardandoContexto(true);
+    setErrorContexto(null);
     setContextoGuardadoMsg(false);
     try {
-      await api(`/proyectos/${proyectoId}/contexto`, {
+      await apiFetch(`/proyectos/${proyectoId}/contexto`, {
         method: 'PUT',
         body: JSON.stringify({ texto: contexto }),
       });
       setContextoGuardadoMsg(true);
       setTimeout(() => setContextoGuardadoMsg(false), 3000);
-    } catch {
-      setContextoGuardadoMsg(true);
-      setTimeout(() => setContextoGuardadoMsg(false), 3000);
+    } catch (err: unknown) {
+      setErrorContexto(err instanceof Error ? err.message : 'Error al guardar el contexto');
     } finally {
       setGuardandoContexto(false);
     }
@@ -192,13 +180,12 @@ export default function DetalleProyectoPage() {
           </div>
         </div>
 
-        {/* SECCIÓN 1: PESTAÑAS DE CARGA DE CÓDIGO (A16.2) */}
+        {/* PESTAÑAS DE CARGA DE CÓDIGO */}
         <div className="bg-superficie border border-borde rounded-lg p-6 shadow-sm space-y-4">
           <h2 className="text-sm font-bold uppercase tracking-wide text-texto">
             1. Origen del Código Python (RN-01)
           </h2>
 
-          {/* Selector de pestañas */}
           <div className="flex border-b border-borde gap-2 text-xs font-medium">
             <button
               onClick={() => {
@@ -241,19 +228,17 @@ export default function DetalleProyectoPage() {
             </button>
           </div>
 
-          {/* Mensajes de retroalimentación (error 422 en rojo) */}
           {errorCarga && (
-            <div className="bg-red-50 border border-red-200 text-peligro text-xs p-3 rounded font-medium">
+            <div className="bg-peligro-fondo border border-peligro-borde text-peligro text-xs p-3 rounded font-medium">
               ⚠ {errorCarga}
             </div>
           )}
           {mensajeExito && (
-            <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs p-3 rounded font-medium">
+            <div className="bg-exito-fondo border border-exito-borde text-exito text-xs p-3 rounded font-medium">
               ✔ {mensajeExito}
             </div>
           )}
 
-          {/* Pestaña 1: ZIP */}
           {pestanaActiva === 'zip' && (
             <form onSubmit={handleSubirZip} className="space-y-4 pt-2">
               <div className="border-2 border-dashed border-borde rounded-lg p-6 text-center bg-fondo hover:bg-slate-100 transition-colors">
@@ -277,7 +262,6 @@ export default function DetalleProyectoPage() {
             </form>
           )}
 
-          {/* Pestaña 2: GITHUB */}
           {pestanaActiva === 'github' && (
             <form onSubmit={handleCargarGithub} className="space-y-4 pt-2">
               <div>
@@ -302,7 +286,6 @@ export default function DetalleProyectoPage() {
             </form>
           )}
 
-          {/* Pestaña 3: PEGAR CÓDIGO */}
           {pestanaActiva === 'pegar' && (
             <form onSubmit={handlePegarCodigo} className="space-y-4 pt-2">
               <div>
@@ -335,49 +318,56 @@ export default function DetalleProyectoPage() {
           )}
         </div>
 
-        {/* SECCIÓN 2: LISTA DE ARCHIVOS Y CONTEXTO (A16.3) */}
+        {/* LISTA DE ARCHIVOS Y CONTEXTO */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-          {/* Tabla de archivos */}
           <div className="bg-superficie border border-borde rounded-lg p-5 shadow-sm space-y-3">
             <h2 className="text-sm font-bold uppercase tracking-wide text-texto">
               Archivos del Proyecto ({archivos.length})
             </h2>
+            {errorArchivos && (
+              <p className="text-xs text-peligro">⚠ {errorArchivos}</p>
+            )}
             <div className="border border-borde rounded overflow-hidden max-h-64 overflow-y-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-fondo border-b border-borde text-texto-secundario">
-                  <tr>
-                    <th className="py-2 px-3 font-semibold">Ruta</th>
-                    <th className="py-2 px-3 font-semibold text-right">Líneas</th>
-                    <th className="py-2 px-3 font-semibold text-center">Estado</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-borde">
-                  {archivos.map((arch, idx) => (
-                    <tr key={idx} className="hover:bg-slate-50">
-                      <td className="py-2 px-3 font-mono text-[11px] text-texto truncate max-w-[180px]">
-                        {arch.ruta}
-                      </td>
-                      <td className="py-2 px-3 text-right text-texto-secundario">{arch.lineas}</td>
-                      <td className="py-2 px-3 text-center">
-                        {arch.analizable ? (
-                          <span className="inline-block bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded font-medium">
-                            Analizable
-                          </span>
-                        ) : (
-                          <span className="inline-block bg-slate-100 text-texto-secundario text-[10px] px-2 py-0.5 rounded">
-                            no analizado
-                          </span>
-                        )}
-                      </td>
+              {archivos.length === 0 ? (
+                <div className="p-4 text-center text-xs text-texto-secundario">
+                  No hay archivos cargados en este proyecto.
+                </div>
+              ) : (
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-fondo border-b border-borde text-texto-secundario">
+                    <tr>
+                      <th className="py-2 px-3 font-semibold">Ruta</th>
+                      <th className="py-2 px-3 font-semibold text-right">Líneas</th>
+                      <th className="py-2 px-3 font-semibold text-center">Estado</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-borde">
+                    {archivos.map((arch, idx) => (
+                      <tr key={idx} className="hover:bg-fondo">
+                        <td className="py-2 px-3 font-mono text-[11px] text-texto truncate max-w-[180px]">
+                          {arch.ruta}
+                        </td>
+                        <td className="py-2 px-3 text-right text-texto-secundario">{arch.lineas}</td>
+                        <td className="py-2 px-3 text-center">
+                          {arch.analizable ? (
+                            <span className="inline-block bg-exito-fondo text-exito text-[10px] px-2 py-0.5 rounded font-medium">
+                              Analizable
+                            </span>
+                          ) : (
+                            <span className="inline-block bg-fondo text-texto-secundario text-[10px] px-2 py-0.5 rounded">
+                              no analizado
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
             </div>
           </div>
 
-          {/* Contexto de negocio */}
           <div className="bg-superficie border border-borde rounded-lg p-5 shadow-sm space-y-3 flex flex-col justify-between">
             <div>
               <div className="flex justify-between items-center mb-1">
@@ -407,9 +397,13 @@ export default function DetalleProyectoPage() {
             </div>
 
             <div className="flex justify-between items-center pt-2">
-              {contextoGuardadoMsg ? (
-                <span className="text-xs text-emerald-700 font-medium">✔ Contexto guardado</span>
-              ) : <span />}
+              {errorContexto && (
+                <span className="text-xs text-peligro font-medium">⚠ {errorContexto}</span>
+              )}
+              {contextoGuardadoMsg && (
+                <span className="text-xs text-exito font-medium">✔ Contexto guardado</span>
+              )}
+              {!errorContexto && !contextoGuardadoMsg && <span />}
               <button
                 onClick={handleGuardarContexto}
                 disabled={guardandoContexto}

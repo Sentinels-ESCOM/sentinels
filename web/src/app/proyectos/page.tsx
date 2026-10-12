@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { api } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 
 interface Proyecto {
   id: string;
@@ -14,6 +14,7 @@ interface Proyecto {
 export default function ProyectosPage() {
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
   const [cargando, setCargando] = useState<boolean>(true);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [guardando, setGuardando] = useState<boolean>(false);
   const [errorModal, setErrorModal] = useState<string | null>(null);
@@ -23,25 +24,13 @@ export default function ProyectosPage() {
 
   const cargarProyectos = async () => {
     setCargando(true);
+    setErrorCarga(null);
     try {
-      const data = await api<Proyecto[]>('/proyectos');
+      const data = await apiFetch<Proyecto[]>('/proyectos');
       setProyectos(Array.isArray(data) ? data : []);
-    } catch {
-      // Fallback con datos de ejemplo bajo el contrato si la API local no está activa
-      setProyectos([
-        {
-          id: 'proj-01-mock',
-          nombre: 'Proyecto-Final-Vision (Python 3.11)',
-          descripcion: 'Detección de objetos y filtros morfológicos en imágenes.',
-          creado_en: '2026-10-08T10:00:00Z',
-        },
-        {
-          id: 'proj-02-mock',
-          nombre: 'Microservicio-Auth',
-          descripcion: 'Módulo de tokens JWT y validación con base de datos.',
-          creado_en: '2026-10-09T14:30:00Z',
-        },
-      ]);
+    } catch (err: unknown) {
+      setProyectos([]);
+      setErrorCarga(err instanceof Error ? err.message : 'No se pudieron cargar los proyectos');
     } finally {
       setCargando(false);
     }
@@ -62,7 +51,7 @@ export default function ProyectosPage() {
     setErrorModal(null);
 
     try {
-      await api('/proyectos', {
+      await apiFetch('/proyectos', {
         method: 'POST',
         body: JSON.stringify({ nombre: nombre.trim(), descripcion: descripcion.trim() }),
       });
@@ -70,18 +59,8 @@ export default function ProyectosPage() {
       setDescripcion('');
       setModalAbierto(false);
       await cargarProyectos();
-    } catch {
-      // Simulación en memoria si el backend aún no está encendido
-      const nuevo: Proyecto = {
-        id: `proj-${Date.now()}`,
-        nombre: nombre.trim(),
-        descripcion: descripcion.trim(),
-        creado_en: new Date().toISOString(),
-      };
-      setProyectos((prev) => [nuevo, ...prev]);
-      setNombre('');
-      setDescripcion('');
-      setModalAbierto(false);
+    } catch (err: unknown) {
+      setErrorModal(err instanceof Error ? err.message : 'Error al crear el proyecto');
     } finally {
       setGuardando(false);
     }
@@ -108,12 +87,22 @@ export default function ProyectosPage() {
           </button>
         </div>
 
+        {/* Mensaje de error general si la API falla */}
+        {errorCarga && (
+          <div className="bg-peligro-fondo border border-peligro-borde text-peligro text-xs p-4 rounded-lg flex justify-between items-center">
+            <span>⚠ {errorCarga}</span>
+            <button onClick={cargarProyectos} className="underline font-semibold ml-4">
+              Reintentar
+            </button>
+          </div>
+        )}
+
         {/* Listado de proyectos */}
         {cargando ? (
           <div className="py-12 text-center text-sm text-texto-secundario">
             Cargando proyectos...
           </div>
-        ) : proyectos.length === 0 ? (
+        ) : proyectos.length === 0 && !errorCarga ? (
           <div className="bg-superficie border border-borde rounded-lg p-12 text-center">
             <p className="text-texto-secundario text-sm mb-4">No tienes proyectos registrados aún.</p>
             <button
@@ -174,7 +163,7 @@ export default function ProyectosPage() {
               </div>
 
               {errorModal && (
-                <div className="bg-red-50 border border-red-200 text-peligro text-xs p-3 rounded">
+                <div className="bg-peligro-fondo border border-peligro-borde text-peligro text-xs p-3 rounded font-medium">
                   {errorModal}
                 </div>
               )}

@@ -1,24 +1,33 @@
-declare const process: {
-  env: {
-    NEXT_PUBLIC_API_URL?: string;
-  };
-};
-
 /**
  * Cliente HTTP unificado para el contrato de API de Sentinels (Sprint 3)
  */
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
-export async function api<T = unknown>(ruta: string, opciones: RequestInit = {}): Promise<T> {
+export async function apiFetch<T = unknown>(ruta: string, opciones: RequestInit = {}): Promise<T> {
   const url = `${API_URL}${ruta.startsWith('/') ? ruta : `/${ruta}`}`;
-  const token = typeof window !== 'undefined' ? localStorage.getItem('supabase_token') : null;
+
+  let token: string | null = null;
+  if (typeof window !== 'undefined') {
+    // Busca el token de Supabase en el storage de auth
+    const authKey = Object.keys(localStorage).find((k) => k.startsWith('sb-') && k.endsWith('-auth-token'));
+    if (authKey) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(authKey) || '{}');
+        token = parsed.access_token || parsed?.currentSession?.access_token || null;
+      } catch {
+        token = null;
+      }
+    }
+    if (!token) {
+      token = localStorage.getItem('supabase_token');
+    }
+  }
 
   const headers = new Headers(opciones.headers || {});
   if (token && !headers.has('Authorization')) {
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  // Si no es FormData, fijar application/json
   if (!(opciones.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
@@ -58,3 +67,6 @@ export async function api<T = unknown>(ruta: string, opciones: RequestInit = {})
 
   return datos as T;
 }
+
+// Export compatible
+export const api = apiFetch;

@@ -24,3 +24,4 @@
 1. **Tokens semánticos de Tailwind (modo claro):** Se configuraron los colores definidos en los mockups (`fondo`, `superficie`, `marca`, `acento`, `texto`, `borde`) mediante el bloque `@theme` en `globals.css`, descartando estilos oscuros (`dark:`).
 2. **Cliente HTTP desacoplado (`web/src/lib/api.ts`):** Centraliza las llamadas al backend enviando el token de sesión y traduciendo los errores (`401`, `403`, `404`, `422`, `429`, `503`) a mensajes legibles en español según el contrato del Sprint 3.
 3. **Manejo de estados sin conexión:** Ambas vistas implementan datos de respaldo alineados al contrato OpenAPI v0.2 para permitir pruebas visuales y demostraciones funcionales.
+![Rechazo de zip](gonzalez-zip-rechazado.png)
