@@ -6,15 +6,27 @@ base decide qué ve cada quien. Nunca se usa la service_role aquí.
 
 import logging
 import os
+import uuid
+from datetime import datetime, timezone
 
 import httpx
 from fastapi import HTTPException
 
 registro = logging.getLogger(__name__)
 
+LOTE_ARCHIVOS = 50
+
 
 class ErrorSupabase(Exception):
     """Supabase no respondió, respondió con error o falta configuración."""
+
+
+def _uuid_o_none(valor: str) -> str | None:
+    """Devuelve el uuid normalizado, o None si el texto no es un uuid (no es de nadie)."""
+    try:
+        return str(uuid.UUID(str(valor)))
+    except ValueError:
+        return None
 
 
 class ClienteSupabase:
@@ -44,6 +56,11 @@ class ClienteSupabase:
         except httpx.HTTPError as error:
             registro.warning("Supabase no respondió: %s", type(error).__name__)
             raise ErrorSupabase("Supabase no respondió") from error
+
+    @staticmethod
+    def _fallo(accion: str, r: httpx.Response) -> ErrorSupabase:
+        registro.warning("Supabase: %s respondió %s: %s", accion, r.status_code, r.text[:200])
+        return ErrorSupabase(f"No se pudo {accion}")
 
     def usuario_de_token(self, token: str) -> dict | None:
         """Devuelve el usuario dueño del token, o None si el token no es válido."""

@@ -1,1 +1,16 @@
 @import "tailwindcss";
+
+@theme {
+  --color-fondo: #EAF1F3;
+  --color-superficie: #FFFFFF;
+  --color-marca: #123C4A;
+  --color-acento: #19C7A5;
+  --color-texto: #111827;
+  --color-texto-suave: #667085;
+  --color-borde: #E5E7EB;
+  --color-superficie-suave: #F9FAFB;
+  --color-acento-suave: #F0FDFA;
+  --color-critica: #DC2626;
+  --color-alta: #C2410C;
+  --color-media: #A16207;
+}

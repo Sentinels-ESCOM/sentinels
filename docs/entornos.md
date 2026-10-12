@@ -64,3 +64,4 @@ La plantilla está en `.env.example` (raíz del repositorio). La API (`api/`) le
 3. Una variable que empieza con `NEXT_PUBLIC_` queda visible en el navegador; nunca se usa para secretos.
 4. `SUPABASE_SERVICE_ROLE_KEY` y `LLM_API_KEY` solo existen en el servidor (`api/`).
 5. Si una llave se expone, se revoca en su plataforma, se crea otra y se carga de nuevo en Render.
+6. `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` duplican para `web/` los valores de `SUPABASE_URL` y `SUPABASE_ANON_KEY`; nunca se copia `SUPABASE_SERVICE_ROLE_KEY` a la web.
