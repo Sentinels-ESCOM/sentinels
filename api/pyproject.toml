@@ -1,7 +1,8 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "--disable-socket --allow-unix-socket"
 norecursedirs = ["corpus", ".venv", "venv"]
 
 [tool.ruff]
 line-length = 100
-extend-exclude = ["tests/corpus"]
+extend-exclude = ["tests/corpus", "tests/corpus_ingesta"]
