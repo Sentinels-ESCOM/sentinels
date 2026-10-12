@@ -1,3 +1,6 @@
+import io
+import zipfile
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -13,6 +16,8 @@ class SupabaseFalso:
     def __init__(self):
         self.usuarios = {"token-ana": {"id": "ana-id"}, "token-beto": {"id": "beto-id"}}
         self.filas = []
+        self.archivos = {}  # proyecto_id -> filas de archivos (con contenido)
+        self.contextos = {}  # proyecto_id -> {"texto", "updated_at"}
         self.caido = False
         self.aceptaciones = []
         self.datos_caidos = False  # la sesión se valida, pero las tablas no responden
@@ -102,6 +107,45 @@ class SupabaseFalso:
             raise ErrorSupabase("new row violates row-level security policy")
         self.consultas.append(registro)
 
+    # --- SP3-A01 y SP3-A03: archivos y contexto ----------------------------------------------
+
+    def obtener_proyecto(self, token, proyecto_id):
+        dueno = self._dueno(token)
+        return next(
+            (f for f in self.filas if f["id"] == proyecto_id and f["owner_id"] == dueno), None
+        )
+
+    def borrar_proyecto(self, token, proyecto_id):
+        proyecto = self.obtener_proyecto(token, proyecto_id)
+        if proyecto is None:
+            return False
+        self.filas.remove(proyecto)
+        self.archivos.pop(proyecto_id, None)  # la base real borra en cascada
+        self.contextos.pop(proyecto_id, None)
+        return True
+
+    def reemplazar_archivos(self, token, owner_id, proyecto_id, filas):
+        self._dueno(token)
+        self.archivos[proyecto_id] = [
+            dict(f, owner_id=owner_id, proyecto_id=proyecto_id) for f in filas
+        ]
+
+    def listar_archivos(self, token, proyecto_id):
+        self._dueno(token)
+        filas = self.archivos.get(proyecto_id, [])
+        resumen = [{k: f[k] for k in ("ruta", "lineas", "analizable")} for f in filas]
+        return sorted(resumen, key=lambda f: f["ruta"])
+
+    def leer_contexto(self, token, proyecto_id):
+        self._dueno(token)
+        return self.contextos.get(proyecto_id)
+
+    def guardar_contexto(self, token, owner_id, proyecto_id, texto, actualizado_en):
+        self._dueno(token)
+        fila = {"texto": texto, "updated_at": actualizado_en}
+        self.contextos[proyecto_id] = fila
+        return fila
+
     def agregar_proyecto(self, owner_id, proyecto_id):
         """Proyecto con id uuid, como en la base real (crear_proyecto usa p1, p2…)."""
         self.filas.append(
@@ -124,3 +168,26 @@ def cliente(falso):
 
 def con_token(token):
     return {"Authorization": f"Bearer {token}"}
+
+
+def hacer_zip(archivos: dict[str, str | bytes]) -> bytes:
+    """Arma un zip en memoria. Las rutas se escriben tal cual (también las peligrosas)."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+        for ruta, contenido in archivos.items():
+            zf.writestr(ruta, contenido)
+    return buffer.getvalue()
+
+
+def subir_zip(cliente, proyecto_id, datos, token="token-ana"):
+    return cliente.post(
+        f"/proyectos/{proyecto_id}/zip",
+        files={"archivo": ("proyecto.zip", datos, "application/zip")},
+        headers=con_token(token),
+    )
+
+
+def crear_proyecto(cliente, token="token-ana", nombre="Proyecto"):
+    r = cliente.post("/proyectos", json={"nombre": nombre}, headers=con_token(token))
+    assert r.status_code == 201
+    return r.json()["id"]
