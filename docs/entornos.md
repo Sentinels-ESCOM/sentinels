@@ -33,6 +33,9 @@ La plantilla y lista oficial está en `.env.example` (raíz del repositorio).
 |---|---|---|---|
 | `SUPABASE_URL` | Dirección del proyecto de Supabase | No | `.env` local, Vercel y Render |
 | `SUPABASE_ANON_KEY` | Llave pública de Supabase (sujeta a RLS) | No | `.env` local, Vercel y Render |
+| `NEXT_PUBLIC_SUPABASE_URL` | Dirección del proyecto de Supabase para el cliente web | No | `.env` local de `web/` y Vercel |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Llave pública de Supabase para el cliente web (sujeta a RLS) | No | `.env` local de `web/` y Vercel |
+| `NEXT_PUBLIC_API_URL` | URL base de la API consumida por la web | No | `.env` local de `web/` y Vercel |
 | `SUPABASE_SERVICE_ROLE_KEY` | Llave de servicio de Supabase; salta RLS | **Sí** | `.env` local de `api/` y Render. Jamás en `web/`, Vercel ni el navegador |
 | `LLM_PROVEEDOR` | Proveedor del modelo de lenguaje (`gemini` o `simulado`) | No | `.env` local y Render |
 | `LLM_MODELO` | Modelo que consulta la capa de IA | No | `.env` local y Render |
@@ -59,3 +62,4 @@ Valores actuales en Render: `LLM_PROVEEDOR=simulado`, `LLM_MODELO=gemini-3.5-fla
 3. Una variable que empieza con `NEXT_PUBLIC_` queda visible en el navegador; nunca se usa para secretos.
 4. `SUPABASE_SERVICE_ROLE_KEY` y `LLM_API_KEY` solo existen en el servidor (`api/`).
 5. Si una llave se expone, se revoca en su plataforma, se crea otra y se carga de nuevo en Render.
+6. `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` duplican para `web/` los valores de `SUPABASE_URL` y `SUPABASE_ANON_KEY`; nunca se copia `SUPABASE_SERVICE_ROLE_KEY` a la web.
