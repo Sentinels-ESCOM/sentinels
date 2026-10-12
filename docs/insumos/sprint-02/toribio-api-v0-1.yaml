@@ -1,0 +1,278 @@
+openapi: 3.1.0
+info:
+  title: Sentinels API
+  version: 0.1.0
+  description: |
+    Contrato v0.1 (SP2-A12). Amplía el borrador v0 (SP1-A11) con los puntos de la capa de inteligencia
+    artificial. Solo `/health` está implementado; el resto es contrato para que Plataforma y Núcleo
+    trabajen en paralelo.
+
+    Reglas de la capa de IA:
+    - El modelo no decide si hay un defecto (eso lo hacen las reglas); explica y procesa contexto.
+    - Todo lo que devuelve el modelo se valida contra un esquema antes de mostrarse; lo generado por
+      el modelo se etiqueta `instrumento: ia` y nunca se presenta como verificado (RF-24).
+    - Antes de enviar código o contexto al proveedor, el usuario lo acepta de forma explícita (RN-09).
+    - Si el proveedor no responde o se agota el tope de tokens, la API contesta con un error
+      controlado y el reporte estático sigue disponible (RNF-12).
+    Los demás puntos de v0 (proyectos, carga, análisis, reportes) siguen como en
+    `sprint-01/toribio-api-v0.md` y se incorporan a este archivo conforme se implementen.
+servers:
+  - url: http://localhost:8000
+    description: Local
+tags:
+  - name: sistema
+  - name: ia
+    description: Capa de inteligencia artificial (RF-21, RF-24, RF-32)
+paths:
+  /health:
+    get:
+      tags: [sistema]
+      summary: Estado del servicio
+      operationId: health
+      responses:
+        "200":
+          description: El servicio está vivo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /projects/{projectId}/context/process:
+    post:
+      tags: [ia]
+      summary: Procesar el contexto del proyecto con IA
+      description: |
+        Extrae del texto en lenguaje natural los elementos que el motor puede usar (reglas de negocio,
+        requerimientos, casos de uso). Cada elemento trae la frase del texto de la que salió, para que
+        el usuario lo revise, edite o acepte (RF-32).
+      operationId: procesarContexto
+      parameters:
+        - $ref: "#/components/parameters/ProjectId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProcesarContextoRequest"
+      responses:
+        "200":
+          description: Elementos de contexto extraídos, pendientes de revisión.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContextoProcesado"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /analyses/{analysisId}/findings/{findingId}/explanation:
+    post:
+      tags: [ia]
+      summary: Generar la explicación de un hallazgo
+      description: |
+        Pide al modelo una explicación en español del hallazgo, que cita el contexto aceptado del
+        proyecto cuando es relevante (RF-21). La respuesta se valida contra el esquema
+        `Explicacion`; si no cumple, se responde 503 y el hallazgo se muestra sin explicación.
+      operationId: explicarHallazgo
+      parameters:
+        - $ref: "#/components/parameters/AnalysisId"
+        - $ref: "#/components/parameters/FindingId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExplicarHallazgoRequest"
+      responses:
+        "200":
+          description: Explicación generada y validada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Explicacion"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+components:
+  parameters:
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema:
+        type: string
+    AnalysisId:
+      name: analysisId
+      in: path
+      required: true
+      schema:
+        type: string
+    FindingId:
+      name: findingId
+      in: path
+      required: true
+      schema:
+        type: string
+  responses:
+    Error:
+      description: |
+        Error. Códigos del contrato: 400 BAD_REQUEST, 401 UNAUTHORIZED, 403 FORBIDDEN, 404 NOT_FOUND,
+        409 CONSENT_REQUIRED (falta el consentimiento de envío, RN-09), 422 VALIDATION_ERROR,
+        429 TOKEN_LIMIT_REACHED (tope de tokens del análisis agotado o cuota del proveedor excedida),
+        503 AI_UNAVAILABLE (el proveedor no respondió a tiempo o devolvió algo que no cumple el esquema).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status, version]
+      properties:
+        status:
+          type: string
+          examples: [ok]
+        version:
+          type: string
+          examples: [0.1.0]
+    ErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum:
+            - BAD_REQUEST
+            - UNAUTHORIZED
+            - FORBIDDEN
+            - NOT_FOUND
+            - CONSENT_REQUIRED
+            - VALIDATION_ERROR
+            - TOKEN_LIMIT_REACHED
+            - AI_UNAVAILABLE
+            - INTERNAL_ERROR
+        message:
+          type: string
+          description: Mensaje en español, apto para mostrarse al usuario.
+    ProcesarContextoRequest:
+      type: object
+      required: [texto, consentimiento_envio]
+      properties:
+        texto:
+          type: string
+          minLength: 1
+          maxLength: 20000
+          description: Contexto en lenguaje natural (reglas de negocio, requerimientos, casos de uso).
+        formato:
+          type: string
+          enum: [texto, markdown]
+          default: texto
+        consentimiento_envio:
+          type: boolean
+          description: |
+            El usuario aceptó que el texto se envíe al proveedor del modelo (RN-09). Si es `false`,
+            la API responde 409 CONSENT_REQUIRED y no envía nada.
+    ElementoContexto:
+      type: object
+      required: [id, tipo, texto, frase_origen, estado]
+      properties:
+        id:
+          type: string
+        tipo:
+          type: string
+          enum: [regla_de_negocio, requerimiento, caso_de_uso, otro]
+        texto:
+          type: string
+          description: El elemento tal como el motor lo usará; el usuario puede editarlo.
+        frase_origen:
+          type: string
+          description: Frase del texto original de la que salió el elemento.
+        estado:
+          type: string
+          enum: [pendiente, aceptado]
+          description: Solo los elementos `aceptado` se usan en las explicaciones.
+    ContextoProcesado:
+      type: object
+      required: [proyecto_id, elementos, advertencias]
+      properties:
+        proyecto_id:
+          type: string
+        elementos:
+          type: array
+          items:
+            $ref: "#/components/schemas/ElementoContexto"
+        advertencias:
+          type: array
+          items:
+            type: string
+    ExplicarHallazgoRequest:
+      type: object
+      required: [consentimiento_envio]
+      properties:
+        usar_contexto:
+          type: boolean
+          default: true
+          description: Si es `true`, se incluyen los elementos de contexto aceptados del proyecto.
+        consentimiento_envio:
+          type: boolean
+          description: |
+            El usuario aceptó que el fragmento de código del hallazgo se envíe al proveedor del modelo
+            (RN-09). Si es `false`, 409 CONSENT_REQUIRED.
+    Explicacion:
+      description: Esquema provisional de la explicación (SP2-A08 y SP2-A09); se ajusta al formato único de hallazgo en SP4-A03.
+      type: object
+      required: [hallazgo_id, archivo, linea, regla, explicacion, contexto_usado, advertencias, instrumento, verificado]
+      properties:
+        hallazgo_id:
+          type: string
+        archivo:
+          type: string
+        linea:
+          type: integer
+          minimum: 1
+        regla:
+          type: string
+        explicacion:
+          type: string
+          description: Texto en español, máximo 120 palabras.
+        contexto_usado:
+          type: array
+          description: Ids de los elementos de contexto citados; puede ir vacía.
+          items:
+            type: string
+        advertencias:
+          type: array
+          items:
+            type: string
+        instrumento:
+          type: string
+          const: ia
+          description: Toda explicación generada por el modelo se etiqueta `ia` (RF-24).
+        verificado:
+          type: boolean
+          const: false
+          description: Una explicación de IA nunca es un hallazgo verificado (RF-24).

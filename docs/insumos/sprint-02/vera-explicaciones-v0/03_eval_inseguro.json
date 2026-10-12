@@ -1,0 +1,9 @@
+{
+  "hallazgo_id": "CORPUS-03",
+  "archivo": "03_eval_inseguro.py",
+  "linea": 20,
+  "regla": "RF-13",
+  "explicacion": "La regla detectó el uso de la función eval() con datos proporcionados directamente por el usuario. Esto es un problema grave porque permite ejecutar código malicioso de Python en el servidor, lo que podría comprometer todo el sistema y la información almacenada.",
+  "contexto_usado": [],
+  "advertencias": []
+}

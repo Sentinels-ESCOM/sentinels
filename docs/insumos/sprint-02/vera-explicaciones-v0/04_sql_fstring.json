@@ -1,0 +1,9 @@
+{
+  "hallazgo_id": "CORPUS-04",
+  "archivo": "04_sql_fstring.py",
+  "linea": 9,
+  "regla": "RF-14",
+  "explicacion": "La regla detectó el uso de una cadena formateada (f-string) para construir una consulta SQL directamente con datos recibidos de un usuario. Esto es un problema grave porque permite ataques de inyección SQL, donde alguien malintencionado podría manipular la entrada para robar, borrar o modificar información confidencial de la base de datos.",
+  "contexto_usado": [],
+  "advertencias": []
+}

@@ -1,0 +1,9 @@
+{
+  "hallazgo_id": "CORPUS-05",
+  "archivo": "05_contrasena_hardcodeada.py",
+  "linea": 5,
+  "regla": "RF-15",
+  "explicacion": "La herramienta detectó una contraseña escrita directamente en el código fuente. Esto es un problema porque cualquier persona con acceso al código (por ejemplo, en un repositorio) podrá ver la clave secreta y usarla para ingresar a la base de datos sin autorización. En este caso se encontró una credencial que comienza con S3nt****.",
+  "contexto_usado": [],
+  "advertencias": []
+}

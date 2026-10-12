@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ExplicacionDeHallazgo",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "hallazgo_id",
+    "archivo",
+    "linea",
+    "regla",
+    "explicacion",
+    "contexto_usado",
+    "advertencias"
+  ],
+  "properties": {
+    "hallazgo_id": {"type": "string"},
+    "archivo": {"type": "string"},
+    "linea": {"type": "integer", "minimum": 0},
+    "regla": {"type": "string"},
+    "explicacion": {"type": "string", "description": "Español, máximo 120 palabras."},
+    "contexto_usado": {"type": "array", "items": {"type": "string"}},
+    "advertencias": {"type": "array", "items": {"type": "string"}}
+  }
+}

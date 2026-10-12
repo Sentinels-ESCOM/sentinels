@@ -1,0 +1,9 @@
+{
+  "hallazgo_id": "CORPUS-01",
+  "archivo": "01_nombres_incorrectos.py",
+  "linea": 3,
+  "regla": "RF-07",
+  "explicacion": "La regla detectó que una constante fue nombrada usando el formato camelCase (maxRetries) en lugar de utilizar letras mayúsculas y guiones bajos (MAX_RETRIES). Esto es un problema porque las buenas prácticas de Python establecen que las constantes globales deben escribirse completamente en mayúsculas para distinguirlas de las variables comunes y facilitar la lectura y el mantenimiento del código.",
+  "contexto_usado": [],
+  "advertencias": []
+}
