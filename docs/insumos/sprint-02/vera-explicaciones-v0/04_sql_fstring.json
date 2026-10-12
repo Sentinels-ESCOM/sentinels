@@ -1,7 +1,9 @@
 {
+  "hallazgo_id": "CORPUS-04",
   "archivo": "04_sql_fstring.py",
   "linea": 9,
   "regla": "RF-14",
-  "explicacion": "La regla detectó que se está construyendo una consulta SQL insertando directamente la variable 'nombre_usuario' mediante una f-string. Esto es peligroso porque genera una vulnerabilidad de inyección SQL. Si alguien ingresa texto malicioso en lugar de un nombre válido, el sistema podría interpretar ese texto como órdenes de base de datos, permitiéndole ver información confidencial, modificar datos o incluso borrarlos. Para evitarlo, se deben usar consultas parametrizadas en lugar de unir texto directamente.",
-  "contexto_citado": []
+  "explicacion": "La regla detectó el uso de una cadena formateada (f-string) para construir una consulta SQL directamente con datos recibidos de un usuario. Esto es un problema grave porque permite ataques de inyección SQL, donde alguien malintencionado podría manipular la entrada para robar, borrar o modificar información confidencial de la base de datos.",
+  "contexto_usado": [],
+  "advertencias": []
 }
