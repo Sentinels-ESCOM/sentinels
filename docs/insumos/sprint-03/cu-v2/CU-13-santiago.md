@@ -22,3 +22,8 @@
 5. El Sistema envía al Proveedor LLM la línea de código afectada, la regla infringida y el contexto de negocio relevante si existe (RN-08). [E1]
 6. El Sistema valida que la respuesta del Proveedor LLM cumpla con el esquema requerido, la longitud máxima permitida y la correspondencia con el hallazgo. [E4]
 7. El Sistema muestra la explicación de la IA en formato legible dentro del panel lateral de **Detalle del hallazgo** en la **Pantalla 3: Tablero de hallazgos**, manteniendo visible el hallazgo estático original. [A1]
+
+---
+
+**Nota de implementación: El caso de uso CU-13 se implementará técnicamente en el Sprint 4.**
+
