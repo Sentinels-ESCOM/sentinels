@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import argparse
 import json
 import sys
@@ -12,10 +14,17 @@ except ImportError:
     print("Por favor instálala ejecutando: pip install python-docx", file=sys.stderr)
     sys.exit(1)
 
-def cargar_mediciones(sprint_num: int) -> dict:
-    """Lee el archivo medido-spNN.json correspondiente al sprint."""
-    nombre_archivo = f"medido-sp{sprint_num:02d}.json"
-    ruta_archivo = os.path.join(os.path.dirname(__file__), nombre_archivo)
+def cargar_mediciones(sprint_num: int | None, json_path: str | None = None) -> dict:
+    """Lee el archivo medido-spNN.json correspondiente al sprint o la ruta especificada."""
+    if json_path:
+        ruta_archivo = os.path.abspath(json_path)
+        nombre_archivo = os.path.basename(json_path)
+    elif sprint_num is not None:
+        nombre_archivo = f"medido-sp{sprint_num:02d}.json"
+        ruta_archivo = os.path.join(os.path.dirname(__file__), nombre_archivo)
+    else:
+        print("Error: Se debe especificar el número de sprint (--sprint) o la ruta del archivo (--json-path).", file=sys.stderr)
+        sys.exit(1)
     
     if not os.path.exists(ruta_archivo):
         print(f"Error: No se encontró el archivo de mediciones '{nombre_archivo}' en {ruta_archivo}", file=sys.stderr)
@@ -40,6 +49,10 @@ def generar_reportes(sprint_num: int, mediciones: dict):
     print(f"Los archivos se guardarán temporalmente en: {directorio_salida}\n")
     
     for integrante, info in mediciones.items():
+        # Filtra y omite explícitamente la clave _meta y claves no válidas
+        if integrante == "_meta" or not isinstance(info, dict):
+            continue
+            
         doc = Document()
         
         doc.add_heading(f"Reporte Individual - Sprint {sprint_num}", 0)
@@ -52,46 +65,61 @@ def generar_reportes(sprint_num: int, mediciones: dict):
         # Regla: Fecha límite institucional
         doc.add_paragraph("Fecha límite de entrega institucional: Martes 13 de octubre a las 07:00").bold = True
         
-        subactividades = info.get("subactividades", [])
         actividades_procesadas = 0
         
-        for sub in subactividades:
-            sub_id = sub.get("id", "ID_DESCONOCIDO")
+        # Formato real: integrante -> actividades[] -> subactividades[]
+        actividades = info.get("actividades", [])
+        if not actividades and "subactividades" in info:
+            # Compatibilidad con formato plano previo
+            actividades = [{"subactividades": info.get("subactividades", [])}]
             
-            # Regla: Omitir completamente cualquier actividad llamada "SP2-EXTRA"
-            if sub_id == "SP2-EXTRA":
+        for act in actividades:
+            act_id = act.get("id")
+            if act_id == "SP2-EXTRA":
                 continue
+            if act_id:
+                act_desc = act.get("descripcion")
+                titulo_act = f"Actividad: {act_id} - {act_desc}" if act_desc else f"Actividad: {act_id}"
+                doc.add_heading(titulo_act, level=1)
                 
-            desc = sub.get("descripcion", "Sin descripción")
-            pct = sub.get("porcentaje", 0)
-            
-            doc.add_heading(f"Subactividad: {sub_id}", level=2)
-            doc.add_paragraph(f"Descripción: {desc}")
-            doc.add_paragraph(f"Porcentaje reportado: {pct}%")
-            
-            # Regla: Mensaje descriptivo y recomendaciones de evidencia
-            p_rec = doc.add_paragraph()
-            r_rec = p_rec.add_run(
-                "Recomendaciones de evidencia: Toma una captura de tu terminal mostrando el comando "
-                "ejecutado y su salida en verde (ej. pytest o npm run build), una captura de tu Pull "
-                "Request en GitHub abierto, o tu código en VS Code mostrando el commit. IMPORTANTE: "
-                "Revisa que no haya contraseñas, correos, ni tokens (como LLM_API_KEY) visibles en la imagen."
-            )
-            r_rec.italic = True
-            r_rec.font.color.rgb = RGBColor(128, 128, 128)
-            
-            # Regla: Recuadro de captura explícito
-            table = doc.add_table(rows=1, cols=1)
-            table.style = 'Table Grid'
-            cell = table.cell(0, 0)
-            p_cell = cell.paragraphs[0]
-            r_cell = p_cell.add_run("\n\n[ PEGA TU CAPTURA DE EVIDENCIA AQUÍ ]\n\n")
-            r_cell.font.color.rgb = RGBColor(180, 180, 180)
-            p_cell.alignment = 1 # Center alignment
-            
-            doc.add_paragraph("\n") # Espaciado entre subactividades
-            actividades_procesadas += 1
-            
+            subactividades = act.get("subactividades", [])
+            for sub in subactividades:
+                sub_id = sub.get("id", "ID_DESCONOCIDO")
+                
+                # Regla: Omitir completamente cualquier actividad llamada "SP2-EXTRA"
+                if sub_id == "SP2-EXTRA":
+                    continue
+                    
+                desc = sub.get("descripcion", "Sin descripción")
+                pct = sub.get("porcentaje", 0)
+                
+                doc.add_heading(f"Subactividad: {sub_id}", level=2)
+                doc.add_paragraph(f"Descripción: {desc}")
+                doc.add_paragraph(f"Porcentaje reportado: {pct}%")
+                
+                # Regla: Mensaje descriptivo y recomendaciones de evidencia
+                p_rec = doc.add_paragraph()
+                r_rec = p_rec.add_run(
+                    "Recomendaciones de evidencia: Toma una captura de tu terminal mostrando el comando "
+                    "ejecutado y su salida en verde (ej. pytest o npm run build), una captura de tu Pull "
+                    "Request en GitHub abierto, o tu código en VS Code mostrando el commit. IMPORTANTE: "
+                    "Revisa que no haya contraseñas, correos, ni tokens (como LLM_API_KEY) visibles en la imagen."
+                )
+                r_rec.italic = True
+                r_rec.font.color.rgb = RGBColor(128, 128, 128)
+                
+                # Regla: Recuadro de captura explícito
+                table = doc.add_table(rows=1, cols=1)
+                table.style = 'Table Grid'
+                cell = table.cell(0, 0)
+                p_cell = cell.paragraphs[0]
+                r_cell = p_cell.add_run("\n\n[ PEGA TU CAPTURA DE EVIDENCIA AQUÍ ]\n\n")
+                r_cell.font.color.rgb = RGBColor(180, 180, 180)
+                p_cell.alignment = 1 # Center alignment
+                
+                doc.add_paragraph("\n") # Espaciado entre subactividades
+                actividades_procesadas += 1
+                
         ruta_docx = os.path.join(directorio_salida, f"Reporte_SP{sprint_num:02d}_{integrante}.docx")
         try:
             doc.save(ruta_docx)
@@ -104,16 +132,25 @@ def generar_reportes(sprint_num: int, mediciones: dict):
 
 def main():
     parser = argparse.ArgumentParser(description="Generador de reportes individuales (.docx) para Sentinels.")
-    parser.add_argument("--sprint", type=int, required=True, help="Número del sprint (ej. 3)")
+    parser.add_argument("--sprint", type=int, default=None, help="Número del sprint (ej. 3)")
+    parser.add_argument("--json-path", type=str, default=None, help="Ruta explícita al archivo JSON de mediciones (opcional)")
     
     args = parser.parse_args()
-    sprint_num = args.sprint
     
-    if sprint_num <= 0:
+    if args.sprint is not None and args.sprint <= 0:
         print("Error lógico: El número de sprint debe ser mayor a 0.", file=sys.stderr)
         sys.exit(1)
         
-    mediciones = cargar_mediciones(sprint_num)
+    mediciones = cargar_mediciones(args.sprint, args.json_path)
+    
+    sprint_num = args.sprint
+    if sprint_num is None:
+        if isinstance(mediciones, dict) and "_meta" in mediciones and isinstance(mediciones["_meta"], dict):
+            sprint_num = mediciones["_meta"].get("sprint")
+        if sprint_num is None:
+            print("Error: Debe especificar el número de sprint con --sprint.", file=sys.stderr)
+            sys.exit(1)
+            
     generar_reportes(sprint_num, mediciones)
 
 if __name__ == "__main__":
