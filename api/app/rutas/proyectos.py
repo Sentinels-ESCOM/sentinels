@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Response
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
+from app.deps import proyecto_propio
 from app.modelos import ListaElementos, ListaProyectos, Proyecto, ProyectoNuevo
 from app.supabase import ClienteSupabase, ErrorSupabase, get_supabase
 
@@ -44,7 +45,7 @@ almacen_elementos: dict[str, ListaElementos] = {}
 
 @router.put("/{id}/contexto/elementos", response_model=ListaElementos)
 def guardar_elementos(
-    id: str,
+    id: Annotated[str, Depends(proyecto_propio)],
     payload: ListaElementos,
     sesion: Annotated[Sesion, Depends(sesion_actual)],
 ) -> ListaElementos:
