@@ -21,7 +21,12 @@ def cargar_mediciones(sprint_num: int | None, json_path: str | None = None) -> d
         nombre_archivo = os.path.basename(json_path)
     elif sprint_num is not None:
         nombre_archivo = f"medido-sp{sprint_num:02d}.json"
-        ruta_archivo = os.path.join(os.path.dirname(__file__), nombre_archivo)
+        # Busca primero junto al script o en el directorio de trabajo actual
+        ruta_script = os.path.join(os.path.dirname(__file__), nombre_archivo)
+        if os.path.exists(ruta_script):
+            ruta_archivo = ruta_script
+        else:
+            ruta_archivo = os.path.abspath(nombre_archivo)
     else:
         print("Error: Se debe especificar el número de sprint (--sprint) o la ruta del archivo (--json-path).", file=sys.stderr)
         sys.exit(1)
@@ -40,19 +45,44 @@ def cargar_mediciones(sprint_num: int | None, json_path: str | None = None) -> d
         print(f"Error inesperado al intentar leer '{nombre_archivo}': {e}", file=sys.stderr)
         sys.exit(1)
 
+def extraer_integrantes(mediciones: dict) -> dict:
+    """Extrae el diccionario de integrantes soportando estructura anidada en 'por_persona' o directa."""
+    if not isinstance(mediciones, dict):
+        print("Error: El JSON de mediciones debe ser un diccionario.", file=sys.stderr)
+        sys.exit(1)
+
+    # Si contiene la clave 'por_persona' (formato real de auditoría)
+    if "por_persona" in mediciones and isinstance(mediciones["por_persona"], dict):
+        return {k: v for k, v in mediciones["por_persona"].items() if not k.startswith("_") and isinstance(v, dict)}
+
+    # Variantes anidadas comunes
+    if "personas" in mediciones and isinstance(mediciones["personas"], dict):
+        return {k: v for k, v in mediciones["personas"].items() if not k.startswith("_") and isinstance(v, dict)}
+
+    if "integrantes" in mediciones and isinstance(mediciones["integrantes"], dict):
+        return {k: v for k, v in mediciones["integrantes"].items() if not k.startswith("_") and isinstance(v, dict)}
+
+    # Estructura plana en la raíz (filtrando _meta y claves no dictionary)
+    return {k: v for k, v in mediciones.items() if not k.startswith("_") and isinstance(v, dict)}
+
 def generar_reportes(sprint_num: int, mediciones: dict):
     """Genera los reportes .docx para cada integrante filtrando y formateando según las reglas."""
     directorio_salida = os.path.join(tempfile.gettempdir(), f"sentinels_reportes_sp{sprint_num:02d}")
     os.makedirs(directorio_salida, exist_ok=True)
     
+    datos_integrantes = extraer_integrantes(mediciones)
+    
+    if not datos_integrantes:
+        print("Error: No se encontraron datos de integrantes válidos en el archivo de mediciones.", file=sys.stderr)
+        sys.exit(1)
+        
     print(f"Iniciando generación de reportes (.docx) para el Sprint {sprint_num}...")
     print(f"Los archivos se guardarán temporalmente en: {directorio_salida}\n")
     
-    for integrante, info in mediciones.items():
-        # Filtra y omite explícitamente la clave _meta y claves no válidas
-        if integrante == "_meta" or not isinstance(info, dict):
-            continue
-            
+    total_documentos = 0
+    total_subactividades = 0
+    
+    for integrante, info in datos_integrantes.items():
         doc = Document()
         
         doc.add_heading(f"Reporte Individual - Sprint {sprint_num}", 0)
@@ -120,15 +150,26 @@ def generar_reportes(sprint_num: int, mediciones: dict):
                 doc.add_paragraph("\n") # Espaciado entre subactividades
                 actividades_procesadas += 1
                 
+        # Validación: si un integrante no tiene subactividades válidas, se rechaza
+        if actividades_procesadas == 0:
+            print(f"Error: El integrante '{integrante}' tiene 0 subactividades procesadas.", file=sys.stderr)
+            sys.exit(1)
+            
         ruta_docx = os.path.join(directorio_salida, f"Reporte_SP{sprint_num:02d}_{integrante}.docx")
         try:
             doc.save(ruta_docx)
             print(f" -> Generado: {ruta_docx} ({actividades_procesadas} subactividades)")
+            total_documentos += 1
+            total_subactividades += actividades_procesadas
         except Exception as e:
             print(f"Error crítico al guardar el reporte de {integrante}: {e}", file=sys.stderr)
             sys.exit(1)
             
-    print("\n✅ Generación de documentos completada con éxito.")
+    if total_documentos == 0 or total_subactividades == 0:
+        print("Error: No se procesó ninguna subactividad válida en los reportes.", file=sys.stderr)
+        sys.exit(1)
+        
+    print(f"\n✅ Generación de documentos completada con éxito ({total_documentos} reportes generados).")
 
 def main():
     parser = argparse.ArgumentParser(description="Generador de reportes individuales (.docx) para Sentinels.")
