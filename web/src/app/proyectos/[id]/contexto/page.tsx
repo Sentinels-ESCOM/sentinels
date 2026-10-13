@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import { apiFetch } from "@/lib/api";
 
 // ---------------------------------------------------------------------------
 // Tipos: espejo de los esquemas AceptacionIa y Elemento de toribio-api-v0-2.yaml
@@ -31,15 +32,8 @@ interface ReviewedElement extends ContextElement {
 type ProcessStatus = "idle" | "processing" | "done" | "error";
 type SaveStatus = "idle" | "saving" | "saved";
 
-// ---------------------------------------------------------------------------
-// Datos simulados (se sustituyen por api.ts de Yorch cuando existan los endpoints)
-// ---------------------------------------------------------------------------
-
-const MOCK_PROVIDER = "Gemini Flash-Lite";
-const MOCK_DATA_USAGE =
-  "El proveedor no usa el contenido enviado para entrenar sus modelos.";
+// Elementos simulados para procesamiento provisional de IA (A09.2)
 const MOCK_PROCESS_DELAY_MS = 2000;
-// Cambiar a true para revisar el aviso de proveedor caído (A09.4).
 const SIMULATE_PROVIDER_FAILURE = false;
 
 const MOCK_ELEMENTS: ContextElement[] = [
@@ -93,8 +87,8 @@ export default function ContextReviewPage() {
 
   const [consent, setConsent] = useState<AiConsent>({
     vigente: false,
-    proveedor: MOCK_PROVIDER,
-    uso_de_datos: MOCK_DATA_USAGE,
+    proveedor: null,
+    uso_de_datos: null,
     otorgada_en: null,
   });
   const [processStatus, setProcessStatus] = useState<ProcessStatus>("idle");
@@ -104,27 +98,79 @@ export default function ContextReviewPage() {
   const [draftText, setDraftText] = useState("");
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
 
-  // --- Aceptación (RN-09) --------------------------------------------------
+  // --- Carga inicial de aceptación (GET /proyectos/{id}/aceptacion-ia) -------
+  useEffect(() => {
+    if (!projectId) return;
+    let isMounted = true;
 
-  function handleAcceptConsent() {
-    // TODO: POST /proyectos/{id}/aceptacion-ia
-    console.log("[A09] Otorgar aceptación", { projectId });
-    setConsent((prev) => ({
-      ...prev,
-      vigente: true,
-      otorgada_en: new Date().toISOString(),
-    }));
+    async function cargarAceptacion() {
+      try {
+        const res = await apiFetch(`/proyectos/${projectId}/aceptacion-ia`);
+        if (res.ok) {
+          const data: AiConsent = await res.json();
+          if (isMounted) {
+            setConsent(data);
+          }
+        } else if (res.status === 404) {
+          if (isMounted) {
+            setNotice("Proyecto no encontrado o sin permisos.");
+          }
+        }
+      } catch (err) {
+        console.error("[A09] Error al consultar aceptación de IA:", err);
+      }
+    }
+
+    cargarAceptacion();
+    return () => {
+      isMounted = false;
+    };
+  }, [projectId]);
+
+  // --- Aceptación (POST /proyectos/{id}/aceptacion-ia, RN-09) ----------------
+  async function handleAcceptConsent() {
     setNotice(null);
+    try {
+      const res = await apiFetch(`/proyectos/${projectId}/aceptacion-ia`, {
+        method: "POST",
+      });
+      if (res.ok) {
+        const data: AiConsent = await res.json();
+        setConsent(data);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        setNotice(err.detail ?? "No se pudo registrar la aceptación.");
+      }
+    } catch (err) {
+      console.error("[A09] Error al otorgar aceptación:", err);
+      setNotice("Error de conexión al otorgar la aceptación.");
+    }
   }
 
-  function handleRevokeConsent() {
-    // TODO: DELETE /proyectos/{id}/aceptacion-ia
-    console.log("[A09] Revocar aceptación", { projectId });
-    setConsent((prev) => ({ ...prev, vigente: false, otorgada_en: null }));
+  // --- Revocación (DELETE /proyectos/{id}/aceptacion-ia) --------------------
+  async function handleRevokeConsent() {
+    setNotice(null);
+    try {
+      const res = await apiFetch(`/proyectos/${projectId}/aceptacion-ia`, {
+        method: "DELETE",
+      });
+      if (res.ok || res.status === 204) {
+        setConsent((prev) => ({
+          ...prev,
+          vigente: false,
+          otorgada_en: null,
+        }));
+      } else {
+        const err = await res.json().catch(() => ({}));
+        setNotice(err.detail ?? "No se pudo revocar la aceptación.");
+      }
+    } catch (err) {
+      console.error("[A09] Error al revocar aceptación:", err);
+      setNotice("Error de conexión al revocar la aceptación.");
+    }
   }
 
   // --- Procesamiento -------------------------------------------------------
-
   async function handleProcess() {
     if (!consent.vigente) {
       // Sin aceptación no se consulta al proveedor (A09.4).
@@ -136,8 +182,6 @@ export default function ContextReviewPage() {
 
     setNotice(null);
     setProcessStatus("processing");
-    // TODO: POST /proyectos/{id}/contexto/procesar
-    console.log("[A09] Procesar contexto", { projectId });
     await wait(MOCK_PROCESS_DELAY_MS);
 
     if (SIMULATE_PROVIDER_FAILURE) {
@@ -154,15 +198,12 @@ export default function ContextReviewPage() {
   }
 
   // --- Acciones por elemento ----------------------------------------------
-
   function handleStartEdit(element: ReviewedElement) {
-    console.log("[A09] Editar elemento", element.id);
     setEditingId(element.id);
     setDraftText(element.texto);
   }
 
   function handleConfirmEdit(elementId: string) {
-    console.log("[A09] Guardar edición", { id: elementId, texto: draftText });
     setElements((prev) =>
       prev.map((el) => (el.id === elementId ? { ...el, texto: draftText.trim() } : el))
     );
@@ -171,21 +212,18 @@ export default function ContextReviewPage() {
   }
 
   function handleDelete(elementId: string) {
-    console.log("[A09] Borrar elemento", elementId);
     setElements((prev) => prev.filter((el) => el.id !== elementId));
     setSaveStatus("idle");
   }
 
   function handleToggleAccept(elementId: string) {
-    console.log("[A09] Aceptar elemento", elementId);
     setElements((prev) =>
       prev.map((el) => (el.id === elementId ? { ...el, accepted: !el.accepted } : el))
     );
     setSaveStatus("idle");
   }
 
-  // --- Guardar -------------------------------------------------------------
-
+  // --- Guardar (PUT /proyectos/{id}/contexto/elementos) ---------------------
   async function handleSave() {
     const payload = {
       elementos: elements.map(({ id, tipo, texto, frase_origen }) => ({
@@ -196,10 +234,27 @@ export default function ContextReviewPage() {
       })),
     };
     setSaveStatus("saving");
-    // TODO: PUT /proyectos/{id}/contexto/elementos
-    console.log("[A09] Guardar lista revisada", { projectId, payload });
-    await wait(600);
-    setSaveStatus("saved");
+    try {
+      const res = await apiFetch(`/proyectos/${projectId}/contexto/elementos`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (res.ok) {
+        setSaveStatus("saved");
+      } else {
+        setSaveStatus("idle");
+        const err = await res.json().catch(() => ({}));
+        setNotice(err.detail ?? "Error al guardar la lista de elementos.");
+      }
+    } catch (err) {
+      console.error("[A09] Error al guardar elementos:", err);
+      setSaveStatus("idle");
+      setNotice("Error de conexión al guardar la lista.");
+    }
   }
 
   const isProcessing = processStatus === "processing";
