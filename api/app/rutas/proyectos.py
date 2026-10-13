@@ -39,6 +39,18 @@ def listar_proyectos(
     return ListaProyectos(proyectos=[Proyecto.desde_fila(f) for f in filas])
 
 
+@router.delete("/{id}", status_code=204)
+def borrar_proyecto(
+    id: str,
+    sesion: Annotated[Sesion, Depends(sesion_actual)],
+    supabase: Annotated[ClienteSupabase, Depends(get_supabase)],
+) -> Response:
+    """Borra el proyecto con sus archivos y su contexto (en cascada, RN-07)."""
+    if not supabase.borrar_proyecto(sesion.token, id):
+        raise HTTPException(404, "Proyecto no encontrado.")
+    return Response(status_code=204)
+
+
 # Almacén provisional en memoria para SP3-A09
 almacen_elementos: dict[str, ListaElementos] = {}
 
