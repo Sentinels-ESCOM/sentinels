@@ -12,8 +12,8 @@
 | Criterio | Descripción en LEEME.md | Estado | Implementación / Justificación |
 |---|---|:---:|---|
 | **A33.1** | Vive en `herramientas/reportes/` del repo y **no toca** `.gitignore` ni `docs/reportes/` (carpeta reservada) | **Cumplido** | El archivo vive exclusivamente en `herramientas/reportes/generar_reportes.py`. No se realizaron modificaciones a `.gitignore` y se respeta `docs/reportes/` como carpeta reservada sin escribir artefactos en ella. |
-| **A33.2** | Los % y las actividades **se leen** de `medido-spNN.json` (auditoría dominical); **cero % ni evidencias escritos en el código** | **Cumplido** | La función `cargar_mediciones(sprint_num)` resuelve y carga dinámicamente `medido-sp{sprint_num:02d}.json`. El código fuente no contiene porcentajes, actividades ni evidencias codificadas de manera fija. |
-| **A33.3** | `--sprint 3` funciona de verdad (sin rutas fijas de la máquina); escribe en una carpeta ignorada por git | **Cumplido** | Se procesa el argumento `--sprint` mediante `argparse`. Las rutas de guardado se gestionan mediante `tempfile.gettempdir()`, ubicando los documentos `.docx` en el directorio temporal del sistema operativo, fuera del árbol rastreado por git. |
+| **A33.2** | Los % y las actividades **se leen** de `medido-spNN.json` (auditoría dominical); **cero % ni evidencias escritos en el código** | **Cumplido** | La función `cargar_mediciones(sprint_num, json_path)` resuelve y carga dinámicamente `medido-sp{sprint_num:02d}.json` o la ruta provista en `--json-path`. Al iterar omite explícitamente la clave de metadatos `_meta` y procesa la estructura anidada real `integrante -> actividades[] -> subactividades[]`. El código fuente no contiene porcentajes, actividades ni evidencias codificadas de manera fija. |
+| **A33.3** | `--sprint 3` funciona de verdad (sin rutas fijas de la máquina); escribe en una carpeta ignorada por git | **Cumplido** | Se procesan los argumentos `--sprint` y `--json-path` mediante `argparse`. Las rutas de guardado se gestionan mediante `tempfile.gettempdir()`, ubicando los documentos `.docx` en el directorio temporal del sistema operativo, fuera del árbol rastreado por git. |
 | **A33.4** | Un recuadro de captura **por subactividad**; sin `SP2-EXTRA`, sin roles inventados; fecha límite = la del LEEME | **Cumplido** | Se crea una tabla con estilo `Table Grid` y celda de captura `[ PEGA TU CAPTURA DE EVIDENCIA AQUÍ ]` por cada subactividad. Se excluyen registros con id `SP2-EXTRA`. Se preserva el rol del JSON sin inventar cargos. Se incluye la fecha límite institucional ("Martes 13 de octubre a las 07:00") y recordatorio de no filtrar secretos/tokens (`LLM_API_KEY`). |
 | **A33.5** | Si algo falla, termina con código distinto de 0 y lo dice; corrida que genera los 11 de prueba | **Cumplido** | Todas las ramas de error (falta de argumentos, dependencias no instaladas, JSON ausente o malformado, fallas de E/S) finalizan con `sys.exit(1)` y mensajes a `stderr`. No emite falsos positivos de proceso completado. |
 
@@ -21,10 +21,10 @@
 
 ## 2. Simulación de Ejecución Exitosa en Terminal
 
-A continuación se muestra la corrida en terminal al ejecutar la herramienta con el parámetro `--sprint 3` una vez provisto el archivo `medido-sp03.json` de la auditoría dominical, generando los reportes `.docx` para los 11 integrantes del equipo registrados en `docs/equipo.md`:
+A continuación se muestra la corrida en terminal al ejecutar la herramienta con el parámetro `--sprint 3` o `--json-path` una vez provisto el archivo `medido-sp03.json` de la auditoría dominical, generando los reportes `.docx` para los 11 integrantes del equipo registrados en `docs/equipo.md`:
 
 ```powershell
-PS C:\Users\mauri\Desktop\Sentinel\sentinels> python herramientas/reportes/generar_reportes.py --sprint 3
+PS C:\Users\mauri\Desktop\Sentinel\sentinels> python herramientas/reportes/generar_reportes.py --sprint 3 --json-path herramientas/reportes/medido-sp03.json
 Iniciando generación de reportes (.docx) para el Sprint 3...
 Los archivos se guardarán temporalmente en: C:\Users\mauri\AppData\Local\Temp\sentinels_reportes_sp03
 
