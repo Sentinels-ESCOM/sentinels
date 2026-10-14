@@ -67,3 +67,7 @@ La línea de Contexto «La paleta oficial **no está escrita en ningún archivo*
 `docs/insumos/sprint-02/ortiz-mockups/README.md` el **jue 8-oct** (SP3-A14.2); el coordinador midió una copia del repo anterior a ese commit. Mau
 lo había reportado bien el 9-oct. La medición por píxeles **coincide** con lo que dice el README (`#EAF1F3`, `#123C4A`, `#19C7A5`, `#667085`) y
 el README añade `#263238` (texto del buscador). La fuente de la paleta es el README de Hannia; los píxeles son su comprobación.
+
+## Errata · 2026-10-13
+El modo claro único quedó sustituido por claro + oscuro en ADR-0008.
+Los 12 tokens de este ADR conservan su valor en modo claro.

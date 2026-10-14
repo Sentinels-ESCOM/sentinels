@@ -1,0 +1,255 @@
+{
+  "$description": "Sentinels · semánticos, modo oscuro. Solo sobrescribe colores y la sombra; lo demás se hereda de semanticos.claro.json.",
+  "color": {
+    "fondo": {
+      "$type": "color",
+      "$value": "{color.noche.900}"
+    },
+    "superficie": {
+      "$type": "color",
+      "$value": "{color.noche.800}"
+    },
+    "superficie-suave": {
+      "$type": "color",
+      "$value": "{color.noche.700}"
+    },
+    "superficie-elevada": {
+      "$type": "color",
+      "$value": "{color.noche.600}"
+    },
+    "marca": {
+      "$type": "color",
+      "$value": "{color.petroleo.200}"
+    },
+    "marca-hover": {
+      "$type": "color",
+      "$value": "{color.petroleo.100}"
+    },
+    "marca-activo": {
+      "$type": "color",
+      "$value": "{color.petroleo.50}"
+    },
+    "marca-suave": {
+      "$type": "color",
+      "$value": "{color.petroleo.900}"
+    },
+    "barra": {
+      "$type": "color",
+      "$value": "{color.petroleo.800}"
+    },
+    "acento": {
+      "$type": "color",
+      "$value": "{color.turquesa.400}"
+    },
+    "acento-hover": {
+      "$type": "color",
+      "$value": "{color.turquesa.300}"
+    },
+    "acento-activo": {
+      "$type": "color",
+      "$value": "{color.turquesa.500}"
+    },
+    "acento-fuerte": {
+      "$type": "color",
+      "$value": "{color.turquesa.300}"
+    },
+    "acento-suave": {
+      "$type": "color",
+      "$value": "{color.turquesa.950}"
+    },
+    "foco": {
+      "$type": "color",
+      "$value": "{color.turquesa.300}"
+    },
+    "texto-sobre-acento": {
+      "$type": "color",
+      "$value": "{color.petroleo.950}"
+    },
+    "texto": {
+      "$type": "color",
+      "$value": "{color.noche.50}"
+    },
+    "texto-secundario": {
+      "$type": "color",
+      "$value": "{color.noche.100}"
+    },
+    "texto-terciario": {
+      "$type": "color",
+      "$value": "{color.noche.200}"
+    },
+    "texto-suave": {
+      "$type": "color",
+      "$value": "{color.noche.300}"
+    },
+    "texto-sobre-marca": {
+      "$type": "color",
+      "$value": "{color.gris.0}"
+    },
+    "texto-sobre-marca-suave": {
+      "$type": "color",
+      "$value": "{color.petroleo.200}"
+    },
+    "borde": {
+      "$type": "color",
+      "$value": "{color.noche.500}"
+    },
+    "borde-control": {
+      "$type": "color",
+      "$value": "{color.noche.400}"
+    },
+    "critica": {
+      "$type": "color",
+      "$value": "{color.rojo.400}"
+    },
+    "alta": {
+      "$type": "color",
+      "$value": "{color.naranja.400}"
+    },
+    "media": {
+      "$type": "color",
+      "$value": "{color.ambar.400}"
+    },
+    "baja": {
+      "$type": "color",
+      "$value": "{color.pizarra.300}"
+    },
+    "muesca-vacia": {
+      "$type": "color",
+      "$value": "{color.noche.500}"
+    },
+    "exito": {
+      "$type": "color",
+      "$value": "{color.verde.400}"
+    },
+    "exito-suave": {
+      "$type": "color",
+      "$value": "{color.verde.950}"
+    },
+    "aviso": {
+      "$type": "color",
+      "$value": "{color.ambar.300}"
+    },
+    "aviso-suave": {
+      "$type": "color",
+      "$value": "{color.ambar.950}"
+    },
+    "error": {
+      "$type": "color",
+      "$value": "{color.rojo.300}"
+    },
+    "error-suave": {
+      "$type": "color",
+      "$value": "{color.rojo.950}"
+    },
+    "error-relleno": {
+      "$type": "color",
+      "$value": "{color.rojo.300}"
+    },
+    "error-hover": {
+      "$type": "color",
+      "$value": "{color.rojo.200}"
+    },
+    "error-activo": {
+      "$type": "color",
+      "$value": "{color.rojo.400}"
+    },
+    "texto-sobre-error": {
+      "$type": "color",
+      "$value": "{color.rojo.950}"
+    },
+    "info": {
+      "$type": "color",
+      "$value": "{color.azul.300}"
+    },
+    "info-suave": {
+      "$type": "color",
+      "$value": "{color.azul.950}"
+    },
+    "codigo-fondo": {
+      "$type": "color",
+      "$value": "{color.noche.950}"
+    },
+    "codigo-borde": {
+      "$type": "color",
+      "$value": "{color.noche.400}"
+    },
+    "codigo-texto": {
+      "$type": "color",
+      "$value": "{color.gris.100}"
+    },
+    "codigo-numero": {
+      "$type": "color",
+      "$value": "{color.gris.300}"
+    },
+    "codigo-borrado": {
+      "$type": "color",
+      "$value": "{color.rojo.400}"
+    },
+    "codigo-agregado": {
+      "$type": "color",
+      "$value": "{color.turquesa.300}"
+    },
+    "codigo-linea-resaltada": {
+      "$type": "color",
+      "$value": "{color.gris.800}"
+    },
+    "velo": {
+      "$type": "color",
+      "$value": "{color.alfa.velo-oscuro}"
+    },
+    "grafica-1": {
+      "$type": "color",
+      "$value": "{color.grafica.azul-oscuro}"
+    },
+    "grafica-2": {
+      "$type": "color",
+      "$value": "{color.grafica.ciruela-oscuro}"
+    },
+    "grafica-3": {
+      "$type": "color",
+      "$value": "{color.grafica.cian-oscuro}"
+    },
+    "grafica-4": {
+      "$type": "color",
+      "$value": "{color.grafica.oliva-oscuro}"
+    },
+    "grafica-5": {
+      "$type": "color",
+      "$value": "{color.noche.300}"
+    },
+    "grafica-sec-1": {
+      "$type": "color",
+      "$value": "{color.petroleo.700}"
+    },
+    "grafica-sec-2": {
+      "$type": "color",
+      "$value": "{color.petroleo.600}"
+    },
+    "grafica-sec-3": {
+      "$type": "color",
+      "$value": "{color.petroleo.500}"
+    },
+    "grafica-sec-4": {
+      "$type": "color",
+      "$value": "{color.petroleo.300}"
+    },
+    "grafica-sec-5": {
+      "$type": "color",
+      "$value": "{color.petroleo.100}"
+    }
+  },
+  "sombra": {
+    "capa": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "color": "{color.alfa.anillo-oscuro}",
+          "offsetX": "0px",
+          "offsetY": "0px",
+          "blur": "0px",
+          "spread": "1px"
+        }
+      ]
+    }
+  }
+}
