@@ -129,27 +129,39 @@ Este documento tiene prioridad operativa y debe mantenerse actualizado conforme 
 
 - **Sprint 1:** https://github.com/users/luisfernandomtzg/projects/1
 
-## 8. Tema visual de la web (ADR-0007, 10-oct)
+## 8. Tema visual de la web (ADR-0007 → ADR-0008, 13-oct)
 
-Los colores de `web/` salen **solo** de los tokens de `web/src/app/globals.css` (`@theme` de Tailwind v4), con los valores medidos en los
-mockups de Hannia (`docs/insumos/sprint-02/ortiz-mockups/`). **Modo claro único** hasta nuevo ADR: nada de `dark:`. Ninguna biblioteca de
-componentes ni de íconos sin ADR (shadcn/ui se evalúa en el Sprint 4).
+**La referencia completa es `design/sistema.md`** (tokens, medidas, contrastes, estados) con `design/componentes.md` (clases por componente) y
+`design/migracion-pantallas-existentes.md`. Muestrario vivo: `/diseno`. Esta sección es el resumen que se revisa en cada PR a `web/`.
 
-| Para | Token (utilidad) | Valor | En vez de |
-|---|---|---|---|
-| Fondo de la página | `bg-fondo` | `#EAF1F3` | `bg-zinc-950`, `bg-slate-950`, `bg-gray-*` |
-| Tarjetas, formularios, barra lateral | `bg-superficie` | `#FFFFFF` | `bg-zinc-900`, `bg-slate-900` |
-| Barra superior, títulos, texto de marca, **enlaces (subrayados)** | `bg-marca` / `text-marca` | `#123C4A` | `bg-zinc-800`, `text-white` en la barra |
-| Botón primario (**con texto `text-marca`, nunca blanco**), bordes activos, foco | `bg-acento text-marca` / `border-acento` / `ring-acento` | `#19C7A5` | `bg-cyan-400`, `bg-indigo-*`, `bg-emerald-*` |
-| Texto normal | `text-texto` | `#111827` | `text-zinc-100`, `text-slate-200` |
-| Texto secundario, ayudas (**solo sobre `superficie` o `superficie-suave`**) | `text-texto-suave` | `#667085` | `text-zinc-400`, `text-slate-400` |
-| Bordes y separadores | `border-borde` | `#E5E7EB` | `border-zinc-800`, `border-slate-800` |
-| Fondo de filas alternas, cajas de ayuda | `bg-superficie-suave` | `#F9FAFB` | `bg-zinc-900/50` |
-| Fondo de la zona de carga activa | `bg-acento-suave` | `#F0FDFA` | — |
-| Severidad crítica / alta / media | `text-critica` / `text-alta` / `text-media` (y `border-*`) | `#DC2626` / `#C2410C` / `#A16207` | `text-red-500`, `text-amber-*` |
+- **Claro + oscuro** (ADR-0008 sustituye el «modo claro único» del ADR-0007). **Cero `dark:`: el modo va por tokens.** Las mismas clases sirven en
+  los dos modos porque `[data-tema="oscuro"]` redefine los semánticos. La única variante de modo permitida es `oscuro:border-b` de la barra.
+- **Colores solo por tokens semánticos** (`bg-fondo`, `bg-superficie`, `text-texto`, `text-marca`, `border-borde-control`, `text-critica`…). Nada de
+  escalas de Tailwind (`zinc-*`, `slate-*`, `gray-*`…), `text-white`, `bg-white` ni hex en línea. Las primitivas (`petroleo-800`, `noche-900`…) no
+  generan utilidades a propósito.
+- **Cambiar un color tiene un solo camino:** editar `design/tokens/*.json` → `npm run tokens` (regenera `web/src/app/globals.css`) →
+  `npm run contraste` (sale con 1 si un par reprueba). **`globals.css` no se edita a mano**: se comprueba regenerando y con `git diff --exit-code`.
+- **Foco: `outline-foco`** (`focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco`), no `ring-acento`
+  (`acento` da 2.15:1 sobre blanco). Sobre la barra, `outline-(--barra-foco)`.
+- **`texto-suave` y las severidades (`critica`, `alta`, `media`, `baja`) nunca como texto sobre `fondo`** (en claro dan 4.35 / 4.23 / 4.31): solo
+  sobre `superficie` o `superficie-suave`. Para notas sobre el lienzo, `texto-secundario`.
+- **Botones por variante, no por clases:** `<Button variant="primario">` (texto oscuro sobre turquesa, nunca blanco), `secundario`, `fantasma`,
+  `destructivo`. Estados y errores con `Alert estado="exito|aviso|error|info"`; el acento es para acción, nunca para un estado.
+- **Componentes:** `web/src/components/ui/*` (shadcn/ui ya editado) y `web/src/components/sentinels/*`. Íconos solo de `lucide-react`.
+  Tipografía IBM Plex Sans / Mono (la pone `layout.tsx`).
 
-Antes de abrir un PR a `web/`: `grep -rnE "(zinc|slate|cyan|indigo|violet|emerald|amber)-[0-9]{2,3}|dark:" web/src` debe devolver 0 líneas
-en tu rama. Textos en español de México; la tipografía es la del sistema (`font-sans`).
+| Para | Usa | En vez de |
+|---|---|---|
+| Fondo de la página | `bg-fondo` | `bg-zinc-950`, `bg-slate-950`, `bg-gray-*` |
+| Tarjetas, formularios | `bg-superficie` + `border-borde` (o `<Card>`) | `bg-zinc-900`, `shadow-xl` |
+| Barra superior | `<Barra>` (`bg-(--barra-fondo)`) | `bg-marca`, `bg-zinc-800` |
+| Títulos y enlaces | `text-marca` (los `<a>` ya lo traen) | `text-white`, `text-cyan-*` |
+| Botón primario | `<Button variant="primario">` | `bg-acento text-marca`, `bg-cyan-400`, `hover:brightness-95` |
+| Texto | `text-texto` · `text-texto-secundario` · `text-texto-terciario` | `text-zinc-100`, `text-slate-400` |
+| Bordes de controles | `border-borde-control` (3.50:1) | `border-borde` (1.24:1) en un input |
+| Severidad | `<BadgeSeveridad nivel="…">` | `text-red-500`, `text-amber-*` |
+| Error del sistema | `<Alert estado="error">` | `border-critica` / `text-critica` |
 
-**Contraste medido (S010-P2, WCAG AA ≥ 4.5):** blanco sobre `acento` = **2.15 ✗** · `marca` sobre `acento` = 5.51 ✓ · `acento` como texto sobre blanco = 2.15 ✗ ·
-`texto-suave` sobre `fondo` = 4.35 ✗ (sobre blanco 4.97 ✓) · severidades sobre blanco 4.83 / 5.18 / 4.92 ✓. El muestrario vive en `/estilo`.
+Antes de abrir un PR a `web/`, desde `web/`: `npm run lint`, `npm run build`, `npm run contraste` y
+`grep -rnE "(zinc|slate|gray|cyan|indigo|violet|emerald|amber|red|orange|blue|green)-[0-9]{2,3}|dark:|text-white|bg-white" src` → 0 líneas en lo que
+tocaste (la única excepción es la clave `dark: "oscuro"` del mapa de next-themes en `proveedor-tema.tsx`). Textos en español de México.
