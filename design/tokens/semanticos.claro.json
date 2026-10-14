@@ -1,0 +1,444 @@
+{
+  "$description": "Sentinels · semánticos, modo claro (modo base).",
+  "color": {
+    "fondo": {
+      "$type": "color",
+      "$value": "{color.petroleo.50}",
+      "$description": "Lienzo de la página"
+    },
+    "superficie": {
+      "$type": "color",
+      "$value": "{color.gris.0}",
+      "$description": "Tarjetas, tablas, campos"
+    },
+    "superficie-suave": {
+      "$type": "color",
+      "$value": "{color.gris.50}",
+      "$description": "Cabecera de tabla, hover, cajas de ayuda"
+    },
+    "superficie-elevada": {
+      "$type": "color",
+      "$value": "{color.gris.0}",
+      "$description": "Dialog, menú, Toast (nuevo v2)"
+    },
+    "marca": {
+      "$type": "color",
+      "$value": "{color.petroleo.800}",
+      "$description": "Títulos y enlaces"
+    },
+    "marca-hover": {
+      "$type": "color",
+      "$value": "{color.petroleo.900}",
+      "$description": "Enlace hover"
+    },
+    "marca-activo": {
+      "$type": "color",
+      "$value": "{color.petroleo.950}",
+      "$description": "Enlace presionado"
+    },
+    "marca-suave": {
+      "$type": "color",
+      "$value": "{color.petroleo.100}",
+      "$description": "Secundario presionado"
+    },
+    "barra": {
+      "$type": "color",
+      "$value": "{color.petroleo.800}",
+      "$description": "Fondo de la barra superior (nuevo v2; antes bg-marca)"
+    },
+    "acento": {
+      "$type": "color",
+      "$value": "{color.turquesa.400}",
+      "$description": "Relleno del primario y selección"
+    },
+    "acento-hover": {
+      "$type": "color",
+      "$value": "{color.turquesa.300}",
+      "$description": "Primario hover: se ACLARA en los dos modos"
+    },
+    "acento-activo": {
+      "$type": "color",
+      "$value": "{color.turquesa.500}",
+      "$description": "Primario presionado"
+    },
+    "acento-fuerte": {
+      "$type": "color",
+      "$value": "{color.turquesa.700}",
+      "$description": "Texto de acento, borde del primario"
+    },
+    "acento-suave": {
+      "$type": "color",
+      "$value": "{color.turquesa.50}",
+      "$description": "Zona de carga, fila seleccionada"
+    },
+    "foco": {
+      "$type": "color",
+      "$value": "{color.turquesa.700}",
+      "$description": "Anillo de foco"
+    },
+    "texto-sobre-acento": {
+      "$type": "color",
+      "$value": "{color.petroleo.800}",
+      "$description": "Texto del primario (nuevo v2; antes text-marca)"
+    },
+    "texto": {
+      "$type": "color",
+      "$value": "{color.gris.900}"
+    },
+    "texto-secundario": {
+      "$type": "color",
+      "$value": "{color.gris.700}"
+    },
+    "texto-terciario": {
+      "$type": "color",
+      "$value": "{color.gris.600}"
+    },
+    "texto-suave": {
+      "$type": "color",
+      "$value": "{color.gris.500}"
+    },
+    "texto-sobre-marca": {
+      "$type": "color",
+      "$value": "{color.gris.0}"
+    },
+    "texto-sobre-marca-suave": {
+      "$type": "color",
+      "$value": "{color.petroleo.200}"
+    },
+    "borde": {
+      "$type": "color",
+      "$value": "{color.gris.100}"
+    },
+    "borde-control": {
+      "$type": "color",
+      "$value": "{color.gris.400}"
+    },
+    "critica": {
+      "$type": "color",
+      "$value": "{color.rojo.600}"
+    },
+    "alta": {
+      "$type": "color",
+      "$value": "{color.naranja.600}"
+    },
+    "media": {
+      "$type": "color",
+      "$value": "{color.ambar.600}"
+    },
+    "baja": {
+      "$type": "color",
+      "$value": "{color.pizarra.700}"
+    },
+    "muesca-vacia": {
+      "$type": "color",
+      "$value": "{color.gris.200}"
+    },
+    "exito": {
+      "$type": "color",
+      "$value": "{color.verde.700}"
+    },
+    "exito-suave": {
+      "$type": "color",
+      "$value": "{color.verde.50}"
+    },
+    "aviso": {
+      "$type": "color",
+      "$value": "{color.ambar.700}"
+    },
+    "aviso-suave": {
+      "$type": "color",
+      "$value": "{color.ambar.50}"
+    },
+    "error": {
+      "$type": "color",
+      "$value": "{color.rojo.700}"
+    },
+    "error-suave": {
+      "$type": "color",
+      "$value": "{color.rojo.50}"
+    },
+    "error-relleno": {
+      "$type": "color",
+      "$value": "{color.rojo.700}",
+      "$description": "Fondo del destructivo (nuevo v2; antes bg-error)"
+    },
+    "error-hover": {
+      "$type": "color",
+      "$value": "{color.rojo.800}"
+    },
+    "error-activo": {
+      "$type": "color",
+      "$value": "{color.rojo.900}"
+    },
+    "texto-sobre-error": {
+      "$type": "color",
+      "$value": "{color.gris.0}",
+      "$description": "Texto del destructivo (nuevo v2; antes text-white)"
+    },
+    "info": {
+      "$type": "color",
+      "$value": "{color.azul.700}"
+    },
+    "info-suave": {
+      "$type": "color",
+      "$value": "{color.azul.50}"
+    },
+    "codigo-fondo": {
+      "$type": "color",
+      "$value": "{color.gris.900}"
+    },
+    "codigo-borde": {
+      "$type": "color",
+      "$value": "{color.gris.900}",
+      "$description": "Anillo del bloque de código (nuevo v2)"
+    },
+    "codigo-texto": {
+      "$type": "color",
+      "$value": "{color.gris.100}"
+    },
+    "codigo-numero": {
+      "$type": "color",
+      "$value": "{color.gris.300}"
+    },
+    "codigo-borrado": {
+      "$type": "color",
+      "$value": "{color.rojo.400}"
+    },
+    "codigo-agregado": {
+      "$type": "color",
+      "$value": "{color.turquesa.300}"
+    },
+    "codigo-linea-resaltada": {
+      "$type": "color",
+      "$value": "{color.gris.800}"
+    },
+    "velo": {
+      "$type": "color",
+      "$value": "{color.alfa.velo-claro}"
+    },
+    "grafica-1": {
+      "$type": "color",
+      "$value": "{color.grafica.azul-claro}"
+    },
+    "grafica-2": {
+      "$type": "color",
+      "$value": "{color.grafica.ciruela-claro}"
+    },
+    "grafica-3": {
+      "$type": "color",
+      "$value": "{color.grafica.cian-claro}"
+    },
+    "grafica-4": {
+      "$type": "color",
+      "$value": "{color.grafica.oliva-claro}"
+    },
+    "grafica-5": {
+      "$type": "color",
+      "$value": "{color.gris.500}"
+    },
+    "grafica-sec-1": {
+      "$type": "color",
+      "$value": "{color.petroleo.200}"
+    },
+    "grafica-sec-2": {
+      "$type": "color",
+      "$value": "{color.petroleo.300}"
+    },
+    "grafica-sec-3": {
+      "$type": "color",
+      "$value": "{color.petroleo.500}"
+    },
+    "grafica-sec-4": {
+      "$type": "color",
+      "$value": "{color.petroleo.700}"
+    },
+    "grafica-sec-5": {
+      "$type": "color",
+      "$value": "{color.petroleo.900}"
+    }
+  },
+  "texto": {
+    "meta": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{fuente.interfaz}",
+        "fontSize": "{tamano.12}",
+        "lineHeight": "16px"
+      }
+    },
+    "codigo": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{fuente.codigo}",
+        "fontSize": "{tamano.13}",
+        "lineHeight": "20px"
+      }
+    },
+    "cuerpo": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{fuente.interfaz}",
+        "fontSize": "{tamano.14}",
+        "lineHeight": "20px"
+      }
+    },
+    "cuerpo-cuenta": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{fuente.interfaz}",
+        "fontSize": "{tamano.16}",
+        "lineHeight": "24px"
+      }
+    },
+    "h3": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{fuente.interfaz}",
+        "fontSize": "{tamano.17}",
+        "lineHeight": "24px"
+      }
+    },
+    "h2": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{fuente.interfaz}",
+        "fontSize": "{tamano.20}",
+        "lineHeight": "28px"
+      }
+    },
+    "h1": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{fuente.interfaz}",
+        "fontSize": "{tamano.24}",
+        "lineHeight": "32px",
+        "letterSpacing": "-0.01em"
+      }
+    },
+    "h1-cuenta": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{fuente.interfaz}",
+        "fontSize": "{tamano.25}",
+        "lineHeight": "32px",
+        "letterSpacing": "-0.01em"
+      }
+    },
+    "cifra": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{fuente.interfaz}",
+        "fontSize": "{tamano.29}",
+        "lineHeight": "36px"
+      }
+    }
+  },
+  "radio": {
+    "control": {
+      "$type": "dimension",
+      "$value": "{radio.md}"
+    },
+    "tarjeta": {
+      "$type": "dimension",
+      "$value": "{radio.lg}"
+    },
+    "badge": {
+      "$type": "dimension",
+      "$value": "{radio.sm}"
+    }
+  },
+  "sombra": {
+    "capa": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "color": "{color.alfa.anillo-claro}",
+          "offsetX": "0px",
+          "offsetY": "0px",
+          "blur": "0px",
+          "spread": "1px"
+        },
+        {
+          "color": "{color.alfa.sombra-claro}",
+          "offsetX": "0px",
+          "offsetY": "8px",
+          "blur": "24px",
+          "spread": "-4px"
+        }
+      ]
+    }
+  },
+  "movimiento": {
+    "duracion-rapida": {
+      "$type": "duration",
+      "$value": "{duracion.rapida}"
+    },
+    "duracion-base": {
+      "$type": "duration",
+      "$value": "{duracion.base}"
+    },
+    "ease-salida": {
+      "$type": "cubicBezier",
+      "$value": "{curva.salida}"
+    },
+    "ease-marca": {
+      "$type": "cubicBezier",
+      "$value": "{curva.marca}"
+    }
+  },
+  "componente": {
+    "boton-primario-fondo": {
+      "$type": "color",
+      "$value": "{semantico.acento}"
+    },
+    "boton-primario-fondo-hover": {
+      "$type": "color",
+      "$value": "{semantico.acento-hover}"
+    },
+    "boton-primario-fondo-activo": {
+      "$type": "color",
+      "$value": "{semantico.acento-activo}"
+    },
+    "boton-primario-texto": {
+      "$type": "color",
+      "$value": "{semantico.texto-sobre-acento}"
+    },
+    "boton-primario-borde": {
+      "$type": "color",
+      "$value": "{semantico.acento-fuerte}"
+    },
+    "boton-destructivo-fondo": {
+      "$type": "color",
+      "$value": "{semantico.error-relleno}"
+    },
+    "boton-destructivo-fondo-hover": {
+      "$type": "color",
+      "$value": "{semantico.error-hover}"
+    },
+    "boton-destructivo-fondo-activo": {
+      "$type": "color",
+      "$value": "{semantico.error-activo}"
+    },
+    "boton-destructivo-texto": {
+      "$type": "color",
+      "$value": "{semantico.texto-sobre-error}"
+    },
+    "barra-fondo": {
+      "$type": "color",
+      "$value": "{semantico.barra}"
+    },
+    "barra-texto": {
+      "$type": "color",
+      "$value": "{semantico.texto-sobre-marca}"
+    },
+    "barra-texto-suave": {
+      "$type": "color",
+      "$value": "{semantico.texto-sobre-marca-suave}"
+    },
+    "barra-foco": {
+      "$type": "color",
+      "$value": "{semantico.acento}"
+    },
+    "$description": "Capa de componente: solo botón primario, botón destructivo y barra. {semantico.x} = --color-x del modo vigente."
+  }
+}
