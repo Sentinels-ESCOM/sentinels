@@ -39,7 +39,7 @@ Elegimos la **opción 2**, porque da componentes accesibles sin reinventarlos y 
 - Bueno: modo oscuro sin tocar pantallas (mismas clases); contraste medido en 166 pares en los dos modos con un verificador que falla; la paleta
   tiene una sola fuente; foco y teclado los resuelve Radix.
 - Malo: `globals.css` deja de editarse a mano (hay que aprender a editar los JSON); tres clases cambian de componente (`bg-marca` en la barra,
-  `text-marca` en el primario, `bg-error text-white` en el destructivo); entran 11 dependencias de ejecución (lista en el reporte S013-P2); un
+  `text-marca` en el primario, `bg-error text-white` en el destructivo); entran 8 dependencias de ejecución (radix-ui, next-themes, lucide-react, sonner, tw-animate-css, class-variance-authority, clsx, tailwind-merge); un
   script puente que depende de cómo next-themes escribe el atributo.
 - Neutro: ningún valor de modo claro cambia; `feat/plataforma/pantallas-carga` y `feat/S010-P2-tema-visual` chocan en `globals.css` y cada autor
   resuelve en su rama (la segunda se abandona: la sustituye esta).
