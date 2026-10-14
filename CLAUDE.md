@@ -12,9 +12,9 @@ sandbox. Proyecto escolar (ESCOM-IPN, Ingeniería de Software para Sistemas Inte
 integrantes). Decisiones de arquitectura en `docs/decisiones/` (`ADR-0001-stack-y-lenguaje.md`: stack y
 lenguaje analizado).
 
-- `web/` — Next.js 15 (App Router) + TypeScript strict + Tailwind v4 (shadcn/ui pospuesto: ADR-0007).
-  Comandos: `npm run lint`, `npm run build`. Colores **solo** por los tokens de `web/src/app/globals.css`
-  (`docs/convenciones.md` §8); modo claro único, nada de `dark:`.
+- `web/` — Next.js 15 (App Router) + TypeScript strict + Tailwind v4 + shadcn/ui (ADR-0008).
+  Comandos: `npm run lint`, `npm run build`, `npm run tokens`, `npm run contraste`. Colores **solo** por los
+  tokens de `web/src/app/globals.css` (`docs/convenciones.md` §8); claro + oscuro por tokens, nada de `dark:`.
 - `api/` — Python 3.12 + FastAPI. Comandos: `ruff check .`, `pytest -q` (desde `api/`, con `.venv`).
   El corpus de pruebas etiquetado vive en `api/tests/corpus/` y **es** la suite del motor.
 - `docs/` — tareas, prompts, auditorías, ADR, glosario, contexto vigente (espejo). `docs/reportes/`
@@ -95,5 +95,6 @@ Modelo en uso: <el que declara tu sesión> · pedido <X> → <coincide | NO coin
 - Un hallazgo del analizador siempre lleva `archivo`, `linea`, `regla`, `instrumento`
   (`estatico` | `herramienta:<nombre>` | `ia`), `severidad` y `mensaje` — formato en
   ADR-0004 cuando exista.
+- Toda pantalla nueva o modificada de `web/` usa `design/sistema.md`, los tokens de `globals.css` (generado desde `design/tokens/`, no se edita a mano) y `components/ui` + `components/sentinels`; cero colores crudos y cero `dark:`.
 - Secretos solo en `.env` (ignorado); `.env.example` con nombres y sin valores. Si encuentras un
   secreto en el árbol, repórtalo por ruta **sin pegarlo** en el reporte.
