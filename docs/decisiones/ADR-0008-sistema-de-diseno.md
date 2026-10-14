@@ -56,7 +56,8 @@ Corrida en `feat/plataforma/sistema-diseno` el 13-oct-2026 (detalle y salidas en
    `#0D1518`; **control rojo** quitando el script puente: `data-tema="dark"` y fondo claro.
 7. Navegador (Chromium, producción): **0 advertencias** de consola (hidratación incluida) en `/`, `/diseno` y `/entrar`; el selector cambia
    `data-tema` y guarda `sentinels-tema`.
-Pendiente de medir por una persona: «Sistema» cambiando el modo del SO con la página abierta, y el recorrido completo solo con teclado.
+8. «Sistema» con la página abierta (preferencia del SO emulada en Chromium): claro → oscuro → claro sin recargar.
+Pendiente de medir por una persona: el cambio real del modo del sistema operativo y el recorrido completo solo con teclado.
 
 ## Evidencia
 - Auditorías `docs/auditoria-S013-diseno-2026-10-13.md` (v1) y `docs/auditoria-S013-diseno-v2-2026-10-13.md` (v2, Aprobado con anotaciones;
