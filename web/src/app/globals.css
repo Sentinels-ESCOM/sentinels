@@ -1,1 +1,258 @@
+/* Generado por tokens/generar-globals.mjs desde tokens/*.json. No editar a mano: edita los JSON y regenera. */
 @import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant oscuro (&:where([data-tema="oscuro"], [data-tema="oscuro"] *));
+
+/* 1 · Primitivas: único lugar con hex. Fuera de @theme a propósito: no generan utilidades (bg-petroleo-800 no existe). */
+:root {
+  --petroleo-50: #EAF1F3; --petroleo-100: #E3EDF0; --petroleo-200: #B9CED5; --petroleo-300: #99BECD; --petroleo-400: #6D9AAB; --petroleo-500: #4B7C8F; --petroleo-600: #316274; --petroleo-700: #1C4C5C; --petroleo-800: #123C4A; --petroleo-900: #0C2C37; --petroleo-950: #082029;
+  --turquesa-50: #F0FDFA; --turquesa-100: #CDFAEC; --turquesa-200: #99EFD6; --turquesa-300: #4BD6BA; --turquesa-400: #19C7A5; --turquesa-500: #14B896; --turquesa-600: #159C81; --turquesa-700: #0B7A66; --turquesa-800: #0B614F; --turquesa-900: #0D4538; --turquesa-950: #032820;
+  --gris-0: #FFFFFF; --gris-50: #F9FAFB; --gris-100: #E5E7EB; --gris-200: #C9D2D8; --gris-300: #98A2B3; --gris-400: #7D8B96; --gris-500: #667085; --gris-600: #475467; --gris-700: #344054; --gris-800: #243044; --gris-900: #111827;
+  --noche-50: #E2E9EC; --noche-100: #C3CCD0; --noche-200: #9CAAB0; --noche-300: #87989F; --noche-400: #6D7F86; --noche-500: #314046; --noche-600: #233035; --noche-700: #1B262A; --noche-800: #141D21; --noche-900: #0D1518; --noche-950: #070D10;
+  --rojo-50: #FDEDEB; --rojo-100: #FFE6E3; --rojo-200: #FFCDC6; --rojo-300: #FDA79C; --rojo-400: #F97066; --rojo-500: #F3413B; --rojo-600: #DC2626; --rojo-700: #B42318; --rojo-800: #912018; --rojo-900: #7A1A13; --rojo-950: #4A0204;
+  --naranja-50: #FFF4F1; --naranja-100: #FFE7DF; --naranja-200: #FECFC0; --naranja-300: #FDA98E; --naranja-400: #F97A51; --naranja-500: #E05D31; --naranja-600: #C2410C; --naranja-700: #AA3604; --naranja-800: #852A05; --naranja-900: #631D02; --naranja-950: #431001;
+  --ambar-50: #FCF3DF; --ambar-100: #FEE9D4; --ambar-200: #F9D3AD; --ambar-300: #EBB57D; --ambar-400: #D59651; --ambar-500: #BD7C30; --ambar-600: #A16207; --ambar-700: #8A5A12; --ambar-800: #6E4104; --ambar-900: #512F02; --ambar-950: #361D00;
+  --verde-50: #E7F4EC; --verde-100: #DCF4E4; --verde-200: #BBE7CB; --verde-300: #91D3AA; --verde-400: #69B88A; --verde-500: #4BA071; --verde-600: #348A5C; --verde-700: #1F7A4D; --verde-800: #175B39; --verde-900: #0E4328; --verde-950: #062C19;
+  --azul-50: #E8EFF8; --azul-100: #E2EEFE; --azul-200: #C4DDFD; --azul-300: #98C4FC; --azul-400: #74A7E8; --azul-500: #598ED1; --azul-600: #4579BA; --azul-700: #2B5F9E; --azul-800: #274E7E; --azul-900: #1A395E; --azul-950: #0F243F;
+  --pizarra-50: #F3F7FA; --pizarra-100: #E6EEF3; --pizarra-200: #CFDDE7; --pizarra-300: #B0C4D2; --pizarra-400: #91A8B8; --pizarra-500: #7890A0; --pizarra-600: #637B8B; --pizarra-700: #4A6170; --pizarra-800: #3E505B; --pizarra-900: #2C3A43; --pizarra-950: #1C252C;
+  --grafica-azul-claro: #4A70B7; --grafica-azul-oscuro: #8BB1F7; --grafica-ciruela-claro: #9B548D; --grafica-ciruela-oscuro: #DD96CD; --grafica-cian-claro: #0F7F91; --grafica-cian-oscuro: #4AC3DA; --grafica-oliva-claro: #6C7A15; --grafica-oliva-oscuro: #ABBB67;
+  --alfa-velo-claro: #1118277A; --alfa-velo-oscuro: #000000A3; --alfa-anillo-claro: #1118270F; --alfa-anillo-oscuro: #FFFFFF1A; --alfa-sombra-claro: #11182729; --alfa-blanco-10: #FFFFFF1A;
+  --duracion-rapida: 150ms;
+  --duracion-base: 220ms;
+}
+
+/* 2 · Semánticos (modo claro = base). «static»: Tailwind v4 emite solo las variables usadas; sin static, los alias del puente quedarían sin valor. Lo único que consumen las pantallas: bg-fondo, text-texto, border-borde-control… */
+@theme static {
+  --color-fondo: var(--petroleo-50);
+  --color-superficie: var(--gris-0);
+  --color-superficie-suave: var(--gris-50);
+  --color-superficie-elevada: var(--gris-0);
+  --color-marca: var(--petroleo-800);
+  --color-marca-hover: var(--petroleo-900);
+  --color-marca-activo: var(--petroleo-950);
+  --color-marca-suave: var(--petroleo-100);
+  --color-barra: var(--petroleo-800);
+  --color-acento: var(--turquesa-400);
+  --color-acento-hover: var(--turquesa-300);
+  --color-acento-activo: var(--turquesa-500);
+  --color-acento-fuerte: var(--turquesa-700);
+  --color-acento-suave: var(--turquesa-50);
+  --color-foco: var(--turquesa-700);
+  --color-texto-sobre-acento: var(--petroleo-800);
+  --color-texto: var(--gris-900);
+  --color-texto-secundario: var(--gris-700);
+  --color-texto-terciario: var(--gris-600);
+  --color-texto-suave: var(--gris-500);
+  --color-texto-sobre-marca: var(--gris-0);
+  --color-texto-sobre-marca-suave: var(--petroleo-200);
+  --color-borde: var(--gris-100);
+  --color-borde-control: var(--gris-400);
+  --color-critica: var(--rojo-600);
+  --color-alta: var(--naranja-600);
+  --color-media: var(--ambar-600);
+  --color-baja: var(--pizarra-700);
+  --color-muesca-vacia: var(--gris-200);
+  --color-exito: var(--verde-700);
+  --color-exito-suave: var(--verde-50);
+  --color-aviso: var(--ambar-700);
+  --color-aviso-suave: var(--ambar-50);
+  --color-error: var(--rojo-700);
+  --color-error-suave: var(--rojo-50);
+  --color-error-relleno: var(--rojo-700);
+  --color-error-hover: var(--rojo-800);
+  --color-error-activo: var(--rojo-900);
+  --color-texto-sobre-error: var(--gris-0);
+  --color-info: var(--azul-700);
+  --color-info-suave: var(--azul-50);
+  --color-codigo-fondo: var(--gris-900);
+  --color-codigo-borde: var(--gris-900);
+  --color-codigo-texto: var(--gris-100);
+  --color-codigo-numero: var(--gris-300);
+  --color-codigo-borrado: var(--rojo-400);
+  --color-codigo-agregado: var(--turquesa-300);
+  --color-codigo-linea-resaltada: var(--gris-800);
+  --color-velo: var(--alfa-velo-claro);
+  --color-grafica-1: var(--grafica-azul-claro);
+  --color-grafica-2: var(--grafica-ciruela-claro);
+  --color-grafica-3: var(--grafica-cian-claro);
+  --color-grafica-4: var(--grafica-oliva-claro);
+  --color-grafica-5: var(--gris-500);
+  --color-grafica-sec-1: var(--petroleo-200);
+  --color-grafica-sec-2: var(--petroleo-300);
+  --color-grafica-sec-3: var(--petroleo-500);
+  --color-grafica-sec-4: var(--petroleo-700);
+  --color-grafica-sec-5: var(--petroleo-900);
+  --text-meta: 12px; --text-meta--line-height: 16px;
+  --text-codigo: 13px; --text-codigo--line-height: 20px;
+  --text-cuerpo: 14px; --text-cuerpo--line-height: 20px;
+  --text-cuerpo-cuenta: 16px; --text-cuerpo-cuenta--line-height: 24px;
+  --text-h3: 17px; --text-h3--line-height: 24px;
+  --text-h2: 20px; --text-h2--line-height: 28px;
+  --text-h1: 24px; --text-h1--line-height: 32px; --text-h1--letter-spacing: -0.01em;
+  --text-h1-cuenta: 25px; --text-h1-cuenta--line-height: 32px; --text-h1-cuenta--letter-spacing: -0.01em;
+  --text-cifra: 29px; --text-cifra--line-height: 36px;
+  --radius-sm: 4px; --radius-md: 8px; --radius-lg: 12px; --radius-xl: 12px;
+  --shadow-2xs: 0 0 #0000; --shadow-xs: 0 0 #0000; --shadow-sm: 0 0 #0000;
+  --shadow-capa: 0px 0px 0px 1px var(--alfa-anillo-claro), 0px 8px 24px -4px var(--alfa-sombra-claro);
+  --shadow-md: var(--shadow-capa); --shadow-lg: var(--shadow-capa);
+  --ease-salida: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-marca: cubic-bezier(0.2, 0, 0, 1);
+  --default-transition-duration: var(--duracion-rapida);
+  --default-transition-timing-function: var(--ease-marca);
+}
+
+/* 3 · Modo oscuro: mismos nombres, otra luminosidad. Lo pone next-themes en <html data-tema="oscuro">. */
+[data-tema="oscuro"] {
+  color-scheme: dark;
+  --color-fondo: var(--noche-900);
+  --color-superficie: var(--noche-800);
+  --color-superficie-suave: var(--noche-700);
+  --color-superficie-elevada: var(--noche-600);
+  --color-marca: var(--petroleo-200);
+  --color-marca-hover: var(--petroleo-100);
+  --color-marca-activo: var(--petroleo-50);
+  --color-marca-suave: var(--petroleo-900);
+  --color-barra: var(--petroleo-800);
+  --color-acento: var(--turquesa-400);
+  --color-acento-hover: var(--turquesa-300);
+  --color-acento-activo: var(--turquesa-500);
+  --color-acento-fuerte: var(--turquesa-300);
+  --color-acento-suave: var(--turquesa-950);
+  --color-foco: var(--turquesa-300);
+  --color-texto-sobre-acento: var(--petroleo-950);
+  --color-texto: var(--noche-50);
+  --color-texto-secundario: var(--noche-100);
+  --color-texto-terciario: var(--noche-200);
+  --color-texto-suave: var(--noche-300);
+  --color-texto-sobre-marca: var(--gris-0);
+  --color-texto-sobre-marca-suave: var(--petroleo-200);
+  --color-borde: var(--noche-500);
+  --color-borde-control: var(--noche-400);
+  --color-critica: var(--rojo-400);
+  --color-alta: var(--naranja-400);
+  --color-media: var(--ambar-400);
+  --color-baja: var(--pizarra-300);
+  --color-muesca-vacia: var(--noche-500);
+  --color-exito: var(--verde-400);
+  --color-exito-suave: var(--verde-950);
+  --color-aviso: var(--ambar-300);
+  --color-aviso-suave: var(--ambar-950);
+  --color-error: var(--rojo-300);
+  --color-error-suave: var(--rojo-950);
+  --color-error-relleno: var(--rojo-300);
+  --color-error-hover: var(--rojo-200);
+  --color-error-activo: var(--rojo-400);
+  --color-texto-sobre-error: var(--rojo-950);
+  --color-info: var(--azul-300);
+  --color-info-suave: var(--azul-950);
+  --color-codigo-fondo: var(--noche-950);
+  --color-codigo-borde: var(--noche-400);
+  --color-codigo-texto: var(--gris-100);
+  --color-codigo-numero: var(--gris-300);
+  --color-codigo-borrado: var(--rojo-400);
+  --color-codigo-agregado: var(--turquesa-300);
+  --color-codigo-linea-resaltada: var(--gris-800);
+  --color-velo: var(--alfa-velo-oscuro);
+  --color-grafica-1: var(--grafica-azul-oscuro);
+  --color-grafica-2: var(--grafica-ciruela-oscuro);
+  --color-grafica-3: var(--grafica-cian-oscuro);
+  --color-grafica-4: var(--grafica-oliva-oscuro);
+  --color-grafica-5: var(--noche-300);
+  --color-grafica-sec-1: var(--petroleo-700);
+  --color-grafica-sec-2: var(--petroleo-600);
+  --color-grafica-sec-3: var(--petroleo-500);
+  --color-grafica-sec-4: var(--petroleo-300);
+  --color-grafica-sec-5: var(--petroleo-100);
+  --shadow-capa: 0px 0px 0px 1px var(--alfa-anillo-oscuro);
+}
+
+/* 4 · Componente: solo donde hace falta desacoplar. Se usan como bg-(--boton-primario-fondo). */
+:root {
+  --boton-primario-fondo: var(--color-acento);
+  --boton-primario-fondo-hover: var(--color-acento-hover);
+  --boton-primario-fondo-activo: var(--color-acento-activo);
+  --boton-primario-texto: var(--color-texto-sobre-acento);
+  --boton-primario-borde: var(--color-acento-fuerte);
+  --boton-destructivo-fondo: var(--color-error-relleno);
+  --boton-destructivo-fondo-hover: var(--color-error-hover);
+  --boton-destructivo-fondo-activo: var(--color-error-activo);
+  --boton-destructivo-texto: var(--color-texto-sobre-error);
+  --barra-fondo: var(--color-barra);
+  --barra-texto: var(--color-texto-sobre-marca);
+  --barra-texto-suave: var(--color-texto-sobre-marca-suave);
+  --barra-foco: var(--color-acento);
+}
+
+/* Fuentes: next/font pone --fuente-interfaz y --fuente-codigo en <html>. El respaldo evita Times New Roman. */
+@theme inline {
+  --font-sans: var(--fuente-interfaz, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--fuente-codigo, ui-monospace), ui-monospace, "Cascadia Mono", Menlo, monospace;
+}
+
+/* 5 · Puente a shadcn/ui (nombres que shadcn exige → semánticos en español) */
+:root {
+  --radius: 0.5rem;
+  --background: var(--color-fondo);
+  --foreground: var(--color-texto);
+  --card: var(--color-superficie);
+  --card-foreground: var(--color-texto);
+  --popover: var(--color-superficie-elevada);
+  --popover-foreground: var(--color-texto);
+  --primary: var(--color-acento);
+  --primary-foreground: var(--color-texto-sobre-acento);
+  --secondary: var(--color-superficie);
+  --secondary-foreground: var(--color-marca);
+  --muted: var(--color-superficie-suave);
+  --muted-foreground: var(--color-texto-suave);
+  --accent: var(--color-superficie-suave);
+  --accent-foreground: var(--color-texto);
+  --destructive: var(--color-error-relleno);
+  --border: var(--color-borde);
+  --input: var(--color-borde-control);
+  --ring: var(--color-foco);
+  --chart-1: var(--color-grafica-1);
+  --chart-2: var(--color-grafica-2);
+  --chart-3: var(--color-grafica-3);
+  --chart-4: var(--color-grafica-4);
+  --chart-5: var(--color-grafica-5);
+}
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+}
+
+@layer base {
+  * { @apply border-borde; }
+  html { color-scheme: light; -webkit-font-smoothing: antialiased; }
+  body { @apply bg-fondo text-texto font-sans text-cuerpo; }
+  :focus-visible { outline: 2px solid var(--color-foco); outline-offset: 2px; }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  a { color: var(--color-marca); text-decoration: underline; text-underline-offset: 4px; }
+  a:hover { color: var(--color-marca-hover); }
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="dialog-content"], [data-slot="alert-dialog-content"] { --tw-enter-scale: 1; --tw-exit-scale: 1; }
+  }
+}

@@ -93,7 +93,7 @@ paths:
       tags: [proyectos]
       summary: Borrar un proyecto con sus archivos y su contexto (RN-07)
       operationId: borrarProyecto
-      x-estado: pendiente
+      x-estado: implementado
       parameters:
         - $ref: "#/components/parameters/ProyectoId"
       responses:
@@ -111,9 +111,10 @@ paths:
       summary: Subir el código como zip
       description: |
         El zip se valida (zip slip, enlaces, binarios, tamaño, zip bomba) y los archivos aceptados se
-        guardan como texto, sin extraerse al disco. Si se rechaza, 422 con el motivo.
+        guardan como texto, sin extraerse al disco. Reemplaza el código actual del proyecto. Si se rechaza,
+        422 con el motivo.
       operationId: subirZip
-      x-estado: pendiente
+      x-estado: implementado
       parameters:
         - $ref: "#/components/parameters/ProyectoId"
       requestBody:
@@ -180,9 +181,11 @@ paths:
     post:
       tags: [carga]
       summary: Pegar un archivo de código
-      description: Vacío o de más de 200 KB responde 422. Se guarda como texto, sin ejecutarlo.
+      description: |
+        Guarda un archivo .py como texto, sin ejecutarlo, y reemplaza el código actual del proyecto.
+        El nombre debe terminar en .py y no llevar carpetas. Vacío o de más de 200 KB responde 422.
       operationId: pegarCodigo
-      x-estado: pendiente
+      x-estado: implementado
       parameters:
         - $ref: "#/components/parameters/ProyectoId"
       requestBody:
@@ -218,7 +221,7 @@ paths:
       tags: [carga]
       summary: Listar los archivos del proyecto
       operationId: listarArchivos
-      x-estado: pendiente
+      x-estado: implementado
       parameters:
         - $ref: "#/components/parameters/ProyectoId"
       responses:
@@ -240,7 +243,7 @@ paths:
       summary: Leer el contexto en lenguaje natural
       description: Sin contexto guardado devuelve `texto` vacío y `actualizado_en` nulo (RN-08).
       operationId: leerContexto
-      x-estado: pendiente
+      x-estado: implementado
       parameters:
         - $ref: "#/components/parameters/ProyectoId"
       responses:
@@ -260,7 +263,7 @@ paths:
       tags: [contexto]
       summary: Guardar el contexto (hasta 20 000 caracteres)
       operationId: guardarContexto
-      x-estado: pendiente
+      x-estado: implementado
       parameters:
         - $ref: "#/components/parameters/ProyectoId"
       requestBody:

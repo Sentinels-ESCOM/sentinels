@@ -1,7 +1,9 @@
 {
+  "hallazgo_id": "CORPUS-02",
   "archivo": "02_sin_docstrings.py",
   "linea": 4,
   "regla": "RF-08",
-  "explicacion": "La regla detectó que la clase 'Circulo' no incluye una descripción explicativa (conocida como docstring) sobre su propósito o funcionamiento. Aunque esto no impide que el código funcione, representa un problema de mantenibilidad: sin esta documentación básica, otros desarrolladores o tú mismo en el futuro tendrán dificultades para comprender rápidamente qué hace la clase y cómo debe utilizarse, aumentando el riesgo de errores al modificar el código.",
-  "contexto_citado": []
+  "explicacion": "La regla detectó que la clase o función no cuenta con un docstring (documentación interna). Esto es un problema porque dificulta que otros desarrolladores comprendan rápidamente el propósito, los parámetros y el comportamiento esperado del código, lo que reduce la mantenibilidad del proyecto a largo plazo.",
+  "contexto_usado": [],
+  "advertencias": []
 }

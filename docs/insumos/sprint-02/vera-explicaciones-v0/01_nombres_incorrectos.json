@@ -1,7 +1,9 @@
 {
+  "hallazgo_id": "CORPUS-01",
   "archivo": "01_nombres_incorrectos.py",
   "linea": 3,
   "regla": "RF-07",
-  "explicacion": "La regla detectó que la constante 'maxRetries' está escrita en formato camelCase en lugar de utilizar mayúsculas sostenidas. En Python, las buenas prácticas establecen que los valores constantes deben nombrarse en mayúsculas (como MAX_RETRIES). Esto representa un problema de legibilidad y mantenimiento, ya que dificulta que otros desarrolladores identifiquen rápidamente que se trata de una variable de configuración fija cuyo valor no debería modificarse a lo largo del programa.",
-  "contexto_citado": []
+  "explicacion": "La regla detectó que una constante fue nombrada usando el formato camelCase (maxRetries) en lugar de utilizar letras mayúsculas y guiones bajos (MAX_RETRIES). Esto es un problema porque las buenas prácticas de Python establecen que las constantes globales deben escribirse completamente en mayúsculas para distinguirlas de las variables comunes y facilitar la lectura y el mantenimiento del código.",
+  "contexto_usado": [],
+  "advertencias": []
 }
