@@ -1,0 +1,98 @@
+"use client";
+
+import Link from "next/link";
+import { ChevronDown, LogOut, ShieldCheck } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { SelectorTema } from "@/components/sentinels/selector-tema";
+
+// Barra superior (design/componentes.md § Barra superior; sistema.md §11): 48 px,
+// petróleo en los dos modos (`--barra-fondo`). El borde inferior en modo oscuro es
+// el único uso de la variante de modo en el sistema: separa la barra del lienzo
+// oscuro (1.56:1).
+export type Miga = { texto: string; href?: string };
+
+const focoBarra = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--barra-foco)";
+
+export function Barra({
+  migas = [],
+  correo,
+  onSalir,
+  className,
+}: {
+  migas?: Miga[];
+  correo?: string;
+  onSalir?: () => void;
+  className?: string;
+}) {
+  return (
+    <header
+      className={cn(
+        "flex h-12 items-center gap-6 bg-(--barra-fondo) px-4 text-cuerpo text-(--barra-texto) oscuro:border-b oscuro:border-borde",
+        className,
+      )}
+    >
+      {/* El escudo marca el lugar del logotipo de Hannia (sistema.md §12.16). */}
+      <span className="inline-flex shrink-0 items-center gap-2 font-semibold">
+        <ShieldCheck aria-hidden className="size-5 stroke-[1.75]" />
+        Sentinels
+      </span>
+
+      <nav aria-label="Migas" className="min-w-0 flex-1">
+        <ol className="flex min-w-0 items-center gap-2 text-(--barra-texto-suave)">
+          {migas.map((m, i) => {
+            const ultima = i === migas.length - 1;
+            return (
+              <li key={`${m.texto}-${i}`} className="flex min-w-0 items-center gap-2">
+                {i > 0 ? <span aria-hidden="true">/</span> : null}
+                {ultima || !m.href ? (
+                  <span aria-current={ultima ? "page" : undefined} className={cn("truncate", ultima && "text-(--barra-texto)")}>
+                    {m.texto}
+                  </span>
+                ) : (
+                  <Link
+                    href={m.href}
+                    className={cn("truncate rounded-xs text-(--barra-texto-suave) no-underline hover:text-(--barra-texto)", focoBarra)}
+                  >
+                    {m.texto}
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+
+      {correo ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            className={cn(
+              "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-3 text-(--barra-texto-suave) hover:bg-(--barra-texto)/10 hover:text-(--barra-texto) [&_svg]:size-4 [&_svg]:stroke-[1.75]",
+              focoBarra,
+            )}
+          >
+            {correo}
+            <ChevronDown aria-hidden />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-[200px]">
+            <DropdownMenuLabel className="truncate text-meta font-normal text-texto-terciario">{correo}</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <SelectorTema />
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={onSalir}>
+              <LogOut aria-hidden />
+              Salir
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
+    </header>
+  );
+}

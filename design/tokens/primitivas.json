@@ -1,0 +1,709 @@
+{
+  "$description": "Sentinels · primitivas. Único lugar con valores crudos (hex). Generado 13-oct-2026.",
+  "color": {
+    "petroleo": {
+      "50": {
+        "$type": "color",
+        "$value": "#EAF1F3"
+      },
+      "100": {
+        "$type": "color",
+        "$value": "#E3EDF0"
+      },
+      "200": {
+        "$type": "color",
+        "$value": "#B9CED5"
+      },
+      "300": {
+        "$type": "color",
+        "$value": "#99BECD"
+      },
+      "400": {
+        "$type": "color",
+        "$value": "#6D9AAB"
+      },
+      "500": {
+        "$type": "color",
+        "$value": "#4B7C8F"
+      },
+      "600": {
+        "$type": "color",
+        "$value": "#316274"
+      },
+      "700": {
+        "$type": "color",
+        "$value": "#1C4C5C"
+      },
+      "800": {
+        "$type": "color",
+        "$value": "#123C4A"
+      },
+      "900": {
+        "$type": "color",
+        "$value": "#0C2C37"
+      },
+      "950": {
+        "$type": "color",
+        "$value": "#082029"
+      },
+      "$description": "Derivada de marca #123C4A (OKLCH h≈224). 50, 100, 200, 800, 900, 950 anclados a valores v1."
+    },
+    "turquesa": {
+      "50": {
+        "$type": "color",
+        "$value": "#F0FDFA"
+      },
+      "100": {
+        "$type": "color",
+        "$value": "#CDFAEC"
+      },
+      "200": {
+        "$type": "color",
+        "$value": "#99EFD6"
+      },
+      "300": {
+        "$type": "color",
+        "$value": "#4BD6BA"
+      },
+      "400": {
+        "$type": "color",
+        "$value": "#19C7A5"
+      },
+      "500": {
+        "$type": "color",
+        "$value": "#14B896"
+      },
+      "600": {
+        "$type": "color",
+        "$value": "#159C81"
+      },
+      "700": {
+        "$type": "color",
+        "$value": "#0B7A66"
+      },
+      "800": {
+        "$type": "color",
+        "$value": "#0B614F"
+      },
+      "900": {
+        "$type": "color",
+        "$value": "#0D4538"
+      },
+      "950": {
+        "$type": "color",
+        "$value": "#032820"
+      },
+      "$description": "Derivada de acento #19C7A5 (h≈174). 50, 300, 400, 500, 700 anclados a v1."
+    },
+    "gris": {
+      "0": {
+        "$type": "color",
+        "$value": "#FFFFFF"
+      },
+      "50": {
+        "$type": "color",
+        "$value": "#F9FAFB"
+      },
+      "100": {
+        "$type": "color",
+        "$value": "#E5E7EB"
+      },
+      "200": {
+        "$type": "color",
+        "$value": "#C9D2D8"
+      },
+      "300": {
+        "$type": "color",
+        "$value": "#98A2B3"
+      },
+      "400": {
+        "$type": "color",
+        "$value": "#7D8B96"
+      },
+      "500": {
+        "$type": "color",
+        "$value": "#667085"
+      },
+      "600": {
+        "$type": "color",
+        "$value": "#475467"
+      },
+      "700": {
+        "$type": "color",
+        "$value": "#344054"
+      },
+      "800": {
+        "$type": "color",
+        "$value": "#243044"
+      },
+      "900": {
+        "$type": "color",
+        "$value": "#111827"
+      },
+      "$description": "Neutros claros de los mockups de Hannia (v1, sin cambio)."
+    },
+    "noche": {
+      "50": {
+        "$type": "color",
+        "$value": "#E2E9EC"
+      },
+      "100": {
+        "$type": "color",
+        "$value": "#C3CCD0"
+      },
+      "200": {
+        "$type": "color",
+        "$value": "#9CAAB0"
+      },
+      "300": {
+        "$type": "color",
+        "$value": "#87989F"
+      },
+      "400": {
+        "$type": "color",
+        "$value": "#6D7F86"
+      },
+      "500": {
+        "$type": "color",
+        "$value": "#314046"
+      },
+      "600": {
+        "$type": "color",
+        "$value": "#233035"
+      },
+      "700": {
+        "$type": "color",
+        "$value": "#1B262A"
+      },
+      "800": {
+        "$type": "color",
+        "$value": "#141D21"
+      },
+      "900": {
+        "$type": "color",
+        "$value": "#0D1518"
+      },
+      "950": {
+        "$type": "color",
+        "$value": "#070D10"
+      },
+      "$description": "Neutros oscuros con el matiz de la marca (h≈224) para modo oscuro."
+    },
+    "rojo": {
+      "50": {
+        "$type": "color",
+        "$value": "#FDEDEB"
+      },
+      "100": {
+        "$type": "color",
+        "$value": "#FFE6E3"
+      },
+      "200": {
+        "$type": "color",
+        "$value": "#FFCDC6"
+      },
+      "300": {
+        "$type": "color",
+        "$value": "#FDA79C"
+      },
+      "400": {
+        "$type": "color",
+        "$value": "#F97066"
+      },
+      "500": {
+        "$type": "color",
+        "$value": "#F3413B"
+      },
+      "600": {
+        "$type": "color",
+        "$value": "#DC2626"
+      },
+      "700": {
+        "$type": "color",
+        "$value": "#B42318"
+      },
+      "800": {
+        "$type": "color",
+        "$value": "#912018"
+      },
+      "900": {
+        "$type": "color",
+        "$value": "#7A1A13"
+      },
+      "950": {
+        "$type": "color",
+        "$value": "#4A0204"
+      },
+      "$description": "Crítica (600), error (700). Pasos generados en OKLCH."
+    },
+    "naranja": {
+      "50": {
+        "$type": "color",
+        "$value": "#FFF4F1"
+      },
+      "100": {
+        "$type": "color",
+        "$value": "#FFE7DF"
+      },
+      "200": {
+        "$type": "color",
+        "$value": "#FECFC0"
+      },
+      "300": {
+        "$type": "color",
+        "$value": "#FDA98E"
+      },
+      "400": {
+        "$type": "color",
+        "$value": "#F97A51"
+      },
+      "500": {
+        "$type": "color",
+        "$value": "#E05D31"
+      },
+      "600": {
+        "$type": "color",
+        "$value": "#C2410C"
+      },
+      "700": {
+        "$type": "color",
+        "$value": "#AA3604"
+      },
+      "800": {
+        "$type": "color",
+        "$value": "#852A05"
+      },
+      "900": {
+        "$type": "color",
+        "$value": "#631D02"
+      },
+      "950": {
+        "$type": "color",
+        "$value": "#431001"
+      },
+      "$description": "Alta (600)."
+    },
+    "ambar": {
+      "50": {
+        "$type": "color",
+        "$value": "#FCF3DF"
+      },
+      "100": {
+        "$type": "color",
+        "$value": "#FEE9D4"
+      },
+      "200": {
+        "$type": "color",
+        "$value": "#F9D3AD"
+      },
+      "300": {
+        "$type": "color",
+        "$value": "#EBB57D"
+      },
+      "400": {
+        "$type": "color",
+        "$value": "#D59651"
+      },
+      "500": {
+        "$type": "color",
+        "$value": "#BD7C30"
+      },
+      "600": {
+        "$type": "color",
+        "$value": "#A16207"
+      },
+      "700": {
+        "$type": "color",
+        "$value": "#8A5A12"
+      },
+      "800": {
+        "$type": "color",
+        "$value": "#6E4104"
+      },
+      "900": {
+        "$type": "color",
+        "$value": "#512F02"
+      },
+      "950": {
+        "$type": "color",
+        "$value": "#361D00"
+      },
+      "$description": "Media (600), aviso (700)."
+    },
+    "verde": {
+      "50": {
+        "$type": "color",
+        "$value": "#E7F4EC"
+      },
+      "100": {
+        "$type": "color",
+        "$value": "#DCF4E4"
+      },
+      "200": {
+        "$type": "color",
+        "$value": "#BBE7CB"
+      },
+      "300": {
+        "$type": "color",
+        "$value": "#91D3AA"
+      },
+      "400": {
+        "$type": "color",
+        "$value": "#69B88A"
+      },
+      "500": {
+        "$type": "color",
+        "$value": "#4BA071"
+      },
+      "600": {
+        "$type": "color",
+        "$value": "#348A5C"
+      },
+      "700": {
+        "$type": "color",
+        "$value": "#1F7A4D"
+      },
+      "800": {
+        "$type": "color",
+        "$value": "#175B39"
+      },
+      "900": {
+        "$type": "color",
+        "$value": "#0E4328"
+      },
+      "950": {
+        "$type": "color",
+        "$value": "#062C19"
+      },
+      "$description": "Éxito (700)."
+    },
+    "azul": {
+      "50": {
+        "$type": "color",
+        "$value": "#E8EFF8"
+      },
+      "100": {
+        "$type": "color",
+        "$value": "#E2EEFE"
+      },
+      "200": {
+        "$type": "color",
+        "$value": "#C4DDFD"
+      },
+      "300": {
+        "$type": "color",
+        "$value": "#98C4FC"
+      },
+      "400": {
+        "$type": "color",
+        "$value": "#74A7E8"
+      },
+      "500": {
+        "$type": "color",
+        "$value": "#598ED1"
+      },
+      "600": {
+        "$type": "color",
+        "$value": "#4579BA"
+      },
+      "700": {
+        "$type": "color",
+        "$value": "#2B5F9E"
+      },
+      "800": {
+        "$type": "color",
+        "$value": "#274E7E"
+      },
+      "900": {
+        "$type": "color",
+        "$value": "#1A395E"
+      },
+      "950": {
+        "$type": "color",
+        "$value": "#0F243F"
+      },
+      "$description": "Información (700)."
+    },
+    "pizarra": {
+      "50": {
+        "$type": "color",
+        "$value": "#F3F7FA"
+      },
+      "100": {
+        "$type": "color",
+        "$value": "#E6EEF3"
+      },
+      "200": {
+        "$type": "color",
+        "$value": "#CFDDE7"
+      },
+      "300": {
+        "$type": "color",
+        "$value": "#B0C4D2"
+      },
+      "400": {
+        "$type": "color",
+        "$value": "#91A8B8"
+      },
+      "500": {
+        "$type": "color",
+        "$value": "#7890A0"
+      },
+      "600": {
+        "$type": "color",
+        "$value": "#637B8B"
+      },
+      "700": {
+        "$type": "color",
+        "$value": "#4A6170"
+      },
+      "800": {
+        "$type": "color",
+        "$value": "#3E505B"
+      },
+      "900": {
+        "$type": "color",
+        "$value": "#2C3A43"
+      },
+      "950": {
+        "$type": "color",
+        "$value": "#1C252C"
+      },
+      "$description": "Severidad baja (700)."
+    },
+    "grafica": {
+      "$description": "Categórica para gráficas; un tono por modo.",
+      "azul-claro": {
+        "$type": "color",
+        "$value": "#4A70B7"
+      },
+      "azul-oscuro": {
+        "$type": "color",
+        "$value": "#8BB1F7"
+      },
+      "ciruela-claro": {
+        "$type": "color",
+        "$value": "#9B548D"
+      },
+      "ciruela-oscuro": {
+        "$type": "color",
+        "$value": "#DD96CD"
+      },
+      "cian-claro": {
+        "$type": "color",
+        "$value": "#0F7F91"
+      },
+      "cian-oscuro": {
+        "$type": "color",
+        "$value": "#4AC3DA"
+      },
+      "oliva-claro": {
+        "$type": "color",
+        "$value": "#6C7A15"
+      },
+      "oliva-oscuro": {
+        "$type": "color",
+        "$value": "#ABBB67"
+      }
+    },
+    "alfa": {
+      "$description": "Transparencias (velo, anillo, sombra).",
+      "velo-claro": {
+        "$type": "color",
+        "$value": "#1118277A"
+      },
+      "velo-oscuro": {
+        "$type": "color",
+        "$value": "#000000A3"
+      },
+      "anillo-claro": {
+        "$type": "color",
+        "$value": "#1118270F"
+      },
+      "anillo-oscuro": {
+        "$type": "color",
+        "$value": "#FFFFFF1A"
+      },
+      "sombra-claro": {
+        "$type": "color",
+        "$value": "#11182729"
+      },
+      "blanco-10": {
+        "$type": "color",
+        "$value": "#FFFFFF1A"
+      }
+    }
+  },
+  "fuente": {
+    "interfaz": {
+      "$type": "fontFamily",
+      "$value": [
+        "IBM Plex Sans",
+        "ui-sans-serif",
+        "system-ui",
+        "sans-serif"
+      ]
+    },
+    "codigo": {
+      "$type": "fontFamily",
+      "$value": [
+        "IBM Plex Mono",
+        "ui-monospace",
+        "Cascadia Mono",
+        "Menlo",
+        "monospace"
+      ]
+    }
+  },
+  "tamano": {
+    "12": {
+      "$type": "dimension",
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      },
+      "$extensions": {
+        "mx.sentinels.interlineado": "16px"
+      }
+    },
+    "13": {
+      "$type": "dimension",
+      "$value": {
+        "value": 13,
+        "unit": "px"
+      },
+      "$extensions": {
+        "mx.sentinels.interlineado": "20px"
+      }
+    },
+    "14": {
+      "$type": "dimension",
+      "$value": {
+        "value": 14,
+        "unit": "px"
+      },
+      "$extensions": {
+        "mx.sentinels.interlineado": "20px"
+      }
+    },
+    "16": {
+      "$type": "dimension",
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      },
+      "$extensions": {
+        "mx.sentinels.interlineado": "24px"
+      }
+    },
+    "17": {
+      "$type": "dimension",
+      "$value": {
+        "value": 17,
+        "unit": "px"
+      },
+      "$extensions": {
+        "mx.sentinels.interlineado": "24px"
+      }
+    },
+    "20": {
+      "$type": "dimension",
+      "$value": {
+        "value": 20,
+        "unit": "px"
+      },
+      "$extensions": {
+        "mx.sentinels.interlineado": "28px"
+      }
+    },
+    "24": {
+      "$type": "dimension",
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      },
+      "$extensions": {
+        "mx.sentinels.interlineado": "32px"
+      }
+    },
+    "25": {
+      "$type": "dimension",
+      "$value": {
+        "value": 25,
+        "unit": "px"
+      },
+      "$extensions": {
+        "mx.sentinels.interlineado": "32px"
+      }
+    },
+    "29": {
+      "$type": "dimension",
+      "$value": {
+        "value": 29,
+        "unit": "px"
+      },
+      "$extensions": {
+        "mx.sentinels.interlineado": "36px"
+      }
+    }
+  },
+  "radio": {
+    "sm": {
+      "$type": "dimension",
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      }
+    },
+    "md": {
+      "$type": "dimension",
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "lg": {
+      "$type": "dimension",
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      }
+    }
+  },
+  "duracion": {
+    "rapida": {
+      "$type": "duration",
+      "$value": {
+        "value": 150,
+        "unit": "ms"
+      }
+    },
+    "base": {
+      "$type": "duration",
+      "$value": {
+        "value": 220,
+        "unit": "ms"
+      }
+    }
+  },
+  "curva": {
+    "salida": {
+      "$type": "cubicBezier",
+      "$value": [
+        0.23,
+        1,
+        0.32,
+        1
+      ]
+    },
+    "marca": {
+      "$type": "cubicBezier",
+      "$value": [
+        0.2,
+        0,
+        0,
+        1
+      ]
+    }
+  }
+}

@@ -1,7 +1,9 @@
 {
+  "hallazgo_id": "CORPUS-05",
   "archivo": "05_contrasena_hardcodeada.py",
   "linea": 5,
   "regla": "RF-15",
-  "explicacion": "La regla detectó una contraseña de base de datos escrita directamente en el código fuente. Esto es un riesgo grave porque cualquier persona con acceso al archivo o al repositorio puede leerla y acceder a la base de datos sin autorización. Si el código se comparte o se filtra por accidente, la seguridad del sistema queda totalmente comprometida. Para proteger el acceso, las contraseñas deben guardarse fuera del código, utilizando variables de entorno o un gestor de secretos.",
-  "contexto_citado": []
+  "explicacion": "La herramienta detectó una contraseña escrita directamente en el código fuente. Esto es un problema porque cualquier persona con acceso al código (por ejemplo, en un repositorio) podrá ver la clave secreta y usarla para ingresar a la base de datos sin autorización. En este caso se encontró una credencial que comienza con S3nt****.",
+  "contexto_usado": [],
+  "advertencias": []
 }
