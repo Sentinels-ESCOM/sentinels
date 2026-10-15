@@ -194,6 +194,30 @@ class ClienteSupabase:
             return filas[0] if filas else None
         raise self._fallo("leer el archivo", r)
 
+    def obtener_hallazgo(self, token: str, proyecto_id: str, hallazgo_id: str) -> dict | None:
+        """Obtiene un hallazgo por id para el proyecto; None si no existe o la tabla aún no está migrada."""
+        pid = _uuid_o_none(proyecto_id)
+        if pid is None:
+            return None
+        try:
+            r = self._peticion(
+                "GET",
+                "/rest/v1/hallazgos",
+                token,
+                params={
+                    "proyecto_id": f"eq.{pid}",
+                    "id": f"eq.{hallazgo_id}",
+                    "select": "id,archivo,linea,regla,rf,severidad,mensaje",
+                    "limit": "1",
+                },
+            )
+            if r.status_code == 200:
+                filas = r.json()
+                return filas[0] if filas else None
+        except Exception:
+            return None
+        return None
+
     def leer_contexto(self, token: str, proyecto_id: str) -> dict | None:
         pid = _uuid_o_none(proyecto_id)
         if pid is None:
