@@ -90,11 +90,33 @@ async def explicar_hallazgo(
             raise HTTPException(429, MENSAJE_CUOTA_AGOTADA)
         raise HTTPException(verificacion.codigo_http, verificacion.mensaje)
 
-    # 3. Resolver datos del hallazgo y fragmento de código (del input o del archivo)
-    archivo = (hallazgo_in.archivo if hallazgo_in else None) or "app/main.py"
-    linea = (hallazgo_in.linea if hallazgo_in and hallazgo_in.linea is not None else 1)
-    regla = (hallazgo_in.regla if hallazgo_in else None) or "RF-07"
-    severidad = (hallazgo_in.severidad if hallazgo_in else None) or "media"
+    # 3. Resolver datos del hallazgo y fragmento de código (de Supabase, del input o fallback)
+    hallazgo_db = None
+    try:
+        hallazgo_db = supabase.obtener_hallazgo(sesion.token, proyecto_id, hid)
+    except Exception:
+        pass
+
+    archivo = (
+        (hallazgo_in.archivo if hallazgo_in and hallazgo_in.archivo else None)
+        or (hallazgo_db.get("archivo") if hallazgo_db else None)
+        or "app/main.py"
+    )
+    linea = (
+        (hallazgo_in.linea if hallazgo_in and hallazgo_in.linea is not None else None)
+        or (hallazgo_db.get("linea") if hallazgo_db else None)
+        or 1
+    )
+    regla = (
+        (hallazgo_in.regla if hallazgo_in and hallazgo_in.regla else None)
+        or (hallazgo_db.get("regla") if hallazgo_db else None)
+        or "RF-07"
+    )
+    severidad = (
+        (hallazgo_in.severidad if hallazgo_in and hallazgo_in.severidad else None)
+        or (hallazgo_db.get("severidad") if hallazgo_db else None)
+        or "media"
+    )
     fragmento = (hallazgo_in.fragmento if hallazgo_in else None)
 
     if not fragmento:
