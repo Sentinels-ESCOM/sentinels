@@ -92,8 +92,9 @@ def generar_reportes(sprint_num: int, mediciones: dict):
         if "rol" in info:
             doc.add_paragraph(f"Rol: {info['rol']}")
             
-        # Regla: Fecha límite institucional
-        doc.add_paragraph("Fecha límite de entrega institucional: Martes 13 de octubre a las 07:00").bold = True
+        # Regla: Fecha límite institucional (Sprint 3: 13-oct; Sprint 4: 20-oct)
+        fecha_limite = "Martes 20 de octubre a las 07:00" if sprint_num == 4 else "Martes 13 de octubre a las 07:00"
+        doc.add_paragraph(f"Fecha límite de entrega institucional: {fecha_limite}").bold = True
         
         actividades_procesadas = 0
         
