@@ -1,0 +1,71 @@
+# Evidencia de Herramienta de Reportes con el JSON Real (SP4-A22)
+
+**Autor:** Mauricio Santiago de Luis  
+**Actividad:** SP4-A22 · Arrastre de SP3-A33.2 y .5: la herramienta de reportes lee el JSON real  
+**Subequipo:** Núcleo (voluntario)  
+**Rama:** `feat/nucleo/herramienta-reportes`  
+**Ubicación del script:** `herramientas/reportes/generar_reportes.py`  
+**Fecha:** 14 de octubre de 2026  
+
+---
+
+## 1. Cumplimiento de Subactividades
+
+| Subactividad | Condición de Aceptación | Estado | Evidencia / Implementación |
+|---|---|:---:|---|
+| **A22.1** | Con `medido-sp03.json` genera **11 reportes**, cada uno con **todas** sus subactividades y su % igual al del JSON | **Cumplida** | El script procesa la clave raíz de auditoría `por_persona` y genera los 11 archivos individuales en formato `.docx` en el directorio temporal del sistema (`sentinels_reportes_sp03/`). Cada documento contiene el desglose íntegro de actividades y subactividades con el porcentaje exacto y recuadro de evidencia formateado. |
+| **A22.2** | Con un JSON roto o una persona sin actividades termina con código distinto de 0 (`ExitCode != 0`) y lo dice; `santiago-herramienta-reportes.md` con las dos corridas | **Cumplida** | Se implementaron y validaron las ramas de control de errores: tanto ante un JSON con sintaxis rota como ante un integrante sin subactividades válidas (`0 subactividades procesadas`), el script imprime el motivo exacto a `stderr` y finaliza con `sys.exit(1)`. |
+
+---
+
+## 2. Corrida Exitosa con el JSON Real (`medido-sp03.json`)
+
+Se ejecutó la herramienta utilizando el archivo de auditoría del Sprint 3 `medido-sp03.json`. A continuación se presenta la salida en terminal donde se comprueba la generación de los 11 reportes y la salida limpia con código `0`:
+
+```powershell
+PS C:\Users\mauri\Desktop\Sentinel\sentinels> python herramientas/reportes/generar_reportes.py --sprint 3 --json-path "$env:TEMP\medido-sp03.json"
+Iniciando generación de reportes (.docx) para el Sprint 3...
+Los archivos se guardarán temporalmente en: C:\Users\mauri\AppData\Local\Temp\sentinels_reportes_sp03
+
+ -> Generado: C:\Users\mauri\AppData\Local\Temp\sentinels_reportes_sp03\Reporte_SP03_Martínez González · Luis Fernando.docx (4 subactividades)
+ -> Generado: C:\Users\mauri\AppData\Local\Temp\sentinels_reportes_sp03\Reporte_SP03_Santiago Illoldi · Francisco Javier.docx (3 subactividades)
+ -> Generado: C:\Users\mauri\AppData\Local\Temp\sentinels_reportes_sp03\Reporte_SP03_Santiago de Luis · Mauricio.docx (13 subactividades)
+ -> Generado: C:\Users\mauri\AppData\Local\Temp\sentinels_reportes_sp03\Reporte_SP03_Mendoza Dominguez · Jorge Samuel.docx (3 subactividades)
+ -> Generado: C:\Users\mauri\AppData\Local\Temp\sentinels_reportes_sp03\Reporte_SP03_González Hernández · Diego.docx (4 subactividades)
+ -> Generado: C:\Users\mauri\AppData\Local\Temp\sentinels_reportes_sp03\Reporte_SP03_Ortiz Santillan · Hannia Maybelline.docx (3 subactividades)
+ -> Generado: C:\Users\mauri\AppData\Local\Temp\sentinels_reportes_sp03\Reporte_SP03_Valois Dominguez · Juan José.docx (3 subactividades)
+ -> Generado: C:\Users\mauri\AppData\Local\Temp\sentinels_reportes_sp03\Reporte_SP03_Flores López · Mariana.docx (4 subactividades)
+ -> Generado: C:\Users\mauri\AppData\Local\Temp\sentinels_reportes_sp03\Reporte_SP03_Olivares Morales · Maria Fernanda.docx (3 subactividades)
+ -> Generado: C:\Users\mauri\AppData\Local\Temp\sentinels_reportes_sp03\Reporte_SP03_Toribio Segura · Alma Jessica.docx (4 subactividades)
+ -> Generado: C:\Users\mauri\AppData\Local\Temp\sentinels_reportes_sp03\Reporte_SP03_Vera Martínez · Sergio Alejandro.docx (4 subactividades)
+
+✅ Generación de documentos completada con éxito (11 reportes generados).
+PS C:\Users\mauri\Desktop\Sentinel\sentinels> echo $LASTEXITCODE
+0
+```
+
+---
+
+## 3. Corridas con Errores Controlados (Código Distinto de 0)
+
+### 3.1. Caso 1: Archivo JSON Roto / Malformado
+Al procesar un archivo con errores sintácticos de JSON (`json_malformado.json`), la herramienta detecta la anomalía, informa el detalle del error en `stderr` y termina con código de salida `1`:
+
+```powershell
+PS C:\Users\mauri\Desktop\Sentinel\sentinels> python herramientas/reportes/generar_reportes.py --sprint 3 --json-path "$env:TEMP\json_malformado.json"
+Error: El archivo 'json_malformado.json' no tiene un formato JSON válido. Detalle: Expecting property name enclosed in double quotes: line 1 column 20 (char 19)
+PS C:\Users\mauri\Desktop\Sentinel\sentinels> echo $LASTEXITCODE
+1
+```
+
+### 3.2. Caso 2: Persona sin Actividades (0 Subactividades Válidas)
+Si el archivo contiene un integrante sin actividades o con una lista vacía de subactividades (`persona_sin_act.json`), la herramienta aborta de forma preventiva indicando qué integrante incumple la estructura, finalizando con código de salida `1`:
+
+```powershell
+PS C:\Users\mauri\Desktop\Sentinel\sentinels> python herramientas/reportes/generar_reportes.py --sprint 3 --json-path "$env:TEMP\persona_sin_act.json"
+Error: El integrante 'Persona Vacia' tiene 0 subactividades procesadas.
+Iniciando generación de reportes (.docx) para el Sprint 3...
+Los archivos se guardarán temporalmente en: C:\Users\mauri\AppData\Local\Temp\sentinels_reportes_sp03
+PS C:\Users\mauri\Desktop\Sentinel\sentinels> echo $LASTEXITCODE
+1
+```
