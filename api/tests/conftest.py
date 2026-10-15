@@ -140,6 +140,11 @@ class SupabaseFalso:
         self._dueno(token)
         return self.contextos.get(proyecto_id)
 
+    def leer_archivo(self, token, proyecto_id, ruta):
+        self._dueno(token)
+        filas = self.archivos.get(proyecto_id, [])
+        return next((f for f in filas if f["ruta"] == ruta), None)
+
     def guardar_contexto(self, token, owner_id, proyecto_id, texto, actualizado_en):
         self._dueno(token)
         fila = {"texto": texto, "updated_at": actualizado_en}
