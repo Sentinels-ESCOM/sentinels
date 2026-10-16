@@ -1,17 +1,23 @@
 """Pruebas del endpoint POST /proyectos/{id}/hallazgos/{hid}/explicacion (SP4-A07).
 
 Cubre los criterios de aceptación:
-- A07.1: Candado de A08 (sin aceptación -> 403 y 0 llamadas; sin cuota -> 429).
-- A07.2: Valida contra explanation.schema.json, <= 120 palabras, cita archivo, linea y regla;
+- A07.1: Candado de A08 (sin aceptación -> 403 y 0 llamadas; sin cuota -> 429) y capa de proveedor.
+- A07.2: Valida contra explanation.schema.json, <= 120 palabras, cita archivo, línea y regla;
          recibe contexto aceptado delimitado (RNF-16).
-- A07.3: Proveedor caído -> 503 con aviso sin tirar el servicio (RNF-12).
-- A07.4: Suite sin llave ni red con el proveedor simulado.
+- A07.3: Proveedor caído o que tarda -> 503 con aviso y el servicio sigue atendiendo (RNF-12).
+- A07.4: Suite sin llave ni red con el proveedor simulado: con contexto, sin contexto,
+         sin aceptación, proveedor caído.
+- A36.2: Explicación con línea o regla inventada/ausente se rechaza y queda «sin explicación».
 """
+
+import json
 
 import pytest
 
 from app.ia.candado import USO_DE_DATOS_POR_PROVEEDOR
-from app.ia.contracts import EXPLANATION_SCHEMA
+from app.ia.gemini import GeminiProvider
+from app.ia.provider import ProviderUnavailableError
+from app.ia.simulated import SimulatedProvider
 from tests.conftest import con_token
 
 PROYECTO_ANA = "11111111-1111-4111-8111-111111111111"
@@ -22,7 +28,7 @@ ANA = con_token("token-ana")
 BETO = con_token("token-beto")
 
 
-def ruta_explicacion(proyecto_id=PROYECTO_ANA, hid="h-01"):
+def ruta_explicacion(proyecto_id: str = PROYECTO_ANA, hid: str = "h-01") -> str:
     return f"/proyectos/{proyecto_id}/hallazgos/{hid}/explicacion"
 
 
@@ -40,20 +46,124 @@ def entorno_base(monkeypatch, falso):
     falso.agregar_proyecto("beto-id", PROYECTO_BETO)
 
 
-def test_sin_aceptacion_retorna_403_y_cero_llamadas_al_proveedor(cliente, falso):
-    """A07.1: Sin aceptación vigente para el proyecto -> 403."""
+def test_sin_aceptacion_retorna_403_y_cero_llamadas_al_proveedor(cliente, falso, monkeypatch):
+    """A07.1 / RN-09 / RN-04: Sin aceptación vigente -> 403, 0 llamadas al proveedor y 0 gasto de cuota."""
+    proveedor_espia = SimulatedProvider()
+    monkeypatch.setattr("app.rutas.explicacion.provider_from_environment", lambda: proveedor_espia)
+
     r = cliente.post(ruta_explicacion(), headers=ANA)
     assert r.status_code == 403
     assert r.json()["detail"] == "Para usar la IA primero acepta el envío al proveedor."
-    # Comprobar 0 llamadas registradas
+    assert proveedor_espia.calls == 0
     assert len(falso.consultas) == 0
 
 
-def test_con_aceptacion_genera_explicacion_valida_y_registra_consulta(cliente, falso):
-    """A07.1 y A07.2: Con aceptación previa -> 200 y respuesta válida."""
-    # Otorgar aceptación
+def test_con_aceptacion_sin_contexto_genera_explicacion_valida(cliente, falso):
+    """A07.1, A07.2 y A07.4: Sin contexto -> 200, <= 120 palabras, cita archivo, línea y regla."""
     falso.otorgar_aceptacion(
         "token-ana", "ana-id", PROYECTO_ANA, "simulado", USO_DE_DATOS_POR_PROVEEDOR["simulado"]
+    )
+
+    cuerpo = {
+        "archivo": "01_nombres_incorrectos.py",
+        "linea": 3,
+        "regla": "ruff N802",
+        "severidad": "baja",
+        "fragmento": "maxRetries = 5",
+    }
+    r = cliente.post(ruta_explicacion(), json=cuerpo, headers=ANA)
+    assert r.status_code == 200
+    datos = r.json()
+    assert datos["estado"] == "sin validar"
+    assert isinstance(datos["explicacion"], str)
+    assert len(datos["explicacion"].split()) <= 120
+    assert "01_nombres_incorrectos.py" in datos["explicacion"]
+    assert "3" in datos["explicacion"]
+    assert "N802" in datos["explicacion"]
+    assert datos["modelo"] == "determinista-v1"
+    assert datos["contexto_usado"] == []
+    assert len(falso.consultas) == 1
+    assert falso.consultas[0].resultado == "completada"
+
+
+def test_con_contexto_del_proyecto_recibe_dato_delimitado_y_cita_ids(cliente, falso, monkeypatch):
+    """A07.2 y A07.4 (RNF-16): Con contexto aceptado -> recibe elementos delimitados y cambia explicación."""
+    falso.otorgar_aceptacion(
+        "token-ana", "ana-id", PROYECTO_ANA, "simulado", USO_DE_DATOS_POR_PROVEEDOR["simulado"]
+    )
+    cuerpo = {
+        "archivo": "01_nombres_incorrectos.py",
+        "linea": 3,
+        "regla": "RF-07",
+        "severidad": "baja",
+        "fragmento": "maxRetries = 5",
+    }
+
+    r_sin_ctx = cliente.post(ruta_explicacion(), json=cuerpo, headers=ANA).json()
+
+    falso.guardar_contexto(
+        "token-ana",
+        "ana-id",
+        PROYECTO_ANA,
+        "Regla E1: Cada socio puede tener 3 libros.\nRegla E2: Plazo máximo de 14 días.",
+        "2026-10-14T19:00:00Z",
+    )
+
+    solicitudes_capturadas = []
+    proveedor_base = SimulatedProvider()
+
+    class ProveedorConCaptura(SimulatedProvider):
+        async def generate_explanation(self, request, max_output_tokens):
+            solicitudes_capturadas.append(request)
+            return await proveedor_base.generate_explanation(request, max_output_tokens)
+
+    monkeypatch.setattr(
+        "app.rutas.explicacion.provider_from_environment", lambda: ProveedorConCaptura()
+    )
+
+    r_con_ctx = cliente.post(ruta_explicacion(), json=cuerpo, headers=ANA)
+    assert r_con_ctx.status_code == 200
+    datos_con_ctx = r_con_ctx.json()
+    assert datos_con_ctx["contexto_usado"] == ["E1", "E2"]
+    assert datos_con_ctx["explicacion"] != r_sin_ctx["explicacion"]
+
+    assert len(solicitudes_capturadas) == 1
+    prompt_data = solicitudes_capturadas[0].to_prompt_data()
+    assert prompt_data["fragmento_codigo_no_confiable"] == "maxRetries = 5"
+    assert prompt_data["contexto"] == [
+        {"id": "E1", "frase": "Cada socio puede tener 3 libros."},
+        {"id": "E2", "frase": "Plazo máximo de 14 días."},
+    ]
+
+
+@pytest.mark.parametrize(
+    "explicacion_invalida",
+    [
+        "En 01_nombres_incorrectos.py (línea 999) se incumple la regla RF-07.",
+        "En 01_nombres_incorrectos.py (línea 3) hay un problema de estilo sin mencionar la regla.",
+        "En otro_archivo.py (línea 3) se activa la regla RF-07.",
+    ],
+)
+def test_explicacion_con_citas_inventadas_se_rechaza_y_queda_sin_explicacion(
+    cliente, falso, monkeypatch, explicacion_invalida
+):
+    """A07.2 y A36.2: Si la explicación cita archivo, línea o regla que no corresponden, se descarta."""
+    falso.otorgar_aceptacion(
+        "token-ana", "ana-id", PROYECTO_ANA, "simulado", USO_DE_DATOS_POR_PROVEEDOR["simulado"]
+    )
+    proveedor_invalido = SimulatedProvider(
+        response={
+            "hallazgo_id": "h-01",
+            "archivo": "01_nombres_incorrectos.py",
+            "linea": 3,
+            "regla": "RF-07",
+            "explicacion": explicacion_invalida,
+            "contexto_usado": [],
+            "advertencias": [],
+        }
+    )
+    monkeypatch.setattr(
+        "app.rutas.explicacion.provider_from_environment", lambda: proveedor_invalido
     )
 
     cuerpo = {
@@ -66,43 +176,31 @@ def test_con_aceptacion_genera_explicacion_valida_y_registra_consulta(cliente, f
     r = cliente.post(ruta_explicacion(), json=cuerpo, headers=ANA)
     assert r.status_code == 200
     datos = r.json()
-    assert "explicacion" in datos
-    assert len(datos["explicacion"].split()) <= 120
-    assert datos["modelo"] == "determinista-v1"
-    assert "tokens" in datos
-    assert isinstance(datos["contexto_usado"], list)
-    # Comprobar que se registró la consulta para la cuota
+    assert datos["estado"] == "sin explicación"
+    assert datos["explicacion"] is None
     assert len(falso.consultas) == 1
+    assert falso.consultas[0].resultado == "descartada"
 
 
-def test_con_contexto_del_proyecto(cliente, falso):
-    """A07.2: Elementos de contexto del proyecto incorporados."""
-    falso.otorgar_aceptacion(
-        "token-ana", "ana-id", PROYECTO_ANA, "simulado", USO_DE_DATOS_POR_PROVEEDOR["simulado"]
-    )
-    falso.guardar_contexto(
-        "token-ana", "ana-id", PROYECTO_ANA, "Regla E1: Cada socio puede tener 3 libros.\nRegla E2: Plazo 14 días.", "2026-10-14T19:00:00Z"
-    )
-
-    r = cliente.post(ruta_explicacion(), headers=ANA)
-    assert r.status_code == 200
-    assert "explicacion" in r.json()
-
-
-def test_sin_cuota_retorna_429_y_mensaje_oficial(cliente, falso, monkeypatch):
-    """A07.1: Con cuota diaria agotada -> 429."""
+def test_sin_cuota_retorna_429_y_mensaje_oficial_sin_llamar_proveedor(
+    cliente, falso, monkeypatch
+):
+    """A07.1 / RN-04: Con cuota diaria agotada -> 429 y 0 llamadas al proveedor."""
     falso.otorgar_aceptacion(
         "token-ana", "ana-id", PROYECTO_ANA, "simulado", USO_DE_DATOS_POR_PROVEEDOR["simulado"]
     )
     monkeypatch.setenv("LLM_CUOTA_DIARIA_POR_USUARIO", "0")
+    proveedor_espia = SimulatedProvider()
+    monkeypatch.setattr("app.rutas.explicacion.provider_from_environment", lambda: proveedor_espia)
 
     r = cliente.post(ruta_explicacion(), headers=ANA)
     assert r.status_code == 429
     assert r.json()["detail"] == "Llegaste al límite de hoy; intenta mañana."
+    assert proveedor_espia.calls == 0
 
 
 def test_proyecto_ajeno_o_inexistente_retorna_404(cliente, falso):
-    """RN-05: El usuario Beto no puede consultar el proyecto de Ana."""
+    """RN-05: El usuario Beto no puede consultar ni explicar hallazgos del proyecto de Ana."""
     r = cliente.post(ruta_explicacion(PROYECTO_ANA), headers=BETO)
     assert r.status_code == 404
     assert r.json()["detail"] == "No encontramos ese proyecto."
@@ -111,14 +209,13 @@ def test_proyecto_ajeno_o_inexistente_retorna_404(cliente, falso):
     assert r_inexistente.status_code == 404
 
 
-def test_proveedor_caido_retorna_503_con_aviso(cliente, falso, monkeypatch):
-    """A07.3: Si el proveedor no responde o falla -> 503 sin tirar el servicio."""
+def test_proveedor_caido_retorna_503_con_aviso_y_servicio_sigue_atendiendo(
+    cliente, falso, monkeypatch
+):
+    """A07.3 y A07.4 (RNF-12): Si el proveedor no responde -> 503 con aviso y la API sigue viva."""
     falso.otorgar_aceptacion(
         "token-ana", "ana-id", PROYECTO_ANA, "simulado", USO_DE_DATOS_POR_PROVEEDOR["simulado"]
     )
-
-    from app.ia.provider import ProviderUnavailableError
-    from app.ia.simulated import SimulatedProvider
 
     class ProveedorRoto(SimulatedProvider):
         async def generate_explanation(self, request, max_output_tokens):
@@ -129,3 +226,82 @@ def test_proveedor_caido_retorna_503_con_aviso(cliente, falso, monkeypatch):
     r = cliente.post(ruta_explicacion(), headers=ANA)
     assert r.status_code == 503
     assert r.json()["detail"] == "El servicio externo no respondió; lo demás sigue funcionando."
+    assert len(falso.consultas) == 1
+    assert falso.consultas[0].resultado == "sin_respuesta"
+
+    # Comprobar que el servicio sigue atendiendo peticiones después del fallo del proveedor (RNF-12)
+    r_salud = cliente.get("/health")
+    assert r_salud.status_code == 200
+
+
+def test_tokens_y_version_reales_de_gemini_se_propagan(cliente, falso, monkeypatch):
+    """A07.5: Los tokens y modelVersion reales devueltos por Gemini llegan a la respuesta y al registro."""
+    falso.otorgar_aceptacion(
+        "token-ana", "ana-id", PROYECTO_ANA, "gemini", USO_DE_DATOS_POR_PROVEEDOR["gemini"]
+    )
+    monkeypatch.setenv("LLM_PROVEEDOR", "gemini")
+
+    def transporte_gemini_falso(request, timeout_seconds):
+        return {
+            "modelVersion": "gemini-2.5-flash-lite-preview-06-17",
+            "usageMetadata": {
+                "promptTokenCount": 312,
+                "candidatesTokenCount": 64,
+                "totalTokenCount": 376,
+            },
+            "candidates": [
+                {
+                    "finishReason": "STOP",
+                    "content": {
+                        "parts": [
+                            {
+                                "text": json.dumps(
+                                    {
+                                        "hallazgo_id": "h-01",
+                                        "archivo": "01_nombres_incorrectos.py",
+                                        "linea": 3,
+                                        "regla": "ruff N802",
+                                        "explicacion": (
+                                            "En 01_nombres_incorrectos.py (línea 3), el identificador "
+                                            "incumple la regla ruff N802 al usar mixedCase en lugar de snake_case."
+                                        ),
+                                        "contexto_usado": [],
+                                        "advertencias": [],
+                                    }
+                                )
+                            }
+                        ]
+                    },
+                }
+            ],
+        }
+
+    proveedor_gemini = GeminiProvider(
+        api_key="llave-sintetica-prueba",
+        model="gemini-2.5-flash-lite",
+        transport=transporte_gemini_falso,
+    )
+    monkeypatch.setattr(
+        "app.rutas.explicacion.provider_from_environment", lambda: proveedor_gemini
+    )
+
+    cuerpo = {
+        "archivo": "01_nombres_incorrectos.py",
+        "linea": 3,
+        "regla": "ruff N802",
+        "severidad": "baja",
+        "fragmento": "def CalcularTotal(): pass",
+    }
+    r = cliente.post(ruta_explicacion(), json=cuerpo, headers=ANA)
+    assert r.status_code == 200
+    datos = r.json()
+    assert datos["modelo"] == "gemini-2.5-flash-lite"
+    assert datos["version"] == "gemini-2.5-flash-lite-preview-06-17"
+    assert datos["tokens"] == {
+        "promptTokenCount": 312,
+        "candidatesTokenCount": 64,
+        "totalTokenCount": 376,
+    }
+    assert len(falso.consultas) == 1
+    assert falso.consultas[0].tokens_entrada == 312
+    assert falso.consultas[0].tokens_salida == 64

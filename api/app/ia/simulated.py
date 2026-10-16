@@ -31,12 +31,22 @@ class SimulatedProvider:
 
         if self.response is not None:
             return dict(self.response)
+        ids_contexto = [item.identifier for item in request.context_items]
+        nota_contexto = (
+            f" considerando el contexto del proyecto ({', '.join(ids_contexto)})"
+            if ids_contexto
+            else ""
+        )
         return {
             "hallazgo_id": request.finding_id,
             "archivo": request.file_path,
             "linea": request.line,
             "regla": request.rule,
-            "explicacion": "Explicación simulada para comprobar el contrato sin consultar un modelo externo.",
-            "contexto_usado": [],
+            "explicacion": (
+                f"Explicación simulada del hallazgo en {request.file_path} (línea {request.line}) "
+                f"por la regla {request.rule}{nota_contexto}, para comprobar el contrato sin "
+                "consultar un modelo externo."
+            ),
+            "contexto_usado": ids_contexto,
             "advertencias": ["Resultado de proveedor simulado."],
         }

@@ -34,12 +34,29 @@ class GeminiProvider:
         self.model = model
         self.timeout_seconds = timeout_seconds
         self._transport = transport or self._post_request
+        self.last_usage: dict[str, int] | None = None
+        self.last_model_version: str | None = None
 
     async def generate_explanation(
         self, request: ExplanationRequest, max_output_tokens: int
     ) -> Mapping[str, Any]:
+        self.last_usage = None
+        self.last_model_version = None
         payload = self._build_payload(request, max_output_tokens)
         response = await asyncio.to_thread(self._transport, payload, self.timeout_seconds)
+        if isinstance(response, Mapping):
+            usage = response.get("usageMetadata")
+            if isinstance(usage, Mapping):
+                self.last_usage = {
+                    k: int(v)
+                    for k, v in usage.items()
+                    if k in ("promptTokenCount", "candidatesTokenCount", "totalTokenCount")
+                    and isinstance(v, int)
+                    and not isinstance(v, bool)
+                }
+            model_ver = response.get("modelVersion")
+            if isinstance(model_ver, str) and model_ver.strip():
+                self.last_model_version = model_ver.strip()
         return self._extract_json(response)
 
     def _build_payload(self, request: ExplanationRequest, max_output_tokens: int) -> Request:

@@ -214,7 +214,7 @@ class ClienteSupabase:
             if r.status_code == 200:
                 filas = r.json()
                 return filas[0] if filas else None
-        except Exception:
+        except (ErrorSupabase, ValueError):
             return None
         return None
 

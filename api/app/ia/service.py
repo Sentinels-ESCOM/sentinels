@@ -14,12 +14,17 @@ class ExplanationOutcome:
     warning: str | None
     provider: str
     model: str
+    version: str = "v1"
+    tokens: dict[str, int] | None = None
 
 
 class ExplanationService:
     def __init__(
         self, provider: LlmProvider, max_tokens_per_analysis: int, timeout_seconds: float = 35.0,
         max_tokens_per_explanation: int = 1024,
+        *,
+        verify_citations: bool = False,
+        project_files: set[str] | None = None,
     ) -> None:
         if max_tokens_per_analysis < 0:
             raise ValueError("max_tokens_per_analysis no puede ser negativo")
@@ -30,6 +35,8 @@ class ExplanationService:
         self.timeout_seconds = timeout_seconds
         self.remaining_output_tokens = max_tokens_per_analysis
         self.max_tokens_per_explanation = max_tokens_per_explanation
+        self.verify_citations = verify_citations
+        self.project_files = project_files
 
     async def explain(self, request: ExplanationRequest) -> ExplanationOutcome:
         if self.remaining_output_tokens == 0:
@@ -51,19 +58,36 @@ class ExplanationService:
                 self.provider.generate_explanation(request, reserved),
                 timeout=self.timeout_seconds,
             )
+            raw_usage = getattr(self.provider, "last_usage", None)
+            tokens = dict(raw_usage) if isinstance(raw_usage, dict) else None
+            version = (
+                getattr(self.provider, "last_model_version", None)
+                or getattr(self.provider, "version", "v1")
+            )
             explanation = ExplanationResponse.from_mapping(payload)
-            explanation.validate_against(request)
+            if self.verify_citations:
+                explanation.validate_citations(request, self.project_files)
+            else:
+                explanation.validate_against(request)
         except TimeoutError:
             return self._unavailable("El proveedor de IA agotó el tiempo de espera; se muestra el reporte estático.")
         except ProviderUnavailableError:
             return self._unavailable("El proveedor de IA no respondió; se muestra el reporte estático.")
         except ResponseValidationError:
+            raw_usage = getattr(self.provider, "last_usage", None)
+            tokens = dict(raw_usage) if isinstance(raw_usage, dict) else None
+            version = (
+                getattr(self.provider, "last_model_version", None)
+                or getattr(self.provider, "version", "v1")
+            )
             return ExplanationOutcome(
                 status="descartada",
                 explanation=None,
                 warning="La respuesta de IA no cumplió el esquema y fue descartada.",
                 provider=self.provider.name,
                 model=self.provider.model,
+                version=version,
+                tokens=tokens,
             )
 
         return ExplanationOutcome(
@@ -72,6 +96,8 @@ class ExplanationService:
             warning=None,
             provider=self.provider.name,
             model=self.provider.model,
+            version=version,
+            tokens=tokens,
         )
 
     def _unavailable(self, warning: str) -> ExplanationOutcome:
