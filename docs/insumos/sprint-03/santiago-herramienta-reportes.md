@@ -40,7 +40,7 @@ Los archivos se guardarán temporalmente en: C:\Users\mauri\AppData\Local\Temp\s
  -> Generado: C:\Users\mauri\AppData\Local\Temp\sentinels_reportes_sp03\Reporte_SP03_Toribio Segura · Alma Jessica.docx (4 subactividades)
  -> Generado: C:\Users\mauri\AppData\Local\Temp\sentinels_reportes_sp03\Reporte_SP03_Vera Martínez · Sergio Alejandro.docx (4 subactividades)
 
-✅ Generación de documentos completada con éxito (11 reportes generados).
+[OK] Generación de documentos completada con éxito (11 reportes generados).
 PS C:\Users\mauri\Desktop\Sentinel\sentinels> echo $LASTEXITCODE
 0
 ```
