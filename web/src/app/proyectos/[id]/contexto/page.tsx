@@ -2,10 +2,26 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import { AlertCircle, CircleCheck, Info, Loader2 } from "lucide-react";
+
 import { apiFetch } from "@/lib/api";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import { Barra } from "@/components/sentinels/barra";
 
 // ---------------------------------------------------------------------------
-// Tipos: espejo de los esquemas AceptacionIa y Elemento de toribio-api-v0-2.yaml
+// Tipos: contrato de AceptacionIa y Elemento (toribio-api-v0-2.yaml, SP4-A21)
 // ---------------------------------------------------------------------------
 
 type ElementType = "regla_negocio" | "requerimiento" | "caso_de_uso";
@@ -24,7 +40,7 @@ interface ContextElement {
   frase_origen: string;
 }
 
-// Estado local de revisión (no viaja a la API).
+// Estado local de revisión interactiva.
 interface ReviewedElement extends ContextElement {
   accepted: boolean;
 }
@@ -32,37 +48,10 @@ interface ReviewedElement extends ContextElement {
 type ProcessStatus = "idle" | "processing" | "done" | "error";
 type SaveStatus = "idle" | "saving" | "saved";
 
-// Elementos simulados para procesamiento provisional de IA (A09.2)
-const MOCK_PROCESS_DELAY_MS = 2000;
-const SIMULATE_PROVIDER_FAILURE = false;
-
-const MOCK_ELEMENTS: ContextElement[] = [
-  {
-    id: "E1",
-    tipo: "regla_negocio",
-    texto: "Un usuario no puede tener más de 10 proyectos activos.",
-    frase_origen:
-      "cada cuenta puede manejar como máximo diez proyectos al mismo tiempo",
-  },
-  {
-    id: "E2",
-    tipo: "requerimiento",
-    texto: "El sistema debe permitir cargar código en un archivo zip de hasta 5 MB.",
-    frase_origen: "subir el proyecto comprimido, sin pasar de cinco megas",
-  },
-  {
-    id: "E3",
-    tipo: "caso_de_uso",
-    texto: "El desarrollador solicita la explicación de un hallazgo.",
-    frase_origen: "quiero que me explique por qué marcó esa línea como insegura",
-  },
-  {
-    id: "E4",
-    tipo: "regla_negocio",
-    texto: "Solo el dueño del proyecto puede borrarlo.",
-    frase_origen: "nadie más que quien lo creó debería poder eliminarlo",
-  },
-];
+interface AvisoEstado {
+  mensaje: string;
+  tipo: "aviso" | "error" | "info" | "exito";
+}
 
 const TYPE_LABELS: Record<ElementType, string> = {
   regla_negocio: "Regla de negocio",
@@ -70,16 +59,8 @@ const TYPE_LABELS: Record<ElementType, string> = {
   caso_de_uso: "Caso de uso",
 };
 
-const TYPE_STYLES: Record<ElementType, string> = {
-  regla_negocio: "bg-superficie-suave text-marca border border-borde",
-  requerimiento: "bg-acento-suave text-marca border border-acento/40",
-  caso_de_uso: "bg-superficie text-texto border border-borde",
-};
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 // ---------------------------------------------------------------------------
-// Página
+// Página de Revisión de Contexto
 // ---------------------------------------------------------------------------
 
 export default function ContextReviewPage() {
@@ -92,7 +73,7 @@ export default function ContextReviewPage() {
     otorgada_en: null,
   });
   const [processStatus, setProcessStatus] = useState<ProcessStatus>("idle");
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<AvisoEstado | null>(null);
   const [elements, setElements] = useState<ReviewedElement[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftText, setDraftText] = useState("");
@@ -113,7 +94,10 @@ export default function ContextReviewPage() {
           }
         } else if (res.status === 404) {
           if (isMounted) {
-            setNotice("Proyecto no encontrado o sin permisos.");
+            setNotice({
+              mensaje: "Proyecto no encontrado o sin permisos.",
+              tipo: "error",
+            });
           }
         }
       } catch (err) {
@@ -139,11 +123,17 @@ export default function ContextReviewPage() {
         setConsent(data);
       } else {
         const err = await res.json().catch(() => ({}));
-        setNotice(err.detail ?? "No se pudo registrar la aceptación.");
+        setNotice({
+          mensaje: err.detail ?? "No se pudo registrar la aceptación.",
+          tipo: "error",
+        });
       }
     } catch (err) {
       console.error("[A09] Error al otorgar aceptación:", err);
-      setNotice("Error de conexión al otorgar la aceptación.");
+      setNotice({
+        mensaje: "Error de conexión al otorgar la aceptación.",
+        tipo: "error",
+      });
     }
   }
 
@@ -162,39 +152,94 @@ export default function ContextReviewPage() {
         }));
       } else {
         const err = await res.json().catch(() => ({}));
-        setNotice(err.detail ?? "No se pudo revocar la aceptación.");
+        setNotice({
+          mensaje: err.detail ?? "No se pudo revocar la aceptación.",
+          tipo: "error",
+        });
       }
     } catch (err) {
       console.error("[A09] Error al revocar aceptación:", err);
-      setNotice("Error de conexión al revocar la aceptación.");
+      setNotice({
+        mensaje: "Error de conexión al revocar la aceptación.",
+        tipo: "error",
+      });
     }
   }
 
-  // --- Procesamiento -------------------------------------------------------
+  // --- Procesamiento real con IA (POST /proyectos/{id}/contexto/procesar) ---
   async function handleProcess() {
     if (!consent.vigente) {
-      // Sin aceptación no se consulta al proveedor (A09.4).
-      setNotice(
-        "Para procesar el contexto primero acepta que se envíe al proveedor del modelo."
-      );
+      setNotice({
+        mensaje: "Para procesar el contexto primero acepta que se envíe al proveedor del modelo.",
+        tipo: "aviso",
+      });
       return;
     }
 
     setNotice(null);
     setProcessStatus("processing");
-    await wait(MOCK_PROCESS_DELAY_MS);
 
-    if (SIMULATE_PROVIDER_FAILURE) {
+    try {
+      const res = await apiFetch(`/proyectos/${projectId}/contexto/procesar`, {
+        method: "POST",
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        const nuevosElementos: ReviewedElement[] = (data.elementos || []).map(
+          (el: ContextElement) => ({
+            ...el,
+            accepted: false,
+          })
+        );
+        setElements(nuevosElementos);
+        setSaveStatus("idle");
+        setProcessStatus("done");
+        if (nuevosElementos.length === 0) {
+          setNotice({
+            mensaje: "El modelo no identificó reglas, requerimientos ni casos de uso en el texto.",
+            tipo: "info",
+          });
+        }
+      } else {
+        setProcessStatus("error");
+        const err = await res.json().catch(() => ({}));
+        if (res.status === 403) {
+          setNotice({
+            mensaje: "Para usar la IA primero acepta el envío al proveedor.",
+            tipo: "aviso",
+          });
+        } else if (res.status === 429) {
+          setNotice({
+            mensaje: "Llegaste al límite de hoy; intenta mañana.",
+            tipo: "aviso",
+          });
+        } else if (res.status === 422) {
+          setNotice({
+            mensaje: err.detail ?? "Primero guarda el contexto del proyecto.",
+            tipo: "aviso",
+          });
+        } else if (res.status === 503) {
+          setNotice({
+            mensaje:
+              "El proveedor del modelo no respondió. Tu contexto sigue guardado; intenta de nuevo en unos minutos.",
+            tipo: "error",
+          });
+        } else {
+          setNotice({
+            mensaje: err.detail ?? "No se pudo procesar el contexto.",
+            tipo: "error",
+          });
+        }
+      }
+    } catch (err) {
+      console.error("[A09] Error al procesar contexto con IA:", err);
       setProcessStatus("error");
-      setNotice(
-        "El proveedor del modelo no respondió. Tu contexto sigue guardado; intenta de nuevo en unos minutos."
-      );
-      return;
+      setNotice({
+        mensaje: "Error de conexión al procesar el contexto con IA.",
+        tipo: "error",
+      });
     }
-
-    setElements(MOCK_ELEMENTS.map((el) => ({ ...el, accepted: false })));
-    setSaveStatus("idle");
-    setProcessStatus("done");
   }
 
   // --- Acciones por elemento ----------------------------------------------
@@ -248,12 +293,18 @@ export default function ContextReviewPage() {
       } else {
         setSaveStatus("idle");
         const err = await res.json().catch(() => ({}));
-        setNotice(err.detail ?? "Error al guardar la lista de elementos.");
+        setNotice({
+          mensaje: err.detail ?? "Error al guardar la lista de elementos.",
+          tipo: "error",
+        });
       }
     } catch (err) {
       console.error("[A09] Error al guardar elementos:", err);
       setSaveStatus("idle");
-      setNotice("Error de conexión al guardar la lista.");
+      setNotice({
+        mensaje: "Error de conexión al guardar la lista.",
+        tipo: "error",
+      });
     }
   }
 
@@ -261,108 +312,118 @@ export default function ContextReviewPage() {
   const acceptedCount = elements.filter((el) => el.accepted).length;
 
   return (
-    <main className="min-h-screen bg-fondo text-texto">
-      <div className="mx-auto max-w-4xl px-6 py-12">
+    <div className="min-h-dvh bg-fondo text-texto">
+      <Barra
+        migas={[
+          { texto: "Proyectos", href: "/" },
+          { texto: `Proyecto ${projectId ?? ""}` },
+          { texto: "Contexto" },
+        ]}
+      />
+
+      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
         {/* Encabezado */}
-        <header className="mb-10">
-          <p className="text-sm font-semibold uppercase tracking-wider text-marca">
+        <header className="mb-8">
+          <p className="text-meta font-semibold uppercase tracking-wider text-marca">
             Proyecto {projectId}
           </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-marca">
+          <h1 className="mt-1 text-h1 font-bold tracking-tight text-marca">
             Revisión del contexto procesado
           </h1>
-          <p className="mt-2 text-texto-suave">
+          <p className="mt-2 text-cuerpo text-texto-secundario">
             El modelo propone elementos a partir de tu contexto; tú decides cuáles se quedan.
           </p>
         </header>
 
         {/* 1. Bloque de aceptación */}
-        <section
-          aria-labelledby="consent-title"
-          className="rounded-2xl border border-borde bg-superficie p-6 shadow-sm"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h2 id="consent-title" className="text-lg font-semibold text-marca">
-                Aceptación para usar IA
-              </h2>
-              <dl className="mt-3 space-y-1 text-sm">
-                <div className="flex gap-2">
-                  <dt className="text-texto-suave">Proveedor:</dt>
-                  <dd className="font-medium text-texto">{consent.proveedor ?? "Sin definir"}</dd>
-                </div>
-                <div className="flex gap-2">
-                  <dt className="text-texto-suave">Uso de datos:</dt>
-                  <dd className="text-texto">{consent.uso_de_datos ?? "Sin información"}</dd>
-                </div>
-              </dl>
-            </div>
-            <span
-              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${
-                consent.vigente
-                  ? "border-acento bg-acento-suave text-marca"
-                  : "border-media/30 bg-superficie-suave text-media"
-              }`}
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  consent.vigente ? "bg-acento" : "bg-media"
-                }`}
-              />
-              {consent.vigente ? "Aceptación vigente" : "Sin aceptación"}
-            </span>
-          </div>
-
-          {consent.vigente && consent.otorgada_en && (
-            <p className="mt-3 text-xs text-texto-suave">
-              Otorgada el {new Date(consent.otorgada_en).toLocaleString("es-MX")}
-            </p>
-          )}
-
-          <div className="mt-5 flex gap-3">
-            <button
+        <Card aria-labelledby="consent-title">
+          <CardHeader>
+            <CardTitle id="consent-title">Aceptación para usar IA</CardTitle>
+            <CardAction>
+              <Badge
+                variant={consent.vigente ? "marca" : "neutro"}
+                className="gap-1.5"
+              >
+                <span
+                  className={cn(
+                    "size-2 rounded-full",
+                    consent.vigente ? "bg-marca" : "bg-texto-terciario"
+                  )}
+                  aria-hidden="true"
+                />
+                {consent.vigente ? "Aceptación vigente" : "Sin aceptación"}
+              </Badge>
+            </CardAction>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <dl className="grid gap-2 text-cuerpo">
+              <div className="flex gap-2">
+                <dt className="text-texto-secundario">Proveedor:</dt>
+                <dd className="font-medium text-texto">{consent.proveedor ?? "Sin definir"}</dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="text-texto-secundario">Uso de datos:</dt>
+                <dd className="text-texto">{consent.uso_de_datos ?? "Sin información"}</dd>
+              </div>
+            </dl>
+            {consent.vigente && consent.otorgada_en && (
+              <p className="text-meta text-texto-secundario">
+                Otorgada el {new Date(consent.otorgada_en).toLocaleString("es-MX")}
+              </p>
+            )}
+          </CardContent>
+          <CardFooter className="gap-3">
+            <Button
               id="btn-aceptar-ia"
               type="button"
+              variant="primario"
               onClick={handleAcceptConsent}
               disabled={consent.vigente}
-              className="rounded-lg bg-acento px-4 py-2 text-sm font-semibold text-marca shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Aceptar
-            </button>
-            <button
+            </Button>
+            <Button
               id="btn-revocar-ia"
               type="button"
+              variant="secundario"
               onClick={handleRevokeConsent}
               disabled={!consent.vigente}
-              className="rounded-lg border border-borde bg-superficie px-4 py-2 text-sm font-medium text-texto-suave transition hover:border-critica hover:text-critica disabled:cursor-not-allowed disabled:opacity-40"
             >
               Revocar
-            </button>
-          </div>
-        </section>
+            </Button>
+          </CardFooter>
+        </Card>
 
         {/* 2. Botón principal */}
-        <div className="mt-8 flex flex-col items-start gap-3">
-          <button
+        <div className="mt-8 flex flex-col items-start gap-4">
+          <Button
             id="btn-procesar-ia"
             type="button"
+            variant="primario"
             onClick={handleProcess}
             disabled={isProcessing}
-            className="inline-flex items-center gap-2 rounded-xl bg-acento px-6 py-3 font-semibold text-marca shadow-sm transition hover:opacity-95 disabled:cursor-wait disabled:opacity-70"
+            aria-busy={isProcessing}
+            className="h-10 px-6 font-semibold"
           >
-            {isProcessing && (
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-marca/30 border-t-marca" />
-            )}
-            {isProcessing ? "Procesando..." : "Procesar con IA"}
-          </button>
+            {isProcessing && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+            {isProcessing ? "Procesando con IA..." : "Procesar con IA"}
+          </Button>
 
           {notice && (
-            <p
-              role="alert"
-              className="rounded-lg border border-media/40 bg-superficie px-4 py-2 text-sm text-media shadow-sm"
+            <Alert
+              estado={notice.tipo}
+              role={notice.tipo === "error" ? "alert" : "status"}
+              className="max-w-2xl"
             >
-              {notice}
-            </p>
+              {notice.tipo === "error" ? (
+                <AlertCircle aria-hidden="true" />
+              ) : notice.tipo === "exito" ? (
+                <CircleCheck aria-hidden="true" />
+              ) : (
+                <Info aria-hidden="true" />
+              )}
+              <AlertDescription>{notice.mensaje}</AlertDescription>
+            </Alert>
           )}
         </div>
 
@@ -370,106 +431,117 @@ export default function ContextReviewPage() {
         {processStatus === "done" && (
           <section aria-labelledby="elements-title" className="mt-10">
             <div className="mb-4 flex items-baseline justify-between">
-              <h2 id="elements-title" className="text-lg font-semibold text-marca">
+              <h2 id="elements-title" className="text-h2 font-semibold text-marca">
                 Elementos propuestos
               </h2>
-              <span className="text-sm text-texto-suave">
+              <span className="text-cuerpo text-texto-secundario">
                 {acceptedCount} de {elements.length} aceptados
               </span>
             </div>
 
             {elements.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-borde bg-superficie p-8 text-center text-texto-suave">
-                No quedan elementos en la lista.
-              </p>
+              <div className="rounded-lg border border-dashed border-borde bg-superficie p-8 text-center text-cuerpo text-texto-secundario">
+                No hay elementos propuestos en la lista.
+              </div>
             ) : (
               <ul className="space-y-4">
                 {elements.map((el) => (
-                  <li
-                    key={el.id}
-                    className={`rounded-xl border p-5 transition ${
-                      el.accepted
-                        ? "border-acento bg-acento-suave/40 shadow-sm"
-                        : "border-borde bg-superficie hover:border-marca/30"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono text-xs font-semibold text-texto-suave">
-                        {el.id}
-                      </span>
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_STYLES[el.tipo]}`}
-                      >
-                        {TYPE_LABELS[el.tipo]}
-                      </span>
-                      {el.accepted && (
-                        <span className="text-xs font-semibold text-marca">Aceptado</span>
+                  <li key={el.id}>
+                    <Card
+                      className={cn(
+                        "transition-colors",
+                        el.accepted && "border-marca bg-marca-suave/30"
                       )}
-                    </div>
+                    >
+                      <CardHeader className="justify-between">
+                        <div className="flex items-center gap-3">
+                          <span className="font-mono text-meta font-semibold text-texto-secundario">
+                            {el.id}
+                          </span>
+                          <Badge
+                            variant={
+                              el.tipo === "regla_negocio"
+                                ? "marca"
+                                : el.tipo === "requerimiento"
+                                ? "contorno"
+                                : "neutro"
+                            }
+                          >
+                            {TYPE_LABELS[el.tipo] ?? el.tipo}
+                          </Badge>
+                          {el.accepted && (
+                            <span className="text-meta font-semibold text-marca">
+                              Aceptado
+                            </span>
+                          )}
+                        </div>
+                      </CardHeader>
 
-                    {editingId === el.id ? (
-                      <textarea
-                        id={`txt-editar-${el.id}`}
-                        value={draftText}
-                        onChange={(e) => setDraftText(e.target.value)}
-                        rows={2}
-                        className="mt-3 w-full rounded-lg border border-borde bg-superficie p-3 text-sm text-texto focus:border-acento focus:ring-1 focus:ring-acento focus:outline-none"
-                      />
-                    ) : (
-                      <p className="mt-3 text-texto">{el.texto}</p>
-                    )}
+                      <CardContent className="space-y-3 pt-3">
+                        {editingId === el.id ? (
+                          <Textarea
+                            id={`txt-editar-${el.id}`}
+                            value={draftText}
+                            onChange={(e) => setDraftText(e.target.value)}
+                            rows={2}
+                            className="w-full"
+                          />
+                        ) : (
+                          <p className="text-cuerpo text-texto">{el.texto}</p>
+                        )}
 
-                    {/* Frase de origen */}
-                    <blockquote className="mt-3 rounded-r border-l-2 border-acento bg-superficie-suave/80 py-1.5 pl-3 pr-2 text-sm italic text-texto-suave">
-                      <span className="not-italic text-xs font-semibold uppercase tracking-wide text-marca">
-                        Frase de origen:{" "}
-                      </span>
-                      &laquo;{el.frase_origen}&raquo;
-                    </blockquote>
+                        {/* Frase de origen */}
+                        <blockquote className="rounded-r-md border-l-2 border-marca bg-superficie-suave p-3 text-cuerpo italic text-texto-secundario">
+                          <span className="not-italic text-meta font-semibold uppercase tracking-wide text-marca">
+                            Frase de origen:{" "}
+                          </span>
+                          «{el.frase_origen}»
+                        </blockquote>
+                      </CardContent>
 
-                    {/* 4. Controles por elemento */}
-                    <div className="mt-4 flex gap-2">
-                      {editingId === el.id ? (
-                        <button
-                          id={`btn-confirmar-${el.id}`}
+                      <CardFooter className="gap-2">
+                        {editingId === el.id ? (
+                          <Button
+                            id={`btn-confirmar-${el.id}`}
+                            type="button"
+                            variant="primario"
+                            size="sm"
+                            onClick={() => handleConfirmEdit(el.id)}
+                            disabled={draftText.trim() === ""}
+                          >
+                            Listo
+                          </Button>
+                        ) : (
+                          <Button
+                            id={`btn-editar-${el.id}`}
+                            type="button"
+                            variant="secundario"
+                            size="sm"
+                            onClick={() => handleStartEdit(el)}
+                          >
+                            Editar
+                          </Button>
+                        )}
+                        <Button
+                          id={`btn-borrar-${el.id}`}
                           type="button"
-                          onClick={() => handleConfirmEdit(el.id)}
-                          disabled={draftText.trim() === ""}
-                          className="rounded-md bg-acento px-3 py-1.5 text-xs font-semibold text-marca transition hover:opacity-90 disabled:opacity-40"
+                          variant="secundario"
+                          size="sm"
+                          onClick={() => handleDelete(el.id)}
                         >
-                          Listo
-                        </button>
-                      ) : (
-                        <button
-                          id={`btn-editar-${el.id}`}
+                          Borrar
+                        </Button>
+                        <Button
+                          id={`btn-aceptar-${el.id}`}
                           type="button"
-                          onClick={() => handleStartEdit(el)}
-                          className="rounded-md border border-borde bg-superficie px-3 py-1.5 text-xs font-medium text-texto transition hover:border-marca hover:text-marca"
+                          variant={el.accepted ? "primario" : "secundario"}
+                          size="sm"
+                          onClick={() => handleToggleAccept(el.id)}
                         >
-                          Editar
-                        </button>
-                      )}
-                      <button
-                        id={`btn-borrar-${el.id}`}
-                        type="button"
-                        onClick={() => handleDelete(el.id)}
-                        className="rounded-md border border-borde bg-superficie px-3 py-1.5 text-xs font-medium text-texto-suave transition hover:border-critica hover:text-critica"
-                      >
-                        Borrar
-                      </button>
-                      <button
-                        id={`btn-aceptar-${el.id}`}
-                        type="button"
-                        onClick={() => handleToggleAccept(el.id)}
-                        className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
-                          el.accepted
-                            ? "bg-acento font-semibold text-marca shadow-sm hover:opacity-90"
-                            : "border border-borde bg-superficie text-texto hover:border-acento hover:text-marca"
-                        }`}
-                      >
-                        {el.accepted ? "Aceptado" : "Aceptar"}
-                      </button>
-                    </div>
+                          {el.accepted ? "Aceptado" : "Aceptar"}
+                        </Button>
+                      </CardFooter>
+                    </Card>
                   </li>
                 ))}
               </ul>
@@ -478,21 +550,28 @@ export default function ContextReviewPage() {
             {/* 5. Guardar */}
             <div className="mt-8 flex items-center justify-end gap-4 border-t border-borde pt-6">
               {saveStatus === "saved" && (
-                <span className="text-sm font-semibold text-marca">Lista guardada.</span>
+                <Alert estado="exito" className="w-auto py-1 px-3">
+                  <CircleCheck aria-hidden="true" />
+                  <AlertDescription className="text-meta font-medium">Lista guardada.</AlertDescription>
+                </Alert>
               )}
-              <button
+              <Button
                 id="btn-guardar-elementos"
                 type="button"
+                variant="primario"
                 onClick={handleSave}
                 disabled={saveStatus === "saving" || editingId !== null}
-                className="rounded-xl bg-acento px-6 py-2.5 font-semibold text-marca shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                aria-busy={saveStatus === "saving"}
               >
+                {saveStatus === "saving" && (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                )}
                 {saveStatus === "saving" ? "Guardando..." : "Guardar lista"}
-              </button>
+              </Button>
             </div>
           </section>
         )}
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }
