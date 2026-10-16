@@ -1,21 +1,32 @@
-"""Ruta POST /proyectos/{id}/hallazgos/{hid}/explicacion (RF-21, RNF-12, RNF-16).
+"""Ruta POST /proyectos/{id}/hallazgos/{hid}/explicacion (SP4-A07, RF-21, RNF-12, RNF-16).
 
-Permite explicar un hallazgo detectado por el motor estático utilizando el modelo de lenguaje,
-respetando el candado de aceptación previa (RN-09), cuota diaria (RN-04) y el contrato de API v0.3.
+Explica un hallazgo detectado por el motor estático utilizando el modelo de lenguaje a través de la
+capa de proveedor, respetando el candado de aceptación previa (RN-09), la cuota diaria (RN-04), la
+delimitación de datos no confiables (RNF-16) y la validación del esquema y citas (A07.2, A36.2).
 """
 
+import json
+import re
+from functools import partial
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from anyio import to_thread
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
-from app.ia.candado import CandadoConsultas, cuota_diaria_desde_entorno, proveedor_configurado
+from app.ia.candado import (
+    CandadoConsultas,
+    Consumo,
+    cuota_diaria_desde_entorno,
+    proveedor_configurado,
+)
 from app.ia.contracts import ContextItem, ExplanationRequest
-from app.ia.factory import provider_from_environment
-from app.ia.repositorio_supabase import repositorio_de_la_sesion
-from app.ia.service import ExplanationService
+from app.ia.factory import environment_setting, provider_from_environment
+from app.ia.provider import LlmProvider, ProviderUnavailableError
+from app.ia.repositorio_supabase import RepositorioConsultasSupabase, repositorio_de_la_sesion
+from app.ia.service import ExplanationOutcome, ExplanationService
 from app.supabase import ClienteSupabase, ErrorSupabase, get_supabase
 
 router = APIRouter(prefix="/proyectos", tags=["explicacion"])
@@ -26,9 +37,15 @@ MENSAJE_CUOTA_AGOTADA = "Llegaste al límite de hoy; intenta mañana."
 MENSAJE_SIN_ACEPTACION = "Para usar la IA primero acepta el envío al proveedor."
 MENSAJE_PROVEEDOR_CAIDO = "El servicio externo no respondió; lo demás sigue funcionando."
 
+MENSAJES_DEL_CANDADO = {
+    403: MENSAJE_SIN_ACEPTACION,
+    429: MENSAJE_CUOTA_AGOTADA,
+}
+
 
 class HallazgoEntrada(BaseModel):
-    """Datos del hallazgo para la explicación (recibidos opcionalmente en el body si la tabla aún no persiste)."""
+    """Datos opcionales del hallazgo cuando se envían en el cuerpo de la petición."""
+
     archivo: str | None = None
     linea: int | None = None
     regla: str | None = None
@@ -38,11 +55,14 @@ class HallazgoEntrada(BaseModel):
 
 class ExplicacionRespuesta(BaseModel):
     """Contrato del Sprint 4: {explicacion, modelo, version, tokens, contexto_usado}."""
-    explicacion: str
+
+    explicacion: str | None
     modelo: str
     version: str = "v1"
     tokens: dict[str, Any] = Field(default_factory=dict)
     contexto_usado: list[str] = Field(default_factory=list)
+    estado: str = "sin validar"
+    advertencias: list[str] = Field(default_factory=list)
 
 
 def _validar_id(proyecto_id: str) -> str:
@@ -50,6 +70,71 @@ def _validar_id(proyecto_id: str) -> str:
         return str(UUID(proyecto_id))
     except ValueError:
         raise HTTPException(404, MENSAJE_NO_ENCONTRADO) from None
+
+
+def candado_de_la_sesion(
+    repositorio: Annotated[RepositorioConsultasSupabase, Depends(repositorio_de_la_sesion)],
+) -> CandadoConsultas:
+    return CandadoConsultas(repositorio, cuota_diaria=cuota_diaria_desde_entorno())
+
+
+def proveedor_de_ia() -> LlmProvider:
+    """Obtiene el proveedor configurado en el entorno; si falla su inicialización devuelve 503."""
+    try:
+        return provider_from_environment()
+    except (ProviderUnavailableError, ValueError) as error:
+        raise HTTPException(503, MENSAJE_PROVEEDOR_CAIDO) from error
+
+
+def _extraer_elementos_de_texto(texto: str) -> list[ContextItem]:
+    """Convierte el texto o JSON de contexto guardado en una lista de ContextItem delimitados."""
+    texto_limpio = texto.strip()
+    if not texto_limpio:
+        return []
+
+    if texto_limpio.startswith(("[", "{")):
+        try:
+            parsed = json.loads(texto_limpio)
+            lista = parsed.get("elementos", []) if isinstance(parsed, dict) else parsed
+            if isinstance(lista, list):
+                items: list[ContextItem] = []
+                for idx, item in enumerate(lista, 1):
+                    if isinstance(item, dict):
+                        cid = str(item.get("id") or f"E{idx}").strip()
+                        frase = str(item.get("texto") or item.get("frase") or "").strip()
+                        if frase:
+                            items.append(ContextItem(identifier=cid, phrase=frase))
+                if items:
+                    return items
+        except json.JSONDecodeError:
+            pass
+
+    elementos: list[ContextItem] = []
+    lineas = [ln.strip() for ln in texto_limpio.splitlines() if ln.strip()]
+    for idx, ln in enumerate(lineas, 1):
+        coincidencia = re.match(r"^(?:Regla\s+)?(E\d+|\w+-\d+)\s*:\s*(.+)$", ln, flags=re.IGNORECASE)
+        if coincidencia:
+            identificador = coincidencia.group(1).strip()
+            frase = coincidencia.group(2).strip()
+        else:
+            identificador = f"E{idx}"
+            frase = ln
+        elementos.append(ContextItem(identifier=identificador, phrase=frase))
+    return elementos
+
+
+def _medir_consumo_explicacion(outcome: ExplanationOutcome) -> Consumo:
+    """Extrae los tokens reales devueltos por el proveedor para registrarlos en consultas_llm."""
+    tokens = outcome.tokens or {}
+    t_in = tokens.get("promptTokenCount")
+    t_out = tokens.get("candidatesTokenCount")
+    resultado = "completada" if outcome.explanation is not None else outcome.status
+    return Consumo(
+        tokens_entrada=t_in if isinstance(t_in, int) else None,
+        tokens_salida=t_out if isinstance(t_out, int) else None,
+        costo_estimado=0.0 if outcome.tokens is not None else None,
+        resultado=resultado,
+    )
 
 
 @router.post(
@@ -67,35 +152,40 @@ async def explicar_hallazgo(
     hid: str,
     sesion: Annotated[Sesion, Depends(sesion_actual)],
     supabase: Annotated[ClienteSupabase, Depends(get_supabase)],
-    repositorio_candado=Depends(repositorio_de_la_sesion),
+    candado: Annotated[CandadoConsultas, Depends(candado_de_la_sesion)],
     hallazgo_in: HallazgoEntrada | None = None,
 ) -> ExplicacionRespuesta:
     proyecto_id = _validar_id(id)
 
     # 1. Comprobar existencia y visibilidad del proyecto (RN-05)
     try:
-        if not supabase.proyecto_visible(sesion.token, proyecto_id):
+        visible = await to_thread.run_sync(
+            partial(supabase.proyecto_visible, sesion.token, proyecto_id)
+        )
+        if not visible:
             raise HTTPException(404, MENSAJE_NO_ENCONTRADO)
     except ErrorSupabase as error:
         raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
 
-    # 2. Paso por el candado de consultas (RN-09 y RN-04)
-    cuota = cuota_diaria_desde_entorno()
-    candado = CandadoConsultas(repositorio_candado, cuota_diaria=cuota)
-    verificacion = await candado.verificar_consulta(sesion.usuario_id, proyecto_id)
-    if not verificacion.permitido:
-        if verificacion.codigo_http == 403:
-            raise HTTPException(403, MENSAJE_SIN_ACEPTACION)
-        if verificacion.codigo_http == 429:
-            raise HTTPException(429, MENSAJE_CUOTA_AGOTADA)
-        raise HTTPException(verificacion.codigo_http, verificacion.mensaje)
-
-    # 3. Resolver datos del hallazgo y fragmento de código (de Supabase, del input o fallback)
-    hallazgo_db = None
+    # 2. Verificar candado antes de preparar o ejecutar cualquier llamada al proveedor (RN-09, RN-04)
     try:
-        hallazgo_db = supabase.obtener_hallazgo(sesion.token, proyecto_id, hid)
-    except Exception:
-        pass
+        verificacion_previa = await candado.verificar_consulta(sesion.usuario_id, proyecto_id)
+    except ErrorSupabase as error:
+        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+
+    if not verificacion_previa.permitido:
+        codigo = verificacion_previa.codigo_http
+        raise HTTPException(codigo, MENSAJES_DEL_CANDADO.get(codigo, verificacion_previa.mensaje))
+
+    # 3. Resolver datos del hallazgo y fragmento de código
+    hallazgo_db = None
+    if hasattr(supabase, "obtener_hallazgo"):
+        try:
+            hallazgo_db = await to_thread.run_sync(
+                partial(supabase.obtener_hallazgo, sesion.token, proyecto_id, hid)
+            )
+        except ErrorSupabase:
+            hallazgo_db = None
 
     archivo = (
         (hallazgo_in.archivo if hallazgo_in and hallazgo_in.archivo else None)
@@ -117,33 +207,35 @@ async def explicar_hallazgo(
         or (hallazgo_db.get("severidad") if hallazgo_db else None)
         or "media"
     )
-    fragmento = (hallazgo_in.fragmento if hallazgo_in else None)
+    fragmento = hallazgo_in.fragmento if hallazgo_in else None
 
     if not fragmento:
-        try:
-            archivo_fila = supabase.leer_archivo(sesion.token, proyecto_id, archivo)
-            if archivo_fila and archivo_fila.get("contenido"):
-                lineas_codigo = archivo_fila["contenido"].splitlines()
-                inicio = max(0, linea - 3)
-                fin = min(len(lineas_codigo), linea + 3)
-                fragmento = "\n".join(lineas_codigo[inicio:fin])
-        except Exception:
-            pass
+        if hasattr(supabase, "leer_archivo"):
+            try:
+                archivo_fila = await to_thread.run_sync(
+                    partial(supabase.leer_archivo, sesion.token, proyecto_id, archivo)
+                )
+                if archivo_fila and archivo_fila.get("contenido"):
+                    lineas_codigo = archivo_fila["contenido"].splitlines()
+                    inicio = max(0, linea - 3)
+                    fin = min(len(lineas_codigo), linea + 3)
+                    fragmento = "\n".join(lineas_codigo[inicio:fin])
+            except ErrorSupabase:
+                fragmento = None
         if not fragmento:
             fragmento = f"# Hallazgo {hid} en {archivo}:{linea}"
 
-    # 4. Obtener elementos de contexto del proyecto (si existen)
+    # 4. Obtener elementos de contexto aceptados del proyecto (RNF-16)
     context_items: list[ContextItem] = []
     try:
-        ctx_fila = supabase.leer_contexto(sesion.token, proyecto_id)
+        ctx_fila = await to_thread.run_sync(
+            partial(supabase.leer_contexto, sesion.token, proyecto_id)
+        )
         if ctx_fila and ctx_fila.get("texto"):
-            lineas_ctx = [ln.strip() for ln in ctx_fila["texto"].splitlines() if ln.strip()]
-            for idx, ln in enumerate(lineas_ctx, 1):
-                context_items.append(ContextItem(identifier=f"E{idx}", phrase=ln))
-    except Exception:
-        pass
+            context_items = _extraer_elementos_de_texto(ctx_fila["texto"])
+    except ErrorSupabase:
+        context_items = []
 
-    # 5. Construir petición para el servicio de IA
     request = ExplanationRequest(
         finding_id=hid,
         file_path=archivo,
@@ -154,47 +246,71 @@ async def explicar_hallazgo(
         context_items=tuple(context_items),
     )
 
-    # 6. Invocar servicio a través de la capa de proveedor
+    # 5. Invocar servicio mediante CandadoConsultas y capa de proveedor
+    proveedor = proveedor_de_ia()
+    max_tokens_raw = environment_setting(
+        "LLM_MAX_TOKENS_POR_ANALISIS", "LLM_MAX_TOKENS_PER_ANALYSIS", "5120"
+    )
     try:
-        provider = provider_from_environment()
-        service = ExplanationService(provider, max_tokens_per_analysis=5120, max_tokens_per_explanation=1024)
-        outcome = await service.explain(request)
-    except Exception as exc:
-        raise HTTPException(503, MENSAJE_PROVEEDOR_CAIDO) from exc
+        max_tokens = int(max_tokens_raw)
+    except ValueError:
+        max_tokens = 5120
 
-    if outcome.status in ("sin_respuesta", "error"):
+    servicio = ExplanationService(
+        proveedor,
+        max_tokens_per_analysis=max_tokens,
+        max_tokens_per_explanation=1024,
+        verify_citations=True,
+    )
+
+    try:
+        resultado_candado = await candado.ejecutar_con_candado(
+            sesion.usuario_id,
+            proyecto_id,
+            lambda: servicio.explain(request),
+            proveedor=proveedor_configurado(),
+            modelo=proveedor.model,
+            medir_consumo=_medir_consumo_explicacion,
+        )
+    except ErrorSupabase as error:
+        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+    except (ProviderUnavailableError, TimeoutError, ValueError) as error:
+        raise HTTPException(503, MENSAJE_PROVEEDOR_CAIDO) from error
+
+    if not resultado_candado.permitido:
+        codigo = resultado_candado.verificacion.codigo_http
+        raise HTTPException(
+            codigo,
+            MENSAJES_DEL_CANDADO.get(codigo, resultado_candado.verificacion.mensaje),
+        )
+
+    outcome = resultado_candado.valor
+    if outcome is None or outcome.status in ("sin_respuesta", "error"):
         raise HTTPException(503, MENSAJE_PROVEEDOR_CAIDO)
+
+    tokens_reales = outcome.tokens or {
+        "promptTokenCount": 0,
+        "candidatesTokenCount": 0,
+        "totalTokenCount": 0,
+    }
 
     if outcome.explanation is None:
         return ExplicacionRespuesta(
-            explicacion=outcome.warning or "Sin explicación disponible.",
-            modelo=getattr(provider, "model", "desconocido"),
-            version="v1",
-            tokens={"promptTokenCount": 0, "candidatesTokenCount": 0, "totalTokenCount": 0},
-            contexto_usado=[],
-        )
-
-    # 7. Registrar consulta en Supabase
-    tokens_mock = {"promptTokenCount": 210, "candidatesTokenCount": 75, "totalTokenCount": 285}
-    try:
-        await candado.registrar_consulta(
-            sesion.usuario_id,
-            proyecto_id,
-            proveedor=proveedor_configurado(),
+            explicacion=None,
             modelo=outcome.model,
-            tokens_entrada=tokens_mock["promptTokenCount"],
-            tokens_salida=tokens_mock["candidatesTokenCount"],
-            costo_estimado=0.0,
-            duracion_ms=150,
-            resultado="completada",
+            version=outcome.version,
+            tokens=tokens_reales,
+            contexto_usado=[],
+            estado="sin explicación",
+            advertencias=[outcome.warning] if outcome.warning else ["Sin explicación disponible."],
         )
-    except Exception:
-        pass
 
     return ExplicacionRespuesta(
         explicacion=outcome.explanation.explanation,
         modelo=outcome.model,
-        version="v1",
-        tokens=tokens_mock,
+        version=outcome.version,
+        tokens=tokens_reales,
         contexto_usado=list(outcome.explanation.context_used),
+        estado="sin validar",
+        advertencias=list(outcome.explanation.warnings),
     )
