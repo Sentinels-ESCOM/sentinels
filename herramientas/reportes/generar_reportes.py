@@ -84,7 +84,7 @@ def cargar_mediciones(sprint_num: int | None, json_path: str | None = None) -> d
             file=sys.stderr,
         )
         sys.exit(1)
-    except Exception as e:
+    except OSError as e:
         print(f"Error inesperado al intentar leer '{nombre_archivo}': {e}", file=sys.stderr)
         sys.exit(1)
 
@@ -98,7 +98,7 @@ def cargar_mediciones(sprint_num: int | None, json_path: str | None = None) -> d
     return datos
 
 
-def extraer_porcentaje(elemento: dict[str, Any], predeterminado: int | float | None = 0) -> int | float | None:
+def extraer_porcentaje(elemento: dict[str, Any], predeterminado: float | None = 0) -> int | float | None:
     """Obtiene el porcentaje numérico de una persona, actividad o subactividad sin inventar valores."""
     for clave in ("porcentaje", "pct", "avance", "cumplimiento", "%", "porcentaje_global"):
         if clave in elemento and isinstance(elemento[clave], (int, float)) and not isinstance(elemento[clave], bool):
@@ -327,7 +327,7 @@ def generar_reportes(sprint_num: int, mediciones: dict[str, Any]) -> None:
         doc.add_heading(f"Reporte Individual - Sprint {sprint_num}", 0)
         doc.add_paragraph(f"Integrante: {integrante}")
 
-        if "rol" in info and info["rol"]:
+        if info.get("rol"):
             doc.add_paragraph(f"Rol: {info['rol']}")
 
         doc.add_paragraph(f"Porcentaje global en el sprint: {pct_persona}%")
@@ -393,7 +393,7 @@ def generar_reportes(sprint_num: int, mediciones: dict[str, Any]) -> None:
             )
             total_documentos += 1
             total_subactividades += actividades_procesadas
-        except Exception as e:
+        except OSError as e:
             print(f"Error crítico al guardar el reporte de {integrante}: {e}", file=sys.stderr)
             sys.exit(1)
 
