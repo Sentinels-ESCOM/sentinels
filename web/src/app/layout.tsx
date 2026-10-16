@@ -1,19 +1,42 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
+import { ProveedorTema } from "@/components/sentinels/proveedor-tema";
+import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
+
+// design/sistema.md §3 y §5: IBM Plex Sans (interfaz) e IBM Plex Mono (código),
+// autoalojadas por next/font. Las variables las consume --font-sans / --font-mono de
+// globals.css, que trae respaldo para no caer en Times New Roman mientras cargan.
+const interfaz = IBM_Plex_Sans({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "600"],
+  variable: "--fuente-interfaz",
+  display: "swap",
+});
+const codigo = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--fuente-codigo",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Sentinels",
   description: "Analizador de código Python asistido por IA",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es">
-      <body className="min-h-screen font-sans antialiased">{children}</body>
+    // suppressHydrationWarning solo en <html>: next-themes le pone data-tema antes
+    // de hidratar.
+    <html lang="es-MX" className={`${interfaz.variable} ${codigo.variable}`} suppressHydrationWarning>
+      <body>
+        <ProveedorTema>
+          {children}
+          <Toaster />
+        </ProveedorTema>
+      </body>
     </html>
   );
 }
