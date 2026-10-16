@@ -1,0 +1,20 @@
+[
+  { "archivo": "rf07_nombres.py", "linea": 3, "rf": "RF-07" },
+  { "archivo": "rf07_nombres.py", "linea": 6, "rf": "RF-07" },
+  { "archivo": "rf07_nombres.py", "linea": 18, "rf": "RF-07" },
+  { "archivo": "rf08_docstrings.py", "linea": 1, "rf": "RF-08" },
+  { "archivo": "rf08_docstrings.py", "linea": 2, "rf": "RF-08" },
+  { "archivo": "rf08_docstrings.py", "linea": 8, "rf": "RF-08" },
+  { "archivo": "rf09_formato.py", "linea": 3, "rf": "RF-09" },
+  { "archivo": "rf09_formato.py", "linea": 8, "rf": "RF-09" },
+  { "archivo": "rf09_formato.py", "linea": 14, "rf": "RF-09" },
+  { "archivo": "rf10_complejidad.py", "linea": 4, "rf": "RF-10" },
+  { "archivo": "rf10_complejidad.py", "linea": 15, "rf": "RF-10" },
+  { "archivo": "rf10_complejidad.py", "linea": 26, "rf": "RF-10" },
+  { "archivo": "rf11_codigo_muerto.py", "linea": 4, "rf": "RF-11" },
+  { "archivo": "rf11_codigo_muerto.py", "linea": 9, "rf": "RF-11" },
+  { "archivo": "rf11_codigo_muerto.py", "linea": 26, "rf": "RF-11" },
+  { "archivo": "rf12_errores.py", "linea": 8, "rf": "RF-12" },
+  { "archivo": "rf12_errores.py", "linea": 16, "rf": "RF-12" },
+  { "archivo": "rf12_errores.py", "linea": 24, "rf": "RF-12" }
+]
