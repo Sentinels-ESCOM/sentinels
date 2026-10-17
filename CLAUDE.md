@@ -12,10 +12,11 @@ sandbox. Proyecto escolar (ESCOM-IPN, Ingeniería de Software para Sistemas Inte
 integrantes). Decisiones de arquitectura en `docs/decisiones/` (`ADR-0001-stack-y-lenguaje.md`: stack y
 lenguaje analizado).
 
-- `web/` — Next.js 15 (App Router) + TypeScript strict + Tailwind v4 + shadcn/ui. **Aún no existe**
-  (SP1-A09). Comandos previstos: `npm run lint`, `npm run build`; se confirman aquí cuando existan.
-- `api/` — Python 3.12 + FastAPI. **Aún no existe** (Sprint 2). Comandos previstos: `ruff check .`,
-  `pytest -q`. El corpus de pruebas etiquetado vivirá en `api/tests/corpus/` y **es** la suite del motor.
+- `web/` — Next.js 15 (App Router) + TypeScript strict + Tailwind v4 + shadcn/ui (ADR-0008).
+  Comandos: `npm run lint`, `npm run build`, `npm run tokens`, `npm run contraste`. Colores **solo** por los
+  tokens de `web/src/app/globals.css` (`docs/convenciones.md` §8); claro + oscuro por tokens, nada de `dark:`.
+- `api/` — Python 3.12 + FastAPI. Comandos: `ruff check .`, `pytest -q` (desde `api/`, con `.venv`).
+  El corpus de pruebas etiquetado vive en `api/tests/corpus/` y **es** la suite del motor.
 - `docs/` — tareas, prompts, auditorías, ADR, glosario, contexto vigente (espejo). `docs/reportes/`
   es donde **tú** escribes tus reportes; nadie más escribe ahí. Las herramientas del equipo viven en `herramientas/` (convenciones §1), no aquí.
 - Supabase (Postgres + Auth + Storage) por variables de entorno; ver `.env.example`.
@@ -42,7 +43,8 @@ sandbox (ADR-0003, Sprint 2; hasta entonces la ejecución está desactivada: `SA
 ## (b) El documento vivo de prompts — dónde mirar cuando te digan «el siguiente prompt»
 
 - **Ruta:** `docs/prompts-S<NNN>-<tema>-<AAAA-MM-DD>.md`. Si hay varios, manda el de **número de
-  sesión más alto** y, a igual sesión, el de fecha más reciente.
+  sesión más alto** (jamás el de fecha de modificación); a igual sesión, el de fecha más reciente; ante
+  duda, te detienes y preguntas. La línea `Sustituye a:` del `ESTADO` dice cuáles quedan sin efecto.
 - **El campo `siguiente` del bloque `ESTADO` manda sobre el número.** No ejecutes «el más bajo sin
   tachar»: la cola se reordena y los fixes entran con decimal (`P3.1`) sin renumerar. Si dice
   `NINGUNO`, no se ejecuta nada.
@@ -52,7 +54,12 @@ sandbox (ADR-0003, Sprint 2; hasta entonces la ejecución está desactivada: `SA
 ```
 ESTADO leído: <sello tal cual> · siguiente <P?> · reescrituras <n>
 Voy a ejecutar: <P?> — <título>
+Modelo en uso: <el que declara tu sesión> · pedido <X> → <coincide | NO coincide>
 ```
+
+- **Línea de modelo:** cada prompt dice con qué modelo se ejecuta (`modelo: <X>`, `recomendado` u
+  `obligatorio`). Si no coincide y es `obligatorio`, te detienes y lo dices; si es `recomendado`, lo
+  dices y sigues. El reporte declara con qué modelo corrió.
 
 - **Regla de paro (dos piernas — se detiene si CUALQUIERA se cumple):**
   1. Tu entrega anterior de ESTA sesión es posterior al sello del `ESTADO`. (historial de sesión)
@@ -88,5 +95,6 @@ Voy a ejecutar: <P?> — <título>
 - Un hallazgo del analizador siempre lleva `archivo`, `linea`, `regla`, `instrumento`
   (`estatico` | `herramienta:<nombre>` | `ia`), `severidad` y `mensaje` — formato en
   ADR-0004 cuando exista.
+- Toda pantalla nueva o modificada de `web/` usa `design/sistema.md`, los tokens de `globals.css` (generado desde `design/tokens/`, no se edita a mano) y `components/ui` + `components/sentinels`; cero colores crudos y cero `dark:`.
 - Secretos solo en `.env` (ignorado); `.env.example` con nombres y sin valores. Si encuentras un
   secreto en el árbol, repórtalo por ruta **sin pegarlo** en el reporte.
