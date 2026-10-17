@@ -128,3 +128,40 @@ Este documento tiene prioridad operativa y debe mantenerse actualizado conforme 
 ## 7. Tablero del proyecto (GitHub Projects)
 
 - **Sprint 1:** https://github.com/users/luisfernandomtzg/projects/1
+
+## 8. Tema visual de la web (ADR-0007 → ADR-0008, 13-oct)
+
+**La referencia completa es `design/sistema.md`** (tokens, medidas, contrastes, estados) con `design/componentes.md` (clases por componente) y
+`design/migracion-pantallas-existentes.md`. Muestrario vivo: `/diseno`. Esta sección es el resumen que se revisa en cada PR a `web/`.
+
+- **Claro + oscuro** (ADR-0008 sustituye el «modo claro único» del ADR-0007). **Cero `dark:`: el modo va por tokens.** Las mismas clases sirven en
+  los dos modos porque `[data-tema="oscuro"]` redefine los semánticos. La única variante de modo permitida es `oscuro:border-b` de la barra.
+- **Colores solo por tokens semánticos** (`bg-fondo`, `bg-superficie`, `text-texto`, `text-marca`, `border-borde-control`, `text-critica`…). Nada de
+  escalas de Tailwind (`zinc-*`, `slate-*`, `gray-*`…), `text-white`, `bg-white` ni hex en línea. Las primitivas (`petroleo-800`, `noche-900`…) no
+  generan utilidades a propósito.
+- **Cambiar un color tiene un solo camino:** editar `design/tokens/*.json` → `npm run tokens` (regenera `web/src/app/globals.css`) →
+  `npm run contraste` (sale con 1 si un par reprueba). **`globals.css` no se edita a mano**: se comprueba regenerando y con `git diff --exit-code`.
+- **Foco: `outline-foco`** (`focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco`), no `ring-acento`
+  (`acento` da 2.15:1 sobre blanco). Sobre la barra, `outline-(--barra-foco)`.
+- **`texto-suave` y las severidades (`critica`, `alta`, `media`, `baja`) nunca como texto sobre `fondo`** (en claro dan 4.35 / 4.23 / 4.31): solo
+  sobre `superficie` o `superficie-suave`. Para notas sobre el lienzo, `texto-secundario`.
+- **Botones por variante, no por clases:** `<Button variant="primario">` (texto oscuro sobre turquesa, nunca blanco), `secundario`, `fantasma`,
+  `destructivo`. Estados y errores con `Alert estado="exito|aviso|error|info"`; el acento es para acción, nunca para un estado.
+- **Componentes:** `web/src/components/ui/*` (shadcn/ui ya editado) y `web/src/components/sentinels/*`. Íconos solo de `lucide-react`.
+  Tipografía IBM Plex Sans / Mono (la pone `layout.tsx`).
+
+| Para | Usa | En vez de |
+|---|---|---|
+| Fondo de la página | `bg-fondo` | `bg-zinc-950`, `bg-slate-950`, `bg-gray-*` |
+| Tarjetas, formularios | `bg-superficie` + `border-borde` (o `<Card>`) | `bg-zinc-900`, `shadow-xl` |
+| Barra superior | `<Barra>` (`bg-(--barra-fondo)`) | `bg-marca`, `bg-zinc-800` |
+| Títulos y enlaces | `text-marca` (los `<a>` ya lo traen) | `text-white`, `text-cyan-*` |
+| Botón primario | `<Button variant="primario">` | `bg-acento text-marca`, `bg-cyan-400`, `hover:brightness-95` |
+| Texto | `text-texto` · `text-texto-secundario` · `text-texto-terciario` | `text-zinc-100`, `text-slate-400` |
+| Bordes de controles | `border-borde-control` (3.50:1) | `border-borde` (1.24:1) en un input |
+| Severidad | `<BadgeSeveridad nivel="…">` | `text-red-500`, `text-amber-*` |
+| Error del sistema | `<Alert estado="error">` | `border-critica` / `text-critica` |
+
+Antes de abrir un PR a `web/`, desde `web/`: `npm run lint`, `npm run build`, `npm run contraste` y
+`grep -rnE "(zinc|slate|gray|cyan|indigo|violet|emerald|amber|red|orange|blue|green)-[0-9]{2,3}|dark:|text-white|bg-white" src` → 0 líneas en lo que
+tocaste (la única excepción es la clave `dark: "oscuro"` del mapa de next-themes en `proveedor-tema.tsx`). Textos en español de México.

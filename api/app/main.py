@@ -4,16 +4,50 @@ Regla que no se negocia: el código que el sistema analiza nunca se importa, eva
 el proceso de la API; se trata solo como texto (CLAUDE.md, ADR-0001).
 """
 
+import os
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.auth import MENSAJE_SERVICIO_EXTERNO
+from app.ia.candado import cuota_diaria_desde_entorno
+from app.rutas.aceptacion_ia import router as aceptacion_ia_router
+from app.rutas.carga import router as carga_router
+from app.rutas.contexto import router as contexto_router
+from app.rutas.github import router as github_router
 from app.rutas.proyectos import router as proyectos_router
+from app.supabase import ErrorSupabase
 
 VERSION = "0.2.0"
 
+# Se lee al arrancar: un valor negativo o no numérico detiene la API con un mensaje claro (SP3-A08).
+CUOTA_DIARIA_POR_USUARIO = cuota_diaria_desde_entorno()
+
+# Orígenes de la web que pueden llamar a la API desde el navegador (variable CORS_ORIGENES,
+# separados por comas). Sin la variable: el desarrollo local y la web desplegada en Vercel.
+ORIGENES_POR_DEFECTO = ["http://localhost:3000", "https://sentinels-web-phi.vercel.app"]
+
+
+def origenes_permitidos() -> list[str]:
+    crudo = os.environ.get("CORS_ORIGENES", "")
+    elegidos = [o.strip() for o in crudo.split(",") if o.strip()]
+    return elegidos or ORIGENES_POR_DEFECTO
+
+
 app = FastAPI(title="Sentinels API", version=VERSION)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origenes_permitidos(),
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 app.include_router(proyectos_router)
+app.include_router(carga_router)
+app.include_router(contexto_router)
+app.include_router(aceptacion_ia_router)
+app.include_router(github_router)
 
 
 @app.exception_handler(RequestValidationError)
@@ -25,6 +59,11 @@ async def datos_no_validos(request: Request, exc: RequestValidationError) -> JSO
         campos.append(nombres[0] if nombres else "cuerpo")
     unicos = ", ".join(dict.fromkeys(campos))
     return JSONResponse(status_code=422, content={"detail": f"Datos no válidos: {unicos}."})
+
+
+@app.exception_handler(ErrorSupabase)
+async def supabase_no_disponible(request: Request, exc: ErrorSupabase) -> JSONResponse:
+    return JSONResponse(status_code=503, content={"detail": MENSAJE_SERVICIO_EXTERNO})
 
 
 @app.get("/health")
