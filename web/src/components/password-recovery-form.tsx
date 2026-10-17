@@ -2,30 +2,16 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import {
+  getAuthErrorMessage,
+  INVALID_RECOVERY_LINK_MESSAGE,
+} from "@/lib/errores-auth";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 const RESET_REQUEST_MESSAGE =
   "Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.";
 const PASSWORD_UPDATED_MESSAGE =
   "Tu contraseña se actualizó. Ya puedes iniciar sesión.";
-const WEAK_PASSWORD_MESSAGE =
-  "La contraseña no cumple los requisitos mínimos de seguridad.";
-const GENERIC_ERROR_MESSAGE = "No se pudo completar la solicitud.";
-const INVALID_RECOVERY_LINK_MESSAGE =
-  "El enlace para restablecer la contraseña no es válido, ya venció o ya fue utilizado. Solicita uno nuevo.";
-
-function getPasswordUpdateErrorMessage(error: unknown) {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === "weak_password"
-  ) {
-    return WEAK_PASSWORD_MESSAGE;
-  }
-
-  return GENERIC_ERROR_MESSAGE;
-}
 
 export function PasswordRecoveryRequestForm() {
   const [email, setEmail] = useState("");
@@ -49,13 +35,13 @@ export function PasswordRecoveryRequestForm() {
         });
 
       if (resetError && resetError.code !== "user_not_found") {
-        setError(GENERIC_ERROR_MESSAGE);
+        setError(getAuthErrorMessage(resetError));
         return;
       }
 
       setMessage(RESET_REQUEST_MESSAGE);
-    } catch {
-      setError(GENERIC_ERROR_MESSAGE);
+    } catch (submissionError) {
+      setError(getAuthErrorMessage(submissionError));
     } finally {
       setIsSubmitting(false);
     }
@@ -154,13 +140,13 @@ export function PasswordUpdateForm({
         await createSupabaseBrowserClient().auth.updateUser({ password });
 
       if (updateError) {
-        setError(getPasswordUpdateErrorMessage(updateError));
+        setError(getAuthErrorMessage(updateError));
         return;
       }
 
       setMessage(PASSWORD_UPDATED_MESSAGE);
     } catch (submissionError) {
-      setError(getPasswordUpdateErrorMessage(submissionError));
+      setError(getAuthErrorMessage(submissionError));
     } finally {
       setIsSubmitting(false);
     }
