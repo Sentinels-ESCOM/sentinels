@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { BotonBorrarProyecto } from '@/components/boton-borrar-proyecto';
 
 interface Proyecto {
   id: string;
@@ -169,6 +170,17 @@ export default function ProyectosPage() {
                     >
                       Cargar código / Configurar ➔
                     </Link>
+                    <BotonBorrarProyecto
+                      projectId={proyecto.id}
+                      projectName={proyecto.nombre}
+                      onDeleted={(deletedProjectId) =>
+                        setProyectos((actuales) =>
+                          actuales.filter(
+                            (actual) => actual.id !== deletedProjectId,
+                          ),
+                        )
+                      }
+                    />
                   </div>
                 </CardContent>
               </Card>
