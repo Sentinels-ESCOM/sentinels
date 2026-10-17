@@ -4,8 +4,14 @@
 tablero de hallazgos y la explicación de cada hallazgo con IA.** Antes de eso, **los arrastres del Sprint 3**: las
 pantallas de proyectos, el correo de las cuentas y la integración de lo que quedó fuera de `develop`. Aquí entrega cada
 integrante sus insumos, un commit por archivo: el commit es tu evidencia. Si esa semana no puedes usar git, mándaselo a
-Fer por WhatsApp y él lo sube (se anota quién y por qué).
+Luis por WhatsApp y él lo sube (se anota quién y por qué).
 
+> **Versión 2.1 · viernes 16-oct (S015).** Solo dos cosas, sin cambiar ninguna tarea ni id: (1) en este documento
+> **«Luis» es Luis Fernando Martínez González (líder)**; antes decía «Fer» y en el grupo «Fer» es María Fernanda. (2) Regla
+> acordada en la reunión del 16-oct: **si no puedes terminar una subactividad porque dependes de algo que no llegó, escríbelo
+> en tu `.md` antes del corte («no se pudo porque…»)**: la causa queda registrada y se le carga a quien no entregó; el % se
+> sigue calculando igual (hechas ÷ totales), como pide la profesora.
+>
 > **Versión 2 · miércoles 14-oct (S014).** Recalibrado con la revisión del Sprint 3 de hoy. Los ids no cambian (R11); lo
 > nuevo lleva id nuevo. **Qué cambió y para quién:**
 > - **Todos:** reunión del equipo completo el **viernes 16-oct 18:00 por Google Meet** (20–30 min) y registro de reuniones
@@ -21,10 +27,10 @@ Fer por WhatsApp y él lo sube (se anota quién y por qué).
 | Cuándo | Qué |
 |---|---|
 | **Jueves 15-oct 20:00** | Las piezas de las que dependen otros (🕗 en la tabla): formato de hallazgo y contrato v0.3 (Jess), corpus v1 etiquetado (Mary), firma del motor (Sergio), sistema de diseño integrado en `develop` (Luis), correo de las cuentas en Supabase (Valois), pantallas de proyectos integradas (Diego) |
-| **Viernes 16-oct 18:00** | **Reunión del equipo completo por Google Meet** (20–30 min): qué llegó el jueves, qué bloquea, % real. Convoca Fer; la registra María Fernanda (SP4-A37) |
+| **Viernes 16-oct 18:00** | **Reunión del equipo completo por Google Meet** (20–30 min): qué llegó el jueves, qué bloquea, % real. Convoca Luis; la registra María Fernanda (SP4-A37) |
 | **Sábado 17-oct 20:00** | **Todo lo demás.** Es la fecha que manda |
 | **Lunes 19-oct** | SP4-A29 (Francisco, 16:00) sobre lo desplegado y SP4-A27 (María Fernanda, 18:00) sobre el borrador |
-| **Martes 20-oct 07:00** | Documento en Teams (Fer), con el registro de reuniones y la estrategia de validación, y **tu reporte individual en Teams (tú)**, con tu **% de asistencia** |
+| **Martes 20-oct 07:00** | Documento en Teams (Luis), con el registro de reuniones y la estrategia de validación, y **tu reporte individual en Teams (tú)**, con tu **% de asistencia** |
 
 Lo que llegue después entra como «recibido fuera de fecha». Lo que no llegue se reporta en 0 %. *«Prefiero ver un 0 %
 en una asignación que un 100 % que no es real»* (profesora, 29-sep).
@@ -39,7 +45,7 @@ en una asignación que un 100 % que no es real»* (profesora, 29-sep).
 3. **El correo de las cuentas.** El correo que trae Supabase envía **2 por hora** y **solo a direcciones del equipo de
    Supabase** (documentación de Supabase, «Auth SMTP», consultada 13-oct). Por eso la cuenta B no se pudo registrar
    (AC-S3-01) y la recuperación no sirve para cualquiera. Se conecta el Gmail del equipo como servidor de correo y la
-   confirmación por correo **se queda encendida** (SP4-A14, decisión de Fer del 13-oct).
+   confirmación por correo **se queda encendida** (SP4-A14, decisión de Luis del 13-oct).
 4. **El enlace de recuperación lleva a `localhost:3000`** (Francisco, captura del 12-oct 20:06). El código manda bien la
    dirección de la web; Supabase la cambia por su «Site URL» cuando la dirección no está en su lista de permitidas.
    Se corrige en la configuración (SP4-A14) y Francisco lo vuelve a correr (SP4-A30).
@@ -60,12 +66,12 @@ en una asignación que un 100 % que no es real»* (profesora, 29-sep).
 ## Cómo se repartió (carga equitativa)
 
 **S** sencilla (≈ 1–2 h) = 1 punto · **M** media (≈ 2–4 h) = 2 · **C** compleja (≈ 4–8 h, código con pruebas o algo de
-lo que dependen otros) = 3. Meta: **5–6 puntos por persona**. Mau sigue como voluntario (8 puntos, una C). Fer lleva
+lo que dependen otros) = 3. Meta: **5–6 puntos por persona**. Mau sigue como voluntario (8 puntos, una C). Luis lleva
 además la coordinación (SP4-A25).
 
 | Persona | Subequipo | Actividades (carga) | Puntos |
 |---|---|---|---|
-| Luis (Fer) | Núcleo | A23 (C) · A24 (S) · A25 (C) · A36 (C) | 10 |
+| Luis | Núcleo | A23 (C) · A24 (S) · A25 (C) · A36 (C) | 10 |
 | Sergio | Núcleo | A01 (C) · A20 (M) · A06 (S) | 6 |
 | Mau | Núcleo | A07 (C) · A10 (M) · A21 (S) · A22 (M) | 8 |
 | Yorch | Plataforma | A16 (C) · A17 (M) · A11 (M) | 7 |
@@ -77,7 +83,7 @@ además la coordinación (SP4-A25).
 | Mary | Análisis y doc. | A02 (C) · A09 (M) | 5 |
 | Maybe | Análisis y doc. | A31 (M) · A32 (S) · A33 (S) · A34 (S) | 5 |
 
-**Luis queda en 10 puntos** (A36 la toma él, 14-oct): A23 ya está hecha en su rama (falta integrarla). **SP4-A11 se queda en este sprint** (Fer, 13-oct): la pantalla de detalle del hallazgo la hace Yorch sobre los
+**Luis queda en 10 puntos** (A36 la toma él, 14-oct): A23 ya está hecha en su rama (falta integrarla). **SP4-A11 se queda en este sprint** (Luis, 13-oct): la pantalla de detalle del hallazgo la hace Yorch sobre los
 componentes de A23 y la lista de A04, y por eso lleva 7 puntos. **No entra en este sprint:** el motor de seguridad (RF-13…RF-17) es del Sprint 5; los umbrales configurables por el administrador
 (RF-28), del Sprint 9.
 
@@ -87,7 +93,7 @@ componentes de A23 y la lista de A04, y por eso lleva 7 puntos. **No entra en es
 2. **Ni boletas, ni correos reales, ni llaves, ni contraseñas** en archivos, capturas ni mensajes del grupo. La contraseña
    de aplicación del Gmail del equipo **la genera y la teclea Valois directo en Supabase**; no se escribe en ningún otro lado.
 3. **Código: una rama por actividad** `feat/<subequipo>/<tema>` y PR a `develop`. **Nadie empuja directo a `develop`.**
-   Integran Fer o Yorch, **con la CI en verde**. **Un conflicto se resuelve en tu rama y en tu computadora, nunca en el
+   Integran Luis o Yorch, **con la CI en verde**. **Un conflicto se resuelve en tu rama y en tu computadora, nunca en el
    editor web de GitHub.** El PR lleva la salida de `pytest` o de `npm run build`.
 4. **El código que suben los usuarios jamás se ejecuta ni se importa en la API.** El motor lo **lee**: `ast.parse` y
    `ruff` sobre el texto están permitidos; `import`, `exec`, `eval` y `compile`+`exec` sobre ese código, no.
@@ -100,13 +106,13 @@ componentes de A23 y la lista de A04, y por eso lleva 7 puntos. **No entra en es
 
 ## Orden de integración (web)
 
-1. **Primero SP4-A23** (sistema de diseño, rama `feat/plataforma/sistema-diseno`): Fer la integra a `develop` **antes del
+1. **Primero SP4-A23** (sistema de diseño, rama `feat/plataforma/sistema-diseno`): Luis la integra a `develop` **antes del
    jueves 15-oct 20:00**, con la CI en verde.
 2. Después, **cada rama de `web/` se pone al día con `develop` en la computadora de su autor** (`git fetch` + `git merge
    origin/develop` en tu rama; los conflictos se resuelven ahí) antes de abrir o actualizar su PR: Diego (A12), Jorge
    (A16, A11), Mau (A21), Valois (A04).
 3. Si tu rama tocó `globals.css`, en el conflicto **te quedas con la versión de `develop`** y vuelves a correr `npm run tokens`.
-4. Integran Fer o Yorch, una rama a la vez, con la CI en verde.
+4. Integran Luis o Yorch, una rama a la vez, con la CI en verde.
 
 ## Qué entrega cada quien
 
@@ -117,7 +123,7 @@ componentes de A23 y la lista de A04, y por eso lleva 7 puntos. **No entra en es
 **SP4-A12 · Arrastre de SP3-A16: pantallas de proyectos y carga integradas** — Diego · C · rama `feat/plataforma/pantallas-carga`
 | Sub | Se da por hecho cuando… |
 |---|---|
-| A12.1 🕗 | La rama está **al día con `develop`** (conflictos resueltos en tu computadora) y su PR pasa la CI; Fer o Yorch la integran |
+| A12.1 🕗 | La rama está **al día con `develop`** (conflictos resueltos en tu computadora) y su PR pasa la CI; Luis o Yorch la integran |
 | A12.2 | `/proyectos` muestra la lista del usuario con nombre y fecha; después de iniciar sesión la web llega a una página que **existe** (hoy da 404) |
 | A12.3 | `/proyectos/[id]` muestra los archivos con su conteo de líneas y **lee** el contexto guardado (`GET …/contexto`) además de guardarlo |
 | A12.4 | Usa los tokens y los componentes de SP4-A23 (cero colores escritos a mano y cero clases `dark:`, con el grep de «Lo que cambió», punto 8); con la API apagada muestra un mensaje, no datos de ejemplo; `gonzalez-pantallas.md` con capturas de las 3 vistas en **Vercel**, incluida una con zip rechazado |
@@ -162,11 +168,11 @@ componentes de A23 y la lista de A04, y por eso lleva 7 puntos. **No entra en es
 **SP4-A22 · Arrastre de SP3-A33.2 y .5: la herramienta de reportes lee el JSON real** — Mau · M · rama `feat/nucleo/herramienta-reportes`
 | Sub | Se da por hecho cuando… |
 |---|---|
-| A22.1 | Con `entregables/sprint-03/medido-sp03.json` (te lo pasa Fer) genera **11 reportes**, cada uno con **todas** sus subactividades y su % igual al del JSON |
+| A22.1 | Con `entregables/sprint-03/medido-sp03.json` (te lo pasa Luis) genera **11 reportes**, cada uno con **todas** sus subactividades y su % igual al del JSON |
 | A22.2 | Con un JSON roto o una persona sin actividades termina con código distinto de 0 y lo dice; `santiago-herramienta-reportes.md` con las dos corridas (la buena y la que falla) |
 **No incluye:** subir los reportes a Teams (lo hace cada quien).
 
-**SP4-A14 · Correo de las cuentas en lo desplegado (RF-01, RF-30)** — Valois · M · tú activas la verificación en dos pasos del Gmail del equipo y tecleas la contraseña de aplicación (Fer te pasa el acceso; los códigos de respaldo se los mandas a Fer por privado)
+**SP4-A14 · Correo de las cuentas en lo desplegado (RF-01, RF-30)** — Valois · M · tú activas la verificación en dos pasos del Gmail del equipo y tecleas la contraseña de aplicación (Luis te pasa el acceso; los códigos de respaldo se los mandas a Luis por privado)
 | Sub | Se da por hecho cuando… |
 |---|---|
 | A14.1 🕗 | Supabase envía el correo de autenticación por el **Gmail del equipo** (SMTP propio, contraseña de aplicación); captura de la pantalla de SMTP **sin valores** |
@@ -273,7 +279,7 @@ componentes de A23 y la lista de A04, y por eso lleva 7 puntos. **No entra en es
 | A17.3 | `docs/convenciones.md` con la regla: conflictos en la rama del autor, nunca en el editor web; PR solo con la CI en verde; quién integra |
 | A17.4 | `mendoza-ci-s4.md` con la liga a una corrida verde y a una roja a propósito de `web/` |
 | A17.5 | *(nueva, 14-oct)* La CI corre también en `push` a `develop` (no solo en `pull_request`): liga a una corrida disparada por un merge a `develop` |
-**No incluye:** proteger `develop` en GitHub (depende del Student Pack, Fer).
+**No incluye:** proteger `develop` en GitHub (depende del Student Pack, Luis).
 
 ### Análisis y documentación
 
@@ -323,7 +329,7 @@ componentes de A23 y la lista de A04, y por eso lleva 7 puntos. **No entra en es
 | A26.2 | *(cambió el 14-oct: la profesora no pidió nada del diagrama)* Cada caso de uso del diagrama tiene su ficha en `cu-v2/` y cada ficha está en el diagrama: lista de los dos lados en el `.md`, con los que faltan señalados |
 **No incluye:** casos de uso nuevos.
 
-**SP4-A27 · Revisión de coherencia y estilo del documento del Sprint 4** — María Fernanda · M · `olivares-revision-sprint4.md` · **lunes 19-oct 18:00** (Fer comparte el borrador el domingo)
+**SP4-A27 · Revisión de coherencia y estilo del documento del Sprint 4** — María Fernanda · M · `olivares-revision-sprint4.md` · **lunes 19-oct 18:00** (Luis comparte el borrador el domingo)
 | Sub | Se da por hecho cuando… |
 |---|---|
 | A27.1 | Nombre exacto del archivo revisado y ≥ 1 hallazgo o «sin hallazgos» por sección, con cita de la línea |
@@ -366,9 +372,9 @@ componentes de A23 y la lista de A04, y por eso lleva 7 puntos. **No entra en es
 | A34.2 | Los mensajes de error que hoy dicen «(propuesto)» reemplazados por los de la API integrada, con cita del archivo |
 **No incluye:** cambiar el flujo principal de la ficha.
 
-### Coordinación (Fer)
+### Coordinación (Luis)
 
-**SP4-A23 · Sistema de diseño de la web (claro y oscuro)** — Luis con el coordinador · C · rama `feat/plataforma/sistema-diseno` · *(el modo oscuro entró el 13-oct por decisión de Fer)*
+**SP4-A23 · Sistema de diseño de la web (claro y oscuro)** — Luis con el coordinador · C · rama `feat/plataforma/sistema-diseno` · *(el modo oscuro entró el 13-oct por decisión de Luis)*
 | Sub | Se da por hecho cuando… |
 |---|---|
 | A23.1 🕗 | Tokens completos sobre el ADR-0007, **en claro y en oscuro**, generados desde `design/tokens/` (`npm run tokens`): estados (éxito, aviso, error), **las cuatro severidades** y espacios/tipografía, con contraste AA medido (`npm run contraste` sin fallas) |
