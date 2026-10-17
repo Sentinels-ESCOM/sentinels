@@ -9,7 +9,7 @@ const casosPorCodigo = [
   {
     codigo: "weak_password",
     esperado:
-      "La contraseña es muy débil. Elige una más larga y con letras y números.",
+      "La contraseña es muy débil. Elige una más larga y con letras y números."
   },
   {
     codigo: "email_not_confirmed",
