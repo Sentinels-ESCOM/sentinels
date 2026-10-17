@@ -18,15 +18,16 @@ Este documento centraliza la forma en que el equipo trabaja, comunica cambios y 
 
 ### Regla de integración
 
-La integración a `develop` la realiza el líder del proyecto, Luis Fernando Martínez González, o la persona designada por el coordinador del momento.
+La integración a `develop` la realizan Luis Fernando Martínez González o Yorch.
 
 No se hace push directo a `develop` desde una rama de trabajo sin revisión previa.
+Los conflictos se resuelven en la rama del autor y en su computadora, nunca en la interfaz web de GitHub ni en `develop`.
 
 **Medido en el Sprint 2 (4 de octubre):** entraron a `develop` sin solicitud de integración una rama completa de
 código y varios insumos. No se deshace (ya está auditado), pero desde el Sprint 3 aplica así:
 
 1. **Código** (`api/`, `web/`, `supabase/`, `.github/`): siempre por rama `feat/<subequipo>/<tema>` y solicitud de
-   integración a `develop`; integran Luis Fernando o Jorge después de la revisión.
+   integración a `develop`; integran Luis Fernando o Yorch después de la revisión.
 2. **Insumos de documentación** (`docs/insumos/sprint-NN/`, `docs/decisiones/`, `docs/equipo.md`): se admite el commit
    directo a `develop`, **un commit por archivo**, con el id de la actividad en el mensaje (`docs(SP3-A05): …`).
 3. Antes de `git push` a `develop`: `git pull --rebase`. Si el push falla, no se fuerza; se avisa en el grupo.
@@ -90,7 +91,7 @@ Breve descripción del cambio y su objetivo.
 
 ## Integración
 - Rama destino: `develop`
-- Integrador: Luis Fernando Martínez González
+- Integrador: Luis Fernando Martínez González o Yorch
 ```
 
 ### Reglas de PR
@@ -98,6 +99,7 @@ Breve descripción del cambio y su objetivo.
 - El PR debe ser claro y pequeño en alcance.
 - El cambio debe tener validación ejecutada y documentada.
 - La revisión debe ser realizada antes de integrar a `develop`.
+- El PR se integra solo con la CI en verde.
 - Si hay riesgo técnico o dependencia externa, debe señalarse explícitamente.
 
 ## 4. Estandar de trabajo por subequipo
@@ -120,7 +122,7 @@ Las tareas del sprint deben dejar evidencia clara en el repositorio:
 ## 6. Responsables del flujo
 
 - Coordinación general: Luis Fernando Martínez González
-- Integración a `develop`: Luis Fernando Martínez González
+- Integración a `develop`: Luis Fernando Martínez González o Yorch
 - Revisión de PRs: asignada por coordinador y subequipo responsable
 
 Este documento tiene prioridad operativa y debe mantenerse actualizado conforme cambien las responsabilidades del equipo.
