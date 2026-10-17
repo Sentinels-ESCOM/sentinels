@@ -3,26 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { getAuthErrorMessage } from "@/lib/errores-auth";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type AuthFormProps = {
   mode: "register" | "login";
   initialError?: string;
 };
-
-function getAuthErrorMessage(error: unknown) {
-  if (typeof error === "object" && error !== null && "code" in error) {
-    if (error.code === "invalid_credentials") {
-      return "Correo o contraseña incorrectos, intenta de nuevo.";
-    }
-
-    if (error.code === "weak_password") {
-      return "La contraseña no cumple los requisitos mínimos de seguridad.";
-    }
-  }
-
-  return "No se pudo completar la solicitud.";
-}
 
 export function AuthForm({ mode, initialError }: AuthFormProps) {
   const router = useRouter();
