@@ -3,6 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { CircleAlert, CircleCheck, CircleX, Loader2 } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { getAuthErrorMessage } from "@/lib/errores-auth";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -19,6 +25,8 @@ export function AuthForm({ mode, initialError }: AuthFormProps) {
   const [error, setError] = useState(initialError ?? "");
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const weakPasswordMessage = getAuthErrorMessage({ code: "weak_password" });
+  const hasWeakPasswordError = error === weakPasswordMessage;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -73,93 +81,123 @@ export function AuthForm({ mode, initialError }: AuthFormProps) {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-fondo px-6 py-12 text-texto">
-      <section className="w-full max-w-md rounded-2xl border border-borde bg-superficie p-8 shadow-xl">
-        <Link
-          href="/"
-          className="text-sm font-semibold text-marca underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento"
-        >
-          Sentinels
-        </Link>
-        <h1 className="mt-6 text-3xl font-semibold tracking-tight">
-          {isRegister ? "Crear cuenta" : "Iniciar sesión"}
-        </h1>
-        <p className="mt-2 text-sm text-texto-suave">
-          {isRegister
-            ? "Regístrate con tu correo y una contraseña."
-            : "Entra para continuar a tus proyectos."}
-        </p>
-
-        <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
-          <label className="block text-sm font-medium text-texto">
-            Correo electrónico
-            <input
-              autoComplete="email"
-              className="mt-2 w-full rounded-lg border border-borde bg-superficie px-3 py-2.5 text-texto outline-none focus:border-acento focus:ring-2 focus:ring-acento"
-              onChange={(event) => setEmail(event.target.value)}
-              required
-              type="email"
-              value={email}
-            />
-          </label>
-
-          <label className="block text-sm font-medium text-texto">
-            Contraseña
-            <input
-              autoComplete={isRegister ? "new-password" : "current-password"}
-              className="mt-2 w-full rounded-lg border border-borde bg-superficie px-3 py-2.5 text-texto outline-none focus:border-acento focus:ring-2 focus:ring-acento"
-              onChange={(event) => setPassword(event.target.value)}
-              required
-              type="password"
-              value={password}
-            />
-          </label>
-
-          {error && (
-            <p className="rounded-lg border border-critica bg-superficie-suave px-3 py-2 text-sm text-critica" role="alert">
-              {error}
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-fondo px-4 py-12 text-texto">
+      <Link
+        href="/"
+        className="text-cuerpo font-semibold text-marca no-underline"
+      >
+        Sentinels
+      </Link>
+      <Card className="w-full max-w-md">
+        <CardContent className="p-8">
+          <div className="grid gap-2">
+            <h1 className="text-h1-cuenta font-semibold text-marca">
+              {isRegister ? "Crear cuenta" : "Iniciar sesión"}
+            </h1>
+            <p className="text-cuerpo text-texto-suave">
+              {isRegister
+                ? "Regístrate con tu correo y una contraseña."
+                : "Entra para continuar a tus proyectos."}
             </p>
-          )}
-          {message && (
-            <p className="rounded-lg border border-acento bg-acento-suave px-3 py-2 text-sm text-marca" role="status">
-              {message}
-            </p>
-          )}
+          </div>
 
-          <button
-            className="w-full rounded-lg bg-acento px-4 py-2.5 font-semibold text-marca transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={isSubmitting}
-            type="submit"
-          >
-            {isSubmitting
-              ? "Procesando…"
-              : isRegister
-                ? "Crear cuenta"
-                : "Entrar"}
-          </button>
-        </form>
+          <form className="mt-6 grid gap-5" onSubmit={handleSubmit}>
+            <div className="grid gap-2">
+              <Label htmlFor="correo" className="text-texto-secundario">
+                Correo electrónico
+              </Label>
+              <Input
+                id="correo"
+                type="email"
+                autoComplete="email"
+                spellCheck={false}
+                className="h-10 text-cuerpo-cuenta"
+                onChange={(event) => setEmail(event.target.value)}
+                required
+                value={email}
+              />
+            </div>
 
-        {!isRegister && (
-          <p className="mt-4 text-sm">
-            <Link
-              className="font-medium text-marca underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento"
-              href="/recuperar"
+            <div className="grid gap-2">
+              <Label htmlFor="contrasena" className="text-texto-secundario">
+                Contraseña
+              </Label>
+              <Input
+                id="contrasena"
+                type="password"
+                autoComplete={isRegister ? "new-password" : "current-password"}
+                className="h-10 text-cuerpo-cuenta"
+                aria-invalid={isRegister && hasWeakPasswordError}
+                aria-describedby={
+                  isRegister && hasWeakPasswordError
+                    ? "error-contrasena"
+                    : undefined
+                }
+                onChange={(event) => setPassword(event.target.value)}
+                required
+                value={password}
+              />
+              {isRegister && hasWeakPasswordError && (
+                <p
+                  id="error-contrasena"
+                  className="flex items-center gap-1.5 text-meta font-medium text-error"
+                >
+                  <CircleAlert aria-hidden className="size-3.5" />
+                  {error}
+                </p>
+              )}
+            </div>
+
+            {error && !(isRegister && hasWeakPasswordError) && (
+              <Alert estado="error" role="alert">
+                <CircleX aria-hidden />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+            {message && (
+              <Alert estado="exito" role="status">
+                <CircleCheck aria-hidden />
+                <AlertDescription>{message}</AlertDescription>
+              </Alert>
+            )}
+
+            <Button
+              type="submit"
+              variant="primario"
+              size="cuenta"
+              disabled={isSubmitting}
+              aria-busy={isSubmitting}
             >
-              ¿Olvidaste tu contraseña?
+              {isSubmitting && <Loader2 className="animate-spin" aria-hidden />}
+              {isSubmitting
+                ? isRegister
+                  ? "Creando cuenta…"
+                  : "Entrando…"
+                : isRegister
+                  ? "Crear cuenta"
+                  : "Entrar"}
+            </Button>
+          </form>
+
+          {!isRegister && (
+            <p className="mt-4 text-cuerpo">
+              <Link href="/recuperar" className="font-medium">
+                ¿Olvidaste tu contraseña?
+              </Link>
+            </p>
+          )}
+
+          <p className="mt-6 text-cuerpo text-texto-suave">
+            {isRegister ? "¿Ya tienes cuenta? " : "¿Aún no tienes cuenta? "}
+            <Link
+              href={isRegister ? "/entrar" : "/registro"}
+              className="font-medium"
+            >
+              {isRegister ? "Inicia sesión" : "Regístrate"}
             </Link>
           </p>
-        )}
-
-        <p className="mt-6 text-sm text-texto-suave">
-          {isRegister ? "¿Ya tienes cuenta? " : "¿Aún no tienes cuenta? "}
-          <Link
-            className="font-medium text-marca underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento"
-            href={isRegister ? "/entrar" : "/registro"}
-          >
-            {isRegister ? "Inicia sesión" : "Regístrate"}
-          </Link>
-        </p>
-      </section>
+        </CardContent>
+      </Card>
     </main>
   );
 }
