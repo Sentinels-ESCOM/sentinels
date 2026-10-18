@@ -72,9 +72,10 @@ el esquema del contrato OpenAPI v0.3 es el mismo. La API llama a `validar_hallaz
 ## Evidencia
 
 No se midió nada para decidir: es un acuerdo de formato, comparado contra RNF-03, RN-02 y lo que
-necesita cada consumidor. Evidencia de que está implementado, corrida el 2026-10-15 en Windows con
+necesita cada consumidor. Evidencia de que está implementado, corrida el 2026-10-17 en Windows con
 Python 3.12:
 
 ```
-[PEGAR AQUÍ la salida real de pytest tests/test_hallazgo.py]
+pytest tests/test_hallazgo.py -q
+46 passed, 1 warning in 0.21s
 ```
