@@ -2,30 +2,28 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import {
+  CircleAlert,
+  CircleCheck,
+  CircleX,
+  Info,
+  Loader2,
+} from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  getAuthErrorMessage,
+  INVALID_RECOVERY_LINK_MESSAGE,
+} from "@/lib/errores-auth";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 const RESET_REQUEST_MESSAGE =
   "Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.";
 const PASSWORD_UPDATED_MESSAGE =
   "Tu contraseña se actualizó. Ya puedes iniciar sesión.";
-const WEAK_PASSWORD_MESSAGE =
-  "La contraseña no cumple los requisitos mínimos de seguridad.";
-const GENERIC_ERROR_MESSAGE = "No se pudo completar la solicitud.";
-const INVALID_RECOVERY_LINK_MESSAGE =
-  "El enlace para restablecer la contraseña no es válido, ya venció o ya fue utilizado. Solicita uno nuevo.";
-
-function getPasswordUpdateErrorMessage(error: unknown) {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === "weak_password"
-  ) {
-    return WEAK_PASSWORD_MESSAGE;
-  }
-
-  return GENERIC_ERROR_MESSAGE;
-}
 
 export function PasswordRecoveryRequestForm() {
   const [email, setEmail] = useState("");
@@ -49,82 +47,87 @@ export function PasswordRecoveryRequestForm() {
         });
 
       if (resetError && resetError.code !== "user_not_found") {
-        setError(GENERIC_ERROR_MESSAGE);
+        setError(getAuthErrorMessage(resetError));
         return;
       }
 
       setMessage(RESET_REQUEST_MESSAGE);
-    } catch {
-      setError(GENERIC_ERROR_MESSAGE);
+    } catch (submissionError) {
+      setError(getAuthErrorMessage(submissionError));
     } finally {
       setIsSubmitting(false);
     }
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-fondo px-6 py-12 text-texto">
-      <section className="w-full max-w-md rounded-2xl border border-borde bg-superficie p-8 shadow-xl">
-        <Link
-          href="/"
-          className="text-sm font-semibold text-marca underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento"
-        >
-          Sentinels
-        </Link>
-        <h1 className="mt-6 text-3xl font-semibold tracking-tight">
-          Recuperar contraseña
-        </h1>
-        <p className="mt-2 text-sm text-texto-suave">
-          Ingresa el correo de tu cuenta para recibir un enlace de recuperación.
-        </p>
-
-        <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
-          <label className="block text-sm font-medium text-texto">
-            Correo electrónico
-            <input
-              autoComplete="email"
-              className="mt-2 w-full rounded-lg border border-borde bg-superficie px-3 py-2.5 text-texto outline-none focus:border-acento focus:ring-2 focus:ring-acento"
-              onChange={(event) => setEmail(event.target.value)}
-              required
-              type="email"
-              value={email}
-            />
-          </label>
-
-          {error && (
-            <p
-              className="rounded-lg border border-critica bg-superficie-suave px-3 py-2 text-sm text-critica"
-              role="alert"
-            >
-              {error}
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-fondo px-4 py-12 text-texto">
+      <Link
+        href="/"
+        className="text-cuerpo font-semibold text-marca no-underline"
+      >
+        Sentinels
+      </Link>
+      <Card className="w-full max-w-md">
+        <CardContent className="p-8">
+          <div className="grid gap-2">
+            <h1 className="text-h1-cuenta font-semibold text-marca">
+              Recuperar contraseña
+            </h1>
+            <p className="text-cuerpo text-texto-suave">
+              Ingresa el correo de tu cuenta para recibir un enlace de
+              recuperación.
             </p>
-          )}
-          {message && (
-            <p
-              className="rounded-lg border border-acento bg-acento-suave px-3 py-2 text-sm text-marca"
-              role="status"
+          </div>
+
+          <form className="mt-6 grid gap-5" onSubmit={handleSubmit}>
+            <div className="grid gap-2">
+              <Label htmlFor="correo" className="text-texto-secundario">
+                Correo electrónico
+              </Label>
+              <Input
+                id="correo"
+                type="email"
+                autoComplete="email"
+                spellCheck={false}
+                className="h-10 text-cuerpo-cuenta"
+                onChange={(event) => setEmail(event.target.value)}
+                required
+                value={email}
+              />
+            </div>
+
+            {error && (
+              <Alert estado="error" role="alert">
+                <CircleX aria-hidden />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+            {message && (
+              <Alert estado="info" role="status">
+                <Info aria-hidden />
+                <AlertDescription>{message}</AlertDescription>
+              </Alert>
+            )}
+
+            <Button
+              type="submit"
+              variant="primario"
+              size="cuenta"
+              disabled={isSubmitting}
+              aria-busy={isSubmitting}
             >
-              {message}
-            </p>
-          )}
+              {isSubmitting && <Loader2 className="animate-spin" aria-hidden />}
+              {isSubmitting ? "Enviando enlace…" : "Enviar enlace"}
+            </Button>
+          </form>
 
-          <button
-            className="w-full rounded-lg bg-acento px-4 py-2.5 font-semibold text-marca transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={isSubmitting}
-            type="submit"
-          >
-            {isSubmitting ? "Procesando…" : "Enviar enlace"}
-          </button>
-        </form>
-
-        <p className="mt-6 text-sm">
-          <Link
-            className="font-medium text-marca underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento"
-            href="/entrar"
-          >
-            Volver a iniciar sesión
-          </Link>
-        </p>
-      </section>
+          <p className="mt-6 text-cuerpo">
+            <Link href="/entrar" className="font-medium">
+              Volver a iniciar sesión
+            </Link>
+          </p>
+        </CardContent>
+      </Card>
     </main>
   );
 }
@@ -142,6 +145,8 @@ export function PasswordUpdateForm({
   const [error, setError] = useState(initialError ?? "");
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const weakPasswordMessage = getAuthErrorMessage({ code: "weak_password" });
+  const hasWeakPasswordError = error === weakPasswordMessage;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -154,99 +159,122 @@ export function PasswordUpdateForm({
         await createSupabaseBrowserClient().auth.updateUser({ password });
 
       if (updateError) {
-        setError(getPasswordUpdateErrorMessage(updateError));
+        setError(getAuthErrorMessage(updateError));
         return;
       }
 
       setMessage(PASSWORD_UPDATED_MESSAGE);
     } catch (submissionError) {
-      setError(getPasswordUpdateErrorMessage(submissionError));
+      setError(getAuthErrorMessage(submissionError));
     } finally {
       setIsSubmitting(false);
     }
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-fondo px-6 py-12 text-texto">
-      <section className="w-full max-w-md rounded-2xl border border-borde bg-superficie p-8 shadow-xl">
-        <Link
-          href="/"
-          className="text-sm font-semibold text-marca underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento"
-        >
-          Sentinels
-        </Link>
-        <h1 className="mt-6 text-3xl font-semibold tracking-tight">
-          Nueva contraseña
-        </h1>
-        {!isRecoverySession ? (
-          <>
-            <p
-              className="mt-6 rounded-lg border border-critica bg-superficie-suave px-3 py-2 text-sm text-critica"
-              role="alert"
-            >
-              {error || INVALID_RECOVERY_LINK_MESSAGE}
-            </p>
-            <Link
-              className="mt-6 inline-block font-medium text-marca underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento"
-              href="/recuperar"
-            >
-              Solicitar otro enlace
-            </Link>
-          </>
-        ) : (
-          <>
-            <p className="mt-2 text-sm text-texto-suave">
-              Escribe una contraseña nueva para tu cuenta.
-            </p>
-            <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
-              <label className="block text-sm font-medium text-texto">
-                Nueva contraseña
-                <input
-                  autoComplete="new-password"
-                  className="mt-2 w-full rounded-lg border border-borde bg-superficie px-3 py-2.5 text-texto outline-none focus:border-acento focus:ring-2 focus:ring-acento"
-                  onChange={(event) => setPassword(event.target.value)}
-                  required
-                  type="password"
-                  value={password}
-                />
-              </label>
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-fondo px-4 py-12 text-texto">
+      <Link
+        href="/"
+        className="text-cuerpo font-semibold text-marca no-underline"
+      >
+        Sentinels
+      </Link>
+      <Card className="w-full max-w-md">
+        <CardContent className="p-8">
+          <h1 className="text-h1-cuenta font-semibold text-marca">
+            Nueva contraseña
+          </h1>
 
-              {error && (
-                <p
-                  className="rounded-lg border border-critica bg-superficie-suave px-3 py-2 text-sm text-critica"
-                  role="alert"
-                >
-                  {error}
-                </p>
-              )}
-              {message && (
-                <p
-                  className="rounded-lg border border-acento bg-acento-suave px-3 py-2 text-sm text-marca"
-                  role="status"
-                >
-                  {message}
-                </p>
-              )}
-
-              <button
-                className="w-full rounded-lg bg-acento px-4 py-2.5 font-semibold text-marca transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
-                disabled={isSubmitting}
-                type="submit"
+          {!isRecoverySession ? (
+            <>
+              <Alert estado="error" role="alert" className="mt-6">
+                <CircleX aria-hidden />
+                <AlertDescription>
+                  {error || INVALID_RECOVERY_LINK_MESSAGE}
+                </AlertDescription>
+              </Alert>
+              <Button
+                asChild
+                variant="secundario"
+                size="cuenta"
+                className="mt-6"
               >
-                {isSubmitting ? "Procesando…" : "Actualizar contraseña"}
-              </button>
-            </form>
-          </>
-        )}
-        <p className="mt-6 text-sm">
-          <Link
-            className="font-medium text-marca underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento"
-            href="/entrar"
-          >
-            Ir a iniciar sesión
-          </Link>
-        </p>
-      </section>
+                <Link href="/recuperar">Solicitar otro enlace</Link>
+              </Button>
+            </>
+          ) : (
+            <>
+              <p className="mt-2 text-cuerpo text-texto-suave">
+                Escribe una contraseña nueva para tu cuenta.
+              </p>
+              <form className="mt-6 grid gap-5" onSubmit={handleSubmit}>
+                <div className="grid gap-2">
+                  <Label
+                    htmlFor="nueva-contrasena"
+                    className="text-texto-secundario"
+                  >
+                    Nueva contraseña
+                  </Label>
+                  <Input
+                    id="nueva-contrasena"
+                    type="password"
+                    autoComplete="new-password"
+                    className="h-10 text-cuerpo-cuenta"
+                    aria-invalid={hasWeakPasswordError}
+                    aria-describedby={
+                      hasWeakPasswordError ? "error-contrasena" : undefined
+                    }
+                    onChange={(event) => setPassword(event.target.value)}
+                    required
+                    value={password}
+                  />
+                  {hasWeakPasswordError && (
+                    <p
+                      id="error-contrasena"
+                      className="flex items-center gap-1.5 text-meta font-medium text-error"
+                    >
+                      <CircleAlert aria-hidden className="size-3.5" />
+                      {error}
+                    </p>
+                  )}
+                </div>
+
+                {error && !hasWeakPasswordError && (
+                  <Alert estado="error" role="alert">
+                    <CircleX aria-hidden />
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
+                )}
+                {message && (
+                  <Alert estado="exito" role="status">
+                    <CircleCheck aria-hidden />
+                    <AlertDescription>{message}</AlertDescription>
+                  </Alert>
+                )}
+
+                <Button
+                  type="submit"
+                  variant="primario"
+                  size="cuenta"
+                  disabled={isSubmitting}
+                  aria-busy={isSubmitting}
+                >
+                  {isSubmitting && (
+                    <Loader2 className="animate-spin" aria-hidden />
+                  )}
+                  {isSubmitting ? "Actualizando…" : "Actualizar contraseña"}
+                </Button>
+              </form>
+            </>
+          )}
+
+          <p className="mt-6 text-cuerpo">
+            <Link href="/entrar" className="font-medium">
+              Ir a iniciar sesión
+            </Link>
+          </p>
+        </CardContent>
+      </Card>
     </main>
   );
 }
