@@ -1,3 +1,3 @@
-from .analizar import analizar
+from .analizar import REGLAS_EVALUADAS, VERSION_MOTOR, MotorNoDisponible, analizar
 
-__all__ = ["analizar"]
+__all__ = ["REGLAS_EVALUADAS", "VERSION_MOTOR", "MotorNoDisponible", "analizar"]
