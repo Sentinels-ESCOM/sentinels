@@ -29,7 +29,7 @@ Este estudio define cómo se valida Sentinels: qué necesidades tiene cada parte
 | N-01 | Profesora (cliente) | Un analizador acotado a un solo lenguaje, para no «vender otras variables» | Enunciado de la maestra §2 (ADR-0001) |
 | N-02 | Profesora | Un sistema «100 % IA», que use el modelo de lenguaje y agentes | Enunciado §1 (ADR-0001) |
 | N-03 | Profesora | Saber exactamente qué buenas prácticas y qué seguridad se validan | Revisión del 29-sep (lista cerrada RF-07 a RF-18) |
-| N-04 | Profesora | Ver cada avance funcionando y con porcentajes reales | Revisiones de los martes; «prefiero ver un 0 % … que un 100 % que no es real» |
+| N-04 | Profesora | Ver cada avance funcionando («a ver, muéstralo») y con porcentajes reales | Revisiones de los martes; «prefiero ver un 0 % … que un 100 % que no es real» |
 | N-05 | Estudiante o desarrollador | Una primera revisión de su código Python sin instalar nada | Documento del Sprint 2, sección 3.2 |
 | N-06 | Estudiante o desarrollador | Entender cada problema: dónde está, por qué importa y cómo corregirlo, en español | RF-21, RNF-08 |
 | N-07 | Estudiante o desarrollador | Poder confiar en el resultado: distinguir lo que detectó una regla de lo que dijo la IA | Sección 3.1 del documento (riesgo de que el modelo invente) |
@@ -68,6 +68,7 @@ La profesora es el cliente: cada martes revisa el avance y sus indicaciones se r
 |---|---|---|
 | 29-sep | Ratificó la lista cerrada RF-07 a RF-18, incluida la detección de secretos por entropía (RF-15) y las pruebas generadas con IA (RF-22); pidió especificar mejor la capa de IA | Se precisaron RF-19, RF-21 a RF-24 y se agregaron RF-32 a RF-34, RNF-16, RNF-17, RN-09 y RN-10 |
 | 6-oct | Detalle de casos de uso por cada integrante, diagrama en notación UML, sin rol propio de la profesora, anexos aparte, cifras iguales en clase y documento | Fichas v2 de 9 casos de uso, diagrama UML, se retiraron ACT-6 y CU-11 (guía del Sprint 3, sección 1) |
+| 14-oct | Revisión del Sprint 3: se presentaron los avances, el documento del sprint y el resultado de las pruebas de aceptación en la web desplegada (0 de 17). [Completar: indicaciones de la profesora, citadas textualmente.] | [Completar: cambios que generó; por ejemplo, la versión 2 de la guía del Sprint 4 si se publicó, y las correcciones del diagrama UML pedidas ese día (SP4-A26.2).] |
 
 ### 4.2 Pruebas de aceptación sobre la web desplegada
 
@@ -96,7 +97,7 @@ Ninguno de los métodos anteriores pone el sistema frente a sus usuarios reales.
 
 | Método | Resultado | Evidencia |
 |---|---|---|
-| Revisión con la profesora | Requerimientos de análisis ratificados (29-sep); indicaciones del 6-oct atendidas en el Sprint 3 | Documento del Sprint 2, sección 4.1; guía del Sprint 3 |
+| Revisión con la profesora | Requerimientos de análisis ratificados (29-sep); indicaciones del 6-oct atendidas en el Sprint 3; revisión del Sprint 3 el 14-oct [completar con su resultado] | Documento del Sprint 2, sección 4.1; guía del Sprint 3 |
 | Pruebas de aceptación del Sprint 3 | **0 de 17 pasan**: 2 fallan (inicio de sesión que lleva a una página inexistente y registro de una segunda cuenta; recuperación de contraseña) y 15 no se pudieron ejecutar porque las pantallas de proyectos y de contexto no estaban integradas | `santiago-illoldi-ejecucion-s3.md` |
 | Validación de entrada | Los 8 zips de prueba se comportan como se espera fuera de la web (7 rechazados con su motivo, 1 aceptado); falta comprobarlo desde la web | `santiago-illoldi-aceptacion-s3.md` |
 | Conjunto de evaluación de IA (Sprint 2) | Gemini 3.5 Flash-Lite: 10 de 10 respuestas con formato e identidad válidos en 5 hallazgos × 2 corridas | ADR-0005 |
@@ -135,6 +136,37 @@ Cada lunes se reporta «X de Y pasan» y se dice igual en la presentación del m
 
 ---
 
-## 8 · Conclusión
+## 8 · Estudio de viabilidad
+
+El estudio de viabilidad responde tres preguntas antes de comprometer el esfuerzo del equipo. El detalle de costos, riesgos y calendario está en el estudio de factibilidad (`santiago-illoldi-estudio-factibilidad.md`); aquí se resume la respuesta a cada pregunta.
+
+| Pregunta | Respuesta | Dictamen |
+|---|---|---|
+| ¿El sistema contribuye a los objetivos? | Sí. Cumple el objetivo general del proyecto (documento del Sprint 2, sección 3.3) y lo que pidió la profesora: un solo lenguaje, uso de IA y agentes, y una lista cerrada de reglas ratificada el 29-sep. Para los usuarios, ofrece una primera revisión de su código sin instalar nada. | Viable |
+| ¿Se puede hacer con la tecnología y el presupuesto actuales? | Sí, con una condición. Todo usa herramientas gratuitas y maduras, y el costo es de $0 en capas gratuitas sin tarjeta. La condición es el host del entorno aislado, que debe resolverse antes del Sprint 6. | Viable con condición |
+| ¿Se integra con lo que ya existe? | Sí. Recibe el código como el usuario ya lo tiene (zip, repositorio público de GitHub o pegado), usa los estándares que el usuario ya conoce (PEP 8, ruff, pytest) y nunca modifica su proyecto. Por dentro, la web y la API se comunican por un contrato OpenAPI. | Viable |
+
+### 8.1 ¿Contribuye a los objetivos?
+
+- **Objetivo del proyecto.** «Desarrollar una aplicación web asistida por inteligencia artificial que reciba proyectos en Python y proporcione un diagnóstico validado en los ejes de buenas prácticas, seguridad básica y optimización, garantizando la ejecución segura del código analizado mediante un entorno aislado» (documento del Sprint 2, sección 3.3). Cada eje tiene sus requerimientos (RF-07 a RF-12, RF-13 a RF-17 y RF-18 a RF-20), y la validación de las propuestas tiene RF-23.
+- **Objetivo de la materia.** La profesora pidió un sistema «100 % IA» que pudiera usar agentes y que se acotara a un lenguaje (ADR-0001). El sistema usa el modelo para explicar hallazgos (RF-21), procesar el contexto del proyecto (RF-32) y resumir el diagnóstico con un agente (RF-34), sobre un solo lenguaje: Python.
+- **Objetivo de los usuarios.** Estudiantes y desarrolladores obtienen una revisión en español, con cada hallazgo ligado a su archivo, línea, regla e instrumento (RF-24), y con lo que aportó la IA marcado aparte como [IA].
+
+### 8.2 ¿Se puede con la tecnología y el presupuesto actuales?
+
+- **Tecnología.** Next.js, FastAPI, Supabase, ruff y el parser `ast` de Python son gratuitos y ya están en uso. El análisis estático no ejecuta código, así que no depende del entorno aislado. El modelo de lenguaje está detrás de una capa que permite cambiar de proveedor y usar uno simulado en las pruebas (ADR-0005).
+- **Presupuesto.** $0: Vercel, Render, Supabase y la API de Gemini en sus capas gratuitas, sin tarjeta (ADR-0002, ADR-0005). Si se rebasaran los límites, el costo máximo sería de 52 USD al mes, que no está previsto ni aprobado.
+- **Condición.** Ninguno de los servicios actuales permite levantar contenedores para el entorno aislado (ADR-0003). Si no se consigue un host antes del Sprint 6, RF-20, RF-22 y RF-23 se recortan y las recomendaciones se muestran «sin validar» (RN-03). El resto del sistema sigue siendo viable.
+
+### 8.3 ¿Se integra con lo que ya existe?
+
+- **Con el trabajo del usuario.** Acepta el código en los formatos en que ya lo tiene: zip (RF-03), repositorio público de GitHub (RF-04) o código pegado (RF-05), y el contexto en texto, `.md` o `.txt` (RF-06). No pide instalar nada ni cambiar su proyecto: nunca lo modifica por su cuenta. El reporte se exporta en PDF y JSON (RF-26, Sprint 9) para usarlo fuera del sistema.
+- **Con herramientas y estándares conocidos.** Revisa contra PEP 8 y PEP 257, usa ruff como instrumento y pytest para validar propuestas; los resultados hablan el mismo idioma que las herramientas que el usuario ya usa.
+- **Con servicios externos.** Se conecta a GitHub solo para leer repositorios públicos, a Supabase para cuentas y datos, y al proveedor del modelo solo con la aceptación del usuario (RN-09). Si GitHub o el proveedor no responden, el sistema sigue funcionando (RNF-12).
+- **Entre sus propias partes.** La web y la API se comunican por un contrato OpenAPI (v0.3 en el Sprint 4) y todo vive en un solo repositorio. El Sprint 3 mostró que el riesgo de integración está dentro del equipo (piezas terminadas que no llegan a la web desplegada), no en los sistemas externos; por eso las pruebas de aceptación se corren cada semana sobre lo desplegado.
+
+**Dictamen.** El proyecto es **viable**: contribuye a los objetivos, se puede construir con la tecnología y el presupuesto actuales, y se integra con lo que el usuario y el equipo ya usan. La única condición abierta es el host del entorno aislado.
+
+## 9 · Conclusión
 
 Sentinels tiene **validados sus requerimientos**: lo que se construye es lo que la profesora pidió y ratificó, con criterios de aceptación medibles para cada requerimiento. **Falta validar el producto en uso**, y el plan de la sección 6 lo hace sprint a sprint con pruebas de aceptación sobre la web desplegada, el conjunto de evaluación de la IA y, en el Sprint 9, una prueba con usuarios reales. El indicador que mejor resume el estado es el resultado semanal de las pruebas de aceptación: en el Sprint 3 fue 0 de 17 por integración; la meta es que cada sprint suba sin que cambien los criterios.
