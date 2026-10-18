@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ContextoProcesado",
+  "description": "Lista de elementos que el modelo extrae del contexto en lenguaje natural (SP3-A07, RF-32).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["elementos", "advertencias"],
+  "properties": {
+    "elementos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "tipo", "texto", "frase_origen"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^E[0-9]+$", "description": "E1, E2, E3…"},
+          "tipo": {"type": "string", "enum": ["regla_negocio", "requerimiento", "caso_de_uso"]},
+          "texto": {"type": "string", "minLength": 1, "description": "El elemento, en español, una sola condición."},
+          "frase_origen": {"type": "string", "minLength": 1, "description": "Copia literal y contigua del contexto de la que salió el elemento."}
+        }
+      }
+    },
+    "advertencias": {"type": "array", "items": {"type": "string"}}
+  }
+}

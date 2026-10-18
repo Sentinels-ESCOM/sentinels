@@ -14,6 +14,8 @@ from fastapi import HTTPException
 
 registro = logging.getLogger(__name__)
 
+TABLA_CONTEXTO = "contextos"
+COLUMNA_TEXTO_CONTEXTO = "texto"
 LOTE_ARCHIVOS = 50
 
 
@@ -172,6 +174,51 @@ class ClienteSupabase:
         if r.status_code == 200:
             return r.json()
         raise self._fallo("listar los archivos", r)
+
+    def leer_archivo(self, token: str, proyecto_id: str, ruta: str) -> dict | None:
+        """Contenido y metadatos de un archivo específico del proyecto."""
+        pid = _uuid_o_none(proyecto_id)
+        if pid is None:
+            return None
+        r = self._peticion(
+            "GET",
+            "/rest/v1/archivos",
+            token,
+            params={
+                "proyecto_id": f"eq.{pid}",
+                "ruta": f"eq.{ruta}",
+                "select": "ruta,lineas,contenido,analizable",
+                "limit": "1",
+            },
+        )
+        if r.status_code == 200:
+            filas = r.json()
+            return filas[0] if filas else None
+        raise self._fallo("leer el archivo", r)
+
+    def obtener_hallazgo(self, token: str, proyecto_id: str, hallazgo_id: str) -> dict | None:
+        """Obtiene un hallazgo por id para el proyecto; None si no existe o la tabla aún no está migrada."""
+        pid = _uuid_o_none(proyecto_id)
+        if pid is None:
+            return None
+        try:
+            r = self._peticion(
+                "GET",
+                "/rest/v1/hallazgos",
+                token,
+                params={
+                    "proyecto_id": f"eq.{pid}",
+                    "id": f"eq.{hallazgo_id}",
+                    "select": "id,archivo,linea,regla,rf,severidad,mensaje",
+                    "limit": "1",
+                },
+            )
+            if r.status_code == 200:
+                filas = r.json()
+                return filas[0] if filas else None
+        except (ErrorSupabase, ValueError):
+            return None
+        return None
 
     def leer_contexto(self, token: str, proyecto_id: str) -> dict | None:
         pid = _uuid_o_none(proyecto_id)
@@ -335,6 +382,132 @@ class ClienteSupabase:
             return
         registro.warning("Supabase registrar consulta respondió %s: %s", r.status_code, r.text[:200])
         raise ErrorSupabase("No se pudo registrar la consulta")
+
+
+    # --- Contexto guardado por el usuario (SP3-A03 de Jessica; lo lee SP3-A07) ---------------------
+
+    def contexto_guardado(self, token: str, proyecto_id: str) -> str | None:
+        """El texto del contexto del proyecto, o None si todavía no hay uno guardado.
+
+        SUPUESTO A CONFIRMAR CON JESSICA: tabla `contextos` con columnas `proyecto_id` y `texto`
+        (ver TABLA_CONTEXTO y COLUMNA_TEXTO_CONTEXTO). Si su migración usa otros nombres, solo hay
+        que cambiar esas dos constantes.
+        """
+        r = self._peticion(
+            "GET",
+            f"/rest/v1/{TABLA_CONTEXTO}",
+            token,
+            params={
+                "select": COLUMNA_TEXTO_CONTEXTO,
+                "proyecto_id": f"eq.{proyecto_id}",
+                "limit": "1",
+            },
+        )
+        if r.status_code == 200:
+            filas = r.json()
+            return filas[0].get(COLUMNA_TEXTO_CONTEXTO) if filas else None
+        registro.warning("Supabase leer contexto respondió %s: %s", r.status_code, r.text[:200])
+        raise ErrorSupabase("No se pudo leer el contexto")
+
+
+    # --- Análisis y hallazgos (SP4-A19, escrito en la S016) ------------------------------------
+
+    def archivos_analizables(self, token: str, proyecto_id: str) -> list[dict]:
+        """Ruta y contenido (texto) de los archivos analizables del proyecto. Nunca se ejecutan."""
+        pid = _uuid_o_none(proyecto_id)
+        if pid is None:
+            return []
+        r = self._peticion(
+            "GET",
+            "/rest/v1/archivos",
+            token,
+            params={
+                "proyecto_id": f"eq.{pid}",
+                "analizable": "eq.true",
+                "select": "ruta,contenido",
+                "order": "ruta.asc",
+            },
+        )
+        if r.status_code == 200:
+            return r.json()
+        raise self._fallo("leer los archivos analizables", r)
+
+    def guardar_analisis(
+        self, token: str, owner_id: str, proyecto_id: str, resumen: dict, hallazgos: list[dict]
+    ) -> dict:
+        """Guarda el análisis y sus hallazgos; devuelve la fila del análisis (id, created_at)."""
+        pid = _uuid_o_none(proyecto_id)
+        if pid is None:
+            raise ErrorSupabase("Proyecto inválido")
+        r = self._peticion(
+            "POST",
+            "/rest/v1/analisis",
+            token,
+            json={"owner_id": owner_id, "proyecto_id": pid, **resumen},
+            extra={"Prefer": "return=representation"},
+        )
+        if r.status_code != 201:
+            raise self._fallo("guardar el análisis", r)
+        analisis = r.json()[0]
+        filas = [
+            {
+                "analisis_id": analisis["id"],
+                "proyecto_id": pid,
+                "owner_id": owner_id,
+                "clave": h["id"],
+                **{k: h[k] for k in ("archivo", "linea", "regla", "rf", "severidad",
+                                     "mensaje", "instrumento", "estado", "version_motor")},
+            }
+            for h in hallazgos
+        ]
+        for i in range(0, len(filas), LOTE_ARCHIVOS * 4):
+            r = self._peticion(
+                "POST",
+                "/rest/v1/hallazgos",
+                token,
+                json=filas[i : i + LOTE_ARCHIVOS * 4],
+                extra={"Prefer": "return=minimal"},
+            )
+            if r.status_code != 201:
+                raise self._fallo("guardar los hallazgos", r)
+        return analisis
+
+    def ultimo_analisis(self, token: str, proyecto_id: str) -> dict | None:
+        """El análisis más reciente del proyecto con sus hallazgos, o None si no hay."""
+        pid = _uuid_o_none(proyecto_id)
+        if pid is None:
+            return None
+        r = self._peticion(
+            "GET",
+            "/rest/v1/analisis",
+            token,
+            params={
+                "proyecto_id": f"eq.{pid}",
+                "select": "*",
+                "order": "created_at.desc",
+                "limit": "1",
+            },
+        )
+        if r.status_code != 200:
+            raise self._fallo("leer el análisis", r)
+        filas = r.json()
+        if not filas:
+            return None
+        analisis = filas[0]
+        r = self._peticion(
+            "GET",
+            "/rest/v1/hallazgos",
+            token,
+            params={
+                "analisis_id": f"eq.{analisis['id']}",
+                "select": "id,archivo,linea,regla,rf,severidad,mensaje,instrumento,estado,version_motor",
+                "order": "archivo.asc,linea.asc",
+            },
+        )
+        if r.status_code != 200:
+            raise self._fallo("leer los hallazgos", r)
+        analisis["hallazgos"] = r.json()
+        return analisis
 
 
 class AceptacionDuplicadaError(ErrorSupabase):
