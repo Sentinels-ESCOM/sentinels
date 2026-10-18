@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { apiFetch } from '@/lib/api';
+import { apiJson } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -37,7 +37,7 @@ export default function ProyectosPage() {
     setCargando(true);
     setErrorCarga(null);
     try {
-      const data = (await apiFetch('/proyectos')) as RespuestaProyectos | Proyecto[];
+      const data = (await apiJson('/proyectos')) as RespuestaProyectos | Proyecto[];
       if (Array.isArray(data)) {
         setProyectos(data);
       } else if (data && Array.isArray(data.proyectos)) {
@@ -68,7 +68,7 @@ export default function ProyectosPage() {
     setErrorModal(null);
 
     try {
-      await apiFetch('/proyectos', {
+      await apiJson('/proyectos', {
         method: 'POST',
         body: JSON.stringify({ nombre: nombre.trim(), descripcion: descripcion.trim() }),
       });
