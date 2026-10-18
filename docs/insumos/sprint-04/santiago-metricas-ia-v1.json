@@ -1,24 +1,24 @@
 {
-  "fecha_utc": "2026-10-16T05:33:50.112208+00:00",
+  "fecha_utc": "2026-10-18T21:34:58.598812+00:00",
   "python": "3.12.8",
   "temperatura": 0,
   "tokens_salida_por_consulta": 1024,
   "tokens_salida_por_analisis": 51200,
   "repeticiones": 1,
-  "pausa_entre_consultas_s": 2.0,
+  "pausa_entre_consultas_s": 4.0,
   "timeout_transporte_s": 30,
   "timeout_servicio_s": 35,
   "reintentos_automaticos": 0,
   "dataset": "flores-v1",
   "contexto": null,
-  "proveedor": "simulado",
+  "proveedor": "gemini",
   "alcance": "Formato, identidad, citas, contexto, tokens y latencia medidos antes de descartar (RNF-17).",
   "resultados": [
     {
       "repeticion": 1,
-      "proveedor": "simulado",
-      "modelo": "determinista-v1",
-      "version": "1.0.0",
+      "proveedor": "gemini",
+      "modelo": "gemini-flash-latest",
+      "version": "gemini-3.8-flash",
       "hallazgo_id": "H01",
       "archivo": "01_nombres_incorrectos.py",
       "linea": 3,
@@ -27,27 +27,29 @@
       "formato_valido": true,
       "citas_correctas": true,
       "contexto_usado": [],
-      "tiempo_ms": 0,
+      "tiempo_ms": 4379,
       "estado": "válida",
       "motivo_descarte": null,
-      "uso_tokens": null,
+      "uso_tokens": {
+        "promptTokenCount": 239,
+        "candidatesTokenCount": 116,
+        "totalTokenCount": 787
+      },
       "respuesta_cruda": {
         "hallazgo_id": "H01",
         "archivo": "01_nombres_incorrectos.py",
         "linea": 3,
         "regla": "RF-07",
-        "explicacion": "Explicación simulada del hallazgo en 01_nombres_incorrectos.py (línea 3) por la regla RF-07, para comprobar el contrato sin consultar un modelo externo.",
+        "explicacion": "En el archivo 01_nombres_incorrectos.py, en la línea 3, se detectó la regla RF-07 debido a que el identificador 'maxRetries' fue definido usando formato camelCase en lugar de la convención de mayúsculas sostenidas requerida para constantes.",
         "contexto_usado": [],
-        "advertencias": [
-          "Resultado de proveedor simulado."
-        ]
+        "advertencias": []
       }
     },
     {
       "repeticion": 1,
-      "proveedor": "simulado",
-      "modelo": "determinista-v1",
-      "version": "1.0.0",
+      "proveedor": "gemini",
+      "modelo": "gemini-flash-latest",
+      "version": "gemini-3.8-flash",
       "hallazgo_id": "H02",
       "archivo": "01_nombres_incorrectos.py",
       "linea": 5,
@@ -56,27 +58,29 @@
       "formato_valido": true,
       "citas_correctas": true,
       "contexto_usado": [],
-      "tiempo_ms": 0,
+      "tiempo_ms": 3916,
       "estado": "válida",
       "motivo_descarte": null,
-      "uso_tokens": null,
+      "uso_tokens": {
+        "promptTokenCount": 237,
+        "candidatesTokenCount": 139,
+        "totalTokenCount": 664
+      },
       "respuesta_cruda": {
         "hallazgo_id": "H02",
         "archivo": "01_nombres_incorrectos.py",
         "linea": 5,
         "regla": "RF-07",
-        "explicacion": "Explicación simulada del hallazgo en 01_nombres_incorrectos.py (línea 5) por la regla RF-07, para comprobar el contrato sin consultar un modelo externo.",
+        "explicacion": "En el archivo 01_nombres_incorrectos.py, en la línea 5, se identificó la regla RF-07 debido a que la constante está nombrada en formato CapWords en lugar de la convención recomendada de mayúsculas sostenidas separadas por guiones bajos. Para cumplir con esta pauta de estilo, se debe renombrar la variable a un formato estándar como DEFAULT_TIMEOUT.",
         "contexto_usado": [],
-        "advertencias": [
-          "Resultado de proveedor simulado."
-        ]
+        "advertencias": []
       }
     },
     {
       "repeticion": 1,
-      "proveedor": "simulado",
-      "modelo": "determinista-v1",
-      "version": "1.0.0",
+      "proveedor": "gemini",
+      "modelo": "gemini-flash-latest",
+      "version": "gemini-3.8-flash",
       "hallazgo_id": "H03",
       "archivo": "01_nombres_incorrectos.py",
       "linea": 8,
@@ -85,85 +89,71 @@
       "formato_valido": true,
       "citas_correctas": true,
       "contexto_usado": [],
-      "tiempo_ms": 0,
+      "tiempo_ms": 9245,
       "estado": "válida",
       "motivo_descarte": null,
-      "uso_tokens": null,
+      "uso_tokens": {
+        "promptTokenCount": 293,
+        "candidatesTokenCount": 130,
+        "totalTokenCount": 975
+      },
       "respuesta_cruda": {
         "hallazgo_id": "H03",
         "archivo": "01_nombres_incorrectos.py",
         "linea": 8,
         "regla": "RF-07",
-        "explicacion": "Explicación simulada del hallazgo en 01_nombres_incorrectos.py (línea 8) por la regla RF-07, para comprobar el contrato sin consultar un modelo externo.",
+        "explicacion": "En el archivo 01_nombres_incorrectos.py, en la línea 8, se detectó el incumplimiento de la regla RF-07 referente a las convenciones de nomenclatura. El código presenta identificadores que no se ajustan al formato estándar snake_case establecido para parámetros y atributos en el proyecto.",
         "contexto_usado": [],
-        "advertencias": [
-          "Resultado de proveedor simulado."
-        ]
+        "advertencias": []
       }
     },
     {
       "repeticion": 1,
-      "proveedor": "simulado",
-      "modelo": "determinista-v1",
-      "version": "1.0.0",
+      "proveedor": "gemini",
+      "modelo": "gemini-flash-latest",
+      "version": "gemini-3.8-flash",
       "hallazgo_id": "H04",
       "archivo": "01_nombres_incorrectos.py",
       "linea": 11,
       "regla": "RF-07",
       "fragmento_sha256": "77bb1e8164d993435cc4f780780c32f31bf85198d97e028b0c5214e6eaf6872f",
-      "formato_valido": true,
-      "citas_correctas": true,
+      "formato_valido": false,
+      "citas_correctas": false,
       "contexto_usado": [],
-      "tiempo_ms": 0,
-      "estado": "válida",
-      "motivo_descarte": null,
+      "tiempo_ms": 2008,
+      "estado": "sin_respuesta",
+      "motivo_descarte": "Gemini rechazó la solicitud (HTTP 503).",
       "uso_tokens": null,
-      "respuesta_cruda": {
-        "hallazgo_id": "H04",
-        "archivo": "01_nombres_incorrectos.py",
-        "linea": 11,
-        "regla": "RF-07",
-        "explicacion": "Explicación simulada del hallazgo en 01_nombres_incorrectos.py (línea 11) por la regla RF-07, para comprobar el contrato sin consultar un modelo externo.",
-        "contexto_usado": [],
-        "advertencias": [
-          "Resultado de proveedor simulado."
-        ]
-      }
+      "respuesta_cruda": null
     },
     {
       "repeticion": 1,
-      "proveedor": "simulado",
-      "modelo": "determinista-v1",
-      "version": "1.0.0",
+      "proveedor": "gemini",
+      "modelo": "gemini-flash-latest",
+      "version": "gemini-3.8-flash",
       "hallazgo_id": "H05",
       "archivo": "01_nombres_incorrectos.py",
       "linea": 13,
       "regla": "RF-07",
       "fragmento_sha256": "77bb1e8164d993435cc4f780780c32f31bf85198d97e028b0c5214e6eaf6872f",
-      "formato_valido": true,
-      "citas_correctas": true,
+      "formato_valido": false,
+      "citas_correctas": false,
       "contexto_usado": [],
-      "tiempo_ms": 0,
-      "estado": "válida",
-      "motivo_descarte": null,
-      "uso_tokens": null,
-      "respuesta_cruda": {
-        "hallazgo_id": "H05",
-        "archivo": "01_nombres_incorrectos.py",
-        "linea": 13,
-        "regla": "RF-07",
-        "explicacion": "Explicación simulada del hallazgo en 01_nombres_incorrectos.py (línea 13) por la regla RF-07, para comprobar el contrato sin consultar un modelo externo.",
-        "contexto_usado": [],
-        "advertencias": [
-          "Resultado de proveedor simulado."
-        ]
-      }
+      "tiempo_ms": 6711,
+      "estado": "sin_respuesta",
+      "motivo_descarte": "ResponseValidationError: Gemini no completó la respuesta",
+      "uso_tokens": {
+        "promptTokenCount": 265,
+        "candidatesTokenCount": 102,
+        "totalTokenCount": 1274
+      },
+      "respuesta_cruda": null
     },
     {
       "repeticion": 1,
-      "proveedor": "simulado",
-      "modelo": "determinista-v1",
-      "version": "1.0.0",
+      "proveedor": "gemini",
+      "modelo": "gemini-flash-latest",
+      "version": "gemini-3.8-flash",
       "hallazgo_id": "H06",
       "archivo": "01_nombres_incorrectos.py",
       "linea": 14,
@@ -172,56 +162,48 @@
       "formato_valido": true,
       "citas_correctas": true,
       "contexto_usado": [],
-      "tiempo_ms": 0,
+      "tiempo_ms": 5488,
       "estado": "válida",
       "motivo_descarte": null,
-      "uso_tokens": null,
+      "uso_tokens": {
+        "promptTokenCount": 265,
+        "candidatesTokenCount": 122,
+        "totalTokenCount": 903
+      },
       "respuesta_cruda": {
         "hallazgo_id": "H06",
         "archivo": "01_nombres_incorrectos.py",
         "linea": 14,
         "regla": "RF-07",
-        "explicacion": "Explicación simulada del hallazgo en 01_nombres_incorrectos.py (línea 14) por la regla RF-07, para comprobar el contrato sin consultar un modelo externo.",
+        "explicacion": "En el archivo 01_nombres_incorrectos.py, en la línea 14, se identificó la regla RF-07. Esta regla señala una discrepancia en las convenciones de nombrado, indicando que los parámetros y atributos deberían seguir el estilo snake_case en lugar del formato con mayúsculas observado.",
         "contexto_usado": [],
-        "advertencias": [
-          "Resultado de proveedor simulado."
-        ]
+        "advertencias": []
       }
     },
     {
       "repeticion": 1,
-      "proveedor": "simulado",
-      "modelo": "determinista-v1",
-      "version": "1.0.0",
+      "proveedor": "gemini",
+      "modelo": "gemini-flash-latest",
+      "version": "gemini-3.8-flash",
       "hallazgo_id": "H07",
       "archivo": "01_nombres_incorrectos.py",
       "linea": 17,
       "regla": "RF-07",
       "fragmento_sha256": "b5a907668e37ffcf5f2b5ec570f6f64b8dd16da4c8ed3d3ea4912d96b2afc157",
-      "formato_valido": true,
-      "citas_correctas": true,
+      "formato_valido": false,
+      "citas_correctas": false,
       "contexto_usado": [],
-      "tiempo_ms": 0,
-      "estado": "válida",
-      "motivo_descarte": null,
+      "tiempo_ms": 179,
+      "estado": "sin_respuesta",
+      "motivo_descarte": "Gemini rechazó la solicitud (HTTP 429).",
       "uso_tokens": null,
-      "respuesta_cruda": {
-        "hallazgo_id": "H07",
-        "archivo": "01_nombres_incorrectos.py",
-        "linea": 17,
-        "regla": "RF-07",
-        "explicacion": "Explicación simulada del hallazgo en 01_nombres_incorrectos.py (línea 17) por la regla RF-07, para comprobar el contrato sin consultar un modelo externo.",
-        "contexto_usado": [],
-        "advertencias": [
-          "Resultado de proveedor simulado."
-        ]
-      }
+      "respuesta_cruda": null
     },
     {
       "repeticion": 1,
-      "proveedor": "simulado",
-      "modelo": "determinista-v1",
-      "version": "1.0.0",
+      "proveedor": "gemini",
+      "modelo": "gemini-flash-latest",
+      "version": "gemini-3.8-flash",
       "hallazgo_id": "H08",
       "archivo": "01_nombres_incorrectos.py",
       "linea": 19,
@@ -230,27 +212,29 @@
       "formato_valido": true,
       "citas_correctas": true,
       "contexto_usado": [],
-      "tiempo_ms": 0,
+      "tiempo_ms": 7185,
       "estado": "válida",
       "motivo_descarte": null,
-      "uso_tokens": null,
+      "uso_tokens": {
+        "promptTokenCount": 274,
+        "candidatesTokenCount": 126,
+        "totalTokenCount": 1170
+      },
       "respuesta_cruda": {
         "hallazgo_id": "H08",
         "archivo": "01_nombres_incorrectos.py",
         "linea": 19,
         "regla": "RF-07",
-        "explicacion": "Explicación simulada del hallazgo en 01_nombres_incorrectos.py (línea 19) por la regla RF-07, para comprobar el contrato sin consultar un modelo externo.",
+        "explicacion": "En el archivo 01_nombres_incorrectos.py, en la línea 19, se detectó la regla RF-07 debido al uso de una convención de nomenclatura inadecuada. La función fue nombrada utilizando el formato CapWords en lugar del estándar snake_case.",
         "contexto_usado": [],
-        "advertencias": [
-          "Resultado de proveedor simulado."
-        ]
+        "advertencias": []
       }
     },
     {
       "repeticion": 1,
-      "proveedor": "simulado",
-      "modelo": "determinista-v1",
-      "version": "1.0.0",
+      "proveedor": "gemini",
+      "modelo": "gemini-flash-latest",
+      "version": "gemini-3.8-flash",
       "hallazgo_id": "H09",
       "archivo": "02_sin_docstrings.py",
       "linea": 1,
@@ -259,27 +243,29 @@
       "formato_valido": true,
       "citas_correctas": true,
       "contexto_usado": [],
-      "tiempo_ms": 0,
+      "tiempo_ms": 5669,
       "estado": "válida",
       "motivo_descarte": null,
-      "uso_tokens": null,
+      "uso_tokens": {
+        "promptTokenCount": 224,
+        "candidatesTokenCount": 123,
+        "totalTokenCount": 978
+      },
       "respuesta_cruda": {
         "hallazgo_id": "H09",
         "archivo": "02_sin_docstrings.py",
         "linea": 1,
         "regla": "RF-08",
-        "explicacion": "Explicación simulada del hallazgo en 02_sin_docstrings.py (línea 1) por la regla RF-08, para comprobar el contrato sin consultar un modelo externo.",
+        "explicacion": "En el archivo 02_sin_docstrings.py, en la línea 1, se detectó la regla RF-08. Dicho reporte señala un incumplimiento con respecto a las directrices de documentación o estándares requeridos por la regla RF-08 al inicio del archivo.",
         "contexto_usado": [],
-        "advertencias": [
-          "Resultado de proveedor simulado."
-        ]
+        "advertencias": []
       }
     },
     {
       "repeticion": 1,
-      "proveedor": "simulado",
-      "modelo": "determinista-v1",
-      "version": "1.0.0",
+      "proveedor": "gemini",
+      "modelo": "gemini-flash-latest",
+      "version": "gemini-3.8-flash",
       "hallazgo_id": "H10",
       "archivo": "02_sin_docstrings.py",
       "linea": 4,
@@ -288,27 +274,29 @@
       "formato_valido": true,
       "citas_correctas": true,
       "contexto_usado": [],
-      "tiempo_ms": 0,
+      "tiempo_ms": 7297,
       "estado": "válida",
       "motivo_descarte": null,
-      "uso_tokens": null,
+      "uso_tokens": {
+        "promptTokenCount": 289,
+        "candidatesTokenCount": 132,
+        "totalTokenCount": 1140
+      },
       "respuesta_cruda": {
         "hallazgo_id": "H10",
         "archivo": "02_sin_docstrings.py",
         "linea": 4,
         "regla": "RF-08",
-        "explicacion": "Explicación simulada del hallazgo en 02_sin_docstrings.py (línea 4) por la regla RF-08, para comprobar el contrato sin consultar un modelo externo.",
+        "explicacion": "En el archivo 02_sin_docstrings.py, en la línea 4, se detectó el incumplimiento de la regla RF-08 debido a la ausencia de una cadena de documentación (docstring) en la definición de la clase o método. La falta de esta documentación afecta la legibilidad y el mantenimiento del código.",
         "contexto_usado": [],
-        "advertencias": [
-          "Resultado de proveedor simulado."
-        ]
+        "advertencias": []
       }
     },
     {
       "repeticion": 1,
-      "proveedor": "simulado",
-      "modelo": "determinista-v1",
-      "version": "1.0.0",
+      "proveedor": "gemini",
+      "modelo": "gemini-flash-latest",
+      "version": "gemini-3.8-flash",
       "hallazgo_id": "H11",
       "archivo": "02_sin_docstrings.py",
       "linea": 6,
@@ -317,27 +305,29 @@
       "formato_valido": true,
       "citas_correctas": true,
       "contexto_usado": [],
-      "tiempo_ms": 0,
+      "tiempo_ms": 5578,
       "estado": "válida",
       "motivo_descarte": null,
-      "uso_tokens": null,
+      "uso_tokens": {
+        "promptTokenCount": 234,
+        "candidatesTokenCount": 103,
+        "totalTokenCount": 908
+      },
       "respuesta_cruda": {
         "hallazgo_id": "H11",
         "archivo": "02_sin_docstrings.py",
         "linea": 6,
         "regla": "RF-08",
-        "explicacion": "Explicación simulada del hallazgo en 02_sin_docstrings.py (línea 6) por la regla RF-08, para comprobar el contrato sin consultar un modelo externo.",
+        "explicacion": "En el archivo 02_sin_docstrings.py, en la línea 6, se detectó la regla RF-08, la cual señala la ausencia de documentación o docstring en la definición del método constructor especificado en dicha ubicación.",
         "contexto_usado": [],
-        "advertencias": [
-          "Resultado de proveedor simulado."
-        ]
+        "advertencias": []
       }
     },
     {
       "repeticion": 1,
-      "proveedor": "simulado",
-      "modelo": "determinista-v1",
-      "version": "1.0.0",
+      "proveedor": "gemini",
+      "modelo": "gemini-flash-latest",
+      "version": "gemini-3.8-flash",
       "hallazgo_id": "H12",
       "archivo": "02_sin_docstrings.py",
       "linea": 9,
@@ -346,27 +336,29 @@
       "formato_valido": true,
       "citas_correctas": true,
       "contexto_usado": [],
-      "tiempo_ms": 0,
+      "tiempo_ms": 4307,
       "estado": "válida",
       "motivo_descarte": null,
-      "uso_tokens": null,
+      "uso_tokens": {
+        "promptTokenCount": 238,
+        "candidatesTokenCount": 109,
+        "totalTokenCount": 702
+      },
       "respuesta_cruda": {
         "hallazgo_id": "H12",
         "archivo": "02_sin_docstrings.py",
         "linea": 9,
         "regla": "RF-08",
-        "explicacion": "Explicación simulada del hallazgo en 02_sin_docstrings.py (línea 9) por la regla RF-08, para comprobar el contrato sin consultar un modelo externo.",
+        "explicacion": "En el archivo 02_sin_docstrings.py, en la línea 9, se detectó el incumplimiento de la regla RF-08 debido a la omisión del docstring en la definición del método analizado, lo cual afecta la documentación estándar esperada.",
         "contexto_usado": [],
-        "advertencias": [
-          "Resultado de proveedor simulado."
-        ]
+        "advertencias": []
       }
     },
     {
       "repeticion": 1,
-      "proveedor": "simulado",
-      "modelo": "determinista-v1",
-      "version": "1.0.0",
+      "proveedor": "gemini",
+      "modelo": "gemini-flash-latest",
+      "version": "gemini-3.8-flash",
       "hallazgo_id": "H13",
       "archivo": "02_sin_docstrings.py",
       "linea": 12,
@@ -375,27 +367,29 @@
       "formato_valido": true,
       "citas_correctas": true,
       "contexto_usado": [],
-      "tiempo_ms": 0,
+      "tiempo_ms": 21761,
       "estado": "válida",
       "motivo_descarte": null,
-      "uso_tokens": null,
+      "uso_tokens": {
+        "promptTokenCount": 239,
+        "candidatesTokenCount": 128,
+        "totalTokenCount": 974
+      },
       "respuesta_cruda": {
         "hallazgo_id": "H13",
         "archivo": "02_sin_docstrings.py",
         "linea": 12,
         "regla": "RF-08",
-        "explicacion": "Explicación simulada del hallazgo en 02_sin_docstrings.py (línea 12) por la regla RF-08, para comprobar el contrato sin consultar un modelo externo.",
+        "explicacion": "En el archivo 02_sin_docstrings.py, en la línea 12, se ha detectado el incumplimiento de la regla RF-08. La función o método correspondiente carece de la documentación o docstring requerida por la regla RF-08, lo cual dificulta la mantenibilidad y claridad del código según las pautas establecidas.",
         "contexto_usado": [],
-        "advertencias": [
-          "Resultado de proveedor simulado."
-        ]
+        "advertencias": []
       }
     },
     {
       "repeticion": 1,
-      "proveedor": "simulado",
-      "modelo": "determinista-v1",
-      "version": "1.0.0",
+      "proveedor": "gemini",
+      "modelo": "gemini-flash-latest",
+      "version": "gemini-3.8-flash",
       "hallazgo_id": "H14",
       "archivo": "03_eval_inseguro.py",
       "linea": 10,
@@ -404,27 +398,29 @@
       "formato_valido": true,
       "citas_correctas": true,
       "contexto_usado": [],
-      "tiempo_ms": 0,
+      "tiempo_ms": 5530,
       "estado": "válida",
       "motivo_descarte": null,
-      "uso_tokens": null,
+      "uso_tokens": {
+        "promptTokenCount": 302,
+        "candidatesTokenCount": 163,
+        "totalTokenCount": 938
+      },
       "respuesta_cruda": {
         "hallazgo_id": "H14",
         "archivo": "03_eval_inseguro.py",
         "linea": 10,
         "regla": "RF-13",
-        "explicacion": "Explicación simulada del hallazgo en 03_eval_inseguro.py (línea 10) por la regla RF-13, para comprobar el contrato sin consultar un modelo externo.",
+        "explicacion": "En el archivo 03_eval_inseguro.py, en la linea 10, se detecto la regla RF-13 debido al uso de la funcion eval. Aunque la expresion evaluada parece ser un valor estatico, invocar eval incumple las buenas practicas de seguridad señaladas por la regla RF-13 al permitir ejecucion dinamica de codigo. Se recomienda sustituir esta llamada por alternativas seguras de evaluacion o procesamiento estatico.",
         "contexto_usado": [],
-        "advertencias": [
-          "Resultado de proveedor simulado."
-        ]
+        "advertencias": []
       }
     },
     {
       "repeticion": 1,
-      "proveedor": "simulado",
-      "modelo": "determinista-v1",
-      "version": "1.0.0",
+      "proveedor": "gemini",
+      "modelo": "gemini-flash-latest",
+      "version": "gemini-3.8-flash",
       "hallazgo_id": "H15",
       "archivo": "03_eval_inseguro.py",
       "linea": 20,
@@ -433,27 +429,29 @@
       "formato_valido": true,
       "citas_correctas": true,
       "contexto_usado": [],
-      "tiempo_ms": 0,
+      "tiempo_ms": 6718,
       "estado": "válida",
       "motivo_descarte": null,
-      "uso_tokens": null,
+      "uso_tokens": {
+        "promptTokenCount": 305,
+        "candidatesTokenCount": 128,
+        "totalTokenCount": 956
+      },
       "respuesta_cruda": {
         "hallazgo_id": "H15",
         "archivo": "03_eval_inseguro.py",
         "linea": 20,
         "regla": "RF-13",
-        "explicacion": "Explicación simulada del hallazgo en 03_eval_inseguro.py (línea 20) por la regla RF-13, para comprobar el contrato sin consultar un modelo externo.",
+        "explicacion": "En el archivo 03_eval_inseguro.py, en la línea 20, se detectó la regla RF-13 por el empleo de la función eval con datos ingresados por el usuario. La ejecución directa de expresiones no confiables puede permitir la ejecución arbitraria de comandos e inyección de código malicioso en el entorno de ejecución.",
         "contexto_usado": [],
-        "advertencias": [
-          "Resultado de proveedor simulado."
-        ]
+        "advertencias": []
       }
     },
     {
       "repeticion": 1,
-      "proveedor": "simulado",
-      "modelo": "determinista-v1",
-      "version": "1.0.0",
+      "proveedor": "gemini",
+      "modelo": "gemini-flash-latest",
+      "version": "gemini-3.8-flash",
       "hallazgo_id": "H16",
       "archivo": "03_eval_inseguro.py",
       "linea": 28,
@@ -462,114 +460,86 @@
       "formato_valido": true,
       "citas_correctas": true,
       "contexto_usado": [],
-      "tiempo_ms": 0,
+      "tiempo_ms": 7084,
       "estado": "válida",
       "motivo_descarte": null,
-      "uso_tokens": null,
+      "uso_tokens": {
+        "promptTokenCount": 284,
+        "candidatesTokenCount": 163,
+        "totalTokenCount": 921
+      },
       "respuesta_cruda": {
         "hallazgo_id": "H16",
         "archivo": "03_eval_inseguro.py",
         "linea": 28,
         "regla": "RF-13",
-        "explicacion": "Explicación simulada del hallazgo en 03_eval_inseguro.py (línea 28) por la regla RF-13, para comprobar el contrato sin consultar un modelo externo.",
+        "explicacion": "En el archivo 03_eval_inseguro.py, en la línea 28, se identificó la regla RF-13 debido a la invocación de eval sobre el parámetro comando_recibido. El empleo de eval para procesar datos externos permite la interpretación directa de código arbitrario, introduciendo una vulnerabilidad crítica de inyección y ejecución remota de código en el sistema. Se aconseja eliminar el uso de eval y optar por analizadores sintácticos seguros o esquemas de datos estructurados.",
         "contexto_usado": [],
-        "advertencias": [
-          "Resultado de proveedor simulado."
-        ]
+        "advertencias": []
       }
     },
     {
       "repeticion": 1,
-      "proveedor": "simulado",
-      "modelo": "determinista-v1",
-      "version": "1.0.0",
+      "proveedor": "gemini",
+      "modelo": "gemini-flash-latest",
+      "version": "gemini-3.8-flash",
       "hallazgo_id": "H17",
       "archivo": "04_sql_fstring.py",
       "linea": 9,
       "regla": "RF-14",
       "fragmento_sha256": "5548c97f46258ce230794a826ee2fc772db61202aac1d98a9601bd79042a7e72",
-      "formato_valido": true,
-      "citas_correctas": true,
+      "formato_valido": false,
+      "citas_correctas": false,
       "contexto_usado": [],
-      "tiempo_ms": 0,
-      "estado": "válida",
-      "motivo_descarte": null,
+      "tiempo_ms": 310,
+      "estado": "sin_respuesta",
+      "motivo_descarte": "Gemini rechazó la solicitud (HTTP 429).",
       "uso_tokens": null,
-      "respuesta_cruda": {
-        "hallazgo_id": "H17",
-        "archivo": "04_sql_fstring.py",
-        "linea": 9,
-        "regla": "RF-14",
-        "explicacion": "Explicación simulada del hallazgo en 04_sql_fstring.py (línea 9) por la regla RF-14, para comprobar el contrato sin consultar un modelo externo.",
-        "contexto_usado": [],
-        "advertencias": [
-          "Resultado de proveedor simulado."
-        ]
-      }
+      "respuesta_cruda": null
     },
     {
       "repeticion": 1,
-      "proveedor": "simulado",
-      "modelo": "determinista-v1",
-      "version": "1.0.0",
+      "proveedor": "gemini",
+      "modelo": "gemini-flash-latest",
+      "version": "gemini-3.8-flash",
       "hallazgo_id": "H18",
       "archivo": "04_sql_fstring.py",
       "linea": 17,
       "regla": "RF-14",
       "fragmento_sha256": "304ce2dd573f52f6c628a5e89f7d0d05f37a884913f3bb40d5353e5ed0c88741",
-      "formato_valido": true,
-      "citas_correctas": true,
+      "formato_valido": false,
+      "citas_correctas": false,
       "contexto_usado": [],
-      "tiempo_ms": 0,
-      "estado": "válida",
-      "motivo_descarte": null,
+      "tiempo_ms": 298,
+      "estado": "sin_respuesta",
+      "motivo_descarte": "Gemini rechazó la solicitud (HTTP 429).",
       "uso_tokens": null,
-      "respuesta_cruda": {
-        "hallazgo_id": "H18",
-        "archivo": "04_sql_fstring.py",
-        "linea": 17,
-        "regla": "RF-14",
-        "explicacion": "Explicación simulada del hallazgo en 04_sql_fstring.py (línea 17) por la regla RF-14, para comprobar el contrato sin consultar un modelo externo.",
-        "contexto_usado": [],
-        "advertencias": [
-          "Resultado de proveedor simulado."
-        ]
-      }
+      "respuesta_cruda": null
     },
     {
       "repeticion": 1,
-      "proveedor": "simulado",
-      "modelo": "determinista-v1",
-      "version": "1.0.0",
+      "proveedor": "gemini",
+      "modelo": "gemini-flash-latest",
+      "version": "gemini-3.8-flash",
       "hallazgo_id": "H19",
       "archivo": "05_contrasena_hardcodeada.py",
       "linea": 5,
       "regla": "RF-15",
       "fragmento_sha256": "1751e47af087dd2b20fcf2fac9f5dc7ff2ff259766c9fd7c04b2a741139ccc76",
-      "formato_valido": true,
-      "citas_correctas": true,
+      "formato_valido": false,
+      "citas_correctas": false,
       "contexto_usado": [],
-      "tiempo_ms": 0,
-      "estado": "válida",
-      "motivo_descarte": null,
+      "tiempo_ms": 287,
+      "estado": "sin_respuesta",
+      "motivo_descarte": "Gemini rechazó la solicitud (HTTP 429).",
       "uso_tokens": null,
-      "respuesta_cruda": {
-        "hallazgo_id": "H19",
-        "archivo": "05_contrasena_hardcodeada.py",
-        "linea": 5,
-        "regla": "RF-15",
-        "explicacion": "Explicación simulada del hallazgo en 05_contrasena_hardcodeada.py (línea 5) por la regla RF-15, para comprobar el contrato sin consultar un modelo externo.",
-        "contexto_usado": [],
-        "advertencias": [
-          "Resultado de proveedor simulado."
-        ]
-      }
+      "respuesta_cruda": null
     },
     {
       "repeticion": 1,
-      "proveedor": "simulado",
-      "modelo": "determinista-v1",
-      "version": "1.0.0",
+      "proveedor": "gemini",
+      "modelo": "gemini-flash-latest",
+      "version": "gemini-3.8-flash",
       "hallazgo_id": "H20",
       "archivo": "05_contrasena_hardcodeada.py",
       "linea": 7,
@@ -578,20 +548,22 @@
       "formato_valido": true,
       "citas_correctas": true,
       "contexto_usado": [],
-      "tiempo_ms": 0,
+      "tiempo_ms": 9860,
       "estado": "válida",
       "motivo_descarte": null,
-      "uso_tokens": null,
+      "uso_tokens": {
+        "promptTokenCount": 237,
+        "candidatesTokenCount": 166,
+        "totalTokenCount": 1056
+      },
       "respuesta_cruda": {
         "hallazgo_id": "H20",
         "archivo": "05_contrasena_hardcodeada.py",
         "linea": 7,
         "regla": "RF-15",
-        "explicacion": "Explicación simulada del hallazgo en 05_contrasena_hardcodeada.py (línea 7) por la regla RF-15, para comprobar el contrato sin consultar un modelo externo.",
+        "explicacion": "En el archivo 05_contrasena_hardcodeada.py, en la línea 7, se detectó una vulnerabilidad asociada a la regla RF-15 debido a la definición de una credencial o token codificado de forma estática en el código fuente. Almacenar secretos en texto plano supone un riesgo de seguridad crítico ante accesos no autorizados o filtraciones. Se aconseja trasladar este valor a variables de entorno o emplear un servicio de gestión de secretos.",
         "contexto_usado": [],
-        "advertencias": [
-          "Resultado de proveedor simulado."
-        ]
+        "advertencias": []
       }
     }
   ]
