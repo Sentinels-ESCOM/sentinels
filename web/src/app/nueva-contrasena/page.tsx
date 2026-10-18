@@ -1,10 +1,12 @@
 import { cookies } from "next/headers";
 import { PasswordUpdateForm } from "@/components/password-recovery-form";
+import {
+  getAuthErrorMessage,
+  INVALID_RECOVERY_LINK_MESSAGE,
+} from "@/lib/errores-auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const PASSWORD_RECOVERY_COOKIE = "sentinels-password-recovery";
-const INVALID_RECOVERY_LINK_MESSAGE =
-  "El enlace para restablecer la contraseña no es válido, ya venció o ya fue utilizado. Solicita uno nuevo.";
 
 type NuevaContrasenaPageProps = {
   searchParams: Promise<{ error?: string }>;
@@ -45,7 +47,7 @@ export default async function NuevaContrasenaPage({
   if (sessionError) {
     return (
       <PasswordUpdateForm
-        initialError="No se pudo completar la solicitud."
+        initialError={getAuthErrorMessage(sessionError)}
         isRecoverySession={false}
       />
     );

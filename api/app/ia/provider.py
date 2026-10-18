@@ -24,3 +24,9 @@ class LlmProvider(Protocol):
         self, request: ExplanationRequest, max_output_tokens: int
     ) -> Mapping[str, Any]:
         ...
+
+    async def generate_context_elements(
+        self, context_text: str, max_output_tokens: int
+    ) -> Mapping[str, Any]:
+        """SP3-A07: convierte el contexto en lenguaje natural en elementos (contexto.schema.json)."""
+        ...
