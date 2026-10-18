@@ -17,3 +17,13 @@ def test_rf07_detecta_nombres_incorrectos():
 
 def test_limpio_sin_falsos_positivos():
     assert analizar([_leer("limpio.py")]) == []
+
+
+def test_rf08_detecta_docstrings_faltantes():
+    hallazgos = analizar([_leer("rf08_docstrings.py")])
+    assert any(h["rf"] == "RF-08" for h in hallazgos)
+
+
+def test_rf09_detecta_formato():
+    hallazgos = analizar([_leer("rf09_formato.py")])
+    assert any(h["rf"] == "RF-09" for h in hallazgos)
