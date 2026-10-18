@@ -1,0 +1,598 @@
+{
+  "fecha_utc": "2026-10-16T05:33:50.112208+00:00",
+  "python": "3.12.8",
+  "temperatura": 0,
+  "tokens_salida_por_consulta": 1024,
+  "tokens_salida_por_analisis": 51200,
+  "repeticiones": 1,
+  "pausa_entre_consultas_s": 2.0,
+  "timeout_transporte_s": 30,
+  "timeout_servicio_s": 35,
+  "reintentos_automaticos": 0,
+  "dataset": "flores-v1",
+  "contexto": null,
+  "proveedor": "simulado",
+  "alcance": "Formato, identidad, citas, contexto, tokens y latencia medidos antes de descartar (RNF-17).",
+  "resultados": [
+    {
+      "repeticion": 1,
+      "proveedor": "simulado",
+      "modelo": "determinista-v1",
+      "version": "1.0.0",
+      "hallazgo_id": "H01",
+      "archivo": "01_nombres_incorrectos.py",
+      "linea": 3,
+      "regla": "RF-07",
+      "fragmento_sha256": "74874919825848a35155458f94dc28df4709f8a0a9898b9d6fdf4202b317f6a3",
+      "formato_valido": true,
+      "citas_correctas": true,
+      "contexto_usado": [],
+      "tiempo_ms": 0,
+      "estado": "válida",
+      "motivo_descarte": null,
+      "uso_tokens": null,
+      "respuesta_cruda": {
+        "hallazgo_id": "H01",
+        "archivo": "01_nombres_incorrectos.py",
+        "linea": 3,
+        "regla": "RF-07",
+        "explicacion": "Explicación simulada del hallazgo en 01_nombres_incorrectos.py (línea 3) por la regla RF-07, para comprobar el contrato sin consultar un modelo externo.",
+        "contexto_usado": [],
+        "advertencias": [
+          "Resultado de proveedor simulado."
+        ]
+      }
+    },
+    {
+      "repeticion": 1,
+      "proveedor": "simulado",
+      "modelo": "determinista-v1",
+      "version": "1.0.0",
+      "hallazgo_id": "H02",
+      "archivo": "01_nombres_incorrectos.py",
+      "linea": 5,
+      "regla": "RF-07",
+      "fragmento_sha256": "4da0371d81952fd6f75f8afe21c7d2601800e1a135aa6730698d6072cb5b1ab0",
+      "formato_valido": true,
+      "citas_correctas": true,
+      "contexto_usado": [],
+      "tiempo_ms": 0,
+      "estado": "válida",
+      "motivo_descarte": null,
+      "uso_tokens": null,
+      "respuesta_cruda": {
+        "hallazgo_id": "H02",
+        "archivo": "01_nombres_incorrectos.py",
+        "linea": 5,
+        "regla": "RF-07",
+        "explicacion": "Explicación simulada del hallazgo en 01_nombres_incorrectos.py (línea 5) por la regla RF-07, para comprobar el contrato sin consultar un modelo externo.",
+        "contexto_usado": [],
+        "advertencias": [
+          "Resultado de proveedor simulado."
+        ]
+      }
+    },
+    {
+      "repeticion": 1,
+      "proveedor": "simulado",
+      "modelo": "determinista-v1",
+      "version": "1.0.0",
+      "hallazgo_id": "H03",
+      "archivo": "01_nombres_incorrectos.py",
+      "linea": 8,
+      "regla": "RF-07",
+      "fragmento_sha256": "e89ac9d5efc523e4de4a7bf3e246794b978ebfe655e2d79c3874b293cedeb0ef",
+      "formato_valido": true,
+      "citas_correctas": true,
+      "contexto_usado": [],
+      "tiempo_ms": 0,
+      "estado": "válida",
+      "motivo_descarte": null,
+      "uso_tokens": null,
+      "respuesta_cruda": {
+        "hallazgo_id": "H03",
+        "archivo": "01_nombres_incorrectos.py",
+        "linea": 8,
+        "regla": "RF-07",
+        "explicacion": "Explicación simulada del hallazgo en 01_nombres_incorrectos.py (línea 8) por la regla RF-07, para comprobar el contrato sin consultar un modelo externo.",
+        "contexto_usado": [],
+        "advertencias": [
+          "Resultado de proveedor simulado."
+        ]
+      }
+    },
+    {
+      "repeticion": 1,
+      "proveedor": "simulado",
+      "modelo": "determinista-v1",
+      "version": "1.0.0",
+      "hallazgo_id": "H04",
+      "archivo": "01_nombres_incorrectos.py",
+      "linea": 11,
+      "regla": "RF-07",
+      "fragmento_sha256": "77bb1e8164d993435cc4f780780c32f31bf85198d97e028b0c5214e6eaf6872f",
+      "formato_valido": true,
+      "citas_correctas": true,
+      "contexto_usado": [],
+      "tiempo_ms": 0,
+      "estado": "válida",
+      "motivo_descarte": null,
+      "uso_tokens": null,
+      "respuesta_cruda": {
+        "hallazgo_id": "H04",
+        "archivo": "01_nombres_incorrectos.py",
+        "linea": 11,
+        "regla": "RF-07",
+        "explicacion": "Explicación simulada del hallazgo en 01_nombres_incorrectos.py (línea 11) por la regla RF-07, para comprobar el contrato sin consultar un modelo externo.",
+        "contexto_usado": [],
+        "advertencias": [
+          "Resultado de proveedor simulado."
+        ]
+      }
+    },
+    {
+      "repeticion": 1,
+      "proveedor": "simulado",
+      "modelo": "determinista-v1",
+      "version": "1.0.0",
+      "hallazgo_id": "H05",
+      "archivo": "01_nombres_incorrectos.py",
+      "linea": 13,
+      "regla": "RF-07",
+      "fragmento_sha256": "77bb1e8164d993435cc4f780780c32f31bf85198d97e028b0c5214e6eaf6872f",
+      "formato_valido": true,
+      "citas_correctas": true,
+      "contexto_usado": [],
+      "tiempo_ms": 0,
+      "estado": "válida",
+      "motivo_descarte": null,
+      "uso_tokens": null,
+      "respuesta_cruda": {
+        "hallazgo_id": "H05",
+        "archivo": "01_nombres_incorrectos.py",
+        "linea": 13,
+        "regla": "RF-07",
+        "explicacion": "Explicación simulada del hallazgo en 01_nombres_incorrectos.py (línea 13) por la regla RF-07, para comprobar el contrato sin consultar un modelo externo.",
+        "contexto_usado": [],
+        "advertencias": [
+          "Resultado de proveedor simulado."
+        ]
+      }
+    },
+    {
+      "repeticion": 1,
+      "proveedor": "simulado",
+      "modelo": "determinista-v1",
+      "version": "1.0.0",
+      "hallazgo_id": "H06",
+      "archivo": "01_nombres_incorrectos.py",
+      "linea": 14,
+      "regla": "RF-07",
+      "fragmento_sha256": "77bb1e8164d993435cc4f780780c32f31bf85198d97e028b0c5214e6eaf6872f",
+      "formato_valido": true,
+      "citas_correctas": true,
+      "contexto_usado": [],
+      "tiempo_ms": 0,
+      "estado": "válida",
+      "motivo_descarte": null,
+      "uso_tokens": null,
+      "respuesta_cruda": {
+        "hallazgo_id": "H06",
+        "archivo": "01_nombres_incorrectos.py",
+        "linea": 14,
+        "regla": "RF-07",
+        "explicacion": "Explicación simulada del hallazgo en 01_nombres_incorrectos.py (línea 14) por la regla RF-07, para comprobar el contrato sin consultar un modelo externo.",
+        "contexto_usado": [],
+        "advertencias": [
+          "Resultado de proveedor simulado."
+        ]
+      }
+    },
+    {
+      "repeticion": 1,
+      "proveedor": "simulado",
+      "modelo": "determinista-v1",
+      "version": "1.0.0",
+      "hallazgo_id": "H07",
+      "archivo": "01_nombres_incorrectos.py",
+      "linea": 17,
+      "regla": "RF-07",
+      "fragmento_sha256": "b5a907668e37ffcf5f2b5ec570f6f64b8dd16da4c8ed3d3ea4912d96b2afc157",
+      "formato_valido": true,
+      "citas_correctas": true,
+      "contexto_usado": [],
+      "tiempo_ms": 0,
+      "estado": "válida",
+      "motivo_descarte": null,
+      "uso_tokens": null,
+      "respuesta_cruda": {
+        "hallazgo_id": "H07",
+        "archivo": "01_nombres_incorrectos.py",
+        "linea": 17,
+        "regla": "RF-07",
+        "explicacion": "Explicación simulada del hallazgo en 01_nombres_incorrectos.py (línea 17) por la regla RF-07, para comprobar el contrato sin consultar un modelo externo.",
+        "contexto_usado": [],
+        "advertencias": [
+          "Resultado de proveedor simulado."
+        ]
+      }
+    },
+    {
+      "repeticion": 1,
+      "proveedor": "simulado",
+      "modelo": "determinista-v1",
+      "version": "1.0.0",
+      "hallazgo_id": "H08",
+      "archivo": "01_nombres_incorrectos.py",
+      "linea": 19,
+      "regla": "RF-07",
+      "fragmento_sha256": "b5a907668e37ffcf5f2b5ec570f6f64b8dd16da4c8ed3d3ea4912d96b2afc157",
+      "formato_valido": true,
+      "citas_correctas": true,
+      "contexto_usado": [],
+      "tiempo_ms": 0,
+      "estado": "válida",
+      "motivo_descarte": null,
+      "uso_tokens": null,
+      "respuesta_cruda": {
+        "hallazgo_id": "H08",
+        "archivo": "01_nombres_incorrectos.py",
+        "linea": 19,
+        "regla": "RF-07",
+        "explicacion": "Explicación simulada del hallazgo en 01_nombres_incorrectos.py (línea 19) por la regla RF-07, para comprobar el contrato sin consultar un modelo externo.",
+        "contexto_usado": [],
+        "advertencias": [
+          "Resultado de proveedor simulado."
+        ]
+      }
+    },
+    {
+      "repeticion": 1,
+      "proveedor": "simulado",
+      "modelo": "determinista-v1",
+      "version": "1.0.0",
+      "hallazgo_id": "H09",
+      "archivo": "02_sin_docstrings.py",
+      "linea": 1,
+      "regla": "RF-08",
+      "fragmento_sha256": "d0afeaf36950fa97b82ef554a28cca7cbefe8577a00a44a9a76ab38b25aa4590",
+      "formato_valido": true,
+      "citas_correctas": true,
+      "contexto_usado": [],
+      "tiempo_ms": 0,
+      "estado": "válida",
+      "motivo_descarte": null,
+      "uso_tokens": null,
+      "respuesta_cruda": {
+        "hallazgo_id": "H09",
+        "archivo": "02_sin_docstrings.py",
+        "linea": 1,
+        "regla": "RF-08",
+        "explicacion": "Explicación simulada del hallazgo en 02_sin_docstrings.py (línea 1) por la regla RF-08, para comprobar el contrato sin consultar un modelo externo.",
+        "contexto_usado": [],
+        "advertencias": [
+          "Resultado de proveedor simulado."
+        ]
+      }
+    },
+    {
+      "repeticion": 1,
+      "proveedor": "simulado",
+      "modelo": "determinista-v1",
+      "version": "1.0.0",
+      "hallazgo_id": "H10",
+      "archivo": "02_sin_docstrings.py",
+      "linea": 4,
+      "regla": "RF-08",
+      "fragmento_sha256": "20e0c769449cbf6569f56073a8b93d5da165dd44916fbfe74ba18796ce938335",
+      "formato_valido": true,
+      "citas_correctas": true,
+      "contexto_usado": [],
+      "tiempo_ms": 0,
+      "estado": "válida",
+      "motivo_descarte": null,
+      "uso_tokens": null,
+      "respuesta_cruda": {
+        "hallazgo_id": "H10",
+        "archivo": "02_sin_docstrings.py",
+        "linea": 4,
+        "regla": "RF-08",
+        "explicacion": "Explicación simulada del hallazgo en 02_sin_docstrings.py (línea 4) por la regla RF-08, para comprobar el contrato sin consultar un modelo externo.",
+        "contexto_usado": [],
+        "advertencias": [
+          "Resultado de proveedor simulado."
+        ]
+      }
+    },
+    {
+      "repeticion": 1,
+      "proveedor": "simulado",
+      "modelo": "determinista-v1",
+      "version": "1.0.0",
+      "hallazgo_id": "H11",
+      "archivo": "02_sin_docstrings.py",
+      "linea": 6,
+      "regla": "RF-08",
+      "fragmento_sha256": "3212a91a3b0f2975d30eccb4c550099d0361e9b126df55df40f326b08171787e",
+      "formato_valido": true,
+      "citas_correctas": true,
+      "contexto_usado": [],
+      "tiempo_ms": 0,
+      "estado": "válida",
+      "motivo_descarte": null,
+      "uso_tokens": null,
+      "respuesta_cruda": {
+        "hallazgo_id": "H11",
+        "archivo": "02_sin_docstrings.py",
+        "linea": 6,
+        "regla": "RF-08",
+        "explicacion": "Explicación simulada del hallazgo en 02_sin_docstrings.py (línea 6) por la regla RF-08, para comprobar el contrato sin consultar un modelo externo.",
+        "contexto_usado": [],
+        "advertencias": [
+          "Resultado de proveedor simulado."
+        ]
+      }
+    },
+    {
+      "repeticion": 1,
+      "proveedor": "simulado",
+      "modelo": "determinista-v1",
+      "version": "1.0.0",
+      "hallazgo_id": "H12",
+      "archivo": "02_sin_docstrings.py",
+      "linea": 9,
+      "regla": "RF-08",
+      "fragmento_sha256": "7ddd7fd93ff253ee59ab906ea55b86578962d80b1a360dd5d8e56d4f50b51b07",
+      "formato_valido": true,
+      "citas_correctas": true,
+      "contexto_usado": [],
+      "tiempo_ms": 0,
+      "estado": "válida",
+      "motivo_descarte": null,
+      "uso_tokens": null,
+      "respuesta_cruda": {
+        "hallazgo_id": "H12",
+        "archivo": "02_sin_docstrings.py",
+        "linea": 9,
+        "regla": "RF-08",
+        "explicacion": "Explicación simulada del hallazgo en 02_sin_docstrings.py (línea 9) por la regla RF-08, para comprobar el contrato sin consultar un modelo externo.",
+        "contexto_usado": [],
+        "advertencias": [
+          "Resultado de proveedor simulado."
+        ]
+      }
+    },
+    {
+      "repeticion": 1,
+      "proveedor": "simulado",
+      "modelo": "determinista-v1",
+      "version": "1.0.0",
+      "hallazgo_id": "H13",
+      "archivo": "02_sin_docstrings.py",
+      "linea": 12,
+      "regla": "RF-08",
+      "fragmento_sha256": "b4442d45bb28245855e7212b28c3bbd20006dfd4970c20fd5e410ea17ad09bff",
+      "formato_valido": true,
+      "citas_correctas": true,
+      "contexto_usado": [],
+      "tiempo_ms": 0,
+      "estado": "válida",
+      "motivo_descarte": null,
+      "uso_tokens": null,
+      "respuesta_cruda": {
+        "hallazgo_id": "H13",
+        "archivo": "02_sin_docstrings.py",
+        "linea": 12,
+        "regla": "RF-08",
+        "explicacion": "Explicación simulada del hallazgo en 02_sin_docstrings.py (línea 12) por la regla RF-08, para comprobar el contrato sin consultar un modelo externo.",
+        "contexto_usado": [],
+        "advertencias": [
+          "Resultado de proveedor simulado."
+        ]
+      }
+    },
+    {
+      "repeticion": 1,
+      "proveedor": "simulado",
+      "modelo": "determinista-v1",
+      "version": "1.0.0",
+      "hallazgo_id": "H14",
+      "archivo": "03_eval_inseguro.py",
+      "linea": 10,
+      "regla": "RF-13",
+      "fragmento_sha256": "7658d41027361189f1d9f627e5d2d01dcb9a3546a65e5787c997ac83bc5ee7ef",
+      "formato_valido": true,
+      "citas_correctas": true,
+      "contexto_usado": [],
+      "tiempo_ms": 0,
+      "estado": "válida",
+      "motivo_descarte": null,
+      "uso_tokens": null,
+      "respuesta_cruda": {
+        "hallazgo_id": "H14",
+        "archivo": "03_eval_inseguro.py",
+        "linea": 10,
+        "regla": "RF-13",
+        "explicacion": "Explicación simulada del hallazgo en 03_eval_inseguro.py (línea 10) por la regla RF-13, para comprobar el contrato sin consultar un modelo externo.",
+        "contexto_usado": [],
+        "advertencias": [
+          "Resultado de proveedor simulado."
+        ]
+      }
+    },
+    {
+      "repeticion": 1,
+      "proveedor": "simulado",
+      "modelo": "determinista-v1",
+      "version": "1.0.0",
+      "hallazgo_id": "H15",
+      "archivo": "03_eval_inseguro.py",
+      "linea": 20,
+      "regla": "RF-13",
+      "fragmento_sha256": "a78a64bd47ef56542b2a1569a9e1d438f400fda3fddf7c5ff02faf5ec95eb65b",
+      "formato_valido": true,
+      "citas_correctas": true,
+      "contexto_usado": [],
+      "tiempo_ms": 0,
+      "estado": "válida",
+      "motivo_descarte": null,
+      "uso_tokens": null,
+      "respuesta_cruda": {
+        "hallazgo_id": "H15",
+        "archivo": "03_eval_inseguro.py",
+        "linea": 20,
+        "regla": "RF-13",
+        "explicacion": "Explicación simulada del hallazgo en 03_eval_inseguro.py (línea 20) por la regla RF-13, para comprobar el contrato sin consultar un modelo externo.",
+        "contexto_usado": [],
+        "advertencias": [
+          "Resultado de proveedor simulado."
+        ]
+      }
+    },
+    {
+      "repeticion": 1,
+      "proveedor": "simulado",
+      "modelo": "determinista-v1",
+      "version": "1.0.0",
+      "hallazgo_id": "H16",
+      "archivo": "03_eval_inseguro.py",
+      "linea": 28,
+      "regla": "RF-13",
+      "fragmento_sha256": "1a66c0b1c1174ebba8f99b5d6387f8864682eb1fdb4768d394b49d08017d0a21",
+      "formato_valido": true,
+      "citas_correctas": true,
+      "contexto_usado": [],
+      "tiempo_ms": 0,
+      "estado": "válida",
+      "motivo_descarte": null,
+      "uso_tokens": null,
+      "respuesta_cruda": {
+        "hallazgo_id": "H16",
+        "archivo": "03_eval_inseguro.py",
+        "linea": 28,
+        "regla": "RF-13",
+        "explicacion": "Explicación simulada del hallazgo en 03_eval_inseguro.py (línea 28) por la regla RF-13, para comprobar el contrato sin consultar un modelo externo.",
+        "contexto_usado": [],
+        "advertencias": [
+          "Resultado de proveedor simulado."
+        ]
+      }
+    },
+    {
+      "repeticion": 1,
+      "proveedor": "simulado",
+      "modelo": "determinista-v1",
+      "version": "1.0.0",
+      "hallazgo_id": "H17",
+      "archivo": "04_sql_fstring.py",
+      "linea": 9,
+      "regla": "RF-14",
+      "fragmento_sha256": "5548c97f46258ce230794a826ee2fc772db61202aac1d98a9601bd79042a7e72",
+      "formato_valido": true,
+      "citas_correctas": true,
+      "contexto_usado": [],
+      "tiempo_ms": 0,
+      "estado": "válida",
+      "motivo_descarte": null,
+      "uso_tokens": null,
+      "respuesta_cruda": {
+        "hallazgo_id": "H17",
+        "archivo": "04_sql_fstring.py",
+        "linea": 9,
+        "regla": "RF-14",
+        "explicacion": "Explicación simulada del hallazgo en 04_sql_fstring.py (línea 9) por la regla RF-14, para comprobar el contrato sin consultar un modelo externo.",
+        "contexto_usado": [],
+        "advertencias": [
+          "Resultado de proveedor simulado."
+        ]
+      }
+    },
+    {
+      "repeticion": 1,
+      "proveedor": "simulado",
+      "modelo": "determinista-v1",
+      "version": "1.0.0",
+      "hallazgo_id": "H18",
+      "archivo": "04_sql_fstring.py",
+      "linea": 17,
+      "regla": "RF-14",
+      "fragmento_sha256": "304ce2dd573f52f6c628a5e89f7d0d05f37a884913f3bb40d5353e5ed0c88741",
+      "formato_valido": true,
+      "citas_correctas": true,
+      "contexto_usado": [],
+      "tiempo_ms": 0,
+      "estado": "válida",
+      "motivo_descarte": null,
+      "uso_tokens": null,
+      "respuesta_cruda": {
+        "hallazgo_id": "H18",
+        "archivo": "04_sql_fstring.py",
+        "linea": 17,
+        "regla": "RF-14",
+        "explicacion": "Explicación simulada del hallazgo en 04_sql_fstring.py (línea 17) por la regla RF-14, para comprobar el contrato sin consultar un modelo externo.",
+        "contexto_usado": [],
+        "advertencias": [
+          "Resultado de proveedor simulado."
+        ]
+      }
+    },
+    {
+      "repeticion": 1,
+      "proveedor": "simulado",
+      "modelo": "determinista-v1",
+      "version": "1.0.0",
+      "hallazgo_id": "H19",
+      "archivo": "05_contrasena_hardcodeada.py",
+      "linea": 5,
+      "regla": "RF-15",
+      "fragmento_sha256": "1751e47af087dd2b20fcf2fac9f5dc7ff2ff259766c9fd7c04b2a741139ccc76",
+      "formato_valido": true,
+      "citas_correctas": true,
+      "contexto_usado": [],
+      "tiempo_ms": 0,
+      "estado": "válida",
+      "motivo_descarte": null,
+      "uso_tokens": null,
+      "respuesta_cruda": {
+        "hallazgo_id": "H19",
+        "archivo": "05_contrasena_hardcodeada.py",
+        "linea": 5,
+        "regla": "RF-15",
+        "explicacion": "Explicación simulada del hallazgo en 05_contrasena_hardcodeada.py (línea 5) por la regla RF-15, para comprobar el contrato sin consultar un modelo externo.",
+        "contexto_usado": [],
+        "advertencias": [
+          "Resultado de proveedor simulado."
+        ]
+      }
+    },
+    {
+      "repeticion": 1,
+      "proveedor": "simulado",
+      "modelo": "determinista-v1",
+      "version": "1.0.0",
+      "hallazgo_id": "H20",
+      "archivo": "05_contrasena_hardcodeada.py",
+      "linea": 7,
+      "regla": "RF-15",
+      "fragmento_sha256": "4387289fc6508660552adc7eb785df23382f22cc81435e4e95b94349d689d80f",
+      "formato_valido": true,
+      "citas_correctas": true,
+      "contexto_usado": [],
+      "tiempo_ms": 0,
+      "estado": "válida",
+      "motivo_descarte": null,
+      "uso_tokens": null,
+      "respuesta_cruda": {
+        "hallazgo_id": "H20",
+        "archivo": "05_contrasena_hardcodeada.py",
+        "linea": 7,
+        "regla": "RF-15",
+        "explicacion": "Explicación simulada del hallazgo en 05_contrasena_hardcodeada.py (línea 7) por la regla RF-15, para comprobar el contrato sin consultar un modelo externo.",
+        "contexto_usado": [],
+        "advertencias": [
+          "Resultado de proveedor simulado."
+        ]
+      }
+    }
+  ]
+}
