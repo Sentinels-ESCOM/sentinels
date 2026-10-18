@@ -128,3 +128,19 @@ export async function solicitarExplicacion(
     };
   }
 }
+
+/**
+ * Cuando la API niega la explicación porque falta la aceptación (RN-09, HTTP 403),
+ * el usuario necesita un camino a la pantalla donde se acepta; para los demás
+ * errores no hay nada que hacer en otra pantalla.
+ */
+export function enlaceParaResolver(
+  status: number | null,
+  proyectoId: string,
+): { href: string; texto: string } | null {
+  if (status !== 403) return null;
+  return {
+    href: `/proyectos/${encodeURIComponent(proyectoId)}/contexto`,
+    texto: "Ir a aceptar el uso de IA",
+  };
+}
