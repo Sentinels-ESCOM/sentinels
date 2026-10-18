@@ -70,3 +70,18 @@ def test_supabase_caido_503(cliente, falso, monkeypatch):
     )
     r = cliente.post(f"/proyectos/{pid}/github", json=URL, headers=con_token("token-ana"))
     assert r.status_code == 503
+
+def test_otra_cuenta_no_carga_en_proyecto_ajeno_404(cliente, falso, monkeypatch):
+    # Ana crea su proyecto y carga main.py
+    _parchar(monkeypatch, valor=_zip())
+    pid = crear_proyecto(cliente, token="token-ana")
+    r = cliente.post(f"/proyectos/{pid}/github", json=URL, headers=con_token("token-ana"))
+    assert r.status_code == 200
+    antes = [dict(f) for f in falso.archivos[pid]]
+
+    # Beto intenta cargar otro repo en el proyecto de Ana
+    _parchar(monkeypatch, valor=_zip(nombre="o-r-abc/otro.py", texto="print('beto')\n"))
+    r = cliente.post(f"/proyectos/{pid}/github", json=URL, headers=con_token("token-beto"))
+
+    assert r.status_code == 404
+    assert falso.archivos[pid] == antes  # 0 archivos nuevos, nada reemplazado
