@@ -27,3 +27,9 @@ def test_rf08_detecta_docstrings_faltantes():
 def test_rf09_detecta_formato():
     hallazgos = analizar([_leer("rf09_formato.py")])
     assert any(h["rf"] == "RF-09" for h in hallazgos)
+
+
+def test_hallazgo_dice_su_regla_de_origen():
+    hallazgos = analizar([_leer("rf07_nombres.py")])
+    assert hallazgos
+    assert all(h["regla"] and h["instrumento"]["nombre"] for h in hallazgos)
