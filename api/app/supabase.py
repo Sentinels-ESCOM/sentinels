@@ -16,7 +16,10 @@ registro = logging.getLogger(__name__)
 
 TABLA_CONTEXTO = "contextos"
 COLUMNA_TEXTO_CONTEXTO = "texto"
+<<<<<<< HEAD
 LOTE_ARCHIVOS = 50
+=======
+>>>>>>> origin/feat/nucleo/contexto-ia
 
 
 class ErrorSupabase(Exception):
@@ -219,6 +222,7 @@ class ClienteSupabase:
     # (otorgada_en, creada_en) y los id los pone la base: el JSON no los manda, y los privilegios
     # por columna de la migración rechazarían el insert si los mandara.
 
+<<<<<<< HEAD
     def proyecto_visible(self, token: str, proyecto_id: str) -> bool:
         """True si el proyecto existe y es del dueño del token (la RLS oculta los ajenos)."""
         r = self._peticion(
@@ -232,6 +236,8 @@ class ClienteSupabase:
         registro.warning("Supabase ver proyecto respondió %s: %s", r.status_code, r.text[:200])
         raise ErrorSupabase("No se pudo consultar el proyecto")
 
+=======
+>>>>>>> origin/feat/nucleo/contexto-ia
     def aceptacion_vigente(self, token: str, proyecto_id: str) -> dict | None:
         """La aceptación sin revocar del proyecto, tal como está en la base (sin validar proveedor)."""
         r = self._peticion(

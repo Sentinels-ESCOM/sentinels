@@ -207,6 +207,7 @@ def test_una_respuesta_que_no_cumple_el_esquema_lanza_error_de_validacion():
     proveedor = SimulatedProvider(context_response={"elementos": "no es lista", "advertencias": []})
     with pytest.raises(ResponseValidationError):
         correr(procesar_contexto(proveedor, CONTEXTO))
+<<<<<<< HEAD
 """Contexto en lenguaje natural (SP3-A03.2). Sin red: Supabase es simulado."""
 
 import pytest
@@ -283,3 +284,5 @@ def test_contexto_de_proyecto_ajeno_da_404(cliente):
 def test_contexto_sin_token_da_401(cliente, metodo):
     extra = {"json": {"texto": "x"}} if metodo == "PUT" else {}
     assert cliente.request(metodo, "/proyectos/p1/contexto", **extra).status_code == 401
+=======
+>>>>>>> origin/feat/nucleo/contexto-ia
