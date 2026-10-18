@@ -8,10 +8,12 @@ Prueba: `api/tests/test_github_ruta.py::test_otra_cuenta_no_carga_en_proyecto_aj
 | A15.1 | La cuenta B hace `POST /proyectos/{id}/github` sobre el proyecto de A: responde 404 y los archivos de A quedan idénticos (0 archivos nuevos, nada reemplazado). La descarga de GitHub va simulada, sin red. | Corrida roja y verde 2 (la prueba pasa en verde 2) |
 | A15.2 | Se quitó a propósito el chequeo de dueño en `proyecto_propio` (`app/deps.py`, la condición pasó a `if False:`): la prueba se puso roja; se restauró con `git restore app/deps.py` y todo volvió a verde. | Salidas roja y verde 2 |
 
-![alt text](prueba7.1.jpg)
-![alt text](prueba7correcta.jpg)
-![alt text](pruebanegativa.jpg)
-![alt text](pruebanegativa1.1.jpg)
+## Capturas
+
+![Prueba nueva en verde](prueba7correcta.jpg)
+![Prueba en verde, corrida del archivo](prueba7.1.jpg)
+![Prueba en rojo con el chequeo de dueño quitado](pruebanegativa.jpg)
+![Detalle del fallo](pruebanegativa1.1.jpg)
 
 ## Corrida con el chequeo de dueño quitado (roja)
 
