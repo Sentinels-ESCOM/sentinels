@@ -223,7 +223,9 @@ def test_proveedor_caido_retorna_503_con_aviso_y_servicio_sigue_atendiendo(
 
     monkeypatch.setattr("app.rutas.explicacion.provider_from_environment", lambda: ProveedorRoto())
 
-    r = cliente.post(ruta_explicacion(), headers=ANA)
+    # S016: el hallazgo tiene que existir (en la base o completo en el cuerpo); antes se inventaba.
+    cuerpo = {"archivo": "app/ventas.py", "linea": 3, "regla": "ruff N802"}
+    r = cliente.post(ruta_explicacion(), json=cuerpo, headers=ANA)
     assert r.status_code == 503
     assert r.json()["detail"] == "El servicio externo no respondió; lo demás sigue funcionando."
     assert len(falso.consultas) == 1
@@ -305,3 +307,40 @@ def test_tokens_y_version_reales_de_gemini_se_propagan(cliente, falso, monkeypat
     assert len(falso.consultas) == 1
     assert falso.consultas[0].tokens_entrada == 312
     assert falso.consultas[0].tokens_salida == 64
+
+
+# --- S016: el hallazgo nunca se inventa; el que guardó el análisis es el que se explica ----------
+
+
+def test_hallazgo_inexistente_sin_cuerpo_da_404_y_cero_consultas(cliente, falso, monkeypatch):
+    falso.otorgar_aceptacion(
+        "token-ana", "ana-id", PROYECTO_ANA, "simulado", USO_DE_DATOS_POR_PROVEEDOR["simulado"]
+    )
+    espia = SimulatedProvider()
+    monkeypatch.setattr("app.rutas.explicacion.provider_from_environment", lambda: espia)
+    r = cliente.post(ruta_explicacion(hid="no-existe"), headers=ANA)
+    assert r.status_code == 404
+    assert r.json()["detail"] == "No encontramos ese hallazgo."
+    assert espia.calls == 0
+    assert len(falso.consultas) == 0
+
+
+def test_se_explica_el_hallazgo_que_guardo_el_analisis(cliente, falso):
+    from tests.conftest import hacer_zip, subir_zip
+
+    codigo = "def leer():\n    try:\n        return 1\n    except:\n        return 0\n"
+    assert subir_zip(cliente, PROYECTO_ANA, hacer_zip({"app/datos.py": codigo})).status_code == 200
+    assert cliente.post(f"/proyectos/{PROYECTO_ANA}/analisis", headers=ANA).status_code == 201
+    hallazgos = cliente.get(f"/proyectos/{PROYECTO_ANA}/analisis/ultimo", headers=ANA).json()["hallazgos"]
+    h = next(h for h in hallazgos if h["regla"] == "regla propia except-sin-tipo")
+    falso.otorgar_aceptacion(
+        "token-ana", "ana-id", PROYECTO_ANA, "simulado", USO_DE_DATOS_POR_PROVEEDOR["simulado"]
+    )
+    # El cuerpo intenta cambiar la identidad del hallazgo: manda la base.
+    r = cliente.post(ruta_explicacion(hid=h["id"]), json={"archivo": "otro.py", "linea": 99,
+                                                         "regla": "ruff E999"}, headers=ANA)
+    assert r.status_code == 200, r.text
+    texto = r.json()["explicacion"]
+    assert "datos.py" in texto and "4" in texto
+    # La cuenta B no puede pedir la explicación de un hallazgo de A
+    assert cliente.post(ruta_explicacion(hid=h["id"]), headers=BETO).status_code == 404
