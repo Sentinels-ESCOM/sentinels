@@ -33,3 +33,18 @@ def test_hallazgo_dice_su_regla_de_origen():
     hallazgos = analizar([_leer("rf07_nombres.py")])
     assert hallazgos
     assert all(h["regla"] and h["instrumento"]["nombre"] for h in hallazgos)
+
+
+def test_rf10_detecta_complejidad():
+    hallazgos = analizar([_leer("rf10_complejidad.py")])
+    assert any(h["rf"] == "RF-10" for h in hallazgos)
+
+
+def test_rf11_detecta_codigo_muerto_o_duplicado():
+    hallazgos = analizar([_leer("rf11_codigo_muerto.py")])
+    assert any(h["rf"] == "RF-11" for h in hallazgos)
+
+
+def test_rf12_detecta_manejo_de_errores():
+    hallazgos = analizar([_leer("rf12_errores.py")])
+    assert any(h["rf"] == "RF-12" for h in hallazgos)
