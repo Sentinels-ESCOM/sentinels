@@ -128,12 +128,63 @@ class ExplanationResponse:
         if not set(self.context_used).issubset(allowed):
             raise ResponseValidationError("La respuesta citó contexto inexistente")
 
+    def validate_citations(
+        self,
+        request: ExplanationRequest,
+        project_files: set[str] | None = None,
+    ) -> None:
+        """Verifica que la explicación cite archivo, línea y regla reales del hallazgo (A07.2, A36.2)."""
+        self.validate_against(request)
+        if project_files and request.file_path not in project_files:
+            raise ResponseValidationError(
+                f"El archivo '{request.file_path}' no pertenece al proyecto analizado"
+            )
+        verificar_citas_en_texto(self.explanation, request.file_path, request.line, request.rule)
+
     def to_mapping(self) -> dict[str, Any]:
         return {
             "hallazgo_id": self.finding_id, "archivo": self.file_path,
             "linea": self.line, "regla": self.rule, "explicacion": self.explanation,
             "contexto_usado": list(self.context_used), "advertencias": list(self.warnings),
         }
+
+
+def verificar_citas_en_texto(
+    explicacion: str,
+    archivo: str,
+    linea: int,
+    regla: str,
+) -> None:
+    """Comprueba que el texto de la explicación mencione el archivo, la línea y la regla del hallazgo."""
+    import posixpath
+    import re
+
+    texto_lower = explicacion.lower()
+    nombre_base = posixpath.basename(archivo.replace("\\", "/")).lower()
+    archivo_lower = archivo.replace("\\", "/").lower()
+
+    if archivo_lower not in texto_lower and (not nombre_base or nombre_base not in texto_lower):
+        raise ResponseValidationError(
+            f"La explicación no cita el archivo del hallazgo ('{archivo}')"
+        )
+
+    patron_linea = rf"(?<!\d){re.escape(str(linea))}(?!\d)"
+    if not re.search(patron_linea, explicacion):
+        raise ResponseValidationError(
+            f"La explicación no cita la línea exacta del hallazgo ({linea})"
+        )
+
+    regla_limpia = regla.strip().lower()
+    # «ruff», «regla» y «propia» son el prefijo del instrumento, no la regla: no cuentan como cita.
+    genericas = {"ruff", "regla", "propia"}
+    tokens_regla = [
+        t for t in re.split(r"[\s:]+", regla_limpia) if len(t) >= 2 and t not in genericas
+    ]
+    cita_regla = regla_limpia in texto_lower or any(tok in texto_lower for tok in tokens_regla)
+    if not cita_regla:
+        raise ResponseValidationError(
+            f"La explicación no cita la regla del hallazgo ('{regla}')"
+        )
 
 
 def _validate_string_list(value: Any, field_name: str) -> tuple[str, ...]:

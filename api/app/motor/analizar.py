@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import subprocess
+import sys
 from typing import TypedDict
 
 
@@ -19,6 +20,20 @@ class Hallazgo(TypedDict):
     version_motor: str
 
 
+VERSION_MOTOR = "0.1.0"
+
+# Lo que el motor evalúa (RN-06): lo que no está aquí no se evaluó.
+REGLAS_EVALUADAS = (
+    "ruff N801", "ruff N802", "ruff N803", "ruff N806", "ruff N815", "ruff N816",
+    "ruff D100", "ruff D101", "ruff D102", "ruff D103",
+    "ruff E501", "ruff F401", "ruff F841",
+    "regla propia constante-minuscula",
+    "regla propia complejidad-ciclomatica", "regla propia funcion-larga",
+    "regla propia anidamiento-excesivo",
+    "regla propia codigo-muerto", "regla propia codigo-duplicado",
+    "regla propia except-sin-tipo", "regla propia except-silencioso",
+)
+
 # Umbrales en variables de entorno (A01.3)
 UMBRAL_COMPLEJIDAD = int(os.getenv("UMBRAL_COMPLEJIDAD", "10"))
 UMBRAL_LINEAS_FUNCION = int(os.getenv("UMBRAL_LINEAS_FUNCION", "50"))
@@ -26,16 +41,23 @@ UMBRAL_ANIDAMIENTO = int(os.getenv("UMBRAL_ANIDAMIENTO", "4"))
 UMBRAL_LINEAS_DUPLICADAS = int(os.getenv("UMBRAL_LINEAS_DUPLICADAS", "6"))
 
 
+class MotorNoDisponible(RuntimeError):
+    """ruff no se pudo ejecutar: el análisis no se hace a medias (sin verdes gratis)."""
+
+
+RUFF = [sys.executable, "-m", "ruff"]
+
+
 def _version_ruff() -> str:
     """Lee la version real de ruff instalada (debe coincidir con requirements.txt)."""
     try:
         salida = subprocess.run(
-            ["ruff", "--version"], capture_output=True, timeout=5
+            [*RUFF, "--version"], capture_output=True, timeout=10, check=True
         ).stdout.decode().strip()
-        # salida tipica: "ruff 0.15.1"
-        return salida.split()[-1] if salida else "desconocida"
-    except Exception:
-        return "desconocida"
+    except (OSError, subprocess.SubprocessError) as error:
+        raise MotorNoDisponible("ruff no está disponible") from error
+    # salida tipica: "ruff 0.15.1"
+    return salida.split()[-1]
 
 
 def analizar(archivos: list[dict]) -> list[Hallazgo]:
@@ -74,19 +96,19 @@ def _analizar_ruff(ruta: str, contenido: str, version: str) -> list[Hallazgo]:
     try:
         result = subprocess.run(
             [
-                "ruff", "check", "--isolated",
+                *RUFF, "check", "--isolated",
                 "--output-format", "json",
                 "--stdin-filename", ruta,
                 "-",
-                "--select", "N,D,E501,F401,F841",
+                "--select", ",".join(r.split()[1] for r in REGLAS_EVALUADAS if r.startswith("ruff ")),
             ],
             input=contenido.encode(),
             capture_output=True,
             timeout=10,
         )
         data = json.loads(result.stdout) if result.stdout else []
-    except Exception:
-        return []
+    except (OSError, subprocess.SubprocessError, ValueError) as error:
+        raise MotorNoDisponible("ruff no respondió") from error
 
     hallazgos = []
     for item in data:
@@ -101,17 +123,18 @@ def _analizar_ruff(ruta: str, contenido: str, version: str) -> list[Hallazgo]:
         else:
             continue
 
+        fila = item.get("location", {}).get("row", 1)
         hallazgos.append({
-            "id": f"h-{len(hallazgos)}",
+            "id": f"h-{ruta}-{fila}-{regla}-{len(hallazgos)}"[:100],
             "archivo": ruta,
-            "linea": item.get("location", {}).get("row", 1),
-            "regla": regla,
+            "linea": fila,
+            "regla": f"ruff {regla}",
             "rf": rf,
             "severidad": "baja",
             "mensaje": item.get("message", ""),
             "instrumento": {"nombre": "ruff", "version": version},
             "estado": "detectado por regla",
-            "version_motor": "0.1.0",
+            "version_motor": VERSION_MOTOR,
         })
 
     return hallazgos
@@ -196,16 +219,16 @@ def _analizar_ast(ruta: str, contenido: str, arboles: dict) -> list[Hallazgo]:
 
 def _crear_hallazgo(ruta, linea, regla, rf, severidad, mensaje) -> Hallazgo:
     return {
-        "id": f"h-{ruta}-{linea}-{regla}",
+        "id": f"h-{ruta}-{linea}-{regla}"[:100],
         "archivo": ruta,
         "linea": linea,
-        "regla": regla,
+        "regla": f"regla propia {regla}",
         "rf": rf,
         "severidad": severidad,
         "mensaje": mensaje,
-        "instrumento": {"nombre": "motor-propio", "version": "0.1.0"},
+        "instrumento": {"nombre": "regla propia", "version": VERSION_MOTOR},
         "estado": "detectado por regla",
-        "version_motor": "0.1.0",
+        "version_motor": VERSION_MOTOR,
     }
 
 
@@ -243,19 +266,6 @@ def _funciones_sin_uso(ruta: str, tree: ast.AST, arboles: dict) -> list[Hallazgo
     """Funciones definidas en este archivo que nadie llama en TODO el proyecto."""
     hallazgos = []
     definidas = {}
-    # RF-07: constantes a nivel de modulo deben ir en MAYUSCULAS.
-    # Ruff no trae una regla para esto, asi que se revisa a mano.
-    for nodo_top in tree.body:
-        if isinstance(nodo_top, ast.Assign) and isinstance(nodo_top.value, ast.Constant):
-            for objetivo in nodo_top.targets:
-                if isinstance(objetivo, ast.Name) and not objetivo.id.startswith("_"):
-                    if not objetivo.id.isupper():
-                        hallazgos.append(_crear_hallazgo(
-                            ruta, nodo_top.lineno, "constante-minuscula", "RF-07",
-                            "baja",
-                            f"La constante de modulo '{objetivo.id}' deberia "
-                            f"ir en MAYUSCULAS",
-                        ))
 
     for nodo in ast.walk(tree):
         if isinstance(nodo, (ast.FunctionDef, ast.AsyncFunctionDef)):
