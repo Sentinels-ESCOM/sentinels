@@ -1,0 +1,280 @@
+'use client';
+
+// Tablero de hallazgos (SP4-A04, RF-25, RN-06) con el detalle del hallazgo de A11 (Jorge).
+// Escrito en la S016 sobre los componentes de A23: tokens, sin colores a mano ni `dark:`.
+// Con la API apagada o sin análisis muestra un mensaje; nunca datos de ejemplo.
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { FileSearch } from 'lucide-react';
+import { apiJson, ErrorApi } from '@/lib/api';
+import type { Hallazgo } from '@/lib/tipos-hallazgo';
+import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { BadgeSeveridad, type Severidad } from '@/components/sentinels/badge-severidad';
+import { TiraConteo } from '@/components/sentinels/tira-conteo';
+import { Empty } from '@/components/sentinels/empty';
+import { DetalleHallazgo } from '@/components/sentinels/detalle-hallazgo';
+import { ExplicacionHallazgo } from '@/components/sentinels/explicacion-hallazgo';
+
+export interface Analisis {
+  analisis_id: string;
+  total: number;
+  por_severidad: Record<string, number>;
+  por_regla: Record<string, number>;
+  reglas_evaluadas: string[];
+  version_motor: string;
+  creado_en: string;
+  hallazgos: Hallazgo[];
+}
+
+const A_BADGE: Record<Hallazgo['severidad'], Severidad> = {
+  crítica: 'critica',
+  alta: 'alta',
+  media: 'media',
+  baja: 'baja',
+};
+
+type Estado =
+  | { tipo: 'cargando' }
+  | { tipo: 'sin-analisis' }
+  | { tipo: 'error'; mensaje: string }
+  | { tipo: 'listo'; analisis: Analisis };
+
+export default function TableroAnalisisPage() {
+  const params = useParams();
+  const proyectoId = params.id as string;
+
+  const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
+  const [analizando, setAnalizando] = useState(false);
+  const [errorAnalizar, setErrorAnalizar] = useState<string | null>(null);
+  const [filtro, setFiltro] = useState<Severidad[]>([]);
+  const [seleccionado, setSeleccionado] = useState<Hallazgo | null>(null);
+
+  const cargar = useCallback(async () => {
+    try {
+      const datos = (await apiJson(`/proyectos/${proyectoId}/analisis/ultimo`)) as Analisis;
+      setEstado({ tipo: 'listo', analisis: datos });
+    } catch (error) {
+      if (error instanceof ErrorApi && error.status === 404 && /analizado/.test(error.message)) {
+        setEstado({ tipo: 'sin-analisis' });
+      } else {
+        setEstado({
+          tipo: 'error',
+          mensaje: error instanceof Error ? error.message : 'No se pudo leer el análisis.',
+        });
+      }
+    }
+  }, [proyectoId]);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+
+  const analizar = async () => {
+    setAnalizando(true);
+    setErrorAnalizar(null);
+    setSeleccionado(null);
+    try {
+      await apiJson(`/proyectos/${proyectoId}/analisis`, { method: 'POST' });
+      await cargar();
+    } catch (error) {
+      setErrorAnalizar(error instanceof Error ? error.message : 'No se pudo analizar el proyecto.');
+    } finally {
+      setAnalizando(false);
+    }
+  };
+
+  const analisis = estado.tipo === 'listo' ? estado.analisis : null;
+  const visibles = useMemo(() => {
+    if (!analisis) return [];
+    if (filtro.length === 0) return analisis.hallazgos;
+    return analisis.hallazgos.filter((h) => filtro.includes(A_BADGE[h.severidad]));
+  }, [analisis, filtro]);
+
+  const conteos = {
+    critica: analisis?.por_severidad['crítica'] ?? 0,
+    alta: analisis?.por_severidad['alta'] ?? 0,
+    media: analisis?.por_severidad['media'] ?? 0,
+    baja: analisis?.por_severidad['baja'] ?? 0,
+  };
+
+  return (
+    <div className="min-h-screen bg-fondo p-6 font-sans text-texto sm:p-10">
+      <div className="mx-auto max-w-6xl space-y-6">
+        <div className="border-b border-borde pb-4">
+          <Link
+            href={`/proyectos/${proyectoId}`}
+            className="text-meta font-medium text-marca hover:text-marca-hover"
+          >
+            ← Volver al proyecto
+          </Link>
+          <div className="mt-2 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <h1 className="text-h1 font-bold text-marca">Tablero de hallazgos</h1>
+              <p className="text-meta text-texto-suave">
+                Buenas prácticas RF-07 a RF-12 · cada hallazgo dice su regla y su instrumento
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="primario"
+              onClick={analizar}
+              disabled={analizando}
+              aria-busy={analizando}
+            >
+              {analizando ? 'Analizando…' : 'Analizar'}
+            </Button>
+          </div>
+        </div>
+
+        {errorAnalizar ? (
+          <Alert estado="error">
+            <AlertDescription>{errorAnalizar}</AlertDescription>
+          </Alert>
+        ) : null}
+
+        {estado.tipo === 'cargando' ? (
+          <p className="text-cuerpo text-texto-suave" aria-live="polite">
+            Cargando el último análisis…
+          </p>
+        ) : null}
+
+        {estado.tipo === 'error' ? (
+          <Alert estado="error">
+            <AlertDescription>{estado.mensaje}</AlertDescription>
+          </Alert>
+        ) : null}
+
+        {estado.tipo === 'sin-analisis' ? (
+          <Card>
+            <Empty icono={FileSearch} titulo="Este proyecto todavía no se ha analizado.">
+              Sube el código en la página del proyecto y presiona «Analizar».
+            </Empty>
+          </Card>
+        ) : null}
+
+        {analisis ? (
+          <>
+            <TiraConteo
+              conteos={conteos}
+              resumen={`${analisis.total} hallazgos · ${analisis.reglas_evaluadas.length} reglas evaluadas · motor ${analisis.version_motor}`}
+              onCambio={setFiltro}
+            />
+
+            <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Hallazgos ({visibles.length})</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {visibles.length === 0 ? (
+                    <p className="text-cuerpo text-texto-suave">
+                      Sin hallazgos con este filtro.
+                    </p>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Archivo:línea</TableHead>
+                          <TableHead>Severidad</TableHead>
+                          <TableHead>Regla</TableHead>
+                          <TableHead>Instrumento</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {visibles.map((h) => (
+                          <TableRow
+                            key={h.id}
+                            data-state={seleccionado?.id === h.id ? 'selected' : undefined}
+                            className="cursor-pointer"
+                            onClick={() => setSeleccionado(h)}
+                          >
+                            <TableCell>
+                              <button
+                                type="button"
+                                className="font-mono text-meta text-marca underline-offset-2 hover:underline"
+                                onClick={() => setSeleccionado(h)}
+                              >
+                                {h.archivo}:{h.linea}
+                              </button>
+                            </TableCell>
+                            <TableCell>
+                              <BadgeSeveridad nivel={A_BADGE[h.severidad]} />
+                            </TableCell>
+                            <TableCell className="font-mono text-meta">{h.regla}</TableCell>
+                            <TableCell className="text-meta">
+                              {h.instrumento.nombre} {h.instrumento.version}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </CardContent>
+              </Card>
+
+              <div className="space-y-6">
+                {seleccionado ? (
+                  <>
+                    <DetalleHallazgo hallazgo={seleccionado} />
+                    <ExplicacionHallazgo
+                      key={seleccionado.id}
+                      proyectoId={proyectoId}
+                      hallazgo={seleccionado}
+                    />
+                  </>
+                ) : (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Por regla</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <Table>
+                        <TableBody>
+                          {Object.entries(analisis.por_regla)
+                            .sort((a, b) => b[1] - a[1])
+                            .map(([regla, n]) => (
+                              <TableRow key={regla}>
+                                <TableCell className="font-mono text-meta">{regla}</TableCell>
+                                <TableCell className="text-right tabular-nums">{n}</TableCell>
+                              </TableRow>
+                            ))}
+                        </TableBody>
+                      </Table>
+                      <p className="mt-3 text-meta text-texto-suave">
+                        Abre un hallazgo para ver su detalle y pedir la explicación con IA.
+                      </p>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+            </div>
+
+            <details className="rounded-md border border-borde bg-superficie p-4">
+              <summary className="cursor-pointer text-cuerpo font-semibold">
+                Reglas evaluadas ({analisis.reglas_evaluadas.length}) — lo que no está aquí no se
+                evaluó (RN-06)
+              </summary>
+              <ul className="mt-3 grid gap-1 font-mono text-meta sm:grid-cols-2">
+                {analisis.reglas_evaluadas.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+            </details>
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}
