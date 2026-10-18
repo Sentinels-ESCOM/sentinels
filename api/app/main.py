@@ -17,6 +17,7 @@ from app.rutas.aceptacion_ia import router as aceptacion_ia_router
 from app.rutas.contexto_ia import router as contexto_ia_router
 from app.rutas.carga import router as carga_router
 from app.rutas.contexto import router as contexto_router
+from app.rutas.explicacion import router as explicacion_router
 from app.rutas.github import router as github_router
 from app.rutas.proyectos import router as proyectos_router
 from app.supabase import ErrorSupabase
@@ -49,6 +50,7 @@ app.include_router(carga_router)
 app.include_router(contexto_router)
 app.include_router(aceptacion_ia_router)
 app.include_router(contexto_ia_router)
+app.include_router(explicacion_router)
 app.include_router(github_router)
 
 
