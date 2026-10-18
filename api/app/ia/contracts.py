@@ -175,7 +175,11 @@ def verificar_citas_en_texto(
         )
 
     regla_limpia = regla.strip().lower()
-    tokens_regla = [t for t in re.split(r"[\s:]+", regla_limpia) if len(t) >= 2 and t != "ruff"]
+    # «ruff», «regla» y «propia» son el prefijo del instrumento, no la regla: no cuentan como cita.
+    genericas = {"ruff", "regla", "propia"}
+    tokens_regla = [
+        t for t in re.split(r"[\s:]+", regla_limpia) if len(t) >= 2 and t not in genericas
+    ]
     cita_regla = regla_limpia in texto_lower or any(tok in texto_lower for tok in tokens_regla)
     if not cita_regla:
         raise ResponseValidationError(

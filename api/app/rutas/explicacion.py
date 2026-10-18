@@ -187,26 +187,20 @@ async def explicar_hallazgo(
         except ErrorSupabase:
             hallazgo_db = None
 
-    archivo = (
-        (hallazgo_in.archivo if hallazgo_in and hallazgo_in.archivo else None)
-        or (hallazgo_db.get("archivo") if hallazgo_db else None)
-        or "app/main.py"
-    )
-    linea = (
-        (hallazgo_in.linea if hallazgo_in and hallazgo_in.linea is not None else None)
-        or (hallazgo_db.get("linea") if hallazgo_db else None)
-        or 1
-    )
-    regla = (
-        (hallazgo_in.regla if hallazgo_in and hallazgo_in.regla else None)
-        or (hallazgo_db.get("regla") if hallazgo_db else None)
-        or "RF-07"
-    )
-    severidad = (
-        (hallazgo_in.severidad if hallazgo_in and hallazgo_in.severidad else None)
-        or (hallazgo_db.get("severidad") if hallazgo_db else None)
-        or "media"
-    )
+    # El hallazgo sale de la base; si no existe ahí, solo se acepta uno completo en el cuerpo.
+    # Nunca se inventa un hallazgo (S016: antes caía a «app/main.py», línea 1, «RF-07»).
+    if hallazgo_db:
+        archivo = hallazgo_db["archivo"]
+        linea = hallazgo_db["linea"]
+        regla = hallazgo_db["regla"]
+        severidad = hallazgo_db.get("severidad") or "media"
+    elif hallazgo_in and hallazgo_in.archivo and hallazgo_in.linea and hallazgo_in.regla:
+        archivo = hallazgo_in.archivo
+        linea = hallazgo_in.linea
+        regla = hallazgo_in.regla
+        severidad = hallazgo_in.severidad or "media"
+    else:
+        raise HTTPException(404, MENSAJE_HALLAZGO_NO_ENCONTRADO)
     fragmento = hallazgo_in.fragmento if hallazgo_in else None
 
     if not fragmento:
