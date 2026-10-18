@@ -7,7 +7,7 @@ Cuenta de prueba usada en las capturas: cuenta de prueba del equipo (correos tap
 ## Resumen de estado
 | Subactividad | Estado |
 |---|---|
-| A16.1 Borrar proyecto | **PARCIAL**, causa documentada abajo |
+| A16.1 Borrar proyecto | CUMPLIDA |
 | A16.2 Módulo `errores-auth.ts` | CUMPLIDA |
 | A16.3 Pruebas con `npm test` | CUMPLIDA |
 | A16.4 Pantallas con tokens y componentes de A23 | CUMPLIDA |
