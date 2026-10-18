@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
+import unicodedata
 
 from .contracts import ResponseValidationError
 from .provider import LlmProvider, ProviderUnavailableError
@@ -135,10 +136,18 @@ def _elemento_desde(crudo: Any, posicion: int) -> ElementoContexto:
 
 
 def frase_aparece_en(frase_origen: str, contexto: str) -> bool:
-    """True si la frase está textual en el contexto, quitando espacios repetidos (A07 paso 5)."""
-    frase = normalizar_espacios(frase_origen)
-    return bool(frase) and frase in normalizar_espacios(contexto)
+    """True si la frase está textual en el contexto, ignorando espacios repetidos, mayúsculas y acentos (A07 paso 5, RF-32)."""
+    frase = _sin_acentos_y_minusculas(normalizar_espacios(frase_origen))
+    contexto_n = _sin_acentos_y_minusculas(normalizar_espacios(contexto))
+    return bool(frase) and frase in contexto_n
 
+
+def _sin_acentos_y_minusculas(texto: str) -> str:
+    sin_acentos = "".join(
+        c for c in unicodedata.normalize("NFKD", texto)
+        if not unicodedata.combining(c)
+    )
+    return sin_acentos.casefold()
 
 @dataclass(frozen=True)
 class ContextoDepurado:

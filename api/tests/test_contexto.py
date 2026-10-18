@@ -283,3 +283,8 @@ def test_contexto_de_proyecto_ajeno_da_404(cliente):
 def test_contexto_sin_token_da_401(cliente, metodo):
     extra = {"json": {"texto": "x"}} if metodo == "PUT" else {}
     assert cliente.request(metodo, "/proyectos/p1/contexto", **extra).status_code == 401
+
+
+def test_frase_origen_ignora_acentos_y_mayusculas():
+    from app.ia.contexto import frase_aparece_en
+    assert frase_aparece_en("Éxito en la auditoría", "el exito en la AUDITORIA es claro")
