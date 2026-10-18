@@ -701,6 +701,7 @@ components:
           items:
             type: string
     Hallazgo:
+      description: Formato único de hallazgo (ADR-0004). Es el mismo de api/app/motor/hallazgo.schema.json.
       description: Formato único de hallazgo (ADR-0004, RNF-03). Lo produce el motor, lo guarda y lo devuelve
         la API y lo muestran el tablero y el detalle.
       type: object
