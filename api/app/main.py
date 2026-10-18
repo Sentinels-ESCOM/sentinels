@@ -15,12 +15,8 @@ from app.auth import MENSAJE_SERVICIO_EXTERNO
 from app.ia.candado import cuota_diaria_desde_entorno
 from app.rutas.aceptacion_ia import router as aceptacion_ia_router
 from app.rutas.contexto_ia import router as contexto_ia_router
-<<<<<<< HEAD
 from app.rutas.carga import router as carga_router
 from app.rutas.contexto import router as contexto_router
-=======
-from app.rutas.proyectos import router as proyectos_router
->>>>>>> origin/feat/nucleo/contexto-ia
 from app.rutas.github import router as github_router
 from app.rutas.proyectos import router as proyectos_router
 from app.supabase import ErrorSupabase
@@ -49,16 +45,11 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 app.include_router(proyectos_router)
-<<<<<<< HEAD
 app.include_router(carga_router)
 app.include_router(contexto_router)
 app.include_router(aceptacion_ia_router)
 app.include_router(contexto_ia_router)
 app.include_router(github_router)
-=======
-app.include_router(aceptacion_ia_router)
-app.include_router(contexto_ia_router)
->>>>>>> origin/feat/nucleo/contexto-ia
 
 
 @app.exception_handler(RequestValidationError)
