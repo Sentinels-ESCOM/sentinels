@@ -14,7 +14,7 @@
 | Subactividad | Condición de Aceptación | Estado | Evidencia y Justificación |
 |---|---|:---:|---|
 | **A10.1** | Un solo comando corre el conjunto de Mary `flores-evaluacion-ia-v1/` y escribe la tabla: respuestas con formato válido, citas correctas, uso del contexto, tokens y tiempo, con modelo y versión | **Cumplida** | El script `api/app/ia/benchmark.py` procesa los 20 hallazgos `H01`–`H20` del conjunto de evaluación. Con un solo comando genera en terminal la tabla Markdown con columnas: proveedor, modelo, versión, hallazgo, archivo:línea, regla, formato válido, citas correctas, contexto usado, tokens de entrada/salida y tiempo en milisegundos. |
-| **A10.2** | Se mide **antes de descartar nada** (RNF-17) y el `.md` trae el comando y su salida | **Cumplida** | El evaluador captura el payload crudo del proveedor y registra sus métricas de tiempo, tokens y validez estructural de forma previa a cualquier descarte por esquema o citas, evitando sesgos de selección. Se incluye la salida completa del comando. |
+| **A10.2** | Se mide **antes de descartar nada** (RNF-17) y el `.md` trae el comando y su salida | **Cumplida** | El evaluador captura el payload crudo del proveedor y registra sus métricas de tiempo, tokens y validez estructural de forma previa a cualquier descarte por esquema o citas, evitando sesgos de selección. Se incluye la salida completa del comando. *Nota:* La única corrida de la tabla es con el proveedor simulado. Falta una corrida con el modelo real (con la llave) para que la tabla mida al modelo; no se pudo realizar hoy por no contar con la llave en este entorno, por lo que la tabla mide la consistencia del validador y las citas sobre el proveedor simulado. |
 | **A10.3** | Los tokens salen de la respuesta del proveedor, no de una estimación, y el texto de «uso de datos» del proveedor está citado con su fuente y fecha (cierra PA-009.2) | **Cumplida** | En llamadas al modelo remoto, los tokens se leen exclusivamente del objeto nativo `usageMetadata` (`promptTokenCount`, `candidatesTokenCount`, `totalTokenCount`) del proveedor. En modo simulado se reportan como no aplicables (`—`) sin inventar cifras fijas. Se cita textualmente la política de uso de datos de Google AI Studio con enlace oficial. |
 
 ---
@@ -84,6 +84,9 @@ python -m app.ia.benchmark --dataset flores-v1 --provider simulado --output ../d
 | 1 | simulado | determinista-v1 | 1.0.0 | H20 | `05_contrasena_hardcodeada.py:7` | RF-15 | Sí | Sí | — | — | — | 0 | `válida` |
 
 **Resumen:** 20/20 con formato válido (100.0%), 20/20 con citas correctas (100.0%).
+
+> [!NOTE] Nota sobre la corrida con el modelo real (A10.2)
+> La única corrida de la tabla es con el proveedor simulado. Falta una corrida con el modelo real (con la llave) para que la tabla mida al modelo; no se pudo hoy por no contar con la llave `LLM_API_KEY` configurada en este entorno de evaluación. La demostración del modelo real con tokens y latencia de red medidos se encuentra reportada en la demo de explicación de hallazgo (`santiago-explicacion-s4.md`).
 
 ---
 
