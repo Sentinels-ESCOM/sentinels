@@ -1,0 +1,130 @@
+import { apiFetch } from "@/lib/api";
+import type { Hallazgo } from "@/lib/tipos-hallazgo";
+
+export type ResultadoExplicacion =
+  | {
+      ok: true;
+      explicacion: {
+        texto: string;
+        modelo: string;
+        version: string;
+      };
+    }
+  | {
+      ok: false;
+      status: number | null;
+      detail: string;
+    };
+
+const MENSAJE_ERROR_RED =
+  "No se pudo conectar con la API. Verifica que esté disponible e inténtalo de nuevo.";
+
+function esObjeto(valor: unknown): valor is Record<string, unknown> {
+  return typeof valor === "object" && valor !== null;
+}
+
+function detailDeError(payload: unknown, status: number): string {
+  if (esObjeto(payload) && typeof payload.detail === "string" && payload.detail.trim()) {
+    return payload.detail;
+  }
+  return `La API respondió con el estado ${status}.`;
+}
+
+function mensajeDeRed(error: unknown): string | null {
+  if (error instanceof TypeError) return MENSAJE_ERROR_RED;
+  if (
+    error instanceof Error &&
+    /failed to fetch|networkerror|load failed/i.test(error.message)
+  ) {
+    return MENSAJE_ERROR_RED;
+  }
+  return null;
+}
+
+export async function solicitarExplicacion(
+  proyectoId: string,
+  hallazgo: Hallazgo,
+): Promise<ResultadoExplicacion> {
+  try {
+    const respuesta = await apiFetch(
+      `/proyectos/${encodeURIComponent(proyectoId)}/hallazgos/${encodeURIComponent(hallazgo.id)}/explicacion`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          archivo: hallazgo.archivo,
+          linea: hallazgo.linea,
+          regla: hallazgo.regla,
+          severidad: hallazgo.severidad,
+        }),
+      },
+    );
+
+    let payload: unknown;
+    try {
+      payload = await respuesta.json();
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+      payload = null;
+    }
+
+    if (!respuesta.ok) {
+      return {
+        ok: false,
+        status: respuesta.status,
+        detail: detailDeError(payload, respuesta.status),
+      };
+    }
+
+    if (!esObjeto(payload)) {
+      return {
+        ok: false,
+        status: respuesta.status,
+        detail: "La API devolvió una respuesta no válida.",
+      };
+    }
+
+    if (typeof payload.explicacion !== "string" || !payload.explicacion.trim()) {
+      const advertencia = Array.isArray(payload.advertencias)
+        ? payload.advertencias.find((item): item is string => typeof item === "string")
+        : undefined;
+      return {
+        ok: false,
+        status: respuesta.status,
+        detail: advertencia ?? "La API no generó una explicación.",
+      };
+    }
+
+    if (
+      typeof payload.modelo !== "string" ||
+      typeof payload.version !== "string" ||
+      payload.estado !== "sin validar"
+    ) {
+      return {
+        ok: false,
+        status: respuesta.status,
+        detail: "La API devolvió una respuesta no válida.",
+      };
+    }
+
+    return {
+      ok: true,
+      explicacion: {
+        texto: payload.explicacion,
+        modelo: payload.modelo,
+        version: payload.version,
+      },
+    };
+  } catch (error) {
+    const mensajeRed = mensajeDeRed(error);
+    if (mensajeRed) return { ok: false, status: null, detail: mensajeRed };
+    return {
+      ok: false,
+      status: null,
+      detail:
+        error instanceof Error
+          ? error.message
+          : "No fue posible solicitar la explicación.",
+    };
+  }
+}
