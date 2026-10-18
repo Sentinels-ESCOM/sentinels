@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from app.auth import MENSAJE_SERVICIO_EXTERNO
 from app.ia.candado import cuota_diaria_desde_entorno
 from app.rutas.aceptacion_ia import router as aceptacion_ia_router
+from app.rutas.analisis import router as analisis_router
 from app.rutas.contexto_ia import router as contexto_ia_router
 from app.rutas.carga import router as carga_router
 from app.rutas.contexto import router as contexto_router
@@ -51,6 +52,7 @@ app.include_router(contexto_router)
 app.include_router(aceptacion_ia_router)
 app.include_router(contexto_ia_router)
 app.include_router(explicacion_router)
+app.include_router(analisis_router)
 app.include_router(github_router)
 
 
