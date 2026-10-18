@@ -1,0 +1,497 @@
+'use client';
+
+import React, { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { apiFetch } from '@/lib/api';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Card, CardContent } from '@/components/ui/card';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+
+interface ArchivoInfo {
+  ruta: string;
+  lineas: number;
+  analizable: boolean;
+}
+
+interface RespuestaArchivos {
+  archivos?: ArchivoInfo[];
+}
+
+interface RespuestaContexto {
+  texto?: string;
+  contexto?: string;
+}
+
+export default function DetalleProyectoPage() {
+  const params = useParams();
+  const proyectoId = params.id as string;
+
+  const [pestanaActiva, setPestanaActiva] = useState<'zip' | 'github' | 'pegar'>('zip');
+
+  const [archivoZip, setArchivoZip] = useState<File | null>(null);
+  const [urlGithub, setUrlGithub] = useState('');
+  const [nombreArchivoPegado, setNombreArchivoPegado] = useState('main.py');
+  const [codigoPegado, setCodigoPegado] = useState('');
+
+  const [enviando, setEnviando] = useState(false);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const [mensajeExito, setMensajeExito] = useState<string | null>(null);
+
+  const [archivos, setArchivos] = useState<ArchivoInfo[]>([]);
+  const [errorArchivos, setErrorArchivos] = useState<string | null>(null);
+
+  const [contexto, setContexto] = useState('');
+  const [guardandoContexto, setGuardandoContexto] = useState(false);
+  const [errorContexto, setErrorContexto] = useState<string | null>(null);
+  const [contextoGuardadoMsg, setContextoGuardadoMsg] = useState(false);
+
+  // Consulta de archivos cargados (A12.3)
+  const cargarArchivos = useCallback(async () => {
+    setErrorArchivos(null);
+    try {
+      const data = (await apiFetch(`/proyectos/${proyectoId}/archivos`)) as RespuestaArchivos;
+      if (data?.archivos) {
+        setArchivos(data.archivos);
+      }
+    } catch (err: unknown) {
+      setArchivos([]);
+      setErrorArchivos(err instanceof Error ? err.message : 'No se pudieron consultar los archivos');
+    }
+  }, [proyectoId]);
+
+  // Consulta de contexto persistido con GET (SP4-A12.3)
+  const cargarContexto = useCallback(async () => {
+    try {
+      const data = (await apiFetch(`/proyectos/${proyectoId}/contexto`)) as RespuestaContexto;
+      if (typeof data?.texto === 'string') {
+        setContexto(data.texto);
+      } else if (typeof data?.contexto === 'string') {
+        setContexto(data.contexto);
+      }
+    } catch {
+      // Si aún no hay contexto registrado o la API devuelve 404, permanece vacío
+    }
+  }, [proyectoId]);
+
+  useEffect(() => {
+    cargarArchivos();
+    cargarContexto();
+  }, [cargarArchivos, cargarContexto]);
+
+  // Subir archivo ZIP (RF-03)
+  const handleSubirZip = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!archivoZip) {
+      setErrorCarga('Selecciona un archivo .zip para continuar');
+      return;
+    }
+
+    setEnviando(true);
+    setErrorCarga(null);
+    setMensajeExito(null);
+
+    const formData = new FormData();
+    formData.append('archivo', archivoZip);
+
+    try {
+      const data = (await apiFetch(`/proyectos/${proyectoId}/zip`, {
+        method: 'POST',
+        body: formData,
+      })) as RespuestaArchivos;
+      if (data?.archivos) setArchivos(data.archivos);
+      setMensajeExito('Archivo zip procesado correctamente');
+      setArchivoZip(null);
+    } catch (err: unknown) {
+      const mensaje = err instanceof Error ? err.message : 'Error al validar el archivo zip (422)';
+      setErrorCarga(mensaje);
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  // Cargar repositorio GitHub (RF-04)
+  const handleCargarGithub = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!urlGithub.trim()) {
+      setErrorCarga('Ingresa la URL del repositorio público');
+      return;
+    }
+
+    setEnviando(true);
+    setErrorCarga(null);
+    setMensajeExito(null);
+
+    try {
+      const data = (await apiFetch(`/proyectos/${proyectoId}/github`, {
+        method: 'POST',
+        body: JSON.stringify({ url: urlGithub.trim() }),
+      })) as RespuestaArchivos;
+      if (data?.archivos) setArchivos(data.archivos);
+      setMensajeExito('Repositorio descargado y procesado correctamente');
+      setUrlGithub('');
+    } catch (err: unknown) {
+      const mensaje = err instanceof Error ? err.message : 'Error al procesar el repositorio de GitHub';
+      setErrorCarga(mensaje);
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  // Pegar código Python (RF-05)
+  const handlePegarCodigo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!codigoPegado.trim()) {
+      setErrorCarga('El código no puede estar vacío');
+      return;
+    }
+
+    setEnviando(true);
+    setErrorCarga(null);
+    setMensajeExito(null);
+
+    try {
+      const data = (await apiFetch(`/proyectos/${proyectoId}/pegado`, {
+        method: 'POST',
+        body: JSON.stringify({
+          nombre_archivo: nombreArchivoPegado.trim() || 'main.py',
+          codigo: codigoPegado,
+        }),
+      })) as RespuestaArchivos;
+      if (data?.archivos) setArchivos(data.archivos);
+      setMensajeExito('Código guardado correctamente');
+    } catch (err: unknown) {
+      const mensaje = err instanceof Error ? err.message : 'Error al guardar el código';
+      setErrorCarga(mensaje);
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  // Subir archivo de contexto (.md o .txt)
+  const handleSubirArchivoContexto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const texto = await file.text();
+      setContexto(texto);
+    }
+  };
+
+  // Guardar contexto de negocio con PUT (RF-06, RN-08)
+  const handleGuardarContexto = async () => {
+    setGuardandoContexto(true);
+    setErrorContexto(null);
+    setContextoGuardadoMsg(false);
+    try {
+      await apiFetch(`/proyectos/${proyectoId}/contexto`, {
+        method: 'PUT',
+        body: JSON.stringify({ texto: contexto }),
+      });
+      setContextoGuardadoMsg(true);
+      setTimeout(() => setContextoGuardadoMsg(false), 3000);
+    } catch (err: unknown) {
+      setErrorContexto(err instanceof Error ? err.message : 'Error al guardar el contexto');
+    } finally {
+      setGuardandoContexto(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-fondo text-texto font-sans p-6 sm:p-10">
+      <div className="max-w-5xl mx-auto space-y-6">
+
+        {/* Encabezado y navegación */}
+        <div className="border-b border-borde pb-4">
+          <Link href="/proyectos" className="text-meta text-marca hover:text-marca-hover font-medium">
+            ← Volver a lista de proyectos
+          </Link>
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mt-2">
+            <div>
+              <h1 className="text-h1 font-bold text-marca">Cargar Código y Contexto</h1>
+              <span className="text-meta font-mono text-texto-suave">
+                ID: {proyectoId}
+              </span>
+            </div>
+            <Link
+              href={`/proyectos/${proyectoId}/analisis`}
+              className="no-underline bg-acento hover:bg-acento-hover text-marca px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
+            >
+              Ir al tablero de análisis ➔
+            </Link>
+          </div>
+        </div>
+
+        {/* SECCIÓN 1: PESTAÑAS DE CARGA DE CÓDIGO (A12.4) */}
+        <Card className="bg-superficie border-borde shadow-sm">
+          <CardContent className="p-6 space-y-4">
+            <h2 className="text-cuerpo font-bold uppercase tracking-wide text-texto">
+              1. Origen del Código Python (RN-01)
+            </h2>
+
+            <div className="flex border-b border-borde gap-2 text-meta font-medium">
+              <button
+                type="button"
+                onClick={() => {
+                  setPestanaActiva('zip');
+                  setErrorCarga(null);
+                }}
+                className={`pb-2.5 px-3 border-b-2 transition-colors ${
+                  pestanaActiva === 'zip'
+                    ? 'border-marca text-marca font-bold'
+                    : 'border-transparent text-texto-suave hover:text-texto'
+                }`}
+              >
+                Archivo ZIP (RF-03)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPestanaActiva('github');
+                  setErrorCarga(null);
+                }}
+                className={`pb-2.5 px-3 border-b-2 transition-colors ${
+                  pestanaActiva === 'github'
+                    ? 'border-marca text-marca font-bold'
+                    : 'border-transparent text-texto-suave hover:text-texto'
+                }`}
+              >
+                Repositorio GitHub (RF-04)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPestanaActiva('pegar');
+                  setErrorCarga(null);
+                }}
+                className={`pb-2.5 px-3 border-b-2 transition-colors ${
+                  pestanaActiva === 'pegar'
+                    ? 'border-marca text-marca font-bold'
+                    : 'border-transparent text-texto-suave hover:text-texto'
+                }`}
+              >
+                Pegar Código (RF-05)
+              </button>
+            </div>
+
+            {errorCarga && (
+              <Alert className="bg-error-suave border-error text-error">
+                <AlertDescription className="text-meta font-medium">
+                  ⚠ {errorCarga}
+                </AlertDescription>
+              </Alert>
+            )}
+            {mensajeExito && (
+              <Alert className="bg-exito-suave border-exito text-exito">
+                <AlertDescription className="text-meta font-medium">
+                  ✔ {mensajeExito}
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {pestanaActiva === 'zip' && (
+              <form onSubmit={handleSubirZip} className="space-y-4 pt-2">
+                <div className="border-2 border-dashed border-borde-control rounded-lg p-6 text-center bg-fondo hover:bg-superficie-suave transition-colors">
+                  <input
+                    type="file"
+                    accept=".zip"
+                    onChange={(e) => setArchivoZip(e.target.files?.[0] || null)}
+                    className="block w-full text-meta text-texto-secundario file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-meta file:font-semibold file:bg-marca file:text-texto-sobre-marca hover:file:bg-marca-hover cursor-pointer"
+                  />
+                  <p className="text-meta text-texto-suave mt-2">
+                    Límite máximo 5 MB. Solo se analizan archivos .py; se rechazan binarios y rutas peligrosas (../).
+                  </p>
+                </div>
+                <Button
+                  type="submit"
+                  disabled={enviando || !archivoZip}
+                  className="bg-acento hover:bg-acento-hover text-marca font-semibold"
+                >
+                  {enviando ? 'Validando y cargando...' : 'Subir archivo ZIP'}
+                </Button>
+              </form>
+            )}
+
+            {pestanaActiva === 'github' && (
+              <form onSubmit={handleCargarGithub} className="space-y-4 pt-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="url-github" className="text-meta font-medium text-texto">
+                    URL del repositorio público de GitHub
+                  </Label>
+                  <Input
+                    id="url-github"
+                    type="url"
+                    placeholder="https://github.com/usuario/repositorio"
+                    value={urlGithub}
+                    onChange={(e) => setUrlGithub(e.target.value)}
+                    className="bg-fondo border-borde-control text-texto text-cuerpo"
+                  />
+                </div>
+                <Button
+                  type="submit"
+                  disabled={enviando || !urlGithub}
+                  className="bg-acento hover:bg-acento-hover text-marca font-semibold"
+                >
+                  {enviando ? 'Descargando y validando...' : 'Descargar desde GitHub'}
+                </Button>
+              </form>
+            )}
+
+            {pestanaActiva === 'pegar' && (
+              <form onSubmit={handlePegarCodigo} className="space-y-4 pt-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="nombre-archivo" className="text-meta font-medium text-texto">
+                    Nombre del archivo
+                  </Label>
+                  <Input
+                    id="nombre-archivo"
+                    type="text"
+                    value={nombreArchivoPegado}
+                    onChange={(e) => setNombreArchivoPegado(e.target.value)}
+                    className="w-full sm:w-64 bg-fondo border-borde-control text-texto text-cuerpo"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="codigo-python" className="text-meta font-medium text-texto">
+                    Código Python
+                  </Label>
+                  <Textarea
+                    id="codigo-python"
+                    rows={8}
+                    placeholder="def mi_funcion():&#10;    pass"
+                    value={codigoPegado}
+                    onChange={(e) => setCodigoPegado(e.target.value)}
+                    className="bg-fondo border-borde-control text-texto font-mono text-codigo"
+                  />
+                </div>
+                <Button
+                  type="submit"
+                  disabled={enviando || !codigoPegado}
+                  className="bg-acento hover:bg-acento-hover text-marca font-semibold"
+                >
+                  {enviando ? 'Guardando código...' : 'Guardar código pegado'}
+                </Button>
+              </form>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* SECCIÓN 2: LISTA DE ARCHIVOS Y CONTEXTO (A12.3) */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+          <Card className="bg-superficie border-borde shadow-sm">
+            <CardContent className="p-5 space-y-3">
+              <h2 className="text-cuerpo font-bold uppercase tracking-wide text-texto">
+                Archivos del Proyecto ({archivos.length})
+              </h2>
+              {errorArchivos && (
+                <p className="text-meta text-error font-medium">⚠ {errorArchivos}</p>
+              )}
+              <div className="border border-borde rounded-md overflow-hidden max-h-64 overflow-y-auto">
+                {archivos.length === 0 ? (
+                  <div className="p-4 text-center text-meta text-texto-suave">
+                    No hay archivos cargados en este proyecto.
+                  </div>
+                ) : (
+                  <Table>
+                    <TableHeader className="bg-superficie-suave border-b border-borde">
+                      <TableRow>
+                        <TableHead className="text-meta font-semibold text-texto-secundario">Ruta</TableHead>
+                        <TableHead className="text-meta font-semibold text-texto-secundario text-right">Líneas</TableHead>
+                        <TableHead className="text-meta font-semibold text-texto-secundario text-center">Estado</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {archivos.map((arch, idx) => (
+                        <TableRow key={idx} className="hover:bg-superficie-suave">
+                          <TableCell className="font-mono text-codigo text-texto truncate max-w-[180px]">
+                            {arch.ruta}
+                          </TableCell>
+                          <TableCell className="text-right text-meta text-texto-secundario">
+                            {arch.lineas}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            {arch.analizable ? (
+                              <span className="inline-block bg-exito-suave text-exito text-meta px-2 py-0.5 rounded font-medium">
+                                Analizable
+                              </span>
+                            ) : (
+                              <span className="inline-block bg-superficie-suave text-texto-suave text-meta px-2 py-0.5 rounded">
+                                no analizado
+                              </span>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-superficie border-borde shadow-sm flex flex-col justify-between">
+            <CardContent className="p-5 space-y-3 flex flex-col justify-between h-full">
+              <div>
+                <div className="flex justify-between items-center mb-1">
+                  <h2 className="text-cuerpo font-bold uppercase tracking-wide text-texto">
+                    Contexto de Negocio (RF-06)
+                  </h2>
+                  <label className="text-meta text-marca hover:text-marca-hover underline cursor-pointer font-medium">
+                    Subir .md / .txt
+                    <input
+                      type="file"
+                      accept=".md,.txt"
+                      onChange={handleSubirArchivoContexto}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+                <p className="text-meta text-texto-suave mb-2">
+                  Opcional (RN-08). Reglas de negocio y requerimientos para que la IA contextualice hallazgos.
+                </p>
+                <Textarea
+                  rows={6}
+                  value={contexto}
+                  onChange={(e) => setContexto(e.target.value)}
+                  placeholder="Escribe reglas de negocio o pega la especificación..."
+                  className="bg-fondo border-borde-control text-texto text-cuerpo resize-none"
+                />
+              </div>
+
+              <div className="flex justify-between items-center pt-2">
+                {errorContexto && (
+                  <span className="text-meta text-error font-medium">⚠ {errorContexto}</span>
+                )}
+                {contextoGuardadoMsg && (
+                  <span className="text-meta text-exito font-medium">✔ Contexto guardado</span>
+                )}
+                {!errorContexto && !contextoGuardadoMsg && <span />}
+                <Button
+                  type="button"
+                  onClick={handleGuardarContexto}
+                  disabled={guardandoContexto}
+                  className="bg-acento hover:bg-acento-hover text-marca font-semibold"
+                >
+                  {guardandoContexto ? 'Guardando...' : 'Guardar contexto'}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+        </div>
+
+      </div>
+    </div>
+  );
+}
