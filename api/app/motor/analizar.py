@@ -23,7 +23,6 @@ class Hallazgo(TypedDict):
 VERSION_MOTOR = "0.1.0"
 
 # Lo que el motor evalúa (RN-06): lo que no está aquí no se evaluó.
-REGLAS_RUFF = ("N", "D", "E501", "F401", "F841")
 REGLAS_EVALUADAS = (
     "ruff N801", "ruff N802", "ruff N803", "ruff N806", "ruff N815", "ruff N816",
     "ruff D100", "ruff D101", "ruff D102", "ruff D103",
@@ -101,7 +100,7 @@ def _analizar_ruff(ruta: str, contenido: str, version: str) -> list[Hallazgo]:
                 "--output-format", "json",
                 "--stdin-filename", ruta,
                 "-",
-                "--select", "N,D,E501,F401,F841",
+                "--select", ",".join(r.split()[1] for r in REGLAS_EVALUADAS if r.startswith("ruff ")),
             ],
             input=contenido.encode(),
             capture_output=True,

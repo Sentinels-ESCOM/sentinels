@@ -97,3 +97,16 @@ def test_si_ruff_no_esta_el_motor_falla_en_vez_de_dar_cero_hallazgos(monkeypatch
     monkeypatch.setattr(subprocess, "run", sin_ruff)
     with pytest.raises(MotorNoDisponible):
         analizar([_leer("rf07_nombres.py")])
+
+
+def test_toda_regla_de_un_hallazgo_esta_en_las_reglas_evaluadas():
+    """RN-06: el reporte no puede traer un hallazgo de una regla que dice no haber evaluado."""
+    from app.motor import REGLAS_EVALUADAS
+
+    raro = (
+        '"""Mod."""\n\n\ndef f(a):\n    """docstring sin punto y en\n    dos lineas sin resumen"""\n'
+        "    l = 1\n    return a\n\n\nclass myError(Exception):\n    pass\n"
+    )
+    hallazgos = analizar([{"ruta": "raro.py", "contenido": raro}] + [_leer(n) for n in ARCHIVOS_CORPUS])
+    fuera = {h["regla"] for h in hallazgos} - set(REGLAS_EVALUADAS)
+    assert fuera == set()
