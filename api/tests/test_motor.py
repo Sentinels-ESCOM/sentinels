@@ -48,3 +48,52 @@ def test_rf11_detecta_codigo_muerto_o_duplicado():
 def test_rf12_detecta_manejo_de_errores():
     hallazgos = analizar([_leer("rf12_errores.py")])
     assert any(h["rf"] == "RF-12" for h in hallazgos)
+
+
+# --- S016: el motor entrega el formato único de Jess (ADR-0004) --------------------------------
+
+import pytest  # noqa: E402
+
+from app.hallazgos import validar_hallazgo  # noqa: E402
+
+ARCHIVOS_CORPUS = sorted(p.name for p in CORPUS.glob("*.py"))
+
+
+@pytest.mark.parametrize("nombre", ARCHIVOS_CORPUS)
+def test_cada_hallazgo_del_motor_cumple_el_esquema(nombre):
+    for h in analizar([_leer(nombre)]):
+        validar_hallazgo(h)
+
+
+def test_ids_unicos_en_un_analisis_de_varios_archivos():
+    hallazgos = analizar([_leer(n) for n in ARCHIVOS_CORPUS])
+    ids = [h["id"] for h in hallazgos]
+    assert len(ids) == len(set(ids))
+
+
+def test_regla_de_ruff_lleva_el_prefijo_de_la_herramienta():
+    hallazgos = analizar([_leer("rf07_nombres.py")])
+    de_ruff = [h for h in hallazgos if h["instrumento"]["nombre"] == "ruff"]
+    assert de_ruff
+    assert all(h["regla"].startswith("ruff ") for h in de_ruff)
+
+
+def test_reglas_evaluadas_y_version_del_motor_se_exponen():
+    from app.motor import REGLAS_EVALUADAS, VERSION_MOTOR
+
+    assert VERSION_MOTOR == "0.1.0"
+    assert "ruff N802" in REGLAS_EVALUADAS
+    assert "regla propia except-sin-tipo" in REGLAS_EVALUADAS
+
+
+def test_si_ruff_no_esta_el_motor_falla_en_vez_de_dar_cero_hallazgos(monkeypatch):
+    import subprocess
+
+    from app.motor import MotorNoDisponible
+
+    def sin_ruff(*_a, **_k):
+        raise FileNotFoundError("ruff")
+
+    monkeypatch.setattr(subprocess, "run", sin_ruff)
+    with pytest.raises(MotorNoDisponible):
+        analizar([_leer("rf07_nombres.py")])
