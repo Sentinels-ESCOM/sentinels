@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { apiFetch } from '@/lib/api';
+import { apiJson } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -61,7 +61,7 @@ export default function DetalleProyectoPage() {
   const cargarArchivos = useCallback(async () => {
     setErrorArchivos(null);
     try {
-      const data = (await apiFetch(`/proyectos/${proyectoId}/archivos`)) as RespuestaArchivos;
+      const data = (await apiJson(`/proyectos/${proyectoId}/archivos`)) as RespuestaArchivos;
       if (data?.archivos) {
         setArchivos(data.archivos);
       }
@@ -74,7 +74,7 @@ export default function DetalleProyectoPage() {
   // Consulta de contexto persistido con GET (SP4-A12.3)
   const cargarContexto = useCallback(async () => {
     try {
-      const data = (await apiFetch(`/proyectos/${proyectoId}/contexto`)) as RespuestaContexto;
+      const data = (await apiJson(`/proyectos/${proyectoId}/contexto`)) as RespuestaContexto;
       if (typeof data?.texto === 'string') {
         setContexto(data.texto);
       } else if (typeof data?.contexto === 'string') {
@@ -106,7 +106,7 @@ export default function DetalleProyectoPage() {
     formData.append('archivo', archivoZip);
 
     try {
-      const data = (await apiFetch(`/proyectos/${proyectoId}/zip`, {
+      const data = (await apiJson(`/proyectos/${proyectoId}/zip`, {
         method: 'POST',
         body: formData,
       })) as RespuestaArchivos;
@@ -134,7 +134,7 @@ export default function DetalleProyectoPage() {
     setMensajeExito(null);
 
     try {
-      const data = (await apiFetch(`/proyectos/${proyectoId}/github`, {
+      const data = (await apiJson(`/proyectos/${proyectoId}/github`, {
         method: 'POST',
         body: JSON.stringify({ url: urlGithub.trim() }),
       })) as RespuestaArchivos;
@@ -162,7 +162,7 @@ export default function DetalleProyectoPage() {
     setMensajeExito(null);
 
     try {
-      const data = (await apiFetch(`/proyectos/${proyectoId}/pegado`, {
+      const data = (await apiJson(`/proyectos/${proyectoId}/pegado`, {
         method: 'POST',
         body: JSON.stringify({
           nombre_archivo: nombreArchivoPegado.trim() || 'main.py',
@@ -194,7 +194,7 @@ export default function DetalleProyectoPage() {
     setErrorContexto(null);
     setContextoGuardadoMsg(false);
     try {
-      await apiFetch(`/proyectos/${proyectoId}/contexto`, {
+      await apiJson(`/proyectos/${proyectoId}/contexto`, {
         method: 'PUT',
         body: JSON.stringify({ texto: contexto }),
       });
