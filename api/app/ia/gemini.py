@@ -8,6 +8,7 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from .contexto import delimitar_contexto, esquema_contexto, instrucciones_contexto
 from .contracts import EXPLANATION_SCHEMA, ExplanationRequest, ResponseValidationError
 from .provider import ProviderUnavailableError
 
@@ -87,6 +88,35 @@ class GeminiProvider:
                 "maxOutputTokens": max_output_tokens,
                 "responseMimeType": "application/json",
                 "responseJsonSchema": EXPLANATION_SCHEMA,
+            },
+        }
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
+        return Request(
+            url,
+            data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+            headers={"Content-Type": "application/json", "x-goog-api-key": self.api_key},
+            method="POST",
+        )
+
+    async def generate_context_elements(
+        self, context_text: str, max_output_tokens: int
+    ) -> Mapping[str, Any]:
+        """SP3-A07: mismo transporte y mismo modelo; instrucciones y esquema propios del contexto."""
+        payload = self._build_context_payload(context_text, max_output_tokens)
+        response = await asyncio.to_thread(self._transport, payload, self.timeout_seconds)
+        return self._extract_json(response)
+
+    def _build_context_payload(self, context_text: str, max_output_tokens: int) -> Request:
+        body: dict[str, Any] = {
+            "systemInstruction": {"parts": [{"text": instrucciones_contexto()}]},
+            "contents": [
+                {"role": "user", "parts": [{"text": delimitar_contexto(context_text)}]}
+            ],
+            "generationConfig": {
+                "temperature": 0,
+                "maxOutputTokens": max_output_tokens,
+                "responseMimeType": "application/json",
+                "responseJsonSchema": esquema_contexto(),
             },
         }
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"

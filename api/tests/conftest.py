@@ -122,6 +122,7 @@ class SupabaseFalso:
         self.filas.remove(proyecto)
         self.archivos.pop(proyecto_id, None)  # la base real borra en cascada
         self.contextos.pop(proyecto_id, None)
+        self.analisis = [a for a in getattr(self, "analisis", []) if a["proyecto_id"] != proyecto_id]
         return True
 
     def reemplazar_archivos(self, token, owner_id, proyecto_id, filas):
@@ -140,11 +141,64 @@ class SupabaseFalso:
         self._dueno(token)
         return self.contextos.get(proyecto_id)
 
+    def leer_archivo(self, token, proyecto_id, ruta):
+        self._dueno(token)
+        filas = self.archivos.get(proyecto_id, [])
+        return next((f for f in filas if f["ruta"] == ruta), None)
+
     def guardar_contexto(self, token, owner_id, proyecto_id, texto, actualizado_en):
         self._dueno(token)
         fila = {"texto": texto, "updated_at": actualizado_en}
         self.contextos[proyecto_id] = fila
         return fila
+
+    # --- SP4-A19 (S016): análisis y hallazgos, con la RLS de la migración de A19 ----------------
+
+    def archivos_analizables(self, token, proyecto_id):
+        dueno = self._dueno(token)
+        filas = self.archivos.get(proyecto_id, [])
+        return [
+            {"ruta": f["ruta"], "contenido": f["contenido"]}
+            for f in sorted(filas, key=lambda f: f["ruta"])
+            if f["analizable"] and f.get("owner_id", dueno) == dueno
+        ]
+
+    def guardar_analisis(self, token, owner_id, proyecto_id, resumen, hallazgos):
+        dueno = self._dueno(token)
+        if owner_id != dueno or not self.proyecto_visible(token, proyecto_id):
+            raise ErrorSupabase("403")
+        if not hasattr(self, "analisis"):
+            self.analisis = []
+        n = len(self.analisis) + 1
+        fila = dict(resumen, id=f"00000000-0000-4000-8000-{n:012d}", owner_id=dueno,
+                    proyecto_id=proyecto_id, created_at=f"2026-10-18T06:00:{n:02d}Z")
+        fila["hallazgos"] = [
+            dict({k: v for k, v in h.items() if k != "id"},
+                 id=f"10000000-0000-4000-8000-{n:04d}{i:08d}", clave=h["id"])
+            for i, h in enumerate(hallazgos, 1)
+        ]
+        self.analisis.append(fila)
+        return {k: v for k, v in fila.items() if k != "hallazgos"}
+
+    def ultimo_analisis(self, token, proyecto_id):
+        dueno = self._dueno(token)
+        mios = [a for a in getattr(self, "analisis", [])
+                if a["owner_id"] == dueno and a["proyecto_id"] == proyecto_id]
+        if not mios:
+            return None
+        ultimo = dict(mios[-1])
+        ultimo["hallazgos"] = [{k: v for k, v in h.items() if k != "clave"}
+                               for h in ultimo["hallazgos"]]
+        return ultimo
+
+    def obtener_hallazgo(self, token, proyecto_id, hallazgo_id):
+        dueno = self._dueno(token)
+        for a in getattr(self, "analisis", []):
+            if a["owner_id"] == dueno and a["proyecto_id"] == proyecto_id:
+                for h in a["hallazgos"]:
+                    if h["id"] == hallazgo_id:
+                        return dict(h)
+        return None
 
     def agregar_proyecto(self, owner_id, proyecto_id):
         """Proyecto con id uuid, como en la base real (crear_proyecto usa p1, p2…)."""
