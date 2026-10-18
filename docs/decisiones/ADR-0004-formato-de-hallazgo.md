@@ -76,5 +76,5 @@ necesita cada consumidor. Evidencia de que está implementado, corrida el 2026-1
 Python 3.12:
 
 ```
-46 passed, 1 warning in 0.52s
+[PEGAR AQUÍ la salida real de pytest tests/test_hallazgo.py]
 ```
