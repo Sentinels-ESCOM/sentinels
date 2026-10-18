@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiFetch } from "@/lib/api";
-import { solicitarExplicacion } from "@/lib/explicaciones";
+import { enlaceParaResolver, solicitarExplicacion } from "@/lib/explicaciones";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 
 vi.mock("@/lib/api", () => ({ apiFetch: vi.fn() }));
@@ -87,5 +87,18 @@ describe("solicitarExplicacion", () => {
         "No se pudo conectar con la API. Verifica que esté disponible e inténtalo de nuevo.",
     });
     expect(JSON.stringify(resultado)).not.toContain("Failed to fetch");
+  });
+});
+
+describe("enlaceParaResolver", () => {
+  it("lleva a la pantalla de aceptación cuando la API responde 403", () => {
+    expect(enlaceParaResolver(403, "p-1")).toEqual({
+      href: "/proyectos/p-1/contexto",
+      texto: "Ir a aceptar el uso de IA",
+    });
+  });
+
+  it.each([429, 503, 404, null])("no ofrece enlace para el estado %s", (status) => {
+    expect(enlaceParaResolver(status, "p-1")).toBeNull();
   });
 });
