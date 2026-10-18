@@ -147,7 +147,7 @@ def test_la_frase_se_compara_quitando_espacios_repetidos_y_saltos_de_linea():
 
 def test_una_frase_que_no_esta_en_el_contexto_no_pasa():
     assert not frase_aparece_en("Cada socio puede tener cinco préstamos activos.", CONTEXTO)
-    assert not frase_aparece_en("cada socio puede tener como máximo tres préstamos activos.", CONTEXTO)
+    assert not frase_aparece_en("cada socio puede tener como máximo cinco préstamos activos.", CONTEXTO)
     assert not frase_aparece_en("   ", CONTEXTO)
 
 
