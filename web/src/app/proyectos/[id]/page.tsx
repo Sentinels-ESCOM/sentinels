@@ -223,12 +223,20 @@ export default function DetalleProyectoPage() {
                 ID: {proyectoId}
               </span>
             </div>
+            <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/proyectos/${proyectoId}/contexto`}
+              className="no-underline border border-borde hover:bg-superficie-suave text-texto px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
+            >
+              Aceptación de IA
+            </Link>
             <Link
               href={`/proyectos/${proyectoId}/analisis`}
               className="no-underline bg-acento hover:bg-acento-hover text-marca px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
             >
               Ir al tablero de análisis ➔
             </Link>
+            </div>
           </div>
         </div>
 

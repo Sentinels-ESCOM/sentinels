@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import {
   Alert,
@@ -13,7 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { BadgeIa } from "@/components/sentinels/badge-ia";
-import { solicitarExplicacion } from "@/lib/explicaciones";
+import { enlaceParaResolver, solicitarExplicacion } from "@/lib/explicaciones";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 
 type EstadoPanel =
@@ -25,7 +26,7 @@ type EstadoPanel =
       modelo: string;
       version: string;
     }
-  | { tipo: "error"; mensaje: string };
+  | { tipo: "error"; mensaje: string; status: number | null };
 
 export function ExplicacionHallazgo({
   proyectoId,
@@ -42,7 +43,7 @@ export function ExplicacionHallazgo({
     if (resultado.ok) {
       setEstado({ tipo: "con-explicacion", ...resultado.explicacion });
     } else {
-      setEstado({ tipo: "error", mensaje: resultado.detail });
+      setEstado({ tipo: "error", mensaje: resultado.detail, status: resultado.status });
     }
   }
 
@@ -74,7 +75,20 @@ export function ExplicacionHallazgo({
         ) : null}
         {estado.tipo === "error" ? (
           <Alert estado="error">
-            <AlertDescription>{estado.mensaje}</AlertDescription>
+            <AlertDescription>
+              {estado.mensaje}
+              {(() => {
+                const enlace = enlaceParaResolver(estado.status, proyectoId);
+                return enlace ? (
+                  <>
+                    {" "}
+                    <Link href={enlace.href} className="font-semibold underline">
+                      {enlace.texto}
+                    </Link>
+                  </>
+                ) : null;
+              })()}
+            </AlertDescription>
           </Alert>
         ) : null}
       </CardContent>
