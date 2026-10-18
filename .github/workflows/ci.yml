@@ -1,6 +1,8 @@
 name: CI
 
 on:
+  push:
+    branches: [develop]
   pull_request:
     branches: [develop, main]
 
@@ -13,7 +15,7 @@ concurrency:
 
 jobs:
   web:
-    name: Web (lint y build)
+    name: Web (lint, build y test)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -29,6 +31,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+      - run: npm test
 
   api:
     name: API (pytest)

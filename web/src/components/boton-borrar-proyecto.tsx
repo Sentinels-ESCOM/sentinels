@@ -1,15 +1,43 @@
 "use client";
 
 import { useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { apiFetch } from "@/lib/api";
 
 type BotonBorrarProyectoProps = {
   projectId: string;
+  projectName: string;
   onDeleted: (projectId: string) => void;
 };
 
+function getDeleteErrorMessage(status: number): string {
+  if (status === 401) {
+    return "Tu sesión venció. Inicia sesión de nuevo e inténtalo.";
+  }
+  if (status === 404) {
+    return "No se encontró el proyecto o no tienes permiso para borrarlo.";
+  }
+  if (status === 503) {
+    return "La API no está disponible en este momento. Inténtalo más tarde.";
+  }
+  return "No se pudo borrar el proyecto. Inténtalo de nuevo.";
+}
+
 export function BotonBorrarProyecto({
   projectId,
+  projectName,
   onDeleted,
 }: BotonBorrarProyectoProps) {
   const [isConfirming, setIsConfirming] = useState(false);
@@ -17,6 +45,8 @@ export function BotonBorrarProyecto({
   const [error, setError] = useState("");
 
   async function handleDelete() {
+    if (isDeleting) return;
+
     setError("");
     setIsDeleting(true);
 
@@ -26,90 +56,71 @@ export function BotonBorrarProyecto({
       });
 
       if (!response.ok) {
-        setError("No se pudo borrar el proyecto.");
+        setError(getDeleteErrorMessage(response.status));
         return;
       }
+
+      onDeleted(projectId);
+      setIsConfirming(false);
     } catch {
-      setError("No se pudo borrar el proyecto.");
-      return;
+      setError(
+        "No se pudo conectar con la API. Revisa tu conexión e inténtalo de nuevo.",
+      );
     } finally {
       setIsDeleting(false);
     }
-
-    onDeleted(projectId);
-    setIsConfirming(false);
-  }
-
-  function cancelDelete() {
-    setError("");
-    setIsConfirming(false);
   }
 
   return (
-    <>
-      <button
-        className="rounded-lg border border-critica px-3 py-2 font-medium text-critica focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento hover:bg-superficie-suave"
-        onClick={() => {
+    <AlertDialog
+      open={isConfirming}
+      onOpenChange={(open) => {
+        if (!isDeleting) {
           setError("");
-          setIsConfirming(true);
-        }}
-        type="button"
-      >
-        Borrar proyecto
-      </button>
+          setIsConfirming(open);
+        }
+      }}
+    >
+      <AlertDialogTrigger asChild>
+        <Button
+          type="button"
+          variant="destructivo"
+          onClick={() => setError("")}
+        >
+          Borrar proyecto
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>¿Borrar «{projectName}»?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Esta acción elimina el proyecto y no se puede deshacer.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
-      {isConfirming && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-marca/50 p-4">
-          <section
-            aria-describedby="confirmar-borrado-descripcion"
-            aria-labelledby="confirmar-borrado-titulo"
-            aria-modal="true"
-            className="w-full max-w-md rounded-2xl border border-borde bg-superficie p-6 text-texto shadow-xl"
-            role="alertdialog"
+        {error && (
+          <Alert estado="error">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+
+        <AlertDialogFooter className="mt-2">
+          <AlertDialogCancel disabled={isDeleting}>
+            Cancelar
+          </AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructivo"
+            disabled={isDeleting}
+            aria-busy={isDeleting}
+            onClick={(event) => {
+              event.preventDefault();
+              void handleDelete();
+            }}
           >
-            <h2
-              className="text-xl font-semibold"
-              id="confirmar-borrado-titulo"
-            >
-              Confirmar borrado
-            </h2>
-            <p
-              className="mt-3 text-sm text-texto-suave"
-              id="confirmar-borrado-descripcion"
-            >
-              ¿Borrar este proyecto? Esta acción no se puede deshacer.
-            </p>
-
-            {error && (
-              <p
-                className="mt-4 rounded-lg border border-critica bg-superficie-suave px-3 py-2 text-sm text-critica"
-                role="alert"
-              >
-                {error}
-              </p>
-            )}
-
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                className="rounded-lg border border-borde bg-superficie px-4 py-2 font-medium text-texto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento hover:bg-superficie-suave disabled:cursor-not-allowed disabled:opacity-60"
-                disabled={isDeleting}
-                onClick={cancelDelete}
-                type="button"
-              >
-                Cancelar
-              </button>
-              <button
-                className="rounded-lg bg-critica px-4 py-2 font-semibold text-superficie focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
-                disabled={isDeleting}
-                onClick={handleDelete}
-                type="button"
-              >
-                {isDeleting ? "Borrando…" : "Borrar"}
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
-    </>
+            {isDeleting ? "Borrando…" : "Sí, borrar proyecto"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

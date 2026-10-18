@@ -1,0 +1,112 @@
+from pathlib import Path
+
+from app.motor import analizar
+
+CORPUS = Path(__file__).parent / "corpus" / "buenas_practicas"
+
+
+def _leer(nombre):
+    p = CORPUS / nombre
+    return {"ruta": nombre, "contenido": p.read_text(encoding="utf-8")}
+
+
+def test_rf07_detecta_nombres_incorrectos():
+    hallazgos = analizar([_leer("rf07_nombres.py")])
+    assert any(h["rf"] == "RF-07" for h in hallazgos)
+
+
+def test_limpio_sin_falsos_positivos():
+    assert analizar([_leer("limpio.py")]) == []
+
+
+def test_rf08_detecta_docstrings_faltantes():
+    hallazgos = analizar([_leer("rf08_docstrings.py")])
+    assert any(h["rf"] == "RF-08" for h in hallazgos)
+
+
+def test_rf09_detecta_formato():
+    hallazgos = analizar([_leer("rf09_formato.py")])
+    assert any(h["rf"] == "RF-09" for h in hallazgos)
+
+
+def test_hallazgo_dice_su_regla_de_origen():
+    hallazgos = analizar([_leer("rf07_nombres.py")])
+    assert hallazgos
+    assert all(h["regla"] and h["instrumento"]["nombre"] for h in hallazgos)
+
+
+def test_rf10_detecta_complejidad():
+    hallazgos = analizar([_leer("rf10_complejidad.py")])
+    assert any(h["rf"] == "RF-10" for h in hallazgos)
+
+
+def test_rf11_detecta_codigo_muerto_o_duplicado():
+    hallazgos = analizar([_leer("rf11_codigo_muerto.py")])
+    assert any(h["rf"] == "RF-11" for h in hallazgos)
+
+
+def test_rf12_detecta_manejo_de_errores():
+    hallazgos = analizar([_leer("rf12_errores.py")])
+    assert any(h["rf"] == "RF-12" for h in hallazgos)
+
+
+# --- S016: el motor entrega el formato único de Jess (ADR-0004) --------------------------------
+
+import pytest  # noqa: E402
+
+from app.hallazgos import validar_hallazgo  # noqa: E402
+
+ARCHIVOS_CORPUS = sorted(p.name for p in CORPUS.glob("*.py"))
+
+
+@pytest.mark.parametrize("nombre", ARCHIVOS_CORPUS)
+def test_cada_hallazgo_del_motor_cumple_el_esquema(nombre):
+    for h in analizar([_leer(nombre)]):
+        validar_hallazgo(h)
+
+
+def test_ids_unicos_en_un_analisis_de_varios_archivos():
+    hallazgos = analizar([_leer(n) for n in ARCHIVOS_CORPUS])
+    ids = [h["id"] for h in hallazgos]
+    assert len(ids) == len(set(ids))
+
+
+def test_regla_de_ruff_lleva_el_prefijo_de_la_herramienta():
+    hallazgos = analizar([_leer("rf07_nombres.py")])
+    de_ruff = [h for h in hallazgos if h["instrumento"]["nombre"] == "ruff"]
+    assert de_ruff
+    assert all(h["regla"].startswith("ruff ") for h in de_ruff)
+
+
+def test_reglas_evaluadas_y_version_del_motor_se_exponen():
+    from app.motor import REGLAS_EVALUADAS, VERSION_MOTOR
+
+    assert VERSION_MOTOR == "0.1.0"
+    assert "ruff N802" in REGLAS_EVALUADAS
+    assert "regla propia except-sin-tipo" in REGLAS_EVALUADAS
+
+
+def test_si_ruff_no_esta_el_motor_falla_en_vez_de_dar_cero_hallazgos(monkeypatch):
+    import subprocess
+
+    from app.motor import MotorNoDisponible
+
+    def sin_ruff(*_a, **_k):
+        raise FileNotFoundError("ruff")
+
+    monkeypatch.setattr(subprocess, "run", sin_ruff)
+    with pytest.raises(MotorNoDisponible):
+        analizar([_leer("rf07_nombres.py")])
+
+
+def test_toda_regla_de_un_hallazgo_esta_en_las_reglas_evaluadas():
+    """RN-06: el reporte no puede traer un hallazgo de una regla que dice no haber evaluado."""
+    from app.motor import REGLAS_EVALUADAS
+
+    raro = (
+        '"""Mod."""\n\n\ndef f(a):\n    """docstring sin punto y en\n    dos lineas sin resumen"""\n'
+        "    l = 1\n    return a\n\n\nclass myError(Exception):\n    pass\n"
+    )
+    hallazgos = analizar([{"ruta": "raro.py", "contenido": raro}] + [_leer(n) for n in ARCHIVOS_CORPUS])
+    fuera = {h["regla"] for h in hallazgos} - set(REGLAS_EVALUADAS)
+    assert fuera == set()

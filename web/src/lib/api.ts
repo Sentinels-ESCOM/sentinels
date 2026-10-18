@@ -1,5 +1,22 @@
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
+const MENSAJE_SIN_CONEXION =
+  "No se pudo conectar con la API. Verifica que esté disponible e inténtalo de nuevo.";
+
+/**
+ * Cabeceras de una petición a la API. Si el cuerpo es texto (JSON.stringify) y nadie dijo el
+ * tipo, se manda como JSON: sin esto FastAPI responde 422 «Datos no válidos: cuerpo» (S016).
+ * Un FormData (zip) lleva su propio tipo y no se toca.
+ */
+export function prepararCabeceras(init: RequestInit, token: string): Headers {
+  const headers = new Headers(init.headers);
+  headers.set("Authorization", `Bearer ${token}`);
+  if (typeof init.body === "string" && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  return headers;
+}
+
 export async function apiFetch(path: string, init: RequestInit = {}) {
   if (!path.startsWith("/")) {
     throw new Error("La ruta de la API debe comenzar con '/'.");
@@ -22,8 +39,62 @@ export async function apiFetch(path: string, init: RequestInit = {}) {
     throw new Error("Se requiere una sesión para llamar a la API.");
   }
 
-  const headers = new Headers(init.headers);
-  headers.set("Authorization", `Bearer ${session.access_token}`);
+  return fetch(new URL(path, apiUrl), {
+    ...init,
+    headers: prepararCabeceras(init, session.access_token),
+  });
+}
 
-  return fetch(new URL(path, apiUrl), { ...init, headers });
+/** Error de la API con su estado HTTP y el `detail` en español que manda el servidor. */
+export class ErrorApi extends Error {
+  constructor(
+    message: string,
+    public readonly status: number | null,
+  ) {
+    super(message);
+    this.name = "ErrorApi";
+  }
+}
+
+function detalle(payload: unknown, status: number): string {
+  if (typeof payload === "object" && payload !== null && "detail" in payload) {
+    const d = (payload as { detail: unknown }).detail;
+    if (typeof d === "string" && d.trim()) return d;
+    if (typeof d === "object" && d !== null && "motivo" in d) {
+      const motivo = (d as { motivo: unknown }).motivo;
+      if (typeof motivo === "string" && motivo.trim()) return motivo;
+    }
+  }
+  return `La API respondió con el estado ${status}.`;
+}
+
+/**
+ * Lee la respuesta: si no es 2xx lanza ErrorApi con el mensaje del servidor; si es 204 devuelve
+ * null; si no, el JSON. Nunca devuelve datos de ejemplo.
+ */
+export async function leerRespuesta(respuesta: Response): Promise<unknown> {
+  let payload: unknown = null;
+  if (respuesta.status !== 204) {
+    try {
+      payload = await respuesta.json();
+    } catch {
+      payload = null;
+    }
+  }
+  if (!respuesta.ok) {
+    throw new ErrorApi(detalle(payload, respuesta.status), respuesta.status);
+  }
+  return payload;
+}
+
+/** apiFetch + leerRespuesta. Un fallo de red se convierte en un mensaje en español. */
+export async function apiJson(path: string, init: RequestInit = {}): Promise<unknown> {
+  let respuesta: Response;
+  try {
+    respuesta = await apiFetch(path, init);
+  } catch (error) {
+    if (error instanceof TypeError) throw new ErrorApi(MENSAJE_SIN_CONEXION, null);
+    throw error;
+  }
+  return leerRespuesta(respuesta);
 }
