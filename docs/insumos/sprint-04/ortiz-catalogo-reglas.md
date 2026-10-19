@@ -1,0 +1,16 @@
+**Catálogo de reglas con la regla del motor**
+
+## **Objetivo:** Documentar las reglas de buenas prácticas RF-07 a RF-12 que evalúa el motor de análisis de Sentinels, indicando la regla de origen que utiliza la implementación de Sergio y un ejemplo defectuoso tomado del corpus de prueba etiquetado v1 de Mary.
+
+| RF | Regla de origen | Cita | Ejemplo incorrecto | Archivo y Línea  |
+| ----- | :---: | :---: | ----- | :---: |
+| **07 Detectar nombres que no siguen PEP 8** | ruff N802  | api/app/motor/analizar.py, lista REGLAS\_EVALUADAS y función \_analizar\_ruff() | def CalcularTotal(precio): Es incorrecto porque el nombre de la función no sigue la convención `snake_case` de Python, ya que utiliza mayúsculas al inicio de cada palabra. | rf07\_nombres.py:18 |
+| **08 Detectar funciones, clases y módulos sin docstring** | ruff D103  | api/app/motor/analizar.py, lista REGLAS\_EVALUADAS y función \_analizar\_ruff() | def obtener\_nombre(cliente): Es incorrecto porque la función no tiene una docstring que explique su propósito. | rf08\_docstrings.py: 8 |
+| **09 Detectar problemas de formato.** | ruff F401  | api/app/motor/analizar.py, lista REGLAS\_EVALUADAS y función \_analizar\_ruff() | `import os` Es incorrecto porque se importa el módulo `os`, pero no se utiliza en el archivo. Esto deja una importación innecesaria que puede eliminarse.  | rf09\_formato.py: 3 |
+| **10 Detectar complejidad excesiva.** | regla propia anidamiento-excesivo | api/app/motor/analizar.py, lista REGLAS\_EVALUADAS y función \_analizar\_ast() | def validar\_positivo(valor):     """Contiene cinco niveles de condicionales."""     if valor \> 0:         if valor \> 1:             if valor \> 2:                 if valor \> 3:                     if valor \> 4:                         return True     return False Es incorrecto porque la función contiene cinco niveles de condicionales anidados, cuando el criterio de RF-10 permite como máximo cuatro niveles de anidamiento.  | rf10\_complejidad.py: 4-12 |
+| **11 Detectar código muerto y duplicado** | regla propia  codigo-muerto  regla propia  codigo-duplicado  | api/app/motor/analizar.py, lista REGLAS\_EVALUADAS y función \_analizar\_ast() | def funcion\_olvidada():     """Esta función nunca se llama dentro del corpus."""        return "olvidada" Es incorrecto porque a función no tiene llamadas dentro del corpus, por lo que constituye un ejemplo de posible código muerto.  def preparar\_a(valor):      total \= valor \+ 1     total \*= 2     total \-= 3     total /= 4     total \+= 5     return total | rf11\_codigo\_muerto.py: 4-6 rf11\_codigo\_muerto.py: 16-21  y  26-31 |
+| **12 Detectar manejo de errores deficiente.** | regla propia  except-sin-tipo  | api/app/motor/analizar.py, lista REGLAS\_EVALUADAS y función \_analizar\_ast() | except:  Es incorrecto porque no especifica el tipo de excepción que se desea capturar.  | rf12\_errores.py: 8 |
+
+Este catálogo incluye únicamente las reglas de buenas prácticas RF-07 a RF-12. Las reglas de seguridad quedan fuera del alcance de esta entrega y se documentará en el sprint correspondiente. 
+
+Estos ejemplos están respaldados por api/tests/corpus/buenas\_practicas/ y las etiquetas de api/tests/corpus/buenas\_practicas/etiquetas.json. 
