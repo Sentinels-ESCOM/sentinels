@@ -1,17 +1,24 @@
-# Análisis de Riesgos y Estudio de Factibilidad (SP4-A28)
+# Análisis de Riesgos (Actualización 17-oct)
 
-## 1. Tabla de Riesgos actualizada al 17-oct (A28.1 y A28.2)
+| Id | Riesgo | Categoría | Probabilidad | Impacto | Estado al 17-oct |
+|---|---|---|---|---|---|
+| RG-01 | Una integración a develop rompe el servicio | Técnico | Baja | Alto | Sigue; no ocurrió en el Sprint 4 (mitigado por SP4-A17) |
+| RG-02 | Lo desplegado no corresponde a lo integrado | Técnico | Medio | Alta | Ocurrió: el 17 de octubre la web desplegada no tenía las pantallas de proyectos integradas (404 en /proyectos) |
+| RG-03 | El proveedor gratuito cambia límites o usa datos | Externo | Media | Alto | Sigue |
+| RG-04 | El código analizado escapa del entorno aislado | Seguridad | Baja | Alto | Sigue; la ejecución sigue desactivada |
+| RG-05 | Instrucciones escondidas desvían al modelo | Seguridad | Media | Alto | Sigue; se prueba en el Sprint 5 |
+| RG-06 | Un integrante no entrega a tiempo | Equipo | Alta | Medio | Ocurrió: tres de las seis piezas del jueves llegaron tarde |
+| RG-07 | El documento o demo afirman algo que no corre | Calidad | Media | Alto | Ocurrió y se detectó en auditoría |
+| RG-08 | La rama develop no está protegida en GitHub | Técnico | Alta | Medio | Sigue |
+| RG-09 | Límite de correos del proveedor impide registros | Externo | Baja | Bajo | Cerrado: solucionado con servidor propio (SP4-A14) |
+| RG-10 | Una pieza tardía bloquea a otras | Equipo | Alta | Alto | Ocurrió: el motor llegó el sábado y bloqueó otras rutas |
+| RG-11 | Dos piezas no cumplen el contrato compartido | Técnico | Media | Alto | Ocurrió: formato único incumplido inicialmente |
+| RG-12 | Despliegue dependiente de una sola persona | Operativo | Media | Medio | Sigue (evaluado en factibilidad SP4-A38) |
 
-| Riesgo | Estado actual | Probabilidad | Impacto | Prevención | Minimización / Contingencia |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Falla o caída del proveedor LLM externo** | Sigue | Media | Alto | Crear una capa de abstracción para intercambiar proveedores fácilmente. | **Contingencia:** El sistema devuelve los hallazgos estáticos con un aviso amigable y sigue operativo (Tolerancia a fallas externas). |
-| **Bloqueo del correo de cuentas por spam** | Nuevo | Alta | Crítico | Configurar un servidor SMTP propio o servicios confiables sin llegar a cuotas máximas de envíos por segundo. | **Contingencia:** Intervención manual del administrador para confirmar cuentas desde la base de datos si el correo falla. |
-| **Conflictos de integración en GitHub (ramas)** | Nuevo | Alta | Medio | Establecer reglas estrictas de pull requests y revisiones cruzadas constantes. | **Minimización:** Realizar integraciones frecuentes (merge) a la rama de `develop` para que los conflictos sean pequeños y fáciles de resolver. |
+# Estudio de Factibilidad Actualizado
 
-*(Nota: Solo se incluyen riesgos ocurridos o en curso con datos de probabilidad, omitiendo riesgos del producto final que aún no ocurren).*
-
-## 2. Factibilidad Actualizada (A28.3)
-
-* **Factibilidad Técnica:** Completamente viable. El uso de herramientas gratuitas de análisis estático (ruff, bandit, semgrep) facilita la integración continua. El servicio de correo propio configurado para las cuentas ha demostrado funcionar correctamente para el registro y recuperación de contraseñas.
-* **Factibilidad Económica:** Altamente factible y con **costo actual de $0**. Se están utilizando capas gratuitas de Vercel (Frontend), Render (Backend), Supabase (Base de datos y Auth) y el modelo Gemini 3.5 Flash-Lite (Capa gratuita). El correo propio implementado también tiene un costo de $0, evitando pagar por servicios de terceros como SendGrid en esta fase de desarrollo.
-* **Factibilidad Operativa:** Viable. El equipo ha logrado adaptarse al flujo de trabajo asíncrono, manejando la creación de cuentas de forma exitosa y resolviendo los conflictos de integración mediante la comunicación en revisiones.
+* **Factibilidad Técnica:** Factible con condiciones. Todo el sistema estático funciona sobre herramientas gratuitas maduras (Ruff, ast). La IA opera sobre un proveedor intercambiable (ADR-0005). El riesgo principal a resolver antes del Sprint 6 es dónde ejecutar el entorno aislado para validación. 
+* **Factibilidad Económica:** Factible. Costo actual de operación: $0. Se utilizan capas gratuitas: Vercel Hobby (Frontend), Render Free (Backend), Supabase Free (BD), API de Gemini Free y Gmail del equipo como SMTP. Condición: Mantenerse en este margen para no generar un costo de $52 USD mensuales no aprobados.
+* **Factibilidad Operativa:** Factible con condiciones. Requiere compromiso de integración y despliegue semanal (lecciones Sprints 3 y 4). El usuario final solo precisa navegador y cuenta de acceso.
+* **Factibilidad Legal y Ética:** Factible. Depende estrictamente de la aceptación por proyecto del usuario antes de usar la IA (RN-09). Los secretos son enmascarados antes del envío (RN-10) y cada usuario visualiza solo su contenido (RN-05). Al ser un proyecto académico, cumple los términos del plan Hobby de Vercel.
+* **Factibilidad de Calendario:** Factible con recortes planeados si es necesario. En caso de atrasos severos, el sistema permite recortar de forma estructurada comenzando por requerimientos de prioridad baja (RF-04, RF-17, RF-22, etc.) priorizando el núcleo de revisión estática.
