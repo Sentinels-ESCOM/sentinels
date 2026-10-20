@@ -45,7 +45,7 @@ MIEMBROS_OFICIALES: list[dict[str, Any]] = [
             "fer",
             "luisfernandomtzg",
             "martinez",
-            "gonzalez",
+            "martinez gonzalez",
         ],
     },
     {
@@ -87,7 +87,7 @@ MIEMBROS_OFICIALES: list[dict[str, Any]] = [
             "yorch",
             "yorch12",
             "mendoza",
-            "dominguez",
+            "mendoza dominguez",
         ],
     },
     {
@@ -99,6 +99,7 @@ MIEMBROS_OFICIALES: list[dict[str, Any]] = [
             "diego",
             "diegod1234",
             "gonzalez hernandez",
+            "gonzalez",
         ],
     },
     {
