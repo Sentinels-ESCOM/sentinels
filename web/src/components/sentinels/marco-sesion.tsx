@@ -48,6 +48,22 @@ export function MarcoSesion() {
       }
     });
 
+    const alRestaurarPagina = (evento: PageTransitionEvent) => {
+      if (!evento.persisted) return;
+      void supabase.auth
+        .getSession()
+        .then(({ data: respuesta, error }) => {
+          if (activo && (error || !respuesta.session)) {
+            window.location.replace("/entrar");
+          }
+        })
+        .catch(() => {
+          if (activo) window.location.replace("/entrar");
+        });
+    };
+
+    window.addEventListener("pageshow", alRestaurarPagina);
+
     void supabase.auth
       .getSession()
       .then(({ data: respuesta, error }) => {
@@ -66,6 +82,7 @@ export function MarcoSesion() {
 
     return () => {
       activo = false;
+      window.removeEventListener("pageshow", alRestaurarPagina);
       data.subscription.unsubscribe();
     };
   }, [pathname]);
