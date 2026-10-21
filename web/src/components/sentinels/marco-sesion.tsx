@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Barra } from "@/components/sentinels/barra";
+import { CuotaSesion } from "@/components/sentinels/cuota-sesion";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { cerrarSesion } from "@/lib/supabase/cerrar-sesion";
 
@@ -96,7 +97,12 @@ export function MarcoSesion() {
 
   return (
     <>
-      <Barra correo={estado.correo} onSalir={salir} rutaSesion={pathname} />
+      <Barra
+        correo={estado.correo}
+        onSalir={salir}
+        rutaSesion={pathname}
+        cuota={<CuotaSesion key={pathname} />}
+      />
       {errorSalir ? (
         <Alert estado="error" role="alert" className="rounded-none">
           <AlertDescription>No se pudo cerrar la sesión. Inténtalo de nuevo.</AlertDescription>
