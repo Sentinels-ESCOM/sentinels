@@ -7,6 +7,11 @@ los arrastres del Sprint 4 vuelven con su dueño. Aquí entrega cada integrante 
 commit es tu evidencia. Si esa semana no puedes usar git, mándaselo a Luis por WhatsApp y él lo sube (se anota quién y
 por qué).
 
+> **Versión 1.1 · martes 20-oct, noche (S018).** Un solo cambio de fecha, sin tocar ninguna tarea ni id: **Jessica entrega
+> sus piezas 🕗 (SP5-A36.1 y A36.2, el contrato v0.4) el viernes 23-oct a las 20:00** en vez del jueves (avisó hoy que el
+> jueves no puede; decisión de Luis). Quien depende del contrato (Sergio, Mau, Juan José, Diego, Jorge) avanza el jueves con
+> el contrato provisional de este LEEME (sección «Contrato de la API»), que ya trae las rutas y el campo `eje`.
+>
 > **Versión 1 · martes 20-oct (S018).** En este documento «Luis» es Luis Fernando Martínez González (líder). Los ids no
 > se renumeran nunca (R11): lo nuevo lleva id nuevo.
 
@@ -14,8 +19,9 @@ por qué).
 
 | Cuándo | Qué |
 |---|---|
-| **Jueves 22-oct 20:00** | Las piezas de las que dependen otros (🕗 en la tabla): contrato v0.4 (Jess), corpus de seguridad v2 (Mary), firma de las reglas de seguridad (Sergio), decisión de GitHub en el ADR-0010 (Valois), encabezado integrado en `develop` (Jorge) |
+| **Jueves 22-oct 20:00** | Las piezas de las que dependen otros (🕗 en la tabla): corpus de seguridad v2 (Mary), firma de las reglas de seguridad (Sergio), decisión de GitHub en el ADR-0010 (Valois), encabezado integrado en `develop` (Jorge), especificación del movimiento (Hannia) |
 | **Viernes 23-oct 18:00** | **Reunión del equipo completo por Google Meet** (20–30 min): qué llegó el jueves, qué bloquea, % real. Convoca Luis; la registra María Fernanda (SP5-A23) |
+| **Viernes 23-oct 20:00** | **Contrato v0.4 de Jessica** (SP5-A36.1 y A36.2): pieza 🕗 con un día más (v1.1) |
 | **Sábado 24-oct 20:00** | **Todo lo demás.** Es la fecha que manda |
 | **Lunes 26-oct** | SP5-A16 (Francisco, 16:00) sobre lo desplegado y SP5-A22 (María Fernanda, 18:00) sobre el borrador |
 | **Martes 27-oct 07:00** | Documento en Teams (Luis) y **tu reporte individual en Teams (tú)**, con tu **% de asistencia** |
@@ -193,8 +199,8 @@ Sprint 8; este sprint se valida sin ejecutar, SP5-A15) · el «revisor» como ro
 **SP5-A36 · Contrato de la API v0.4** — Jessica · M · `toribio-api-v0-4.yaml`
 | Sub | Se da por hecho cuando… |
 |---|---|
-| A36.1 🕗 | OpenAPI v0.4 con `POST …/hallazgos/{hid}/correccion`, `GET /cuota`, `GET /github/repos` y el cambio de `POST /proyectos/{id}/github`, con sus errores (401, 403, 404, 429, 503) |
-| A36.2 🕗 | `hallazgo.schema.json` admite RF-13…RF-16 y un campo `eje` («buenas prácticas» · «seguridad»); la prueba de SP4-A03 sigue pasando |
+| A36.1 🕗 vie 23 | OpenAPI v0.4 con `POST …/hallazgos/{hid}/correccion`, `GET /cuota`, `GET /github/repos` y el cambio de `POST /proyectos/{id}/github`, con sus errores (401, 403, 404, 429, 503) |
+| A36.2 🕗 vie 23 | `hallazgo.schema.json` admite RF-13…RF-16 y un campo `eje` («buenas prácticas» · «seguridad»); la prueba de SP4-A03 sigue pasando |
 | A36.3 | `correccion.schema.json` (diff, modelo, versión, tokens, estado, veredicto) con una prueba que rechaza un diff vacío y acepta uno completo |
 **No incluye:** implementar los endpoints (cada dueño).
 
@@ -385,7 +391,7 @@ Sprint 8; este sprint se valida sin ejecutar, SP5-A15) · el «revisor» como ro
 **SP5-A35 · Reporte individual del Sprint 5** — los 11: el domingo te llega en `.docx` con un espacio por subactividad y tu
 **% de asistencia** (sale del registro de A23); pega tus capturas (sin correos ni llaves) y súbelo tú en PDF antes del martes 07:00.
 
-## Contrato de la API del Sprint 5 (provisional; Jessica lo fija en A36.1 y avisa el mismo día si cambia algo)
+## Contrato de la API del Sprint 5 (provisional; Jessica lo fija en A36.1 el viernes 23 y avisa el mismo día si cambia algo; hasta entonces se programa contra esta tabla)
 
 Todas piden `Authorization: Bearer <token de Supabase>`; cada usuario solo ve lo suyo (RN-05).
 
