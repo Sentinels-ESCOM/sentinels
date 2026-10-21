@@ -102,6 +102,34 @@ ante un servidor que envíe datos lentamente. En CI se prueba la cancelación co
 | `sin_respuesta` | Error HTTP, conexión o timeout. Se conserva el reporte estático en el llamador. |
 | `sin_presupuesto` | Presupuesto cero o agotado; ninguna llamada adicional. |
 
+## Cuota diaria de consultas (RN-04, SP5-A09)
+
+Cada usuario tiene `LLM_CUOTA_DIARIA_POR_USUARIO` consultas al modelo por día de la Ciudad de
+México (20 si la variable no está; 0 = ninguna), sumando todos sus proyectos. Toda llamada al
+proveedor pasa por `CandadoConsultas.ejecutar_con_candado` (`candado.py`):
+
+1. Sin aceptación vigente del proyecto → 403, sin llamar al proveedor.
+2. **Reserva antes de llamar**: la base cuenta y registra la consulta en una sola operación
+   (`reservar_consulta_ia`). Sin cuota → 429, sin llamar al proveedor.
+3. Se llama al proveedor y la reserva se **cierra** con tokens, duración y resultado
+   (`cerrar_consulta_ia`), también si la llamada falla.
+
+**Qué se garantiza:** con N consultas simultáneas del mismo usuario y R restantes, pasan como
+máximo R; las demás reciben 429. **Quién lo impone: la base, no la API.** La función
+`reservar_consulta_ia` (`supabase/migrations/20261021150000_sp5_a09_cuota_atomica.sql`) toma un
+candado por usuario (`pg_advisory_xact_lock`) antes de contar e insertar, así que dos peticiones no
+pueden ver el mismo conteo aunque lleguen a procesos o instancias distintos de la API. Corre como
+`security invoker` con el token del usuario: la RLS de `consultas_llm` sigue aplicando.
+
+Una reserva que nunca se cierra (la API se cayó a la mitad) queda con resultado `en_curso` y **sigue
+contando**: se prefiere gastar una consulta del usuario a regalar una consulta al proveedor. Nadie
+puede borrar filas de `consultas_llm` ni cambiar su dueño, proyecto o fecha.
+
+`GET /cuota` devuelve `{usadas, limite, restantes}` del usuario de la sesión (las reservas en curso
+cuentan), acotado a `usadas <= limite` y `restantes >= 0` por si el límite se bajó durante el día.
+`verificar_consulta` sigue existiendo como revisión previa para negar pronto, pero ya no decide si
+se llama al proveedor: lo decide la reserva.
+
 ## Repetir la comparación
 
 Con `LLM_API_KEY` cargada temporalmente como en el ejemplo anterior:
