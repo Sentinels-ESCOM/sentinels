@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ChevronDown, LogOut, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -27,18 +28,20 @@ export function Barra({
   correo,
   onSalir,
   rutaSesion,
+  cuota,
   className,
 }: {
   migas?: Miga[];
   correo?: string;
   onSalir?: () => void;
   rutaSesion?: string;
+  cuota?: ReactNode;
   className?: string;
 }) {
   return (
     <header
       className={cn(
-        "flex h-12 items-center gap-3 bg-(--barra-fondo) px-4 text-cuerpo text-(--barra-texto) sm:gap-6 oscuro:border-b oscuro:border-borde",
+        "flex min-h-12 flex-wrap items-center gap-3 bg-(--barra-fondo) px-4 py-2 text-cuerpo text-(--barra-texto) sm:gap-6 oscuro:border-b oscuro:border-borde",
         className,
       )}
     >
@@ -74,6 +77,8 @@ export function Barra({
           })}
         </ol>
       </nav>
+
+      {cuota}
 
       {correo ? (
         <DropdownMenu>
