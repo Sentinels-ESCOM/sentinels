@@ -96,7 +96,7 @@ export function MarcoSesion() {
 
   return (
     <>
-      <Barra correo={estado.correo} onSalir={salir} />
+      <Barra correo={estado.correo} onSalir={salir} rutaSesion={pathname} />
       {errorSalir ? (
         <Alert estado="error" role="alert" className="rounded-none">
           <AlertDescription>No se pudo cerrar la sesión. Inténtalo de nuevo.</AlertDescription>

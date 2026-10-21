@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SelectorTema } from "@/components/sentinels/selector-tema";
+import { NavegacionSesion } from "@/components/sentinels/navegacion-sesion";
 
 // Barra superior (design/componentes.md § Barra superior; sistema.md §11): 48 px,
 // petróleo en los dos modos (`--barra-fondo`). El borde inferior en modo oscuro es
@@ -25,17 +26,19 @@ export function Barra({
   migas = [],
   correo,
   onSalir,
+  rutaSesion,
   className,
 }: {
   migas?: Miga[];
   correo?: string;
   onSalir?: () => void;
+  rutaSesion?: string;
   className?: string;
 }) {
   return (
     <header
       className={cn(
-        "flex h-12 items-center gap-6 bg-(--barra-fondo) px-4 text-cuerpo text-(--barra-texto) oscuro:border-b oscuro:border-borde",
+        "flex h-12 items-center gap-3 bg-(--barra-fondo) px-4 text-cuerpo text-(--barra-texto) sm:gap-6 oscuro:border-b oscuro:border-borde",
         className,
       )}
     >
@@ -44,6 +47,8 @@ export function Barra({
         <ShieldCheck aria-hidden className="size-5 stroke-[1.75]" />
         Sentinels
       </span>
+
+      {rutaSesion ? <NavegacionSesion ruta={rutaSesion} /> : null}
 
       <nav aria-label="Migas" className="min-w-0 flex-1">
         <ol className="flex min-w-0 items-center gap-2 text-(--barra-texto-suave)">
