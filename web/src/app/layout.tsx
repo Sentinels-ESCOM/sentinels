@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import { ProveedorTema } from "@/components/sentinels/proveedor-tema";
+import { MarcoSesion } from "@/components/sentinels/marco-sesion";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="es-MX" className={`${interfaz.variable} ${codigo.variable}`} suppressHydrationWarning>
       <body>
         <ProveedorTema>
+          <MarcoSesion />
           {children}
           <Toaster />
         </ProveedorTema>
