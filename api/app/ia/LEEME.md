@@ -146,3 +146,74 @@ a los límites visibles en AI Studio. El archivo de salida se actualiza tras cad
 
 No usar estas respuestas como explicaciones esperadas de A21: la comparación mide integración y
 formato. Las respuestas contienen material generado por IA y requieren revisión humana.
+
+## Verificador de la corrección (SP5-A15)
+
+`verificar_correccion(archivos, hallazgo, diff)` (`verificador_correccion.py`) decide si la
+corrección que propone la IA para un hallazgo es aceptable, sin ejecutar nada. Recibe el proyecto
+como lo recibe el motor (`[{"ruta", "contenido"}]`), el hallazgo y un diff unificado **de un solo
+archivo**, el del hallazgo.
+
+Primero aplica el diff con un aplicador propio, en Python puro y **sin fuzz**: cada bloque tiene
+que coincidir exacto en la línea que dice su cabecera. Si no, el veredicto es `no aplica: <motivo>`
+y no se evalúa nada. Tampoco aplican un diff vacío, uno de más de 200 KB, uno que toca otro
+archivo o más de uno, uno que crea o borra un archivo, ni una ruta absoluta o con `..`.
+
+Si aplica, revisa tres criterios, cada uno con `cumple` y un `detalle` en español:
+
+| Criterio | Cumple si… |
+|---|---|
+| `sintaxis` | `ast.parse` del archivo corregido no falla (si falla, los otros dos dicen «no se evaluó: el archivo no se puede leer»). |
+| `regla_resuelta` | La (archivo, regla) del hallazgo aparece menos veces al correr el motor sobre el proyecto corregido. |
+| `sin_hallazgos_nuevos` | Ninguna otra (archivo, regla) aparece más veces que antes, en **ningún** archivo (`codigo-muerto` mira todo el proyecto). |
+
+Se compara por (archivo, regla) y no por `id`, porque el `id` lleva la línea y el diff la mueve.
+
+```python
+veredicto.a_dict()
+# {"cumple": True, "resumen": "cumple los 3 criterios",
+#  "criterios": [{"nombre": "sintaxis", "cumple": True, "detalle": "…"}, …]}
+# resumen: "cumple los 3 criterios" | "no cumple: regla_resuelta" | "no aplica: el diff está vacío"
+```
+
+**No ejecuta nada:** ni el original ni el corregido se importan, se evalúan ni se corren. Solo hay
+texto, `ast.parse` (lee, no corre) y el motor estático. Las pruebas lo comprueban con un archivo
+que, si se ejecutara, escribiría en disco. Si ruff no está, `MotorNoDisponible` se propaga: no hay
+veredicto inventado.
+
+**Falta (A15.3):** que la ruta de corrección de SP5-A06 (`POST …/hallazgos/{hid}/correccion`,
+rama `feat/nucleo/correccion-ia`) llame a `verificar_correccion`, ponga `veredicto.a_dict()` en el
+campo `veredicto` de su respuesta y marque «sin validar» (RN-03) la que no cumple. Correr las
+pruebas del proyecto en el entorno aislado es RF-23 (Sprint 8).
+
+## Enmascarado antes del modelo (SP5-A07)
+
+Antes de explicar un hallazgo, `ExplanationService.explain` arma una **copia** de la solicitud con el
+fragmento de código y cada frase de contexto pasados por `enmascarar` (`enmascarar.py`). Al proveedor
+solo llega esa copia: cada secreto se reemplaza por `«secreto enmascarado»`. La solicitud original no
+cambia y la respuesta se valida contra ella (id, archivo, línea, regla y contexto; nunca el fragmento).
+
+**Interfaz que tiene que cumplir el detector de SP5-A02** (o adaptarse a ella):
+
+```python
+Tramo = tuple[int, int]                          # [inicio, fin) dentro del texto
+DetectorSecretos = Callable[[str], list[Tramo]]  # texto -> tramos que son secreto
+ExplanationService(proveedor, ..., detector=mi_detector)
+```
+
+Mientras A02 no exista se usa `detector_provisional`, que **no es el detector de RF-15**: solo marca
+`ghp_` + 36 caracteres, `AKIA` + 16 y el valor literal entre comillas de `password`, `passwd`,
+`secret`, `token` o `api_key` (`password = os.environ["X"]` no se marca). Los tramos que se enciman
+o se tocan se fusionan. **Si el detector falla** o devuelve un tramo inválido, no se manda nada: la
+explicación sale `sin_respuesta`, sin llamar al proveedor y sin gastar presupuesto.
+
+**Instrucciones incrustadas (A07.2):** el fragmento viaja como valor JSON bajo
+`DATOS_NO_CONFIABLES:`, nunca en `systemInstruction`, y no puede cerrar ese JSON. Una respuesta que
+«obedece» rompiendo el formato se descarta. Lo que las pruebas sin red **no** pueden afirmar es que
+el modelo no obedezca dentro del formato; eso lo mide `python -m app.ia.probar_instrucciones`
+(modelo real, requiere la llave).
+
+**Falta:** el detector real (SP5-A02, Sergio); que la ruta de corrección de SP5-A06 (Mauricio) pase
+su fragmento por `enmascarar_solicitud` (o `enmascarar`) y por el mismo delimitado antes del
+proveedor; la corrida con el modelo real; y cambiar los 3 casos provisionales de
+`tests/test_instrucciones_incrustadas.py` por los archivos de Mariana cuando lleguen.
