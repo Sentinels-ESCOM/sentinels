@@ -383,6 +383,74 @@ class ClienteSupabase:
         registro.warning("Supabase registrar consulta respondió %s: %s", r.status_code, r.text[:200])
         raise ErrorSupabase("No se pudo registrar la consulta")
 
+    # --- Reserva atómica de la cuota (SP5-A09.1) ----------------------------------------------
+    # Funciones de supabase/migrations/20261021150000_sp5_a09_cuota_atomica.sql, llamadas por RPC
+    # con el token del usuario (security invoker: la RLS de consultas_llm sigue aplicando).
+
+    def reservar_consulta(
+        self, token: str, reserva, limite: int, desde: datetime, hasta: datetime
+    ) -> str | None:
+        """Cuenta y registra en un paso; el id de la fila reservada, o None si no queda cuota."""
+        r = self._peticion(
+            "POST",
+            "/rest/v1/rpc/reservar_consulta_ia",
+            token,
+            json={
+                "p_proyecto_id": reserva.proyecto_id,
+                "p_proveedor": reserva.proveedor,
+                "p_modelo": reserva.modelo,
+                "p_limite": limite,
+                "p_desde": desde.isoformat(),
+                "p_hasta": hasta.isoformat(),
+            },
+        )
+        if r.status_code != 200:
+            raise self._fallo("reservar la consulta", r)
+        try:
+            reserva_id = r.json()
+        except ValueError:
+            raise self._fallo("reservar la consulta", r) from None
+        if reserva_id is None:
+            return None
+        if not isinstance(reserva_id, str) or _uuid_o_none(reserva_id) is None:
+            raise self._fallo("reservar la consulta", r)
+        return reserva_id
+
+    def cerrar_consulta(
+        self,
+        token: str,
+        reserva_id: str,
+        *,
+        tokens_entrada: int | None,
+        tokens_salida: int | None,
+        costo_estimado: float | None,
+        duracion_ms: int,
+        resultado: str,
+    ) -> bool:
+        """Anota el consumo de una reserva propia en curso; False si no había cuál cerrar."""
+        r = self._peticion(
+            "POST",
+            "/rest/v1/rpc/cerrar_consulta_ia",
+            token,
+            json={
+                "p_id": reserva_id,
+                "p_tokens_entrada": tokens_entrada,
+                "p_tokens_salida": tokens_salida,
+                "p_costo_estimado": costo_estimado,
+                "p_duracion_ms": duracion_ms,
+                "p_resultado": resultado,
+            },
+        )
+        if r.status_code != 200:
+            raise self._fallo("cerrar la consulta", r)
+        try:
+            cerrada = r.json()
+        except ValueError:
+            raise self._fallo("cerrar la consulta", r) from None
+        if not isinstance(cerrada, bool):
+            raise self._fallo("cerrar la consulta", r)
+        return cerrada
+
 
     # --- Contexto guardado por el usuario (SP3-A03 de Jessica; lo lee SP3-A07) ---------------------
 

@@ -22,11 +22,14 @@ class SimulatedProvider:
         self.context_response = dict(context_response) if context_response is not None else None
         self.delay_seconds = delay_seconds
         self.calls = 0
+        # Lo que llegó al proveedor, tal cual (para probar que los secretos no salen, SP5-A07.1).
+        self.recibidos: list[ExplanationRequest] = []
 
     async def generate_explanation(
         self, request: ExplanationRequest, max_output_tokens: int
     ) -> Mapping[str, Any]:
         self.calls += 1
+        self.recibidos.append(request)
         if self.delay_seconds is None:
             await asyncio.Event().wait()
         elif self.delay_seconds > 0:
