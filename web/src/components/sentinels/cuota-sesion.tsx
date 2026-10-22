@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { consultarCuotaIa, type EstadoCuota } from "@/lib/cuota-ia";
+import { consultarCuotaIa, textoCuotaIa, type EstadoCuota } from "@/lib/cuota-ia";
 
 export function CuotaSesion() {
   const [estado, setEstado] = useState<EstadoCuota | { tipo: "cargando" }>({
@@ -36,7 +36,7 @@ export function CuotaSesion() {
 
   return (
     <span role="status" aria-live="polite" className="text-meta text-(--barra-texto)">
-      Consultas de IA hoy: quedan {estado.cuota.restantes} de {estado.cuota.limite}
+      {textoCuotaIa(estado.cuota)}
     </span>
   );
 }

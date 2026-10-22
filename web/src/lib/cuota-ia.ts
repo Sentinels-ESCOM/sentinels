@@ -10,6 +10,10 @@ export type EstadoCuota =
   | { tipo: "lista"; cuota: CuotaIa }
   | { tipo: "error"; mensaje: "No se pudo leer la cuota de IA" };
 
+export function textoCuotaIa(cuota: CuotaIa): string {
+  return `Consultas de IA hoy: ${cuota.restantes} de ${cuota.limite}`;
+}
+
 function esCuotaIa(valor: unknown): valor is CuotaIa {
   if (typeof valor !== "object" || valor === null) return false;
   if (!("usadas" in valor) || !("limite" in valor) || !("restantes" in valor)) return false;
