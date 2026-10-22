@@ -123,6 +123,90 @@ def test_registrar_no_manda_creada_en_ni_id():
     assert enviado["duracion_ms"] == 12
 
 
+# --- SP5-A09.1: las dos RPC de la cuota ---------------------------------------------------------
+
+DESDE = datetime(2026, 10, 21, 6, 0, tzinfo=timezone.utc)
+HASTA = datetime(2026, 10, 22, 6, 0, tzinfo=timezone.utc)
+RESERVA = "44444444-4444-4444-8444-444444444444"
+
+
+def reservar(c):
+    return c.reservar_consulta("tok-ana", consulta(), 20, DESDE, HASTA)
+
+
+def cerrar(c):
+    return c.cerrar_consulta(
+        "tok-ana", RESERVA, tokens_entrada=120, tokens_salida=80, costo_estimado=0.0004,
+        duracion_ms=250, resultado="completada",
+    )
+
+
+def test_reservar_llama_a_la_rpc_con_el_token_del_usuario_y_el_cuerpo_exacto():
+    vistas = []
+    c = cliente_con(lambda r: httpx.Response(200, json=RESERVA), vistas)
+
+    assert reservar(c) == RESERVA
+    p = vistas[0]
+    assert (p.method, p.url.path) == ("POST", "/rest/v1/rpc/reservar_consulta_ia")
+    assert p.headers["apikey"] == "llave-anon"
+    assert p.headers["Authorization"] == "Bearer tok-ana"
+    assert cuerpo(p) == {
+        "p_proyecto_id": PROYECTO,
+        "p_proveedor": "simulado",
+        "p_modelo": "determinista-v1",
+        "p_limite": 20,
+        "p_desde": "2026-10-21T06:00:00+00:00",
+        "p_hasta": "2026-10-22T06:00:00+00:00",
+    }
+
+
+def test_reservar_sin_cuota_null_devuelve_none():
+    c = cliente_con(lambda r: httpx.Response(200, content=b"null"), [])
+    assert reservar(c) is None
+
+
+@pytest.mark.parametrize("respuesta", [b'"no-es-uuid"', b"17", b"[]", b"no es json"])
+def test_reservar_con_respuesta_rara_es_error(respuesta):
+    c = cliente_con(lambda r: httpx.Response(200, content=respuesta), [])
+    with pytest.raises(ErrorSupabase):
+        reservar(c)
+
+
+def test_cerrar_llama_a_la_rpc_con_el_cuerpo_exacto():
+    vistas = []
+    c = cliente_con(lambda r: httpx.Response(200, json=True), vistas)
+
+    assert cerrar(c) is True
+    p = vistas[0]
+    assert (p.method, p.url.path) == ("POST", "/rest/v1/rpc/cerrar_consulta_ia")
+    assert p.headers["Authorization"] == "Bearer tok-ana"
+    assert cuerpo(p) == {
+        "p_id": RESERVA,
+        "p_tokens_entrada": 120,
+        "p_tokens_salida": 80,
+        "p_costo_estimado": 0.0004,
+        "p_duracion_ms": 250,
+        "p_resultado": "completada",
+    }
+
+
+def test_cerrar_sin_fila_que_cerrar_devuelve_false():
+    c = cliente_con(lambda r: httpx.Response(200, json=False), [])
+    assert cerrar(c) is False
+
+
+def test_cerrar_manda_null_cuando_no_se_midieron_tokens():
+    vistas = []
+    c = cliente_con(lambda r: httpx.Response(200, json=True), vistas)
+    c.cerrar_consulta(
+        "tok", RESERVA, tokens_entrada=None, tokens_salida=None, costo_estimado=None,
+        duracion_ms=3, resultado="error: TimeoutError",
+    )
+    enviado = cuerpo(vistas[0])
+    assert enviado["p_tokens_entrada"] is None
+    assert enviado["p_costo_estimado"] is None
+
+
 @pytest.mark.parametrize(
     "llamada",
     [
@@ -131,6 +215,8 @@ def test_registrar_no_manda_creada_en_ni_id():
         lambda c: c.revocar_aceptacion("tok", PROYECTO),
         lambda c: c.proyecto_visible("tok", PROYECTO),
         lambda c: c.registrar_consulta("tok", consulta()),
+        reservar,
+        cerrar,
     ],
 )
 def test_error_de_la_base_levanta_error_sin_el_texto_crudo(llamada):

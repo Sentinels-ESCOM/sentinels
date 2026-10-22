@@ -7,6 +7,12 @@ los arrastres del Sprint 4 vuelven con su dueño. Aquí entrega cada integrante 
 commit es tu evidencia. Si esa semana no puedes usar git, mándaselo a Luis por WhatsApp y él lo sube (se anota quién y
 por qué).
 
+> **Versión 1.2 · miércoles 21-oct (S019).** Un solo cambio, en **SP5-A28** (María Fernanda): la profesora revisó en clase
+> el análisis de riesgos y pidió que se haga **a conciencia y aplicado a este proyecto**, no con lo que «la IA piensa que
+> podría pasar». Por eso cada riesgo ahora cita un hecho del proyecto, la probabilidad va en porcentaje con su dato y el
+> impacto en cuatro niveles (catastrófico, crítico, marginal, despreciable), con la tabla ordenada por probabilidad (lo que
+> acordaron Hannia, Francisco, Diego y Luis ese mismo día). Mismos ids, misma carga (M) y misma fecha.
+>
 > **Versión 1.1 · martes 20-oct, noche (S018).** Un solo cambio de fecha, sin tocar ninguna tarea ni id: **Jessica entrega
 > sus piezas 🕗 (SP5-A36.1 y A36.2, el contrato v0.4) el viernes 23-oct a las 20:00** en vez del jueves (avisó hoy que el
 > jueves no puede; decisión de Luis). Quien depende del contrato (Sergio, Mau, Juan José, Diego, Jorge) avanza el jueves con
@@ -344,10 +350,10 @@ Sprint 8; este sprint se valida sin ejecutar, SP5-A15) · el «revisor» como ro
 **SP5-A28 · Riesgos y factibilidad del Sprint 5 (arrastre de SP4-A28.1 y .3)** — María Fernanda · M · `olivares-riesgos-factibilidad-s5.md`
 | Sub | Se da por hecho cuando… |
 |---|---|
-| A28.1 | Arrastre: tabla de riesgos al 24-oct **escrita por ti**: los del Sprint 4 con su estado (ocurrió, sigue, se cerró) y los nuevos (p. ej. token de GitHub, secretos en el corpus, el modelo real en lo desplegado), con probabilidad e impacto |
-| A28.2 | Para cada riesgo nuevo: contingencia, prevención y minimización |
+| A28.1 | Arrastre: tabla de riesgos al 24-oct **escrita por ti y revisada contra lo que pasó**: los del Sprint 4 con su estado (ocurrió, sigue, se cerró) y los nuevos (p. ej. token de GitHub, secretos en el corpus, el modelo real en lo desplegado). **Cada riesgo cita un hecho de este proyecto** (fecha, PR, actividad o archivo); el que no tenga ninguno se quita. Probabilidad **en %** con el dato que la sostiene; impacto **catastrófico, crítico, marginal o despreciable** con una línea de por qué; la tabla, ordenada por probabilidad |
+| A28.2 | Para **cada riesgo de la tabla** (los nuevos y los que siguen abiertos): contingencia, prevención y minimización **concretas para Sentinels** (qué se hace, quién y con qué actividad o herramienta). En los del Sprint 4 dices si la prevención escrita se cumplió, con el dato |
 | A28.3 | Arrastre: factibilidad técnica, económica y operativa con **una fuente propia por afirmación** (página y fecha de consulta), no copiada del borrador |
-**No incluye:** riesgos sin dato de probabilidad.
+**No incluye:** riesgos genéricos que no se puedan ligar a un hecho o a una pieza de este proyecto; riesgos sin dato de probabilidad.
 
 **SP5-A18 · Especificación del movimiento** — Hannia · M · `ortiz-movimiento-s5.md`
 | Sub | Se da por hecho cuando… |

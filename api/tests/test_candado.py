@@ -343,6 +343,169 @@ def test_registrar_consulta_directo_guarda_los_campos():
     assert registro.creada_en == datetime(2026, 10, 7, 18, 0, tzinfo=timezone.utc)
 
 
+# --- SP5-A09.1: reserva atómica -----------------------------------------------------------------
+
+
+def simultaneas(candado_consultas, proveedor, cuantas):
+    """Lanza `cuantas` consultas del mismo usuario a la vez y devuelve sus resultados."""
+
+    async def todas():
+        return await asyncio.gather(
+            *(
+                candado_consultas.ejecutar_con_candado(
+                    USUARIO,
+                    PROYECTO,
+                    lambda: proveedor.generate_explanation(solicitud(), 256),
+                    proveedor=proveedor.name,
+                    modelo=proveedor.model,
+                )
+                for _ in range(cuantas)
+            )
+        )
+
+    return asyncio.run(todas())
+
+
+def test_dos_consultas_simultaneas_con_cuota_1_una_pasa_y_otra_recibe_429():
+    repositorio = RepositorioConsultasEnMemoria(aceptaciones=[aceptacion()])
+    # El proveedor tarda: la segunda consulta llega mientras la primera sigue esperando al modelo.
+    proveedor = SimulatedProvider(delay_seconds=0.05)
+    candado_consultas = CandadoConsultas(repositorio, cuota_diaria=1, reloj=lambda: MEDIODIA)
+
+    resultados = simultaneas(candado_consultas, proveedor, 2)
+
+    assert sorted(r.verificacion.codigo_http for r in resultados) == [200, 429]
+    assert proveedor.calls == 1
+    assert len(repositorio.consultas) == 1
+    assert repositorio.consultas[0].resultado == "completada"
+
+
+def test_cinco_simultaneas_con_cuota_3_pasan_exactamente_3():
+    repositorio = RepositorioConsultasEnMemoria(aceptaciones=[aceptacion()])
+    proveedor = SimulatedProvider(delay_seconds=0.05)
+    candado_consultas = CandadoConsultas(repositorio, cuota_diaria=3, reloj=lambda: MEDIODIA)
+
+    resultados = simultaneas(candado_consultas, proveedor, 5)
+
+    assert sorted(r.verificacion.codigo_http for r in resultados) == [200, 200, 200, 429, 429]
+    assert proveedor.calls == 3
+    assert len(repositorio.consultas) == 3
+
+
+def test_la_reserva_existe_antes_de_llamar_al_proveedor():
+    repositorio = RepositorioConsultasEnMemoria(aceptaciones=[aceptacion()])
+    vistas_durante_la_llamada = []
+
+    async def llamada():
+        vistas_durante_la_llamada.extend(c.resultado for c in repositorio.consultas)
+        return {"ok": True}
+
+    resultado = asyncio.run(
+        candado(repositorio).ejecutar_con_candado(
+            USUARIO, PROYECTO, llamada, proveedor="gemini", modelo="gemini-x"
+        )
+    )
+
+    assert resultado.permitido is True
+    assert vistas_durante_la_llamada == ["en_curso"]
+    assert [c.resultado for c in repositorio.consultas] == ["completada"]
+
+
+def test_reservar_con_cuota_agotada_devuelve_none_y_no_registra():
+    hoy = datetime(2026, 10, 7, 16, 0, tzinfo=timezone.utc)
+    repositorio = RepositorioConsultasEnMemoria(consultas=[consulta_en(hoy)])
+    desde = datetime(2026, 10, 7, 6, 0, tzinfo=timezone.utc)
+    hasta = datetime(2026, 10, 8, 6, 0, tzinfo=timezone.utc)
+
+    reserva_id = asyncio.run(
+        repositorio.reservar_consulta(consulta_en(MEDIODIA), 1, desde, hasta)
+    )
+
+    assert reserva_id is None
+    assert len(repositorio.consultas) == 1
+
+
+def test_cerrar_anota_tokens_duracion_y_resultado_y_no_se_cierra_dos_veces():
+    repositorio = RepositorioConsultasEnMemoria()
+    desde = datetime(2026, 10, 7, 6, 0, tzinfo=timezone.utc)
+    hasta = datetime(2026, 10, 8, 6, 0, tzinfo=timezone.utc)
+    reserva = RegistroConsulta(
+        owner_id=USUARIO, proyecto_id=PROYECTO, proveedor="gemini", modelo="gemini-x",
+        tokens_entrada=0, tokens_salida=0, costo_estimado=0.0, duracion_ms=0,
+        resultado="en_curso", creada_en=MEDIODIA,
+    )
+
+    async def reservar_y_cerrar():
+        reserva_id = await repositorio.reservar_consulta(reserva, 5, desde, hasta)
+        primera = await repositorio.cerrar_consulta(
+            reserva_id, tokens_entrada=300, tokens_salida=150, costo_estimado=0.0012,
+            duracion_ms=840, resultado="completada",
+        )
+        segunda = await repositorio.cerrar_consulta(
+            reserva_id, tokens_entrada=1, tokens_salida=1, costo_estimado=0.0,
+            duracion_ms=1, resultado="error: X",
+        )
+        desconocida = await repositorio.cerrar_consulta(
+            "no-existe", tokens_entrada=1, tokens_salida=1, costo_estimado=0.0,
+            duracion_ms=1, resultado="completada",
+        )
+        return primera, segunda, desconocida
+
+    assert asyncio.run(reservar_y_cerrar()) == (True, False, False)
+    fila = repositorio.consultas[0]
+    assert (fila.tokens_entrada, fila.tokens_salida, fila.costo_estimado) == (300, 150, 0.0012)
+    assert (fila.duracion_ms, fila.resultado) == (840, "completada")
+
+
+def test_cerrar_como_en_curso_se_rechaza():
+    repositorio = RepositorioConsultasEnMemoria()
+    with pytest.raises(ValueError, match="en_curso"):
+        asyncio.run(
+            repositorio.cerrar_consulta(
+                "x", tokens_entrada=None, tokens_salida=None, costo_estimado=None,
+                duracion_ms=0, resultado="en_curso",
+            )
+        )
+
+
+def test_una_reserva_que_nunca_se_cerro_sigue_contando():
+    repositorio = RepositorioConsultasEnMemoria(aceptaciones=[aceptacion()])
+    desde = datetime(2026, 10, 7, 6, 0, tzinfo=timezone.utc)
+    hasta = datetime(2026, 10, 8, 6, 0, tzinfo=timezone.utc)
+    huerfana = RegistroConsulta(
+        owner_id=USUARIO, proyecto_id=PROYECTO, proveedor="gemini", modelo="gemini-x",
+        tokens_entrada=0, tokens_salida=0, costo_estimado=0.0, duracion_ms=0,
+        resultado="en_curso", creada_en=MEDIODIA,
+    )
+    asyncio.run(repositorio.reservar_consulta(huerfana, 1, desde, hasta))
+    proveedor = SimulatedProvider()
+
+    resultado = ejecutar(candado(repositorio, cuota=1), proveedor)
+
+    assert resultado.verificacion.codigo_http == 429
+    assert proveedor.calls == 0
+
+
+def test_error_del_proveedor_deja_la_reserva_cerrada_como_error_y_cuenta():
+    repositorio = RepositorioConsultasEnMemoria(aceptaciones=[aceptacion()])
+
+    async def llamada_fallida():
+        raise ProviderUnavailableError("sin respuesta", http_status=503)
+
+    with pytest.raises(ProviderUnavailableError):
+        asyncio.run(
+            candado(repositorio, cuota=1).ejecutar_con_candado(
+                USUARIO, PROYECTO, llamada_fallida, proveedor="gemini", modelo="gemini-x"
+            )
+        )
+    proveedor = SimulatedProvider()
+    siguiente = ejecutar(candado(repositorio, cuota=1), proveedor)
+
+    assert [c.resultado for c in repositorio.consultas] == ["error: ProviderUnavailableError"]
+    assert siguiente.verificacion.codigo_http == 429
+    assert proveedor.calls == 0
+
+
 def test_cuota_por_defecto_es_20(monkeypatch):
     assert cuota_diaria_desde_entorno() == 20
     monkeypatch.setenv("LLM_CUOTA_DIARIA_POR_USUARIO", "")

@@ -4,6 +4,7 @@ import asyncio
 from dataclasses import dataclass
 
 from .contracts import ExplanationRequest, ExplanationResponse, ResponseValidationError
+from .enmascarar import DetectorSecretos, EnmascaradoFallo, detector_provisional, enmascarar_solicitud
 from .provider import LlmProvider, ProviderUnavailableError
 
 
@@ -25,6 +26,7 @@ class ExplanationService:
         *,
         verify_citations: bool = False,
         project_files: set[str] | None = None,
+        detector: DetectorSecretos = detector_provisional,
     ) -> None:
         if max_tokens_per_analysis < 0:
             raise ValueError("max_tokens_per_analysis no puede ser negativo")
@@ -37,6 +39,7 @@ class ExplanationService:
         self.max_tokens_per_explanation = max_tokens_per_explanation
         self.verify_citations = verify_citations
         self.project_files = project_files
+        self.detector = detector
 
     async def explain(self, request: ExplanationRequest) -> ExplanationOutcome:
         if self.remaining_output_tokens == 0:
@@ -48,6 +51,16 @@ class ExplanationService:
                 model=self.provider.model,
             )
 
+        # SP5-A07.1: al proveedor solo va una copia con los secretos enmascarados. Si el detector
+        # falla no se envía nada (ni se gasta presupuesto). La validación de la respuesta sigue
+        # contra `request`, el original: compara id, archivo, línea y regla, no el fragmento.
+        try:
+            enviado, _ = enmascarar_solicitud(request, self.detector)
+        except EnmascaradoFallo:
+            return self._unavailable(
+                "No se pudo revisar el fragmento en busca de secretos; no se envió nada al proveedor."
+            )
+
         # Una instancia por análisis. Se reserva antes del await: incluso dos llamadas
         # concurrentes comparten el tope. Una falla no reembolsa la reserva, pues puede
         # haber consumo remoto aunque no llegue respuesta. No se reintenta automáticamente.
@@ -55,7 +68,7 @@ class ExplanationService:
         self.remaining_output_tokens -= reserved
         try:
             payload = await asyncio.wait_for(
-                self.provider.generate_explanation(request, reserved),
+                self.provider.generate_explanation(enviado, reserved),
                 timeout=self.timeout_seconds,
             )
             raw_usage = getattr(self.provider, "last_usage", None)

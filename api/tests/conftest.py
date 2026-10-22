@@ -1,5 +1,7 @@
 import io
+import uuid
 import zipfile
+from dataclasses import replace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -22,6 +24,7 @@ class SupabaseFalso:
         self.aceptaciones = []
         self.datos_caidos = False  # la sesión se valida, pero las tablas no responden
         self.consultas = []
+        self.reservas = {}  # id de la reserva -> índice en consultas
         self.texto_crudo = 'PGRST301 {"code":"42501","message":"permission denied for table x"}'
 
     def usuario_de_token(self, token):
@@ -106,6 +109,37 @@ class SupabaseFalso:
         if registro.owner_id != dueno or not self.proyecto_visible(token, registro.proyecto_id):
             raise ErrorSupabase("new row violates row-level security policy")
         self.consultas.append(registro)
+
+    # --- SP5-A09: reservar_consulta_ia y cerrar_consulta_ia (migración sp5_a09) --------------
+
+    def reservar_consulta(self, token, reserva, limite, desde, hasta):
+        dueno = self._dueno(token)
+        if self.contar_consultas(token, desde, hasta) >= limite:
+            return None
+        # La función inserta con owner_id = auth.uid() y la política de insert exige proyecto propio.
+        if not self.proyecto_visible(token, reserva.proyecto_id):
+            raise ErrorSupabase("new row violates row-level security policy")
+        reserva_id = str(uuid.uuid4())
+        self.reservas[reserva_id] = len(self.consultas)
+        self.consultas.append(replace(reserva, owner_id=dueno, resultado="en_curso"))
+        return reserva_id
+
+    def cerrar_consulta(self, token, reserva_id, *, tokens_entrada, tokens_salida,
+                        costo_estimado, duracion_ms, resultado):
+        dueno = self._dueno(token)
+        if resultado == "en_curso":
+            raise ErrorSupabase('{"code":"22023","message":"p_resultado no puede ser en_curso"}')
+        indice = self.reservas.get(reserva_id)
+        if indice is None:
+            return False
+        fila = self.consultas[indice]
+        if fila.owner_id != dueno or fila.resultado != "en_curso":
+            return False
+        self.consultas[indice] = replace(
+            fila, tokens_entrada=tokens_entrada, tokens_salida=tokens_salida,
+            costo_estimado=costo_estimado, duracion_ms=duracion_ms, resultado=resultado,
+        )
+        return True
 
     # --- SP3-A01 y SP3-A03: archivos y contexto ----------------------------------------------
 
