@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from app.ia.verificador_correccion import aplicar_diff, verificar_correccion
+from app.ia.verificador_correccion import DiffNoAplica, aplicar_diff, verificar_correccion
 from app.motor import MotorNoDisponible, analizar
 
 RUTA = "app/ventas.py"
@@ -363,6 +363,63 @@ def test_aplicar_diff_respeta_no_newline_at_end_of_file():
         "\\ No newline at end of file\n"
     )
     assert aplicar_diff("x = 1\n", diff, "x.py") == "x = 2"
+
+
+# --- H1 de la auditoría S019-P3: el original se corta solo por \n, como el diff ------------------
+
+
+def test_un_separador_de_linea_unicode_dentro_de_una_cadena_no_rompe_la_correccion():
+    # U+2028 es un carácter válido dentro de una cadena de Python, pero str.splitlines() corta ahí.
+    con_u2028 = VENTAS.replace(
+        "    return sum(precios)\n", "    print('a b')\n    return sum(precios)\n"
+    )
+    archivos = proyecto(con_u2028)
+
+    veredicto = verificar_correccion(archivos, hallazgo_f401(archivos), CORRECCION_BUENA)
+
+    assert veredicto.resumen == "cumple los 3 criterios"
+
+
+def test_un_salto_de_pagina_en_una_linea_se_conserva_al_aplicar():
+    # \x0c (salto de página) es espacio para Python y str.splitlines() también corta ahí.
+    original = "a = 1\n\x0c\nb = 2\nc = 3\n"
+    diff = (
+        "--- a/x.py\n"
+        "+++ b/x.py\n"
+        "@@ -3,2 +3,2 @@\n"
+        " b = 2\n"
+        "-c = 3\n"
+        "+c = 4\n"
+    )
+    assert aplicar_diff(original, diff, "x.py") == "a = 1\n\x0c\nb = 2\nc = 4\n"
+
+
+# --- H2 de la auditoría S019-P3: dos guardas que no tenían prueba --------------------------------
+
+
+def test_diff_cuyo_mas_mas_mas_nombra_otro_archivo_no_aplica():
+    diff = CORRECCION_BUENA.replace("+++ b/app/ventas.py", "+++ b/app/compras.py")
+    assert no_aplica(diff) == (
+        "no aplica: el diff toca otro archivo (app/compras.py), no el del hallazgo (app/ventas.py)"
+    )
+
+
+def test_bloques_en_orden_inverso_no_aplican():
+    original = "a\nb\nc\nd\ne\nf\ng\nh\n"
+    diff = (
+        "--- a/x.py\n"
+        "+++ b/x.py\n"
+        "@@ -7,2 +7,3 @@\n"
+        " g\n"
+        "+g2\n"
+        " h\n"
+        "@@ -1,2 +1,2 @@\n"
+        "-a\n"
+        "+A\n"
+        " b\n"
+    )
+    with pytest.raises(DiffNoAplica, match="el bloque 2 cae fuera del archivo o encima de otro"):
+        aplicar_diff(original, diff, "x.py")
 
 
 # --- No ejecuta nada -----------------------------------------------------------------------------
