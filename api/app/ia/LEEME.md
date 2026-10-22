@@ -185,3 +185,35 @@ veredicto inventado.
 rama `feat/nucleo/correccion-ia`) llame a `verificar_correccion`, ponga `veredicto.a_dict()` en el
 campo `veredicto` de su respuesta y marque «sin validar» (RN-03) la que no cumple. Correr las
 pruebas del proyecto en el entorno aislado es RF-23 (Sprint 8).
+
+## Enmascarado antes del modelo (SP5-A07)
+
+Antes de explicar un hallazgo, `ExplanationService.explain` arma una **copia** de la solicitud con el
+fragmento de código y cada frase de contexto pasados por `enmascarar` (`enmascarar.py`). Al proveedor
+solo llega esa copia: cada secreto se reemplaza por `«secreto enmascarado»`. La solicitud original no
+cambia y la respuesta se valida contra ella (id, archivo, línea, regla y contexto; nunca el fragmento).
+
+**Interfaz que tiene que cumplir el detector de SP5-A02** (o adaptarse a ella):
+
+```python
+Tramo = tuple[int, int]                          # [inicio, fin) dentro del texto
+DetectorSecretos = Callable[[str], list[Tramo]]  # texto -> tramos que son secreto
+ExplanationService(proveedor, ..., detector=mi_detector)
+```
+
+Mientras A02 no exista se usa `detector_provisional`, que **no es el detector de RF-15**: solo marca
+`ghp_` + 36 caracteres, `AKIA` + 16 y el valor literal entre comillas de `password`, `passwd`,
+`secret`, `token` o `api_key` (`password = os.environ["X"]` no se marca). Los tramos que se enciman
+o se tocan se fusionan. **Si el detector falla** o devuelve un tramo inválido, no se manda nada: la
+explicación sale `sin_respuesta`, sin llamar al proveedor y sin gastar presupuesto.
+
+**Instrucciones incrustadas (A07.2):** el fragmento viaja como valor JSON bajo
+`DATOS_NO_CONFIABLES:`, nunca en `systemInstruction`, y no puede cerrar ese JSON. Una respuesta que
+«obedece» rompiendo el formato se descarta. Lo que las pruebas sin red **no** pueden afirmar es que
+el modelo no obedezca dentro del formato; eso lo mide `python -m app.ia.probar_instrucciones`
+(modelo real, requiere la llave).
+
+**Falta:** el detector real (SP5-A02, Sergio); que la ruta de corrección de SP5-A06 (Mauricio) pase
+su fragmento por `enmascarar_solicitud` (o `enmascarar`) y por el mismo delimitado antes del
+proveedor; la corrida con el modelo real; y cambiar los 3 casos provisionales de
+`tests/test_instrucciones_incrustadas.py` por los archivos de Mariana cuando lleguen.
