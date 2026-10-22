@@ -123,7 +123,12 @@ def aplicar_diff(original: str, diff: str, ruta: str) -> str:
     _validar_ruta(_ruta_de_cabecera(lineas_diff[i + 1], "+++ "), esperada)
     i += 2
 
-    viejas = original.splitlines()
+    # Se corta por "\n" igual que el diff. str.splitlines() también corta en \x0c, \x1c-\x1e, \x85,
+    # U+2028 y U+2029, que pueden estar dentro de una línea de Python (H1 de S019-P3).
+    viejas = original.split("\n")
+    if viejas[-1] == "":  # el salto final no abre otra línea
+        viejas.pop()
+    viejas = [linea.rstrip("\r") for linea in viejas]
     original_termina_en_salto = original.endswith(("\n", "\r"))
     nuevas: list[str] = []
     cursor = 0  # siguiente línea de `viejas` (base 0) que todavía no se copia
