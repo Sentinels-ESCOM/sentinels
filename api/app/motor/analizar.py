@@ -1,4 +1,6 @@
 import ast
+import re
+import math
 import hashlib
 import json
 import os
@@ -87,6 +89,7 @@ def analizar(archivos: list[dict]) -> list[Hallazgo]:
 
         hallazgos.extend(_analizar_ruff(ruta, contenido, version_ruff))
         hallazgos.extend(_analizar_ast(ruta, contenido, arboles))
+        hallazgos.extend(_analizar_secretos(ruta, contenido, arboles))
         hallazgos.extend(_analizar_seguridad(ruta, contenido, arboles))
 
     return hallazgos
@@ -444,3 +447,80 @@ def _hallazgos_seguridad(nodo, tainted):
         return [(nodo.lineno, "hash-debil-contrasena", "RF-16", "alta",
                  f"hashlib.{f.attr} para una contraseña")]
     return []
+
+
+# --- SP5-A02 · Secretos en el código (RF-15) ---
+_PATRONES_SECRETO = [
+    ("llave-aws", re.compile(r"AKIA[0-9A-Z]{16}"), "llave de AWS"),
+    ("token-github", re.compile(r"ghp_[A-Za-z0-9]{36}"), "token de GitHub"),
+]
+_NOMBRE_PASSWORD = ("pass", "contrase", "pwd")
+_NOMBRE_LLAVE = ("key", "token", "secret", "clave", "llave", "api")
+_CANDIDATO_AL_AZAR = re.compile(r"[A-Za-z0-9+/=_-]{20,}")
+
+
+def _enmascarar(valor: str) -> str:
+    """Muestra solo el inicio y el final del valor: ghp_****…f3."""
+    if len(valor) <= 8:
+        return "****"
+    return valor[:4] + "****…" + valor[-2:]
+
+
+def _entropia(texto: str) -> float:
+    conteo = {}
+    for c in texto:
+        conteo[c] = conteo.get(c, 0) + 1
+    total = len(texto)
+    return -sum((n / total) * math.log2(n / total) for n in conteo.values())
+
+
+def _umbral_entropia() -> float:
+    try:
+        return float(os.getenv("UMBRAL_ENTROPIA", "4.0"))
+    except ValueError:
+        return 4.0
+
+
+def _analizar_secretos(ruta: str, contenido: str, arboles: dict) -> list[Hallazgo]:
+    """RF-15: secretos por patrón y por entropía, sin ejecutar nada."""
+    tree = arboles.get(ruta)
+    if tree is None:
+        return []
+
+    encontrados = {}
+
+    def agregar(linea, regla, mensaje):
+        clave = (linea, regla)
+        if clave not in encontrados:
+            h = _crear_hallazgo(ruta, linea, regla, "RF-15", "alta", mensaje)
+            h["eje"] = "seguridad"
+            encontrados[clave] = h
+
+    for nodo in ast.walk(tree):
+        if isinstance(nodo, ast.Constant) and isinstance(nodo.value, str):
+            for regla, patron, nombre in _PATRONES_SECRETO:
+                for m in patron.finditer(nodo.value):
+                    agregar(nodo.lineno, regla, f"posible {nombre}: {_enmascarar(m.group(0))}")
+
+        if (
+            isinstance(nodo, ast.Assign)
+            and isinstance(nodo.value, ast.Constant)
+            and isinstance(nodo.value.value, str)
+            and nodo.value.value
+        ):
+            valor = nodo.value.value
+            for objetivo in nodo.targets:
+                if not isinstance(objetivo, ast.Name):
+                    continue
+                nombre_var = objetivo.id.lower()
+                if any(p in nombre_var for p in _NOMBRE_PASSWORD):
+                    agregar(nodo.lineno, "password-literal",
+                            f"contraseña escrita en el código: {_enmascarar(valor)}")
+                elif (
+                    any(p in nombre_var for p in _NOMBRE_LLAVE)
+                    and _CANDIDATO_AL_AZAR.fullmatch(valor)
+                    and _entropia(valor) >= _umbral_entropia()
+                ):
+                    agregar(nodo.lineno, "cadena-al-azar",
+                            f"cadena de alta entropía asignada a {objetivo.id}: {_enmascarar(valor)}")
+    return list(encontrados.values())
