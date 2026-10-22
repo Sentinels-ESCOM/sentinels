@@ -126,3 +126,36 @@ def test_eval_sobre_constante_no_se_marca():
     archivo = {"ruta": "x.py", "contenido": 'resultado = eval("1+1")\n'}
     hallazgos = analizar([archivo])
     assert not [h for h in hallazgos if h.get("eje") == "seguridad"]
+
+
+def _seg(contenido):
+    return [h for h in analizar([{"ruta": "x.py", "contenido": contenido}]) if h.get("eje") == "seguridad"]
+
+
+def test_rf13_marca_exec_os_system_y_shell_con_dato_externo():
+    assert _seg("import os\nx = input()\nos.system(x)\n")
+    assert _seg("import subprocess\nc = input()\nsubprocess.run(c, shell=True)\n")
+    assert _seg("c = input()\nexec(c)\n")
+    assert _seg("c = input()\ncodigo = compile(c, 'x', 'exec')\nexec(codigo)\n")
+
+
+def test_rf13_no_marca_constantes():
+    assert not _seg('import os\nos.system("ls")\n')
+    assert not _seg('import subprocess\nsubprocess.run(["ls"], shell=False)\n')
+    assert not _seg('exec("x = 1")\n')
+
+
+def test_rf14_marca_sql_armado_y_no_los_parametros():
+    assert _seg('cur.execute(f"SELECT * FROM t WHERE id = {x}")\n')
+    assert _seg('cur.execute("SELECT * FROM t WHERE id = " + x)\n')
+    assert _seg('cur.execute("SELECT * FROM t WHERE id = %s" % x)\n')
+    assert not _seg('cur.execute("SELECT * FROM t WHERE id = ?", (x,))\n')
+
+
+def test_rf16_pickle_yaml_md5_random_token():
+    assert _seg("import pickle\ndato = input()\npickle.loads(dato)\n")
+    assert _seg("import yaml\nyaml.load(open('a'))\n")
+    assert not _seg("import yaml\nyaml.load(open('a'), Loader=yaml.SafeLoader)\n")
+    assert _seg("import hashlib\nhashlib.md5(password.encode())\n")
+    assert not _seg("import hashlib\nhashlib.md5(b'archivo').hexdigest()\n")
+    assert _seg("import random\ntoken = random.randint(0, 9)\n")
