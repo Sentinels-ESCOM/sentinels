@@ -26,7 +26,8 @@ function esCuotaIa(valor: unknown): valor is CuotaIa {
     limite >= 0 &&
     restantes >= 0 &&
     usadas <= limite &&
-    restantes <= limite
+    restantes <= limite &&
+    usadas + restantes === limite
   );
 }
 

@@ -29,13 +29,13 @@ Captura pendiente: navegación con Ajustes deshabilitado y Proyectos activo en m
 
 ## A37.3 · Consultas de IA disponibles
 
-La web consulta `GET /cuota` mediante `apiJson` y espera `usadas`, `limite` y `restantes`. Valida la respuesta antes de mostrarla; una respuesta inválida, error de red o endpoint ausente muestra «No se pudo leer la cuota de IA», sin inventar cifras.
+La web consulta `GET /cuota` mediante `apiJson` y espera `usadas`, `limite` y `restantes` como enteros no negativos. Valida además que `usadas + restantes = limite`, conforme a la respuesta del endpoint. Un 401, error de red, error del API o respuesta inválida muestra «No se pudo leer la cuota de IA», sin inventar cifras. `restantes = 0` es una respuesta válida y se muestra como cuota agotada.
 
-Al ejecutar `git fetch origin`, no se encontró `GET /cuota` en `origin/develop` (commit `96a596f`). La interfaz de consumo queda conectada al contrato, pero el valor real está bloqueado hasta que se integre SP5-A09.
+`GET /cuota` quedó integrado en `develop` y devuelve `{usadas, limite, restantes}`; responde 401 sin sesión y 503 cuando Supabase falla. Se actualizó esta rama con `origin/develop` mediante merge, sin conflictos.
 
-Commits: `416d755`.
+Commits: `416d755`; integración de A09 desde `origin/develop`.
 
-Verificación: pruebas de cuota: 3 aprobadas para respuesta válida, error del endpoint y respuesta inválida; `npm run lint` sin errores.
+Verificación: pruebas específicas de cuota: 5 aprobadas para respuesta válida, 401, cuota agotada, API caída y respuesta inválida/inconsistente.
 
 Captura pendiente: error explícito de cuota sin datos simulados en modo claro en Vercel.
 
@@ -47,7 +47,7 @@ El middleware de `/proyectos/:path*` establece `Cache-Control: private, no-store
 
 Commits: `2073729`.
 
-Verificación automatizada: build y lint correctos; suite completa de `web/` con 41 pruebas aprobadas.
+Verificación automatizada: build y lint correctos; suite completa de `web/` con 43 pruebas aprobadas.
 
 Captura pendiente: tras cerrar sesión y usar Atrás, Vercel redirige a `/entrar` en modo claro, sin mostrar proyectos.
 
@@ -60,8 +60,8 @@ Comandos ejecutados desde `web/`:
 - `npm ci`: terminó correctamente; npm informó 10 vulnerabilidades de auditoría (2 críticas, 6 altas y 2 moderadas). No se aplicaron cambios de dependencias.
 - `npm run lint`: sin errores.
 - `npm run build`: correcto; 12 rutas generadas.
-- `npm test`: 7 archivos, 41 pruebas aprobadas.
+- `npm test`: 7 archivos, 43 pruebas aprobadas.
 - `npm run tokens`: generó `globals.css` sin diferencias.
 - `npm run contraste`: 166 aprobados, 0 reprobados, 20 saltados.
 
-Pendiente de comprobación manual y capturas en Vercel: recorrido con y sin sesión, cierre de sesión, Atrás, teclado y ambos temas. `GET /cuota` espera la integración de SP5-A09.
+Pendiente de comprobación manual y capturas en Vercel: recorrido con y sin sesión, cierre de sesión, Atrás, teclado y ambos temas. A37.4 no se cierra hasta confirmar ese recorrido.
