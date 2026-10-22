@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiJson, ErrorApi } from "@/lib/api";
-import { consultarCuotaIa } from "./cuota-ia";
+import { consultarCuotaIa, textoCuotaIa } from "./cuota-ia";
 
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
@@ -37,6 +37,15 @@ describe("consultarCuotaIa", () => {
       tipo: "lista",
       cuota: { usadas: 20, limite: 20, restantes: 0 },
     });
+  });
+
+  it("formatea el texto visible exactamente como lo pide A37.3", () => {
+    expect(textoCuotaIa({ usadas: 2, limite: 10, restantes: 8 })).toBe(
+      "Consultas de IA hoy: 8 de 10",
+    );
+    expect(textoCuotaIa({ usadas: 20, limite: 20, restantes: 0 })).toBe(
+      "Consultas de IA hoy: 0 de 20",
+    );
   });
 
   it("muestra el mensaje explícito si el endpoint responde 401", async () => {
