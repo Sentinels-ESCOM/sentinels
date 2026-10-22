@@ -146,3 +146,42 @@ a los límites visibles en AI Studio. El archivo de salida se actualiza tras cad
 
 No usar estas respuestas como explicaciones esperadas de A21: la comparación mide integración y
 formato. Las respuestas contienen material generado por IA y requieren revisión humana.
+
+## Verificador de la corrección (SP5-A15)
+
+`verificar_correccion(archivos, hallazgo, diff)` (`verificador_correccion.py`) decide si la
+corrección que propone la IA para un hallazgo es aceptable, sin ejecutar nada. Recibe el proyecto
+como lo recibe el motor (`[{"ruta", "contenido"}]`), el hallazgo y un diff unificado **de un solo
+archivo**, el del hallazgo.
+
+Primero aplica el diff con un aplicador propio, en Python puro y **sin fuzz**: cada bloque tiene
+que coincidir exacto en la línea que dice su cabecera. Si no, el veredicto es `no aplica: <motivo>`
+y no se evalúa nada. Tampoco aplican un diff vacío, uno de más de 200 KB, uno que toca otro
+archivo o más de uno, uno que crea o borra un archivo, ni una ruta absoluta o con `..`.
+
+Si aplica, revisa tres criterios, cada uno con `cumple` y un `detalle` en español:
+
+| Criterio | Cumple si… |
+|---|---|
+| `sintaxis` | `ast.parse` del archivo corregido no falla (si falla, los otros dos dicen «no se evaluó: el archivo no se puede leer»). |
+| `regla_resuelta` | La (archivo, regla) del hallazgo aparece menos veces al correr el motor sobre el proyecto corregido. |
+| `sin_hallazgos_nuevos` | Ninguna otra (archivo, regla) aparece más veces que antes, en **ningún** archivo (`codigo-muerto` mira todo el proyecto). |
+
+Se compara por (archivo, regla) y no por `id`, porque el `id` lleva la línea y el diff la mueve.
+
+```python
+veredicto.a_dict()
+# {"cumple": True, "resumen": "cumple los 3 criterios",
+#  "criterios": [{"nombre": "sintaxis", "cumple": True, "detalle": "…"}, …]}
+# resumen: "cumple los 3 criterios" | "no cumple: regla_resuelta" | "no aplica: el diff está vacío"
+```
+
+**No ejecuta nada:** ni el original ni el corregido se importan, se evalúan ni se corren. Solo hay
+texto, `ast.parse` (lee, no corre) y el motor estático. Las pruebas lo comprueban con un archivo
+que, si se ejecutara, escribiría en disco. Si ruff no está, `MotorNoDisponible` se propaga: no hay
+veredicto inventado.
+
+**Falta (A15.3):** que la ruta de corrección de SP5-A06 (`POST …/hallazgos/{hid}/correccion`,
+rama `feat/nucleo/correccion-ia`) llame a `verificar_correccion`, ponga `veredicto.a_dict()` en el
+campo `veredicto` de su respuesta y marque «sin validar» (RN-03) la que no cumple. Correr las
+pruebas del proyecto en el entorno aislado es RF-23 (Sprint 8).
