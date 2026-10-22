@@ -87,6 +87,7 @@ def analizar(archivos: list[dict]) -> list[Hallazgo]:
 
         hallazgos.extend(_analizar_ruff(ruta, contenido, version_ruff))
         hallazgos.extend(_analizar_ast(ruta, contenido, arboles))
+        hallazgos.extend(_analizar_seguridad(ruta, contenido, arboles))
 
     return hallazgos
 
@@ -320,4 +321,29 @@ def _bloques_duplicados(ruta: str, contenido: str, arboles: dict) -> list[Hallaz
         elif h not in vistos:
             vistos[h] = i
 
+    return hallazgos
+
+
+def _analizar_seguridad(ruta: str, contenido: str, arboles: dict) -> list[Hallazgo]:
+    """RF-13 a RF-16: sobre el árbol sintáctico, sin ejecutar nada."""
+    tree = arboles.get(ruta)
+    if tree is None:
+        return []
+
+    hallazgos = []
+    for nodo in ast.walk(tree):
+        # RF-13 (primera regla): eval o exec con un argumento que no es constante
+        if (
+            isinstance(nodo, ast.Call)
+            and isinstance(nodo.func, ast.Name)
+            and nodo.func.id in ("eval", "exec")
+            and nodo.args
+            and not isinstance(nodo.args[0], ast.Constant)
+        ):
+            h = _crear_hallazgo(
+                ruta, nodo.lineno, "eval-dato-externo", "RF-13", "crítica",
+                f"{nodo.func.id}() recibe un valor que no es constante",
+            )
+            h["eje"] = "seguridad"
+            hallazgos.append(h)
     return hallazgos

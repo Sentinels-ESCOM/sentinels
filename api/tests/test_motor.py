@@ -110,3 +110,19 @@ def test_toda_regla_de_un_hallazgo_esta_en_las_reglas_evaluadas():
     hallazgos = analizar([{"ruta": "raro.py", "contenido": raro}] + [_leer(n) for n in ARCHIVOS_CORPUS])
     fuera = {h["regla"] for h in hallazgos} - set(REGLAS_EVALUADAS)
     assert fuera == set()
+
+
+def test_firma_seguridad_devuelve_eje_rf13_y_linea():
+    archivo = {"ruta": "x.py", "contenido": "entrada = input()\neval(entrada)\n"}
+    hallazgos = analizar([archivo])
+    sec = [h for h in hallazgos if h.get("eje") == "seguridad"]
+    assert len(sec) == 1
+    assert sec[0]["rf"] == "RF-13"
+    assert sec[0]["severidad"] == "crítica"
+    assert sec[0]["linea"] == 2
+
+
+def test_eval_sobre_constante_no_se_marca():
+    archivo = {"ruta": "x.py", "contenido": 'resultado = eval("1+1")\n'}
+    hallazgos = analizar([archivo])
+    assert not [h for h in hallazgos if h.get("eje") == "seguridad"]
