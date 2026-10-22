@@ -159,3 +159,22 @@ def test_rf16_pickle_yaml_md5_random_token():
     assert _seg("import hashlib\nhashlib.md5(password.encode())\n")
     assert not _seg("import hashlib\nhashlib.md5(b'archivo').hexdigest()\n")
     assert _seg("import random\ntoken = random.randint(0, 9)\n")
+
+
+def test_rf16_cada_hallazgo_dice_su_regla_de_origen():
+    casos = {
+        "pickle-dato-externo": "import pickle\ndato = input()\npickle.loads(dato)\n",
+        "yaml-load-sin-loader": "import yaml\nyaml.load(open('a'))\n",
+        "hash-debil-contrasena": "import hashlib\nhashlib.md5(password.encode())\n",
+        "random-para-token": "import random\ntoken = random.randint(0, 9)\n",
+    }
+    for regla_esperada, contenido in casos.items():
+        hallazgos = [
+            h for h in analizar([{"ruta": "x.py", "contenido": contenido}])
+            if h.get("eje") == "seguridad" and h["rf"] == "RF-16"
+        ]
+        assert hallazgos, regla_esperada
+        for h in hallazgos:
+            assert regla_esperada in h["regla"]
+            assert h["instrumento"]["nombre"] == "regla propia"
+            assert h["version_motor"]
