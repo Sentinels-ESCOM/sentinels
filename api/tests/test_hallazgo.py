@@ -24,7 +24,8 @@ HALLAZGO = {
 }
 CAMPOS = list(HALLAZGO)
 RAIZ = Path(__file__).resolve().parents[2]
-CONTRATO = RAIZ / "docs" / "insumos" / "sprint-04" / "toribio-api-v0-3.yaml"
+CONTRATO_V3 = RAIZ / "docs" / "insumos" / "sprint-04" / "toribio-api-v0-3.yaml"
+CONTRATO_V4 = RAIZ / "docs" / "insumos" / "sprint-05" / "toribio-api-v0-4.yaml"
 
 
 def con(**cambios):
@@ -133,9 +134,31 @@ def test_el_esquema_exige_lo_que_pide_rnf_03():
         assert campo in esquema["required"]
 
 
+@pytest.mark.parametrize("eje", ["buenas prácticas", "buenas_prácticas", "seguridad"])
+def test_los_valores_de_eje_validos_pasan(eje):
+    assert validar_hallazgo(con(eje=eje))
+
+
+@pytest.mark.parametrize("eje", ["calidad", "rendimiento", "", None, 123, "otro"])
+def test_otro_eje_se_rechaza(eje):
+    with pytest.raises(HallazgoInvalido):
+        validar_hallazgo(con(eje=eje))
+
+
+@pytest.mark.parametrize("rf", ["RF-07", "RF-08", "RF-09", "RF-10", "RF-11", "RF-12", "RF-13", "RF-14", "RF-15", "RF-16"])
+def test_los_rf_de_buenas_practicas_y_seguridad_pasan(rf):
+    assert validar_hallazgo(con(rf=rf))
+
+
+def test_instrumento_sentinels_pasa():
+    assert validar_hallazgo(con(instrumento={"nombre": "sentinels", "version": "0.2.0"}))
+
+
 def test_el_contrato_openapi_usa_el_mismo_hallazgo():
     esquema = json.loads(RUTA_ESQUEMA.read_text(encoding="utf-8"))
-    contrato = yaml.safe_load(CONTRATO.read_text(encoding="utf-8"))
+    archivo_contrato = CONTRATO_V4 if CONTRATO_V4.exists() else CONTRATO_V3
+    contrato = yaml.safe_load(archivo_contrato.read_text(encoding="utf-8"))
     en_contrato = contrato["components"]["schemas"]["Hallazgo"]
     assert en_contrato["required"] == esquema["required"]
     assert en_contrato["properties"] == esquema["properties"]
+
