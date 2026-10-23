@@ -191,3 +191,107 @@ def _validate_string_list(value: Any, field_name: str) -> tuple[str, ...]:
     if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
         raise ResponseValidationError(f"{field_name} debe ser una lista de textos")
     return tuple(item.strip() for item in value)
+
+
+# --- Contratos de Corrección (SP5-A06, RF-33) ----------------------------------------------------
+
+
+MODEL_CORRECTION_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["diff"],
+    "properties": {
+        "diff": {
+            "type": "string",
+            "description": "Diff unificado estándar de un solo archivo (inicia con '--- a/' y '+++ b/').",
+        },
+    },
+}
+
+
+@dataclass(frozen=True)
+class CorrectionRequest:
+    """Solicitud de corrección como diff (SP5-A06, RF-33). Solo envía la función afectada."""
+
+    finding_id: str
+    file_path: str
+    line: int
+    rule: str
+    severity: str
+    function_code: str
+    file_content: str
+    function_start_line: int = 1
+    function_end_line: int = 1
+
+    def to_prompt_data(self) -> dict[str, Any]:
+        return {
+            "hallazgo_id": self.finding_id,
+            "archivo": self.file_path,
+            "linea": self.line,
+            "regla": self.rule,
+            "severidad": self.severity,
+            "funcion_afectada_no_confiable": self.function_code,
+        }
+
+
+@dataclass(frozen=True)
+class CorrectionResponse:
+    """Respuesta validada de corrección (SP5-A06, RF-33)."""
+
+    diff: str | None
+    model: str
+    version: str
+    tokens: dict[str, int]
+    status: str
+    verdict: dict[str, Any]
+
+    def to_mapping(self) -> dict[str, Any]:
+        return {
+            "diff": self.diff,
+            "modelo": self.model,
+            "version": self.version,
+            "tokens": self.tokens,
+            "estado": self.status,
+            "veredicto": self.verdict,
+        }
+
+
+def extraer_funcion_afectada(codigo: str, linea: int) -> tuple[str, int, int]:
+    """Extrae únicamente la función afectada (RN-10) que contiene la línea del hallazgo.
+
+    Devuelve (codigo_funcion, linea_inicio, linea_fin).
+    Si la línea no pertenece a ninguna función, devuelve el bloque local circundante.
+    """
+    import ast
+
+    lineas = codigo.splitlines(keepends=True)
+    if not lineas:
+        return "", 1, 1
+
+    try:
+        arbol = ast.parse(codigo)
+    except SyntaxError:
+        ini = max(1, linea - 3)
+        fin = min(len(lineas), linea + 3)
+        return "".join(lineas[ini - 1 : fin]), ini, fin
+
+    mejor_nodo = None
+    menor_tamano = float("inf")
+    for nodo in ast.walk(arbol):
+        if isinstance(nodo, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if hasattr(nodo, "lineno") and hasattr(nodo, "end_lineno"):
+                if nodo.lineno <= linea <= nodo.end_lineno:
+                    tamano = nodo.end_lineno - nodo.lineno
+                    if tamano < menor_tamano:
+                        menor_tamano = tamano
+                        mejor_nodo = nodo
+
+    if mejor_nodo is not None:
+        ini = mejor_nodo.lineno
+        fin = mejor_nodo.end_lineno
+        return "".join(lineas[ini - 1 : fin]), ini, fin
+
+    ini = max(1, linea - 3)
+    fin = min(len(lineas), linea + 3)
+    return "".join(lineas[ini - 1 : fin]), ini, fin
+
