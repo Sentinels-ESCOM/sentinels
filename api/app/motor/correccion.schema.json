@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CorreccionPropuesta",
+  "description": "Formato de propuesta de corrección con IA (SP5-A36.3, RF-33, RN-03). Contiene el diff unificado que se revisa sin ejecutar (SP5-A15).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "diff",
+    "modelo",
+    "version",
+    "tokens",
+    "estado",
+    "veredicto"
+  ],
+  "properties": {
+    "diff": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Diferencia en formato diff (líneas agregadas y quitadas con + y -). No puede ser vacío."
+    },
+    "modelo": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Nombre del modelo de lenguaje (ej. gemini-1.5-flash o simulado)."
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Versión del modelo o del generador de la corrección."
+    },
+    "tokens": {
+      "type": ["object", "integer"],
+      "description": "Tokens consumidos en la consulta reportados por el proveedor."
+    },
+    "estado": {
+      "type": "string",
+      "enum": ["sin validar", "validada", "rechazada", "no se pudo proponer una corrección"],
+      "description": "Estado de la corrección. Toda propuesta nueva se marca [IA] con estado «sin validar» (RN-03)."
+    },
+    "veredicto": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Veredicto del verificador (A15): «cumple los 3 criterios» o detalle de cuál falló."
+    }
+  }
+}
