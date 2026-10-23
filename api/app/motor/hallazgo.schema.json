@@ -10,7 +10,6 @@
     "linea",
     "regla",
     "rf",
-    "eje",
     "severidad",
     "mensaje",
     "instrumento",
@@ -48,12 +47,21 @@
     },
     "eje": {
       "type": "string",
-      "enum": ["buenas prácticas", "buenas_prácticas", "seguridad"],
+      "enum": [
+        "buenas prácticas",
+        "buenas_prácticas",
+        "seguridad"
+      ],
       "description": "Tipo de problema: «buenas prácticas» (RF-07 a RF-12) o «seguridad» (RF-13 a RF-16). Sprint 5."
     },
     "severidad": {
       "type": "string",
-      "enum": ["crítica", "alta", "media", "baja"],
+      "enum": [
+        "crítica",
+        "alta",
+        "media",
+        "baja"
+      ],
       "description": "Exactamente una severidad (RN-02). Se escribe con acento: «crítica»."
     },
     "mensaje": {
@@ -65,12 +73,19 @@
     "instrumento": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["nombre", "version"],
+      "required": [
+        "nombre",
+        "version"
+      ],
       "description": "Qué produjo el hallazgo (RF-24, RNF-03).",
       "properties": {
         "nombre": {
           "type": "string",
-          "enum": ["ruff", "regla propia", "sentinels"]
+          "enum": [
+            "ruff",
+            "regla propia",
+            "sentinels"
+          ]
         },
         "version": {
           "type": "string",
@@ -80,7 +95,9 @@
     },
     "estado": {
       "type": "string",
-      "enum": ["detectado por regla"],
+      "enum": [
+        "detectado por regla"
+      ],
       "description": "Cómo se llegó al hallazgo. Todos son «detectado por regla»."
     },
     "version_motor": {

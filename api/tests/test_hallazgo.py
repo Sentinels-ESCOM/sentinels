@@ -16,7 +16,6 @@ HALLAZGO = {
     "linea": 42,
     "regla": "ruff N802",
     "rf": "RF-07",
-    "eje": "buenas prácticas",
     "severidad": "baja",
     "mensaje": "La función CalcularTotal no está en snake_case",
     "instrumento": {"nombre": "ruff", "version": "0.16.9"},
@@ -131,7 +130,7 @@ def test_el_rechazo_dice_todos_los_campos_que_fallan():
 
 def test_el_esquema_exige_lo_que_pide_rnf_03():
     esquema = json.loads(RUTA_ESQUEMA.read_text(encoding="utf-8"))
-    for campo in ("archivo", "linea", "regla", "instrumento", "version_motor", "eje"):
+    for campo in ("archivo", "linea", "regla", "instrumento", "version_motor"):
         assert campo in esquema["required"]
 
 
