@@ -977,7 +977,6 @@ components:
       - linea
       - regla
       - rf
-      - eje
       - severidad
       - mensaje
       - instrumento
