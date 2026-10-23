@@ -225,7 +225,7 @@ export default function DetalleProyectoPage() {
             </div>
             <div className="flex flex-wrap gap-2">
             <Link
-              href={`/proyectos/${proyectoId}/contexto`}
+              href={`/proyectos/${proyectoId}/contexto?volver=${encodeURIComponent(`/proyectos/${proyectoId}`)}`}
               className="no-underline border border-borde hover:bg-superficie-suave text-texto px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
             >
               Aceptación de IA
