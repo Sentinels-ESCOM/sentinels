@@ -98,6 +98,13 @@ describe("enlaceParaResolver", () => {
     });
   });
 
+  it("incluye el parámetro volver cuando se proporciona origen (SP5-A13.2)", () => {
+    expect(enlaceParaResolver(403, "p-1", "/proyectos/p-1#H01")).toEqual({
+      href: "/proyectos/p-1/contexto?volver=%2Fproyectos%2Fp-1%23H01",
+      texto: "Ir a aceptar el uso de IA",
+    });
+  });
+
   it.each([429, 503, 404, null])("no ofrece enlace para el estado %s", (status) => {
     expect(enlaceParaResolver(status, "p-1")).toBeNull();
   });
