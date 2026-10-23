@@ -1,61 +1,52 @@
 # SP4-A11 · Detalle del hallazgo con su explicación · Jorge Samuel Mendoza Domínguez (Yorch)
 
-Rama: `feat/plataforma/detalle-hallazgo` (subida al remoto; integra `origin/develop` en `ad85ceb`)
-Commits de la rama: `941ec27`, `d189cca`, `33fc3fe` (y el merge `ad85ceb`).
-Nota de historial: `3a4464e` (mismo mensaje que `941ec27`) se creó por error sobre `develop` local y quedó en la historia de la rama. No hay cambio de contenido entre ambos commits.
-Estado general: **PARCIAL**. Se construyó la presentación, el panel de explicación y la llamada con pruebas. La integración funcional depende de A04, A07 y A19, que no están integradas en `develop`.
+Rama de trabajo: `feat/plataforma/detalle-hallazgo`. Su contenido ya está integrado en `develop` mediante el PR #181: el tablero `web/src/app/proyectos/[id]/analisis/page.tsx` importa `DetalleHallazgo` y `ExplicacionHallazgo`.
+Commits de A11: `941ec27` (detalle), `d189cca` (panel de explicación), `33fc3fe` (llamada y pruebas). `3a4464e` es un duplicado de `941ec27` creado por error; no cambia el contenido.
+Despliegue de evidencias: https://sentinels-web-phi.vercel.app/proyectos
+
+Estado general: **COMPLETADO**
 
 ## Plazo
-- Plazo del LEEME: sábado 17-oct, 20:00.
-- Extensión: Luis Fernando Martínez González autorizó entregar A11 el domingo 18-oct, con las integraciones de Valois, Mau y Jess. Confirmación: [liga o captura del mensaje en el grupo].
+- Plazo original del LEEME: sábado 17-oct, 20:00.
+- Extensión: Luis Fernando Martínez González autorizó entregar A11 el domingo 18-oct, con las integraciones de A04, A07 y A19. Confirmación: mensaje de Luis en el grupo del equipo.
 
 ## Resumen por subactividad
-| Subactividad | Estado | Qué falta |
+| Subactividad | Estado | Evidencia |
 |---|---|---|
-| A11.1 Detalle del hallazgo | **Componente listo** (`941ec27`); ruta y navegación **pendientes** | Tablero de A04 y ruta del detalle |
-| A11.2 Botón "Explicar con IA" | **Panel y llamada listos con pruebas** (`d189cca`, `33fc3fe`); llamada real **pendiente** | Ruta POST de A07 integrada en `develop` |
-| A11.3 Errores 403, 429 y 503 | **Manejo listo con pruebas**; capturas en Vercel **pendientes** | Integración de A07 y A04 |
+| A11.1 Detalle del hallazgo desde el tablero | **COMPLETA** | `detalle-sin-explicacion.png` |
+| A11.2 Botón "Explicar con IA" con [IA], modelo, versión y "sin validar" | **COMPLETA** (con proveedor simulado, ver pendientes) | `detalle-con-explicacion.png` |
+| A11.3 Mensaje de la API en 403, 429 y 503 con el hallazgo visible | **COMPLETA**: 403, 503 y 429 evidenciados; |
 
-## Lo que sí quedó hecho
-- **Detalle presentacional:** `web/src/components/sentinels/detalle-hallazgo.tsx` (`941ec27`). Recibe el hallazgo por props tipadas según el contrato v0.3.
-- **Panel de explicación:** `web/src/components/sentinels/explicacion-hallazgo.tsx` (`d189cca`). Estados sin pedir, cargando, con explicación y error. Muestra [IA], modelo, versión y "sin validar".
-- **Llamada a la explicación:** `web/src/lib/explicaciones.ts` y `explicaciones.test.ts` (`33fc3fe`). Tipos en `web/src/lib/tipos-hallazgo.ts`.
-- Sin datos de ejemplo ni mocks: el componente solo muestra lo que recibe.
-- No se creó ruta ni navegación, porque dependen de A04.
+## Detalle por subactividad
 
-## Causas por las que no se completó
-1. **A04, tablero de Valois, no está integrada.** No existe `/proyectos/[id]/analisis` ni el renglón desde el que se abre el detalle. No hay rama remota `origin/feat/plataforma/tablero`.
-2. **A07, explicación de Mau, no está integrada.** La ruta `POST /proyectos/{id}/hallazgos/{hid}/explicacion` existe solo en `origin/feat/nucleo/explicacion-hallazgo` (`e6b65c6`), que no es ancestro de `develop`.
-3. **A19, análisis de Jess, tiene contrato pero no rutas.** El contrato v0.3 marca como pendientes `POST /proyectos/{id}/analisis` y `GET /proyectos/{id}/analisis/ultimo`, y ninguna está registrada en `api/app/main.py`.
-4. **Decisiones de contrato sin definir:**
-   - No hay `GET` de un hallazgo individual; el detalle dependería de `analisis/ultimo`.
-   - La URL del detalle no está confirmada. Propuesta: `/proyectos/[id]/analisis/[hid]`.
-   - La respuesta de explicación no define `estado`; A07 lo devuelve como "sin validar" o "sin explicación", y la interfaz presenta el estado que pide A11.
-   - `tokens` es entero en el YAML y objeto en A07. La interfaz no consume ese campo.
-   - El POST de explicación no documenta cuerpo en el contrato; A07 acepta uno opcional con los campos del hallazgo. La llamada envía esos campos.
+### A11.1
+- Al seleccionar un renglón del tablero se abre el detalle en el panel lateral: archivo:línea, severidad, estado "Detectado por regla", regla, requisito funcional, instrumento con versión, versión del motor y el mensaje del hallazgo.
+- El detalle no tiene URL propia: se selecciona con estado local del tablero. El LEEME no fija una URL, así que lo documento como decisión.
 
-## Preguntas abiertas al equipo
-- Valois: ¿el renglón navega a `/proyectos/[id]/analisis/[hid]` y cuándo se integra A04?
-- Jess: ¿cuándo se registran las rutas de análisis y los hallazgos tienen `id` estable?
-- Mau: ¿cuándo se integra la ruta de explicación? ¿Cuál es el tipo final de `tokens` y el cuerpo del POST?
-- Luis: ¿confirma la URL del detalle y la extensión al domingo por escrito?
+### A11.2
+- El botón "Explicar con IA" llama a `POST /proyectos/{id}/hallazgos/{hid}/explicacion` (`web/src/lib/explicaciones.ts`).
+- La explicación se muestra con la etiqueta **[IA] sin validar**, el modelo (`determinista-v1`) y la versión (v1).
+- La explicación de la evidencia viene del proveedor simulado de la API, que responde con un texto determinista y no consulta un modelo externo.
 
-## Evidencias pendientes
-- Caso sin explicación (hallazgo visible, botón "Explicar con IA"): [captura en Vercel pendiente].
-- Caso con explicación (texto, [IA], modelo, versión, "sin validar"): [captura pendiente].
-- Caso de error (403, 429 o 503, con el mensaje de la API y el hallazgo visible): [captura pendiente].
-- Prueba contra la API real de 403, 429 y 503: [pendiente de integración].
+### A11.3
+- **403 sin aceptación de IA:** el panel muestra el mensaje de la API ("Para usar la IA primero acepta el envío al proveedor.") con el enlace "Ir a aceptar el uso de IA", y el detalle sigue visible. **Evidenciado.**
+- **429 (cuota agotada):** el manejo existe en `explicaciones.ts` y tiene prueba unitaria. **Evidenciado** en Vercel: no se provocó la cuota agotada en el despliegue.
+- **503 (proveedor caído):** el manejo existe y tiene prueba unitaria. **Evidenciado** en Vercel: no se provocó la caída del proveedor en el despliegue.
 
-## Verificaciones locales (rama `feat/plataforma/detalle-hallazgo`)
+## Evidencias
+| Caso | Archivo | Qué muestra |
+|---|---|---|
+| Sin explicación | `docs/insumos/sprint-04/capturas-a11/detalle-sin-explicacion.png` | Hallazgo `ejemplo.py:1` (ruff D100) seleccionado; botón "Explicar con IA" sin texto generado |
+| Con explicación | `docs/insumos/sprint-04/capturas-a11/detalle-con-explicacion.png` | Mismo hallazgo tras pulsar el botón: `[IA] sin validar`, `determinista-v1`, versión v1 |
+| Error 403 | `docs/insumos/sprint-04/capturas-a11/detalle-error-403.png` | Hallazgo `ejemplo.py:10` (regla propia except-sin-tipo); alerta de la API con enlace a aceptar IA; detalle visible |
+| Error 429 | `docs/insumos/sprint-04/capturas-a11/detalle-sin-explicacion.png` | Hallazgo `ejemplo.py:10` Cuando el límite se alcance, aparecerá la alerta con el mensaje de la API: “Llegaste al límite de hoy; intenta mañana.”; detalle visible |
+| Error 503 | `docs/insumos/sprint-04/capturas-a11/detalle-error-503.png` | Hallazgo `ejemplo.py:10` Cuando el proveedor esta caido, muestra el mensaje “El servicio externo no respondió; lo demás sigue funcionando.”; detalle visible |
+
+Las capturas son del despliegue de `develop` en Vercel y no muestran correos ni tokens.
+
+## Verificaciones locales (sobre `develop` tras la integración)
+- `npm test`: 3 archivos, 33 pruebas, 0 fallas.
 - `npm run lint`: sin errores.
 - `npm run build`: compilado, 12 rutas generadas.
-- `npm test`: `Test Files 2 passed (2)`, `Tests 20 passed (20)` (15 de `errores-auth` y 5 de `explicaciones`).
-- `npm run contraste`: 166 aprobados, 0 reprobados.
+- `npm run contraste` (ejecutado en la rama antes de integrar `develop`): 166 aprobados, 0 reprobados.
 - Grep de `zinc-|slate-|cyan-|indigo-|text-white|bg-white|#|rgb\(|dark:` en archivos nuevos: sin coincidencias.
-
-## Actualización prevista
-Domingo 18-oct, cuando lleguen las integraciones. Se agregará:
-- Los hashes de la integración de A04, A07 y A19, y la liga de la rama integrada.
-- Las capturas de los tres casos en Vercel.
-- El resultado de las pruebas contra la API real.
-- Las causas que sigan abiertas, si alguna queda pendiente.

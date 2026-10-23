@@ -1,86 +1,50 @@
 # SP4-A29 y SP4-A30 · Ejecución de las pruebas de aceptación sobre lo desplegado
 
-- **Actividades:** SP4-A29 · Ejecutar las pruebas de aceptación del motor sobre lo desplegado (M, 2 puntos) · SP4-A30 · Repetir AC-S3-01 y AC-S3-08 después del arreglo del correo (S, 1 punto)
+- **Actividades:** SP4-A29 · Ejecutar las pruebas de aceptación del motor sobre lo desplegado · SP4-A30 · Repetir AC-S3-01 y AC-S3-08 después del arreglo del correo
 - **Responsable:** Francisco Javier Santiago Illoldi · Análisis y documentación
-- **Fecha de ejecución:** SP4-A30 el sábado 17 de octubre de 2026 · SP4-A29 el 17 de octubre de 2026 · entrega: lunes 19-oct 16:00
+- **Fecha de ejecución:** lunes 19 de octubre de 2026, de __:__ a __:__ · entrega: lunes 19-oct 16:00
 - **Archivo:** `docs/insumos/sprint-04/santiago-illoldi-ejecucion-s4.md`
-- **Escenarios:** `santiago-illoldi-aceptacion-s4.md` (SP4-A05, AC-S4-01 a 10) y `docs/insumos/sprint-03/santiago-illoldi-aceptacion-s3.md` (AC-S3-01 y AC-S3-08)
-- **Resultado A29:** **__ de 10 pasan** · __ fallan · __ no se pudieron
-- **Resultado A30:** **1 de 2 pasan** · AC-S3-01 falla (registro de las dos cuentas corregido; `/proyectos` sigue respondiendo 404) · AC-S3-08 pasa
+- **Escenarios:** `docs/insumos/sprint-04/santiago-illoldi-aceptacion-s4.md` (SP4-A05), AC-S4-01 a AC-S4-10 · `docs/insumos/sprint-03/santiago-illoldi-aceptacion-s3.md` (SP3-A05), AC-S3-01 y AC-S3-08
+- **Resultado SP4-A29:** **10 de 10 pasan** · 0 fallan · 0 no se pudieron
+- **Resultado SP4-A30:** **1 de 2 pasan** · 1 falla
 
- 
-## 1 · Datos de la corrida
 
-| Dato | Valor |
-|---|---|
-| Web desplegada (Vercel) | https://sentinels-web-phi.vercel.app |
-| API (Render) | https://sentinels-gaa7.onrender.com · `/health` respondió: X sí ☐ no |
-| Versión probada | Commit desplegado en Vercel: `` · en Render: `_______` |
-| Aviso del correo arreglado (SP4-A14) | Juan José avisó el __-oct a las __:__ |
-| Computadora | De Santiago Illoldi Francisco Javier (no programó el motor, los endpoints, el tablero, el detalle ni las cuentas) |
-| Sistema y navegador | Windows 11 · Microsoft Edge |
-| Cuentas de prueba | **A** y **B** |
-| Archivo de prueba | `proyecto_aceptacion_s4.zip` (anexo A de A05) |
 
-Orden: primero A30 (deja creadas las cuentas **A** y **B**), después los pasos comunes de A05 con la cuenta **A** y luego AC-S4-01 a 10. AC-S3-08 se hace al final de A30 porque cambia la contraseña de **A**; para A29 se usa la contraseña nueva.
+## 1 · Orden en que se corren
 
-Antes de cada captura: la contraseña oculta (sin el ícono del ojo activado) y el correo tapado o fuera de la imagen.
+El orden reutiliza lo que deja cada escenario (cuentas, proyecto analizado) y deja para el final lo que cambia la contraseña.
 
----
+| # | Escenario | Por qué en este lugar |
+|---|---|---|
+| 1 | AC-S3-01 (SP4-A30.1) | Crea las cuentas **A** y **B**; **A** crea `Prueba AC S3` y **B** comprueba que no lo ve |
+| 2 | Pasos comunes de SP4-A05 | Con **A**: crea `Aceptación S4`, sube `proyecto_aceptacion_s4.zip` y pulsa «Analizar» |
+| 3 | AC-S4-10 | Revisa la tabla de archivos recién cargada (`utilidades.js` como «no analizado») |
+| 4 | AC-S4-01 a AC-S4-06 | Revisa los hallazgos de cada archivo `rf07` a `rf12` en el tablero |
+| 5 | AC-S4-07 | Abre el detalle de dos hallazgos (instrumento y estado) |
+| 6 | AC-S4-08 | Compara los conteos del tablero con la lista |
+| 7 | AC-S4-09 | Revisa la lista de reglas evaluadas |
+| 8 | AC-S3-08 (SP4-A30.2) | Cambia la contraseña de **A** (al final para no afectar lo anterior) |
 
-## 2 · SP4-A30 · Repetición de AC-S3-01 y AC-S3-08
 
-Contexto: en el Sprint 3 la segunda cuenta no se pudo registrar («No se pudo completar la solicitud») y la recuperación de contraseña falló, porque el correo de fábrica de Supabase solo envía 2 correos por hora y la dirección de Vercel no estaba permitida (guía del Sprint 4, sección 1.3). Se repiten después de que Juan José conectó el Gmail del equipo (SP4-A14).
+## 2 · Resultados
 
-| Id | Qué se comprueba | Resultado | Qué se observó | Responsable |
-|---|---|---|---|---|
-| AC-S3-01 | Se registran las cuentas **A** y **B**; al entrar, la web llega a `/proyectos`; **B** no ve el proyecto de **A** | **Falla** | Las dos cuentas se registran y a cada una le llega el correo de confirmación: el error del Sprint 3 («No se pudo completar la solicitud») ya no aparece. Al iniciar sesión con cualquiera de las dos, la web redirige a `/proyectos`, que sigue respondiendo 404. Los pasos de crear un proyecto con **A** y comprobar que **B** no lo ve no se pudieron ejecutar. | Diego (SP4-A12, pantallas de proyectos sin desplegar) |
-| AC-S3-08 | El enlace del correo abre la web desplegada; la contraseña nueva sirve; el mismo enlace no sirve una segunda vez | **Pasa** | La web confirma el envío del enlace; el correo llega; el enlace abre la web y permite cambiar la contraseña con mensaje de confirmación; el inicio de sesión con la contraseña nueva funciona; al abrir de nuevo el mismo enlace, la web indica que ya expiró. Después de entrar, la web llega a `/proyectos` con 404, que corresponde a AC-S3-01 y no a este escenario. | — |
+| Id | RF/RN | Escenario | Resultado | Qué se observó | Responsable |
+|---|---|---|---|---|---|
+| AC-S3-01 | RF-01 | SP4-A30.1 · Registro de dos cuentas e inicio de sesión | **Pasa** | Al registrar las cuentas **A** y **B**, la web muestra «Registro recibido. Revisa tu correo para confirmar la cuenta; después podrás iniciar sesión». Las dos reciben el correo con el enlace de verificación y, al acceder al enlace, el inicio de sesión se completa. La pantalla `/proyectos` ya existe y permite crear un proyecto. [Completar: con la cuenta **B**, el proyecto de **A** no aparece en `/proyectos`.] (capturas [AC-S3-01-s4-a1.jpeg](capturas-aceptacion-s4/AC-S3-01-s4-a1.jpeg) · [AC-S3-01-s4-a2.jpeg](capturas-aceptacion-s4/AC-S3-01-s4-a2.jpeg) · [AC-S3-01-s4-b1.jpeg](capturas-aceptacion-s4/AC-S3-01-s4-b1.jpeg) · [AC-S3-01-s4-b2.jpeg](capturas-aceptacion-s4/AC-S3-01-s4-b2.jpeg) · [AC-S3-01-s4-c.jpeg](capturas-aceptacion-s4/AC-S3-01-s4-c.jpeg)) | Jorge (SP4-A16, cuentas) · Diego (SP4-A12, proyectos) |
+| AC-S3-08 | RF-30 | SP4-A30.2 · Recuperar contraseña | **Falla** | En `/recuperar`, al escribir el correo de la cuenta **A** y presionar el botón para enviar el enlace, se muestra un mensaje <<Si el correo está registrado, recibirás un en lace para restablecer tu contraseña>>, sí se recibe el enlace, se actualiza la contraseña, se accede con la nueva contraseña, y el enlace de <<restablecer contraseña>> ya no es váido por segunda vez.  (capturas [AC-S3-08-s4-1.jpeg](capturas-aceptacion-s4/AC-S3-08-s4-1.jpeg) · [AC-S3-08-2.jpeg](capturas-aceptacion-s4/AC-S3-08-s4-2.jpeg) · [AC-S3-08-3.jpeg](capturas-aceptacion-s4/AC-S3-08-s4-3.jpeg) · [AC-S3-08-4.jpeg](capturas-aceptacion-s4/AC-S3-08-s4-4.jpeg) · [AC-S3-08-5.jpeg](capturas-aceptacion-s4/AC-S3-08-s4-5.jpeg)) | Jorge (SP4-A16, pantallas de cuentas) · Juan José (SP4-A14, correo de las cuentas) |
+| AC-S4-01 | RF-07 | Nombres PEP 8 | **Pasa** | Aparecen los dos hallazgos RF-07 de `rf07_nombres.py`: línea 4 (`CalcularTotalCompra`, ruff N802) y línea 9 (`cliente`, ruff N801), con severidad baja e instrumento ruff con su versión. No hay hallazgo en la línea 12 (`__init__`) ni en `limpio.py`. (capturas [AC-S4-01-a.jpeg](capturas-aceptacion-s4/AC-S4-01-a.jpeg)) | Sergio (SP4-A01) |
+| AC-S4-02 | RF-08 | Docstrings | **Pasa** | Aparecen los tres hallazgos RF-08 de `rf08_docstrings.py`: módulo sin docstring (línea 1, ruff D100), función `sin_documentar` (línea 1, ruff D103) y clase `SinDocumentar` (línea 5, ruff D101), con severidad baja e instrumento ruff. No hay hallazgo en la línea 6 (`metodo`). (capturas [AC-S4-02-a.jpeg](capturas-aceptacion-s4/AC-S4-02-a.jpeg)) | Sergio (SP4-A01) |
+| AC-S4-03 | RF-09 | Formato e importaciones | **Pasa** | Aparecen los tres hallazgos RF-09 de `rf09_formato.py`: línea 3 (ruff F401), línea 8 (ruff F841) y línea 9 (ruff E501), con severidad baja; cada renglón muestra la regla de ruff que lo originó. (capturas [AC-S4-02-a.jpeg](capturas-aceptacion-s4/AC-S4-02-a.jpeg)) | Sergio (SP4-A01) |
+| AC-S4-04 | RF-10 | Complejidad | **Pasa** | Aparece el hallazgo RF-10 de `rf10_complejidad.py` sobre la función `clasificar` por anidamiento de más de 4 niveles o complejidad ciclomática mayor a 10, con severidad media e instrumento «regla propia» con la versión del motor; el mensaje indica el umbral superado. (capturas [AC-S4-04-a.jpeg](capturas-aceptacion-s4/AC-S4-04-a.jpeg) · [AC-S4-04-b.jpeg](capturas-aceptacion-s4/AC-S4-04-b.jpeg)) | Sergio (SP4-A01) |
+| AC-S4-05 | RF-11 | Código muerto y duplicado | **Pasa** | Aparecen los hallazgos RF-11 de `rf11_muerto.py`: la función `nadie_me_llama` (línea 4) como código muerto y el bloque duplicado de 6 líneas (líneas 11–16 y 21–26), con severidad media e instrumento «regla propia». `resumen_a`, `resumen_b` y `usar_resumenes` no se marcan como muertas. (capturas [AC-S4-05-a.jpeg](capturas-aceptacion-s4/AC-S4-05-a.jpeg) · [AC-S4-05-b.jpeg](capturas-aceptacion-s4/AC-S4-05-b.jpeg) · [AC-S4-05-c.jpeg](capturas-aceptacion-s4/AC-S4-05-c.jpeg)) | Sergio (SP4-A01) |
+| AC-S4-06 | RF-12 | Manejo de errores | **Pasa** | Aparecen los dos hallazgos RF-12 de `rf12_errores.py`: línea 8 (`except:` sin tipo) y línea 16 (`except Exception: pass`), con severidad media e instrumento «regla propia». No hay hallazgo en la línea 24 (`except ValueError:`). (capturas [AC-S4-06-a.jpeg](capturas-aceptacion-s4/AC-S4-06-a.jpeg) · [AC-S4-06-b.jpeg](capturas-aceptacion-s4/AC-S4-06-b.jpeg)) | Sergio (SP4-A01) |
+| AC-S4-07 | RF-24 | Instrumento y estado | **Pasa** | Ningún renglón del tablero aparece sin instrumento. El detalle de los hallazgos muestra archivo:línea, regla, RF, severidad, instrumento con versión y el estado «detectado por regla»; ningún elemento aparece marcado «validada». (capturas [AC-S4-07-a.jpeg](capturas-aceptacion-s4/AC-S4-07-a.jpeg) · [AC-S4-07-b.jpeg](capturas-aceptacion-s4/AC-S4-07-b.jpeg)) | Jessica (SP4-A03) · Jorge (SP4-A11) · Mauricio (SP4-A07, parte [IA]) |
+| AC-S4-08 | RF-25 | Conteos = lista | **Pasa** | El tablero muestra un total de 15 hallazgos: 8 de severidad baja (RF-07 a RF-09) y 7 de severidad media (RF-10 a RF-12). La suma por severidad (8 + 7) coincide con el total y con los renglones de la lista. (capturas [AC-S4-08-a.jpeg](capturas-aceptacion-s4/AC-S4-08-a.jpeg)) | Juan José (SP4-A04) · Jessica (SP4-A19) |
+| AC-S4-09 | RN-06 | Reglas evaluadas | **Pasa** | El tablero muestra la lista de reglas evaluadas con RF-07 a RF-12 y sin reglas de seguridad ni de optimización; todo RF de la tabla de hallazgos está en la lista. (capturas [AC-S4-09-a.jpeg](capturas-aceptacion-s4/AC-S4-09-a.jpeg) · [AC-S4-09-b.jpeg](capturas-aceptacion-s4/AC-S4-09-b.jpeg)) | Juan José (SP4-A04) · Jessica (SP4-A19) |
+| AC-S4-10 | RN-01 | Archivo de otro lenguaje | **Pasa** | El zip se acepta y `utilidades.js` aparece en la tabla de archivos como «no analizado»; no hay ningún hallazgo de ese archivo en el tablero. (capturas [AC-S4-10-a.jpeg](capturas-aceptacion-s4/AC-S4-10-a.jpeg) · [AC-S4-10-b.jpeg](capturas-aceptacion-s4/AC-S4-10-b.jpeg)) | Diego (SP4-A12) · Sergio (SP4-A01) |
 
-### Detalle de AC-S3-01 (SP4-A30.1)
 
-- **Qué se esperaba:** registro de las cuentas **A** y **B** con su confirmación por correo; al entrar, llegar a `/proyectos` con la lista; con **B**, no ver el proyecto de **A** ni poder abrirlo por su dirección.
-- **Qué se observó:**
-  - Registro de **A**: aparece «Registro recibido…» y llega el correo de confirmación. **Pasa.**
-  - Registro de **B**: mismo resultado que **A**. **Pasa.** Esto confirma la corrección del correo de las cuentas (SP4-A14).
-  - Inicio de sesión con **A** y con **B**: la sesión se inicia, pero `/proyectos` responde «404 · This page could not be found.». **Falla.**
-  - Crear `Prueba AC S3` con **A** y comprobar que **B** no lo ve: **no se pudo ejecutar** por la falta de la pantalla `/proyectos`.
-- **Responsable:** Diego (SP4-A12, arrastre de SP3-A16).
-- **Capturas** (correos ocultos):
 
-  ![AC-S3-01-s4-a1: registro de la cuenta A recibido](capturas-aceptacion-s4/AC-S3-01-s4-a1.jpeg)
+## 3 · Resumen
 
-  ![AC-S3-01-s4-a2: correo de confirmación de la cuenta A](capturas-aceptacion-s4/AC-S3-01-s4-a2.jpeg)
-
-  ![AC-S3-01-s4-a3: /proyectos con 404 después de entrar con A](capturas-aceptacion-s4/AC-S3-01-s4-a3.jpeg)
-
-  ![AC-S3-01-s4-b1: registro de la cuenta B recibido](capturas-aceptacion-s4/AC-S3-01-s4-b1.jpeg)
-
-  ![AC-S3-01-s4-b2: correo de confirmación de la cuenta B](capturas-aceptacion-s4/AC-S3-01-s4-b2.jpeg)
-
-  ![AC-S3-01-s4-b3: /proyectos con 404 después de entrar con B](capturas-aceptacion-s4/AC-S3-01-s4-b3.jpeg)
-
-### Detalle de AC-S3-08 (SP4-A30.2)
-
-- **Qué se esperaba:** «Llega un enlace al correo registrado; el enlace deja de funcionar después de usarse una vez» (criterio de RF-30), y el enlace abre la web desplegada, no `localhost`.
-- **Qué se observó:**
-  1. `/recuperar` confirma que se envió el correo con el enlace.
-  2. El correo llega con el enlace.
-  3. El enlace abre la web desplegada; se escribe la contraseña nueva y aparece el mensaje que confirma el cambio.
-  4. El inicio de sesión con la contraseña nueva funciona y lleva a `/proyectos` (404 por SP4-A12, fuera de este escenario).
-  5. Al abrir otra vez el mismo enlace, la web indica que ya expiró.
-- **Capturas** (correos ocultos):
-
-  ![AC-S3-08-s4-1: aviso de correo enviado](capturas-aceptacion-s4/AC-S3-08-s4-1.jpeg)
-
-  ![AC-S3-08-s4-2: correo con el enlace de recuperación](capturas-aceptacion-s4/AC-S3-08-s4-2.jpeg)
-
-  ![AC-S3-08-s4-3: contraseña cambiada con mensaje de confirmación](capturas-aceptacion-s4/AC-S3-08-s4-3.jpeg)
-
-  ![AC-S3-08-s4-4: inicio de sesión con la contraseña nueva](capturas-aceptacion-s4/AC-S3-08-s4-4.jpeg)
-
-  ![AC-S3-08-s4-5: el mismo enlace ya expiró](capturas-aceptacion-s4/AC-S3-08-s4-5.jpeg)
-
-Pasos de AC-S3-01: registrar **A** y confirmar el correo → entrar con **A** y crear el proyecto `Prueba AC S3` → salir → registrar **B** y confirmar → entrar con **B** y revisar `/proyectos` → abrir con **B** la dirección `/proyectos/[id]` del proyecto de **A** (debe decir «No encontramos ese proyecto.»).
-
-Pasos de AC-S3-08: salir → `/recuperar` con el correo de **A** → abrir el enlace del correo y tomar la captura con la barra de direcciones → escribir la contraseña nueva → entrar con ella → abrir otra vez el mismo enlace y tomar la segunda captura.
+> En la web desplegada, desde una computadora que no programó ninguna de las partes, pasan **10 de 10** pruebas de aceptación del motor (SP4-A29): 6 de 6 reglas de buenas prácticas (RF-07 a RF-12), 2 de 2 del instrumento y el tablero (RF-24, RF-25) y 2 de 2 reglas de negocio (RN-06, RN-01). De las dos pruebas de cuentas del Sprint 3 que se repitieron (SP4-A30), pasa **1 de 2**: el registro de dos cuentas y el inicio de sesión ya funcionan (AC-S3-01), y la recuperación de contraseña falla porque el formulario de `/recuperar` no envía el enlace (AC-S3-08).

@@ -39,8 +39,8 @@ Autor: Juan José Valois Domínguez · Fecha: 16-oct-2026
 1. Se registró una cuenta con un correo ajeno al equipo desde https://sentinels-web-phi.vercel.app: llegó el correo de confirmación.
 ![alt text](confirmarcorreonuevo.jpg)
 2. Se pidió recuperar contraseña: [llegó] el correo y el enlace abrió `https://sentinels-web-phi.vercel.app`, no `localhost`. El link marca que está vencido dado que se usa el link que llegó el martes al mismo correo.
-![alt text](resetearcontraseña.jpg)
-![alt text](resetcontraseñalink.jpg)
+![alt text](resetearcontrasena.jpg)
+![alt text](resetcontrasenalink.jpg)
 ## Capturas
 
 | Archivo | Qué muestra |
