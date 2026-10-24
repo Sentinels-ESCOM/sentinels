@@ -52,7 +52,68 @@ antes de este sprint), para que la cita no se mueva con los cambios de A05.2 a A
 
 ## A05.2 a A05.4
 
-(Se completa con el código, las salidas de `npm run lint`, `npm run build`, los dos `grep` y las capturas en Vercel.)
+Commit del código: `027e308` (`feat(web): conteo y filtro por tipo de problema, RF con nombre y mensaje en la lista`).
+
+| Sub | Qué se hizo | Dónde |
+|---|---|---|
+| A05.2 | Conteo por tipo de problema (buenas prácticas · seguridad) y por RF con su nombre («RF-14 Inyección SQL») en la tarjeta «Por tipo de problema»; filtro «Todos · Buenas prácticas · Seguridad» con su número, combinable con el de severidad. Los conteos se calculan sobre la misma lista que se muestra (`contarPorTipo`), así que coinciden con los renglones (RF-25) | `web/src/lib/tipos-problema.ts` · `page.tsx` |
+| A05.3 | La lista agrega las columnas «Tipo» (insignia y nombre del RF) y «Mensaje» | `page.tsx` |
+| A05.4 | El mensaje se muestra tal como lo da la API: un secreto RF-15 llega ya enmascarado y la web no lo reconstruye. Solo tokens y componentes del sistema de diseño (`Badge`, `Card`, `Table`); cero `dark:` | `page.tsx` |
+
+El tipo se toma de `eje` si la API lo manda y, si no, del `rf` (RF-07 a RF-12 buenas prácticas, RF-13 a RF-16
+seguridad), porque `GET …/analisis/ultimo` todavía no devuelve `eje` (ver A05.1). Los nombres cortos de los RF salen
+de los requerimientos del Sprint 1 y son los que debe usar el catálogo de SP5-A33.2.
+
+### Prueba local (23-oct, `localhost:3000`, proyecto de prueba con `automatas.py`)
+
+Antes de que se integre el motor de seguridad: 25 hallazgos = 25 de buenas prácticas + 0 de seguridad; por RF,
+RF-08 (2) + RF-09 (16) + RF-10 (7) = 25; por severidad, 7 media + 18 baja = 25. Esta prueba no sustituye las capturas
+en Vercel.
+
+### Comprobaciones
+
+`npx vitest run` (desde `web/`): 4 archivos, **39 de 39 pruebas pasan**, 6 de ellas nuevas en
+`src/lib/tipos-problema.test.ts` (tipo deducido del RF, `eje` en sus dos grafías, nombre del RF y conteo por tipo y
+por RF con esperados escritos a mano).
+
+`npm run lint` (desde `web/`): `eslint .` sin errores ni advertencias.
+
+Los dos `grep` del sistema de diseño (desde la raíz): **0 líneas** cada uno.
+
+```text
+grep -rnE "(zinc|slate|cyan|indigo|violet|emerald|amber)-[0-9]{2,3}" web/src            -> 0
+grep -rnE "(^|[[:space:]\"'\`])dark:[a-z]" web/src --include=*.tsx --include=*.ts      -> 0
+```
+
+`npm run build` (desde `web/`):
+
+```text
+   ▲ Next.js 15.5.27 (Turbopack)
+ ✓ Compiled successfully in 3.6s
+ ✓ Linting and checking validity of types
+ ✓ Collecting page data
+ ✓ Generating static pages (12/12)
+ ✓ Collecting build traces
+ ✓ Finalizing page optimization
+
+Route (app)                         Size  First Load JS
+├ ƒ /proyectos/[id]/analisis     11.1 kB         239 kB
+```
+
+### Capturas en Vercel
+
+Pendientes: dependen de que se integren a `develop` el motor de seguridad (SP5-A01 y A02, Sergio) y el encabezado
+(SP5-A37, Jorge), y de que Render y Vercel desplieguen.
+
+| # | Captura | Sub |
+|---|---|---|
+| 1 | Tablero con conteo por tipo y por RF con su nombre, dirección visible | A05.2 |
+| 2 | Filtro «Seguridad»: renglones = conteo de seguridad | A05.2 |
+| 3 | Filtro «Buenas prácticas»: renglones = conteo de buenas prácticas | A05.2 |
+| 4 | Lista con las columnas Mensaje y Tipo | A05.3 |
+| 5 | Hallazgo RF-15 con el secreto enmascarado | A05.4 |
+| 6 | Hallazgos de seguridad con severidad crítica y alta | A05.4 |
+| 7 | La misma pantalla en modo oscuro | A05.4 |
 
 ## No incluido
 
