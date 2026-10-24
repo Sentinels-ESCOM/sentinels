@@ -25,6 +25,7 @@ class SupabaseFalso:
         self.datos_caidos = False  # la sesión se valida, pero las tablas no responden
         self.consultas = []
         self.reservas = {}  # id de la reserva -> índice en consultas
+        self.conexiones_github = {}  # owner_id -> fila de github_conexiones (SP5-A10)
         self.texto_crudo = 'PGRST301 {"code":"42501","message":"permission denied for table x"}'
 
     def usuario_de_token(self, token):
@@ -233,6 +234,30 @@ class SupabaseFalso:
                     if h["id"] == hallazgo_id:
                         return dict(h)
         return None
+
+    # --- SP5-A10: github_conexiones, con la RLS por dueño de la migración sp5_a10 -------------
+
+    def leer_conexion_github(self, token, owner_id):
+        dueno = self._dueno(token)
+        fila = self.conexiones_github.get(dueno)  # la RLS solo deja ver la fila del token
+        if fila is None or owner_id != dueno:
+            return None
+        return {k: fila[k] for k in ("installation_id", "github_login", "firma")}
+
+    def guardar_conexion_github(self, token, owner_id, installation_id, github_login, firma):
+        dueno = self._dueno(token)
+        if owner_id != dueno:
+            raise ErrorSupabase("new row violates row-level security policy")
+        self.conexiones_github[dueno] = {
+            "owner_id": dueno, "installation_id": installation_id,
+            "github_login": github_login, "firma": firma, "creado_en": "2026-10-24T12:00:00Z",
+        }
+
+    def borrar_conexion_github(self, token, owner_id):
+        dueno = self._dueno(token)
+        if owner_id != dueno:
+            return 0
+        return 1 if self.conexiones_github.pop(dueno, None) is not None else 0
 
     def agregar_proyecto(self, owner_id, proyecto_id):
         """Proyecto con id uuid, como en la base real (crear_proyecto usa p1, p2…)."""
