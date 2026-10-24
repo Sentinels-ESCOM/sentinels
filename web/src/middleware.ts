@@ -31,12 +31,14 @@ export async function middleware(request: NextRequest) {
     response.cookies.getAll().forEach((cookie) => {
       redirectResponse.cookies.set(cookie);
     });
+    redirectResponse.headers.set("Cache-Control", "private, no-store, max-age=0");
     return redirectResponse;
   }
 
+  response.headers.set("Cache-Control", "private, no-store, max-age=0");
   return response;
 }
 
 export const config = {
-  matcher: ["/proyectos/:path*", "/github/:path*"],
+  matcher: ["/proyectos/:path*", "/ajustes/:path*", "/github/:path*"],
 };

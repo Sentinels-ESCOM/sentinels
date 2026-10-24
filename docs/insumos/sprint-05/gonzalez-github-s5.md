@@ -70,10 +70,11 @@ Las pruebas están en `web/src/lib/github.test.ts`: 10 casos con esperados escri
 | `grep` de `dark:` (§8.5) | 0 líneas |
 | Prueba en el navegador | **No se hizo**: sin la API de A10 no hay recorrido que probar, y la sesión requiere cuenta |
 
-## 3. Supuestos que hay que confirmar con Juan José (A10)
+## 3. Contrato con la API de A10
 
 El contrato v0.4 (`toribio-api-v0-4.yaml`) trae `GET /github/repos` y `{repo}` en `POST /proyectos/{id}/github`, pero
-todavía no trae las tres rutas que agregó el ADR-0010. La pantalla las usa así:
+todavía no trae las tres rutas que agregó el ADR-0010. **Luis Fernando confirmó el 24-oct** que la API se hace con
+estos mismos contratos (puntos 1 a 3) y que él la escribe ese día. La pantalla las usa así:
 
 1. **`GET /github/instalar` → `{url}`**, con `url` empezando en `https://github.com/`. Si el campo se llama distinto,
    solo cambia `pedirInstalacion` (`github.ts:61`).
@@ -110,10 +111,11 @@ Las capturas no deben mostrar correos, tokens ni la dirección con `code`.
 
 ## 5. Integración
 
-- `web/src/middleware.ts` también cambia en `feat/plataforma/ajustes` (SP5-A17). Al juntar las dos, el `matcher` queda
-  `["/proyectos/:path*", "/ajustes/:path*", "/github/:path*"]`.
-- `web/src/app/proyectos/[id]/page.tsx` también cambia en A17, en otras líneas: la comprobación de acceso. Si sale un
-  conflicto, se conservan las dos partes.
+- A27 (#213) y A17 (#214) ya están en `develop`. El 24-oct se trajo `develop` a esta rama en la computadora del autor
+  (`git merge origin/develop`) y se resolvieron dos conflictos conservando las dos partes:
+  - En `web/src/middleware.ts`, el `matcher` queda `["/proyectos/:path*", "/ajustes/:path*", "/github/:path*"]`.
+  - En `web/src/app/proyectos/[id]/page.tsx` solo chocaban los `import`. Se conservan los de la comprobación de acceso
+    (A17) y el de `PanelGithub` (A11), así que la pestaña GitHub solo aparece cuando el proyecto es de la cuenta.
 
 ## 6. No incluye
 

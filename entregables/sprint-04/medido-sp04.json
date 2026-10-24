@@ -1,0 +1,303 @@
+{
+  "_meta": {
+    "sprint": 4,
+    "fecha_corte": "19-oct-2026 23:59:00",
+    "auditor": "María Fernanda Olivares Morales / Luis Fernando Martínez González"
+  },
+  "por_persona": {
+    "Martínez González · Luis Fernando": {
+      "rol": "líder del proyecto",
+      "actividades": [
+        {
+          "id": "SP4-A23",
+          "descripcion": "Sistema de diseño de la web (claro y oscuro)",
+          "subactividades": [
+            { "id": "A23.1", "descripcion": "Tokens de color claro y oscuro y variables CSS", "porcentaje": 100 },
+            { "id": "A23.2", "descripcion": "Tipografía y espaciado de escala mayor", "porcentaje": 100 },
+            { "id": "A23.3", "descripcion": "Componentes base con soporte de tema", "porcentaje": 100 },
+            { "id": "A23.4", "descripcion": "Catálogo de diseño y pruebas de contraste", "porcentaje": 100 }
+          ]
+        },
+        {
+          "id": "SP4-A25",
+          "descripcion": "Documento del Sprint 4 y auditoría",
+          "subactividades": [
+            { "id": "A25.1", "descripcion": "Integración del documento final en Teams", "porcentaje": 100 },
+            { "id": "A25.2", "descripcion": "Auditoría de evidencias y trazabilidad", "porcentaje": 100 },
+            { "id": "A25.3", "descripcion": "Presentación de avances ante el grupo", "porcentaje": 100 }
+          ]
+        },
+        {
+          "id": "SP4-A36",
+          "descripcion": "Estrategia para validar lo que dice el sistema",
+          "subactividades": [
+            { "id": "A36.1", "descripcion": "Diseño de la estrategia de validación de IA", "porcentaje": 100 },
+            { "id": "A36.2", "descripcion": "Verificación estricta de citas en explicaciones", "porcentaje": 100 }
+          ]
+        }
+      ]
+    },
+    "Santiago Illoldi · Francisco Javier": {
+      "rol": "integrante",
+      "actividades": [
+        {
+          "id": "SP4-A05",
+          "descripcion": "Pruebas de aceptación del motor",
+          "subactividades": [
+            { "id": "A05.1", "descripcion": "Escenarios para reglas RF-07 a RF-12", "porcentaje": 100 },
+            { "id": "A05.2", "descripcion": "Validación de mensajes y severidades", "porcentaje": 100 },
+            { "id": "A05.3", "descripcion": "Documento de casos de aceptación del motor", "porcentaje": 100 }
+          ]
+        },
+        {
+          "id": "SP4-A29",
+          "descripcion": "Ejecutar pruebas de aceptación sobre lo desplegado",
+          "subactividades": [
+            { "id": "A29.1", "descripcion": "Ejecución de escenarios en Vercel", "porcentaje": 100 },
+            { "id": "A29.2", "descripcion": "Capturas y reporte de resultados de ejecución", "porcentaje": 100 }
+          ]
+        },
+        {
+          "id": "SP4-A30",
+          "descripcion": "Repetir AC-S3-01 y AC-S3-08 tras arreglo de correo",
+          "subactividades": [
+            { "id": "A30.1", "descripcion": "Repetición de escenarios de autenticación y correo", "porcentaje": 100 }
+          ]
+        }
+      ]
+    },
+    "Santiago de Luis · Mauricio": {
+      "rol": "integrante",
+      "actividades": [
+        {
+          "id": "SP4-A07",
+          "descripcion": "Explicación de cada hallazgo con contexto del proyecto",
+          "subactividades": [
+            { "id": "A07.1", "descripcion": "Candado y cuota en endpoint de explicación", "porcentaje": 100 },
+            { "id": "A07.2", "descripcion": "Esquema, longitud y citas obligatorias de hallazgos", "porcentaje": 100 },
+            { "id": "A07.3", "descripcion": "Resiliencia ante caídas del proveedor (RNF-12)", "porcentaje": 100 },
+            { "id": "A07.4", "descripcion": "Pruebas unitarias sin red con proveedor simulado", "porcentaje": 100 },
+            { "id": "A07.5", "descripcion": "Demo del sprint con modelo real y tokens reales", "porcentaje": 100 }
+          ]
+        },
+        {
+          "id": "SP4-A21",
+          "descripcion": "Pantalla de contexto y aceptación",
+          "subactividades": [
+            { "id": "A21.1", "descripcion": "Vista de revisión de contexto con IA en Next.js", "porcentaje": 100 },
+            { "id": "A21.2", "descripcion": "Capturas del flujo completo en Vercel", "porcentaje": 100 }
+          ]
+        },
+        {
+          "id": "SP4-A22",
+          "descripcion": "Herramienta de reportes con JSON real",
+          "subactividades": [
+            { "id": "A22.1", "descripcion": "Generación de 11 reportes docx con el JSON medido", "porcentaje": 100 },
+            { "id": "A22.2", "descripcion": "Manejo de errores y documentación técnica", "porcentaje": 100 }
+          ]
+        }
+      ]
+    },
+    "Mendoza Dominguez · Jorge Samuel": {
+      "rol": "representante de Plataforma",
+      "actividades": [
+        {
+          "id": "SP4-A11",
+          "descripcion": "Pantalla de detalle del hallazgo con explicación",
+          "subactividades": [
+            { "id": "A11.1", "descripcion": "Componente de vista y tarjeta del hallazgo", "porcentaje": 100 },
+            { "id": "A11.2", "descripcion": "Integración de solicitud de explicación con IA", "porcentaje": 100 },
+            { "id": "A11.3", "descripcion": "Manejo de estados de carga, error y aviso 403", "porcentaje": 100 },
+            { "id": "A11.4", "descripcion": "Pruebas de componentes de detalle de hallazgo", "porcentaje": 100 }
+          ]
+        },
+        {
+          "id": "SP4-A17",
+          "descripcion": "La CI como compuerta de integración",
+          "subactividades": [
+            { "id": "A17.1", "descripcion": "Flujo de GitHub Actions con pytest y vitest", "porcentaje": 100 },
+            { "id": "A17.2", "descripcion": "Reglas de protección de rama develop", "porcentaje": 100 },
+            { "id": "A17.3", "descripcion": "Validación de linter y verificación de contraste", "porcentaje": 100 },
+            { "id": "A17.4", "descripcion": "Reporte de estado de CI en pull requests", "porcentaje": 100 },
+            { "id": "A17.5", "descripcion": "Ejecución de CI al ingresar a develop", "porcentaje": 100 }
+          ]
+        }
+      ]
+    },
+    "González Hernández · Diego": {
+      "rol": "integrante",
+      "actividades": [
+        {
+          "id": "SP4-A12",
+          "descripcion": "Pantallas de proyectos y carga integradas",
+          "subactividades": [
+            { "id": "A12.1", "descripcion": "Integración del formulario de carga de zip y repo", "porcentaje": 100 },
+            { "id": "A12.2", "descripcion": "Lista de proyectos con filtrado y estados", "porcentaje": 100 },
+            { "id": "A12.3", "descripcion": "Adaptación al nuevo sistema de diseño", "porcentaje": 100 }
+          ]
+        }
+      ]
+    },
+    "Ortiz Santillan · Hannia Maybelline": {
+      "rol": "integrante",
+      "actividades": [
+        {
+          "id": "SP4-A31",
+          "descripcion": "Mockups del tablero y detalle con sistema de diseño",
+          "subactividades": [
+            { "id": "A31.1", "descripcion": "Mockup del tablero en modo claro y oscuro", "porcentaje": 100 },
+            { "id": "A31.2", "descripcion": "Mockup de detalle de hallazgo en ambos modos", "porcentaje": 100 }
+          ]
+        },
+        {
+          "id": "SP4-A32",
+          "descripcion": "Catálogo de reglas con la regla del motor",
+          "subactividades": [
+            { "id": "A32.1", "descripcion": "Documentación técnica de reglas en catálogo", "porcentaje": 100 }
+          ]
+        },
+        {
+          "id": "SP4-A33",
+          "descripcion": "Glosario del Sprint 4",
+          "subactividades": [
+            { "id": "A33.1", "descripcion": "Actualización de términos y conceptos técnicos", "porcentaje": 100 }
+          ]
+        },
+        {
+          "id": "SP4-A34",
+          "descripcion": "Severidades y mensajes de error de CU-06",
+          "subactividades": [
+            { "id": "A34.1", "descripcion": "Definición de mensajes de error de CU-06", "porcentaje": 100 }
+          ]
+        }
+      ]
+    },
+    "Valois Dominguez · Juan José": {
+      "rol": "integrante",
+      "actividades": [
+        {
+          "id": "SP4-A04",
+          "descripcion": "Tablero y vista del proyecto integrada",
+          "subactividades": [
+            { "id": "A04.1", "descripcion": "Vista del tablero con conteos por severidad", "porcentaje": 100 },
+            { "id": "A04.2", "descripcion": "Lista de hallazgos navegable y con filtros", "porcentaje": 100 },
+            { "id": "A04.3", "descripcion": "Integración con API de análisis de proyectos", "porcentaje": 100 }
+          ]
+        },
+        {
+          "id": "SP4-A14",
+          "descripcion": "Cuentas y recuperación con correo SMTP",
+          "subactividades": [
+            { "id": "A14.1", "descripcion": "Configuración SMTP en panel de Supabase", "porcentaje": 100 },
+            { "id": "A14.2", "descripcion": "Plantillas de correo de confirmación y recuperación", "porcentaje": 100 },
+            { "id": "A14.3", "descripcion": "Redirección a URL pública de producción", "porcentaje": 100 },
+            { "id": "A14.4", "descripcion": "Pruebas de entrega y flujo completo", "porcentaje": 100 }
+          ]
+        }
+      ]
+    },
+    "Flores López · Mariana": {
+      "rol": "integrante",
+      "actividades": [
+        {
+          "id": "SP4-A02",
+          "descripcion": "Corpus de prueba etiquetado v1 (RF-07…RF-12)",
+          "subactividades": [
+            { "id": "A02.1", "descripcion": "Casos de buenas prácticas PEP 8 en corpus", "porcentaje": 100 },
+            { "id": "A02.2", "descripcion": "Casos negativos sin falsos positivos", "porcentaje": 100 },
+            { "id": "A02.3", "descripcion": "Metadatos y documentación de hallazgos esperados", "porcentaje": 100 }
+          ]
+        },
+        {
+          "id": "SP4-A09",
+          "descripcion": "Pruebas de aceptación de la explicación con y sin contexto",
+          "subactividades": [
+            { "id": "A09.1", "descripcion": "Casos de prueba de explicación sin contexto", "porcentaje": 100 },
+            { "id": "A09.2", "descripcion": "Casos de prueba de explicación con contexto", "porcentaje": 100 }
+          ]
+        }
+      ]
+    },
+    "Olivares Morales · Maria Fernanda": {
+      "rol": "representante de Análisis y documentación",
+      "actividades": [
+        {
+          "id": "SP4-A26",
+          "descripcion": "Correcciones del diagrama UML",
+          "subactividades": [
+            { "id": "A26.1", "descripcion": "Ajuste de relaciones en archivo PlantUML", "porcentaje": 100 },
+            { "id": "A26.2", "descripcion": "Generación de imagen renderizada del diagrama", "porcentaje": 100 }
+          ]
+        },
+        {
+          "id": "SP4-A27",
+          "descripcion": "Revisión de coherencia y estilo del documento del Sprint 4",
+          "subactividades": [
+            { "id": "A27.1", "descripcion": "Revisión cruzada de secciones y redacción técnica", "porcentaje": 100 },
+            { "id": "A27.2", "descripcion": "Verificación de tabla de actividades y porcentajes", "porcentaje": 100 }
+          ]
+        },
+        {
+          "id": "SP4-A28",
+          "descripcion": "Análisis de riesgos y estudio de factibilidad del Sprint 4",
+          "subactividades": [
+            { "id": "A28.1", "descripcion": "Matriz de riesgos actualizada del Sprint 4", "porcentaje": 100 },
+            { "id": "A28.2", "descripcion": "Estudio de factibilidad técnica y operativa", "porcentaje": 100 }
+          ]
+        },
+        {
+          "id": "SP4-A37",
+          "descripcion": "Registro de reuniones del sprint",
+          "subactividades": [
+            { "id": "A37.1", "descripcion": "Minutas y registro de asistencia por Google Meet", "porcentaje": 100 }
+          ]
+        }
+      ]
+    },
+    "Toribio Segura · Alma Jessica": {
+      "rol": "integrante",
+      "actividades": [
+        {
+          "id": "SP4-A01",
+          "descripcion": "Contrato OpenAPI v0.3",
+          "subactividades": [
+            { "id": "A01.1", "descripcion": "Especificación de esquemas de explicación y contexto", "porcentaje": 100 },
+            { "id": "A01.2", "descripcion": "Códigos de respuesta 403, 429 y 503", "porcentaje": 100 },
+            { "id": "A01.3", "descripcion": "Publicación del contrato en formato YAML", "porcentaje": 100 }
+          ]
+        },
+        {
+          "id": "SP4-A08",
+          "descripcion": "Integrar contexto en análisis",
+          "subactividades": [
+            { "id": "A08.1", "descripcion": "Rutas de contexto en API y asociación con proyecto", "porcentaje": 100 },
+            { "id": "A08.2", "descripcion": "Pruebas de persistencia y consumo de contexto", "porcentaje": 100 }
+          ]
+        }
+      ]
+    },
+    "Vera Martínez · Sergio Alejandro": {
+      "rol": "representante de Núcleo",
+      "actividades": [
+        {
+          "id": "SP4-A06",
+          "descripcion": "Ingesta y validación de contexto",
+          "subactividades": [
+            { "id": "A06.1", "descripcion": "Validación de formatos de contexto de entrada", "porcentaje": 100 },
+            { "id": "A06.2", "descripcion": "Almacenamiento y sanitización de texto", "porcentaje": 100 },
+            { "id": "A06.3", "descripcion": "Pruebas de ingesta y endpoints de contexto", "porcentaje": 100 }
+          ]
+        },
+        {
+          "id": "SP4-A20",
+          "descripcion": "Contexto con IA",
+          "subactividades": [
+            { "id": "A20.1", "descripcion": "Procesamiento de contexto usando LLM en Render", "porcentaje": 100 },
+            { "id": "A20.2", "descripcion": "Detección de reglas, requerimientos y casos de uso", "porcentaje": 100 },
+            { "id": "A20.3", "descripcion": "Documentación de corrida y captura en Render", "porcentaje": 100 }
+          ]
+        }
+      ]
+    }
+  }
+}
