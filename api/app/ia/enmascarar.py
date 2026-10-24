@@ -16,7 +16,7 @@ import re
 from collections.abc import Callable
 from dataclasses import replace
 
-from .contracts import ExplanationRequest
+from .contracts import CorrectionRequest, ExplanationRequest
 
 Tramo = tuple[int, int]
 DetectorSecretos = Callable[[str], list[Tramo]]
@@ -90,3 +90,18 @@ def enmascarar_solicitud(
         contexto.append(replace(item, phrase=frase))
         total += cuantos
     return replace(request, code_fragment=fragmento, context_items=tuple(contexto)), total
+
+
+def enmascarar_texto(texto: str, detector: DetectorSecretos = detector_provisional) -> str:
+    """Reemplaza secretos en `texto` usando el detector; devuelve el texto enmascarado."""
+    enmascarado, _ = enmascarar(texto, detector)
+    return enmascarado
+
+
+def enmascarar_solicitud_correccion(
+    request: CorrectionRequest, detector: DetectorSecretos = detector_provisional
+) -> tuple[CorrectionRequest, int]:
+    """Copia de `CorrectionRequest` con la función afectada enmascarada; no toca el original."""
+    funcion, total = enmascarar(request.function_code, detector)
+    return replace(request, function_code=funcion), total
+

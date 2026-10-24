@@ -4,6 +4,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { apiJson } from '@/lib/api';
+import { accesoDesdeError, type AccesoProyecto } from '@/lib/acceso-proyecto';
+import { ProyectoNoDisponible } from '@/components/sentinels/proyecto-no-disponible';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -51,13 +53,16 @@ export default function DetalleProyectoPage() {
 
   const [archivos, setArchivos] = useState<ArchivoInfo[]>([]);
   const [errorArchivos, setErrorArchivos] = useState<string | null>(null);
+  // Los controles solo aparecen cuando la API confirma que el proyecto es de la cuenta (SP5-A17.2)
+  const [acceso, setAcceso] = useState<AccesoProyecto>({ tipo: 'verificando' });
 
   const [contexto, setContexto] = useState('');
   const [guardandoContexto, setGuardandoContexto] = useState(false);
   const [errorContexto, setErrorContexto] = useState<string | null>(null);
   const [contextoGuardadoMsg, setContextoGuardadoMsg] = useState(false);
 
-  // Consulta de archivos cargados (A12.3)
+  // Consulta de archivos cargados (A12.3). Es también la comprobación de acceso: la ruta
+  // responde 404 si el proyecto no existe o es de otra cuenta (proyecto_propio, RN-05).
   const cargarArchivos = useCallback(async () => {
     setErrorArchivos(null);
     try {
@@ -65,11 +70,19 @@ export default function DetalleProyectoPage() {
       if (data?.archivos) {
         setArchivos(data.archivos);
       }
+      setAcceso({ tipo: 'propio' });
     } catch (err: unknown) {
       setArchivos([]);
       setErrorArchivos(err instanceof Error ? err.message : 'No se pudieron consultar los archivos');
+      setAcceso(accesoDesdeError(err));
     }
   }, [proyectoId]);
+
+  const reintentarAcceso = () => {
+    setAcceso({ tipo: 'verificando' });
+    cargarArchivos();
+    cargarContexto();
+  };
 
   // Consulta de contexto persistido con GET (SP4-A12.3)
   const cargarContexto = useCallback(async () => {
@@ -206,6 +219,37 @@ export default function DetalleProyectoPage() {
       setGuardandoContexto(false);
     }
   };
+
+  // Proyecto ajeno, inexistente, o sin poder comprobarlo: ningún control de carga ni de análisis (SP5-A17.2)
+  if (acceso.tipo !== 'propio') {
+    return (
+      <div className="min-h-screen bg-fondo text-texto font-sans p-6 sm:p-10">
+        <div className="max-w-5xl mx-auto space-y-6">
+          {acceso.tipo === 'verificando' && (
+            <p className="py-12 text-center text-cuerpo text-texto-suave" aria-live="polite">
+              Comprobando el proyecto…
+            </p>
+          )}
+          {acceso.tipo === 'ajeno' && <ProyectoNoDisponible />}
+          {acceso.tipo === 'error' && (
+            <>
+              <Link href="/proyectos" className="text-meta text-marca hover:text-marca-hover font-medium">
+                ← Volver a lista de proyectos
+              </Link>
+              <Alert estado="error">
+                <AlertDescription className="flex w-full items-center justify-between gap-4">
+                  <span>No se pudo abrir el proyecto: {acceso.mensaje}</span>
+                  <Button variant="secundario" onClick={reintentarAcceso}>
+                    Reintentar
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-fondo text-texto font-sans p-6 sm:p-10">
