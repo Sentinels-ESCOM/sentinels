@@ -103,9 +103,10 @@ export function parsearCorreccion(valor: unknown): CorreccionPropuesta | null {
 }
 
 export function etiquetaVeredicto(correccion: CorreccionPropuesta): string {
-  if (correccion.estado === "sin validar" || !correccion.veredicto.cumple) {
+  if (!correccion.veredicto.cumple) {
     return "sin validar";
   }
+  if (correccion.diff !== null) return correccion.veredicto.resumen;
   return correccion.estado;
 }
 
