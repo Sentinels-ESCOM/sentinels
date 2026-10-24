@@ -1,4 +1,6 @@
 import ast
+import re
+import math
 import hashlib
 import json
 import os
@@ -87,6 +89,8 @@ def analizar(archivos: list[dict]) -> list[Hallazgo]:
 
         hallazgos.extend(_analizar_ruff(ruta, contenido, version_ruff))
         hallazgos.extend(_analizar_ast(ruta, contenido, arboles))
+        hallazgos.extend(_analizar_secretos(ruta, contenido, arboles))
+        hallazgos.extend(_analizar_seguridad(ruta, contenido, arboles))
 
     return hallazgos
 
@@ -321,3 +325,202 @@ def _bloques_duplicados(ruta: str, contenido: str, arboles: dict) -> list[Hallaz
             vistos[h] = i
 
     return hallazgos
+
+
+def _analizar_seguridad(ruta: str, contenido: str, arboles: dict) -> list[Hallazgo]:
+    """RF-13, RF-14 y RF-16: sobre el árbol sintáctico, sin ejecutar nada."""
+    tree = arboles.get(ruta)
+    if tree is None:
+        return []
+
+    encontrados = {}
+    for ambito, base in _ambitos_seguridad(tree):
+        tainted = _asignados_desde_externo(ambito, base)
+        for nodo in ast.walk(ambito):
+            for linea, regla, rf, severidad, mensaje in _hallazgos_seguridad(nodo, tainted):
+                clave = (linea, regla)
+                if clave not in encontrados:
+                    h = _crear_hallazgo(ruta, linea, regla, rf, severidad, mensaje)
+                    h["eje"] = "seguridad"
+                    encontrados[clave] = h
+    return list(encontrados.values())
+
+
+def _ambitos_seguridad(tree):
+    yield tree, set()
+    for nodo in ast.walk(tree):
+        if isinstance(nodo, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            params = {a.arg for a in nodo.args.args + nodo.args.kwonlyargs}
+            yield nodo, params
+
+
+def _es_externo(nodo, tainted):
+    """True si el valor viene de afuera: input(), sys.argv, request o una variable marcada."""
+    if isinstance(nodo, ast.Call):
+        if isinstance(nodo.func, ast.Name):
+            if nodo.func.id == "input":
+                return True
+            if nodo.func.id == "compile" and nodo.args:
+                return _es_externo(nodo.args[0], tainted)
+            return False
+        if isinstance(nodo.func, ast.Attribute):
+            return _es_externo(nodo.func, tainted)
+        return False
+    if isinstance(nodo, ast.Name):
+        return nodo.id in tainted or nodo.id == "request"
+    if isinstance(nodo, ast.Subscript):
+        return _es_externo(nodo.value, tainted)
+    if isinstance(nodo, ast.Attribute):
+        if isinstance(nodo.value, ast.Name) and nodo.value.id == "sys" and nodo.attr == "argv":
+            return True
+        return _es_externo(nodo.value, tainted)
+    return False
+
+
+def _asignados_desde_externo(ambito, base):
+    tainted = set(base)
+    cambio = True
+    while cambio:
+        cambio = False
+        for nodo in ast.walk(ambito):
+            if isinstance(nodo, ast.Assign) and _es_externo(nodo.value, tainted):
+                for objetivo in nodo.targets:
+                    if isinstance(objetivo, ast.Name) and objetivo.id not in tainted:
+                        tainted.add(objetivo.id)
+                        cambio = True
+    return tainted
+
+
+def _arma_texto(nodo):
+    if isinstance(nodo, ast.JoinedStr):
+        return True
+    if isinstance(nodo, ast.BinOp) and isinstance(nodo.op, (ast.Add, ast.Mod)):
+        return True
+    return isinstance(nodo, ast.Call) and isinstance(nodo.func, ast.Attribute) and nodo.func.attr == "format"
+
+
+def _parece_contrasena(nodo):
+    texto = ast.unparse(nodo).lower()
+    return "pass" in texto or "contrase" in texto
+
+
+def _hallazgos_seguridad(nodo, tainted):
+    """Lista de (linea, regla, rf, severidad, mensaje) para un nodo, o [] si no aplica."""
+    if isinstance(nodo, ast.Assign) and isinstance(nodo.value, ast.Call):
+        f = nodo.value.func
+        if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id == "random":
+            for objetivo in nodo.targets:
+                if isinstance(objetivo, ast.Name) and "token" in objetivo.id.lower():
+                    return [(nodo.lineno, "random-para-token", "RF-16", "alta",
+                             "random no sirve para generar tokens")]
+        return []
+    if not isinstance(nodo, ast.Call):
+        return []
+
+    f = nodo.func
+    args = nodo.args
+    kw = {k.arg: k.value for k in nodo.keywords}
+    if isinstance(f, ast.Name) and f.id in ("eval", "exec") and args and _es_externo(args[0], tainted):
+        return [(nodo.lineno, f"{f.id}-dato-externo", "RF-13", "crítica",
+                 f"{f.id}() recibe un dato de afuera")]
+    if not isinstance(f, ast.Attribute):
+        return []
+
+    base = f.value.id if isinstance(f.value, ast.Name) else ""
+    if base == "os" and f.attr == "system" and args and _es_externo(args[0], tainted):
+        return [(nodo.lineno, "os-system-dato-externo", "RF-13", "crítica",
+                 "os.system() ejecuta un comando armado con un dato de afuera")]
+    if base == "subprocess" and isinstance(kw.get("shell"), ast.Constant) and kw["shell"].value is True:
+        if args and _es_externo(args[0], tainted):
+            return [(nodo.lineno, "subprocess-shell-dato-externo", "RF-13", "crítica",
+                     "subprocess con shell=True ejecuta un comando armado con un dato de afuera")]
+    if f.attr == "execute" and args and _arma_texto(args[0]):
+        return [(nodo.lineno, "sql-armado-execute", "RF-14", "crítica",
+                 "consulta SQL armada con texto y pasada a execute")]
+    if base == "pickle" and f.attr in ("load", "loads") and args and _es_externo(args[0], tainted):
+        return [(nodo.lineno, "pickle-dato-externo", "RF-16", "alta",
+                 "pickle carga datos de afuera")]
+    if base == "yaml" and f.attr == "load" and "Loader" not in kw:
+        return [(nodo.lineno, "yaml-load-sin-loader", "RF-16", "alta",
+                 "yaml.load sin Loader seguro")]
+    if base == "hashlib" and f.attr in ("md5", "sha1") and args and _parece_contrasena(args[0]):
+        return [(nodo.lineno, "hash-debil-contrasena", "RF-16", "alta",
+                 f"hashlib.{f.attr} para una contraseña")]
+    return []
+
+
+# --- SP5-A02 · Secretos en el código (RF-15) ---
+_PATRONES_SECRETO = [
+    ("llave-aws", re.compile(r"AKIA[0-9A-Z]{16}"), "llave de AWS"),
+    ("token-github", re.compile(r"ghp_[A-Za-z0-9]{36}"), "token de GitHub"),
+]
+_NOMBRE_PASSWORD = ("pass", "contrase", "pwd")
+_NOMBRE_LLAVE = ("key", "token", "secret", "clave", "llave", "api")
+_CANDIDATO_AL_AZAR = re.compile(r"[A-Za-z0-9+/=_-]{20,}")
+
+
+def _enmascarar(valor: str) -> str:
+    """Muestra solo el inicio y el final del valor: ghp_****…f3."""
+    if len(valor) <= 8:
+        return "****"
+    return valor[:4] + "****…" + valor[-2:]
+
+
+def _entropia(texto: str) -> float:
+    conteo = {}
+    for c in texto:
+        conteo[c] = conteo.get(c, 0) + 1
+    total = len(texto)
+    return -sum((n / total) * math.log2(n / total) for n in conteo.values())
+
+
+def _umbral_entropia() -> float:
+    try:
+        return float(os.getenv("UMBRAL_ENTROPIA", "4.0"))
+    except ValueError:
+        return 4.0
+
+
+def _analizar_secretos(ruta: str, contenido: str, arboles: dict) -> list[Hallazgo]:
+    """RF-15: secretos por patrón y por entropía, sin ejecutar nada."""
+    tree = arboles.get(ruta)
+    if tree is None:
+        return []
+
+    encontrados = {}
+
+    def agregar(linea, regla, mensaje):
+        clave = (linea, regla)
+        if clave not in encontrados:
+            h = _crear_hallazgo(ruta, linea, regla, "RF-15", "alta", mensaje)
+            h["eje"] = "seguridad"
+            encontrados[clave] = h
+
+    for nodo in ast.walk(tree):
+        if isinstance(nodo, ast.Constant) and isinstance(nodo.value, str):
+            for regla, patron, nombre in _PATRONES_SECRETO:
+                for m in patron.finditer(nodo.value):
+                    agregar(nodo.lineno, regla, f"posible {nombre}: {_enmascarar(m.group(0))}")
+
+        if (
+            isinstance(nodo, ast.Assign)
+            and isinstance(nodo.value, ast.Constant)
+            and isinstance(nodo.value.value, str)
+            and nodo.value.value
+        ):
+            valor = nodo.value.value
+            for objetivo in nodo.targets:
+                if not isinstance(objetivo, ast.Name):
+                    continue
+                nombre_var = objetivo.id.lower()
+                if any(p in nombre_var for p in _NOMBRE_PASSWORD):
+                    agregar(nodo.lineno, "password-literal",
+                            f"contraseña escrita en el código: {_enmascarar(valor)}")
+                elif (
+                    any(p in nombre_var for p in _NOMBRE_LLAVE)
+                    and _CANDIDATO_AL_AZAR.fullmatch(valor)
+                    and _entropia(valor) >= _umbral_entropia()
+                ):
+                    agregar(nodo.lineno, "cadena-al-azar",
+                            f"cadena de alta entropía asignada a {objetivo.id}: {_enmascarar(valor)}")
+    return list(encontrados.values())
