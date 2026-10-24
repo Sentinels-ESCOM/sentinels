@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CorreccionRespuesta",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "diff",
+    "modelo",
+    "version",
+    "tokens",
+    "estado",
+    "veredicto"
+  ],
+  "properties": {
+    "diff": {
+      "type": ["string", "null"],
+      "description": "Diff unificado estándar de un solo archivo o null si no se pudo proponer una corrección aplicable."
+    },
+    "modelo": {
+      "type": "string",
+      "description": "Nombre del modelo o proveedor que generó la sugerencia."
+    },
+    "version": {
+      "type": "string",
+      "description": "Versión del modelo reportada por el proveedor."
+    },
+    "tokens": {
+      "type": "object",
+      "description": "Tokens reales consumidos comunicados por el proveedor.",
+      "properties": {
+        "promptTokenCount": { "type": "integer", "minimum": 0 },
+        "candidatesTokenCount": { "type": "integer", "minimum": 0 },
+        "totalTokenCount": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "estado": {
+      "type": "string",
+      "enum": ["sin validar", "sin corrección"],
+      "description": "Estado de la corrección según RN-03."
+    },
+    "veredicto": {
+      "type": "object",
+      "description": "Resultado de la verificación de 3 criterios sin ejecución (SP5-A15).",
+      "required": ["cumple", "resumen", "criterios"],
+      "properties": {
+        "cumple": { "type": "boolean" },
+        "resumen": { "type": "string" },
+        "criterios": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["nombre", "cumple", "detalle"],
+            "properties": {
+              "nombre": { "type": "string" },
+              "cumple": { "type": "boolean" },
+              "detalle": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

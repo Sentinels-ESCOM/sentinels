@@ -18,9 +18,11 @@ from app.rutas.analisis import router as analisis_router
 from app.rutas.contexto_ia import router as contexto_ia_router
 from app.rutas.carga import router as carga_router
 from app.rutas.contexto import router as contexto_router
+from app.rutas.correccion import router as correccion_router
 from app.rutas.cuota import router as cuota_router
 from app.rutas.explicacion import router as explicacion_router
 from app.rutas.github import router as github_router
+from app.rutas.github_cuenta import router as github_cuenta_router
 from app.rutas.proyectos import router as proyectos_router
 from app.supabase import ErrorSupabase
 
@@ -53,8 +55,10 @@ app.include_router(contexto_router)
 app.include_router(aceptacion_ia_router)
 app.include_router(contexto_ia_router)
 app.include_router(explicacion_router)
+app.include_router(correccion_router)
 app.include_router(analisis_router)
 app.include_router(github_router)
+app.include_router(github_cuenta_router)
 app.include_router(cuota_router)
 
 
