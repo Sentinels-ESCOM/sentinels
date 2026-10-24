@@ -530,7 +530,8 @@ export default function DetalleProyectoPage() {
             </CardContent>
           </Card>
           </div>
-        )}
+        </div>
+      )}
 
       </div>
     </div>
