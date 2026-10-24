@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { apiJson } from '@/lib/api';
+import { PanelGithub } from '@/components/sentinels/panel-github';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -331,7 +332,18 @@ export default function DetalleProyectoPage() {
             )}
 
             {pestanaActiva === 'github' && (
-              <form onSubmit={handleCargarGithub} className="space-y-4 pt-2">
+              <div className="space-y-6 pt-2">
+              {/* GitHub con tu cuenta (SP5-A11) */}
+              <PanelGithub
+                proyectoId={proyectoId}
+                onCargado={(archivosRepo, repo) => {
+                  setArchivos(archivosRepo);
+                  setErrorCarga(null);
+                  setMensajeExito(`Repositorio ${repo} descargado y procesado correctamente`);
+                }}
+              />
+
+              <form onSubmit={handleCargarGithub} className="space-y-4 border-t border-borde pt-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="url-github" className="text-meta font-medium text-texto">
                     URL del repositorio público de GitHub
@@ -353,6 +365,7 @@ export default function DetalleProyectoPage() {
                   {enviando ? 'Descargando y validando...' : 'Descargar desde GitHub'}
                 </Button>
               </form>
+              </div>
             )}
 
             {pestanaActiva === 'pegar' && (
