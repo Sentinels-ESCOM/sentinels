@@ -2,6 +2,7 @@
 
 - **Estado:** propuesta
 - **Fecha:** 2026-10-13 · **Decide:** Luis Fernando Martínez González · **Ratifica:** Jorge (representante de Plataforma) · **Consultado:** Hannia Maybelline Ortiz Santillán (autora de la paleta) · **Informado:** Plataforma (Jessica, Juan José, Diego), Núcleo
+Ratificado: Jorge Samuel Mendoza Domínguez, 2026-10-23
 - **Supersede** la línea «**modo claro único**» del ADR-0007 (y su «tipografía del sistema» y «shadcn/ui: no este sprint»). Los 12 tokens del ADR-0007 conservan su nombre y su valor en modo claro.
 
 ## Contexto y problema
