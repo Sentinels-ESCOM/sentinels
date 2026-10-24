@@ -18,7 +18,7 @@ const severidadBadge: Record<Hallazgo["severidad"], Severidad> = {
 
 export function DetalleHallazgo({ hallazgo }: { hallazgo: Hallazgo }) {
   return (
-    <Card>
+    <Card className="animar-aparicion">
       <CardHeader>
         <CardTitle>Detalle del hallazgo</CardTitle>
         <CardDescription>
