@@ -18,7 +18,6 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { Barra } from "@/components/sentinels/barra";
 
 // ---------------------------------------------------------------------------
 // Tipos: contrato de AceptacionIa y Elemento (toribio-api-v0-2.yaml, SP4-A21)
@@ -313,14 +312,6 @@ export default function ContextReviewPage() {
 
   return (
     <div className="min-h-dvh bg-fondo text-texto">
-      <Barra
-        migas={[
-          { texto: "Proyectos", href: "/" },
-          { texto: `Proyecto ${projectId ?? ""}` },
-          { texto: "Contexto" },
-        ]}
-      />
-
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
         {/* Encabezado */}
         <header className="mb-8">
