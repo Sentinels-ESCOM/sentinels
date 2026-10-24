@@ -1,4 +1,5 @@
-"""POST /proyectos/{id}/github (SP3-A02)."""
+"""POST /proyectos/{id}/github: por URL pública (SP3-A02) o, con la cuenta conectada, por {repo}
+(SP5-A10.3, ADR-0010). Las dos pasan por los mismos límites de ADR-0006 y el mismo guardado."""
 
 import zipfile
 from typing import Annotated
@@ -10,14 +11,56 @@ from app.archivos import guardar_archivos, leer_contenidos
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
 from app.deps import proyecto_propio
 from app.ingesta.github import GitHubNoDisponible, RepoInvalido, descargar_zip_github
+from app.ingesta.github_app import (
+    ClienteGithubApp,
+    GithubNoConfigurado,
+    InstalacionRevocada,
+    RepoNoAutorizado,
+    repo_valido,
+)
 from app.ingesta.validacion import validar_zip
+from app.rutas.github_cuenta import (
+    MENSAJE_NO_CONFIGURADO,
+    cliente_github_opcional,
+    conexion_del_usuario,
+    error_de_github,
+)
 from app.supabase import ClienteSupabase, ErrorSupabase, get_supabase
 
 router = APIRouter(prefix="/proyectos", tags=["carga"])
 
+MENSAJE_UNO_DE_LOS_DOS = (
+    "Manda «repo» (un repositorio que autorizaste) o «url» (uno público), no los dos."
+)
+MENSAJE_FORMA_REPO = "El repositorio debe tener la forma dueño/repositorio."
+
 
 class GithubEntrada(BaseModel):
-    url: str
+    url: str | None = None
+    repo: str | None = None
+
+
+def _descargar_autorizado(
+    repo: str,
+    sesion: Sesion,
+    supabase: ClienteSupabase,
+    cliente: ClienteGithubApp | None,
+) -> bytes:
+    """Zip de un repositorio que el usuario eligió en la instalación de la app (ADR-0010 paso 4)."""
+    if cliente is None:
+        raise HTTPException(503, MENSAJE_NO_CONFIGURADO)
+    repo = repo.strip()
+    if not repo_valido(repo):
+        raise HTTPException(422, MENSAJE_FORMA_REPO)
+    installation_id = conexion_del_usuario(sesion, supabase, cliente)
+    try:
+        return cliente.descargar_repo(installation_id, repo)
+    except RepoInvalido as e:
+        raise HTTPException(422, detail={"motivo": str(e)}) from e
+    except GitHubNoDisponible as e:
+        raise HTTPException(503, detail={"motivo": str(e)}) from e
+    except (InstalacionRevocada, RepoNoAutorizado, GithubNoConfigurado) as e:
+        raise error_de_github(e, sesion, supabase) from e
 
 
 @router.post("/{id}/github")
@@ -26,13 +69,19 @@ def cargar_github(
     proyecto_id: Annotated[str, Depends(proyecto_propio)],
     sesion: Annotated[Sesion, Depends(sesion_actual)],
     supabase: Annotated[ClienteSupabase, Depends(get_supabase)],
+    cliente_github: Annotated[ClienteGithubApp | None, Depends(cliente_github_opcional)],
 ) -> dict:
-    try:
-        datos = descargar_zip_github(cuerpo.url)
-    except RepoInvalido as e:
-        raise HTTPException(422, detail={"motivo": str(e)}) from e
-    except GitHubNoDisponible as e:
-        raise HTTPException(503, detail={"motivo": str(e)}) from e
+    if (cuerpo.url is None) == (cuerpo.repo is None):
+        raise HTTPException(422, MENSAJE_UNO_DE_LOS_DOS)
+    if cuerpo.repo is not None:
+        datos = _descargar_autorizado(cuerpo.repo, sesion, supabase, cliente_github)
+    else:
+        try:
+            datos = descargar_zip_github(cuerpo.url)
+        except RepoInvalido as e:
+            raise HTTPException(422, detail={"motivo": str(e)}) from e
+        except GitHubNoDisponible as e:
+            raise HTTPException(503, detail={"motivo": str(e)}) from e
 
     res = validar_zip(datos)
     if not res.aceptado:
