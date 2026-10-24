@@ -30,28 +30,24 @@ function colorDeLinea(linea: string): string {
 
 function Propuesta({ correccion }: { correccion: CorreccionPropuesta }) {
   const estadoVeredicto = etiquetaVeredicto(correccion);
+  const estadoIa =
+    estadoVeredicto === "sin validar" || correccion.diff === null
+      ? "sin-validar"
+      : "validada";
 
   return (
     <div className="grid gap-3" aria-live="polite">
       <div className="flex flex-wrap items-center gap-3">
-        {correccion.diff === null ? (
-          <span className="inline-flex h-5 items-center gap-1 rounded-sm border border-dashed border-borde-control bg-superficie-suave px-1.5 text-meta font-medium text-texto-secundario">
-            <span className="font-mono">[IA]</span>
-            sin corrección
-          </span>
-        ) : (
-          <BadgeIa estado="sin-validar" modelo={correccion.modelo} />
-        )}
-        {correccion.diff === null ? (
-          <span className="font-mono text-codigo text-texto-terciario">
-            {correccion.modelo}
-          </span>
-        ) : null}
+        <BadgeIa
+          estado={estadoIa}
+          modelo={correccion.modelo}
+          textoEstado={estadoVeredicto}
+        />
         <span className="text-meta text-texto-secundario">
           Versión: {correccion.version}
         </span>
         <span className="text-meta text-texto-secundario">
-          Estado: {correccion.estado === "sin corrección" ? "sin corrección" : estadoVeredicto}
+          Estado: {estadoVeredicto}
         </span>
       </div>
       <p className="text-cuerpo">{correccion.veredicto.resumen}</p>

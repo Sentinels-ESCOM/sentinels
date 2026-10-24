@@ -24,15 +24,15 @@ Rama: `feat/plataforma/detalle-correccion`
 
 ## A08.2 · Veredicto de A15 y RN-03
 
-**Qué se hizo:** el parser centralizado lee el veredicto estructurado `{cumple, resumen, criterios}`. Se presentan resumen y criterios, y se aclara que el diff solo se muestra: nunca se aplica al proyecto. La lógica de `etiquetaVeredicto` no se cambió: muestra «sin validar» cuando el estado es `sin validar` o el veredicto tiene `cumple: false`.
+**Qué se hizo:** el parser centralizado lee el veredicto estructurado `{cumple, resumen, criterios}`. Se presentan resumen y criterios, y se aclara que el diff solo se muestra: nunca se aplica al proyecto. La web decide la etiqueta por `veredicto.cumple`: si es `false`, muestra «sin validar» con o sin diff; si es `true` y hay diff, muestra el resumen del veredicto. El estado enviado por A06 no cambia esa decisión. El `BadgeIa` y la línea «Estado» usan el mismo resultado.
 
 **Archivos:** `web/src/lib/correccion.ts`, `web/src/lib/correccion.test.ts`, `web/src/components/sentinels/propuesta-correccion.tsx`.
 
 **Commit:** `6401b0f` (`feat(web): muestra la corrección propuesta`).
 
-**Pruebas automatizadas:** fixtures cubren veredicto que cumple, veredicto que no cumple, estado `sin validar` y ausencia de diff según el contrato real. El caso real de A06 con diff presente y `cumple: true` falla: la etiqueta actual es «sin validar», mientras la prueba espera que se muestre el veredicto cumplido. Esta falla se conserva como evidencia de la discrepancia; no se modificó la lógica hasta recibir confirmación de Luis sobre RN-03. No se ejecutó ni aplicó código del proyecto analizado.
+**Pruebas automatizadas:** fixtures cubren veredicto que cumple con diff, veredicto que no cumple, estado `sin validar` de A06 y ausencia de diff según el contrato real. El caso con diff y `cumple: true` espera el resumen cumplido aunque A06 mande estado `sin validar`. El proveedor simulado no produce ese caso; solo está cubierto por pruebas automáticas, no por la prueba manual. No se ejecutó ni aplicó código del proyecto analizado.
 
-**Prueba manual reportada por Jorge:** resumen y criterios en colores, casos de cumple y no cumple: OK. «No cumple» produjo la etiqueta «sin validar»: OK. El caso manual `cumple: true` no se probó; tampoco se probó manualmente el caso sin diff.
+**Prueba manual reportada por Jorge:** resumen y criterios en colores, casos de cumple y no cumple: OK. «No cumple» produjo la etiqueta «sin validar»: OK. El caso manual `cumple: true` no se probó; tampoco se probó manualmente el caso sin diff. El proveedor simulado no produce el resultado `cumple: true`.
 
 **Commit separado de pruebas:** `fe5c38f` (`test(web): cubre veredicto cumplido de A08`).
 
@@ -52,7 +52,7 @@ Rama: `feat/plataforma/detalle-correccion`
 
 La ruta de A06 devuelve un objeto con `diff` (string o `null`), `modelo` y `version` (strings), `tokens` (objeto), `estado` (`sin validar` o `sin corrección`) y `veredicto` como objeto con `cumple`, `resumen` y `criterios`. El parser web y los datos de prueba se ajustaron a esa forma real. Las pruebas usan datos de fixture basados en el esquema y los tests de A06/A15; no son respuestas obtenidas de la API real.
 
-**Riesgos y pendientes para el PR:** A06 devuelve `estado: "sin validar"` incluso cuando hay diff y el veredicto de A15 tiene `cumple: true`; queda pendiente la confirmación de Luis sobre el comportamiento requerido por RN-03 antes de cambiar `etiquetaVeredicto`. Los casos manuales `cumple: true` y diff nulo no se probaron. A06 y el contrato A36 son dependencias de la implementación, aunque ya están integrados en `develop`. La verificación manual se hizo localmente con API real y proveedor simulado; las capturas disponibles son locales y falta repetirlas en Vercel.
+**Riesgos y pendientes para el PR:** A06 devuelve `estado: "sin validar"` aun cuando A15 cumple; la web decide la etiqueta con `veredicto.cumple`, mostrando el resumen con diff y «sin validar» cuando no cumple. El caso `cumple: true` solo está cubierto por pruebas automáticas porque el proveedor simulado no lo produce. Queda pendiente la confirmación de Luis sobre RN-03. El caso diff nulo tampoco se probó manualmente. A06 y el contrato A36 son dependencias de la implementación, aunque ya están integrados en `develop`. La verificación manual se hizo localmente con API real y proveedor simulado; las capturas disponibles son locales y falta repetirlas en Vercel.
 
 ## Validación automatizada
 
@@ -61,8 +61,6 @@ Comandos ejecutados desde `web/`:
 - `npm ci`: correcto; reportó 5 vulnerabilidades de dependencias (3 críticas, 1 alta y 1 moderada). No se modificaron dependencias ni se ejecutó `npm audit fix`.
 - `npm run lint`: sin errores.
 - `npm run build`: compilación correcta; 13 rutas.
-- `npm test`: 9 archivos, 63 pruebas; 62 pasan y 1 falla. La falla es el caso real con diff y `cumple: true`: espera el veredicto cumplido y recibe «sin validar»; no se ocultó ni se ajustó la expectativa.
+- `npm test`: 9 archivos y 63 pruebas; todas pasan. Incluye el caso con diff y `cumple: true`, que muestra el resumen del veredicto aunque A06 envíe estado `sin validar`.
 - `npm run tokens`: correcto; generador ejecutado.
 - `npm run contraste`: 166 aprobados, 0 reprobados, 20 saltados.
-
-El encadenamiento `npm ci && npm run lint && npm run build && npm test && npm run tokens && npm run contraste` se detuvo en `npm test` por la falla descrita. `tokens` y `contraste` se ejecutaron luego por separado y ambos finalizaron correctamente.

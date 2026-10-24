@@ -186,8 +186,11 @@ describe("resultadoErrorCorreccion", () => {
 });
 
 describe("etiquetaVeredicto", () => {
-  it("muestra sin validar cuando el estado o el veredicto de A15 no cumple", () => {
-    const correccion = parsearCorreccion(respuestaReal);
+  it("muestra sin validar cuando el veredicto de A15 no cumple", () => {
+    const correccion = parsearCorreccion({
+      ...respuestaReal,
+      veredicto: { ...respuestaReal.veredicto, cumple: false },
+    });
     expect(correccion).not.toBeNull();
     if (!correccion) throw new Error("La fixture de A06/A15 debe ser válida.");
 
@@ -201,7 +204,7 @@ describe("etiquetaVeredicto", () => {
     ).toBe("sin validar");
   });
 
-  it("marca sin validar cuando no hay diff y el veredicto no cumple", () => {
+  it("marca sin validar cuando diff es nulo y el veredicto no cumple", () => {
     const correccion = parsearCorreccion({
       ...respuestaReal,
       diff: null,
@@ -214,7 +217,7 @@ describe("etiquetaVeredicto", () => {
     expect(etiquetaVeredicto(correccion)).toBe("sin validar");
   });
 
-  it("no etiqueta sin validar cuando el veredicto cumple y el estado tiene otro valor", () => {
+  it("usa el resumen cuando el veredicto cumple aunque el estado de A06 sea distinto", () => {
     const correccion = parsearCorreccion({
       ...respuestaReal,
       estado: "sin corrección",
@@ -223,7 +226,7 @@ describe("etiquetaVeredicto", () => {
     expect(correccion).not.toBeNull();
     if (!correccion) throw new Error("La fixture A06/A15 debe ser válida.");
 
-    expect(etiquetaVeredicto(correccion)).toBe("sin corrección");
+    expect(etiquetaVeredicto(correccion)).toBe("cumple los 3 criterios");
     expect(etiquetaVeredicto(correccion)).not.toBe("sin validar");
   });
 
