@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { apiJson, ErrorApi } from "@/lib/api";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ErrorApi } from "@/lib/api";
 import {
   etiquetaVeredicto,
   parsearCorreccion,
@@ -8,10 +8,19 @@ import {
 } from "@/lib/correccion";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 
-vi.mock("@/lib/api", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/api")>();
-  return { ...actual, apiJson: vi.fn() };
-});
+vi.mock("@/lib/supabase/client", () => ({
+  createSupabaseBrowserClient: () => ({
+    auth: {
+      getSession: async () => ({
+        data: { session: { access_token: "test-access-token" } },
+        error: null,
+      }),
+    },
+  }),
+}));
+
+const fetchMock = vi.fn<typeof fetch>();
+vi.stubGlobal("fetch", fetchMock);
 
 const hallazgo: Hallazgo = {
   id: "hallazgo-1",
@@ -80,18 +89,28 @@ describe("parsearCorreccion", () => {
 });
 
 describe("solicitarCorreccion", () => {
-  beforeEach(() => vi.mocked(apiJson).mockReset());
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.test");
+  });
+
+  afterEach(() => vi.unstubAllEnvs());
 
   it("envía los datos del hallazgo al endpoint real y parsea la respuesta", async () => {
-    vi.mocked(apiJson).mockResolvedValue(respuestaReal);
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify(respuestaReal), { status: 200 }),
+    );
 
     await expect(solicitarCorreccion("proyecto 1", hallazgo)).resolves.toEqual({
       ok: true,
       correccion: respuestaReal,
     });
-    expect(apiJson).toHaveBeenCalledWith(
-      "/proyectos/proyecto%201/hallazgos/hallazgo-1/correccion",
-      {
+    expect(fetchMock).toHaveBeenCalledWith(
+      new URL(
+        "/proyectos/proyecto%201/hallazgos/hallazgo-1/correccion",
+        "https://api.test",
+      ),
+      expect.objectContaining({
         method: "POST",
         body: JSON.stringify({
           archivo: hallazgo.archivo,
@@ -99,12 +118,33 @@ describe("solicitarCorreccion", () => {
           regla: hallazgo.regla,
           severidad: hallazgo.severidad,
         }),
-      },
+      }),
     );
+    const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+    expect(headers.get("Authorization")).toBe("Bearer test-access-token");
+    expect(headers.get("Content-Type")).toBe("application/json");
+  });
+
+  it("convierte el 403 HTTP en resultado de error sin lanzar excepción", async () => {
+    const detail = "Para usar la IA primero acepta el envío al proveedor.";
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ detail }), {
+        status: 403,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    await expect(solicitarCorreccion("p-1", hallazgo)).resolves.toEqual({
+      ok: false,
+      status: 403,
+      detail,
+    });
   });
 
   it("rechaza respuesta exitosa que no cumple el contrato", async () => {
-    vi.mocked(apiJson).mockResolvedValue({ detail: "not a correction" });
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ detail: "not a correction" }), { status: 200 }),
+    );
 
     await expect(solicitarCorreccion("p-1", hallazgo)).resolves.toEqual({
       ok: false,
@@ -161,7 +201,7 @@ describe("etiquetaVeredicto", () => {
     ).toBe("sin validar");
   });
 
-  it("conserva sin corrección cuando no hay diff y el veredicto no cumple", () => {
+  it("marca sin validar cuando no hay diff y el veredicto no cumple", () => {
     const correccion = parsearCorreccion({
       ...respuestaReal,
       diff: null,
@@ -172,5 +212,33 @@ describe("etiquetaVeredicto", () => {
     if (!correccion) throw new Error("La fixture sin diff debe ser válida.");
 
     expect(etiquetaVeredicto(correccion)).toBe("sin validar");
+  });
+
+  it("no etiqueta sin validar cuando el veredicto cumple y el estado tiene otro valor", () => {
+    const correccion = parsearCorreccion({
+      ...respuestaReal,
+      estado: "sin corrección",
+      veredicto: { ...respuestaReal.veredicto, cumple: true },
+    });
+    expect(correccion).not.toBeNull();
+    if (!correccion) throw new Error("La fixture A06/A15 debe ser válida.");
+
+    expect(etiquetaVeredicto(correccion)).toBe("sin corrección");
+    expect(etiquetaVeredicto(correccion)).not.toBe("sin validar");
+  });
+
+  it("muestra el veredicto cumplido cuando A06 devuelve un diff y A15 cumple", () => {
+    const correccion = parsearCorreccion({
+      ...respuestaReal,
+      diff: respuestaReal.diff,
+      estado: "sin validar",
+      veredicto: { ...respuestaReal.veredicto, cumple: true },
+    });
+    expect(correccion).not.toBeNull();
+    if (!correccion) throw new Error("La respuesta real de A06/A15 debe ser válida.");
+
+    expect(correccion.diff).not.toBeNull();
+    expect(correccion.veredicto.cumple).toBe(true);
+    expect(etiquetaVeredicto(correccion)).toBe("cumple los 3 criterios");
   });
 });
