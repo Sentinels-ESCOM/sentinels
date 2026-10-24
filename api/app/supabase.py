@@ -577,6 +577,72 @@ class ClienteSupabase:
         analisis["hallazgos"] = r.json()
         return analisis
 
+    # --- Conexión con GitHub (SP5-A10, ADR-0010) -----------------------------------------------
+    # Tabla de supabase/migrations/20261024142528_sp5_a10_github_conexiones.sql: una fila por
+    # usuario con installation_id, github_login y la firma de la API. Ningún token de GitHub.
+
+    def leer_conexion_github(self, token: str, owner_id: str) -> dict | None:
+        """La conexión del usuario, o None si no tiene (la RLS oculta la de los demás)."""
+        oid = _uuid_o_none(owner_id)
+        if oid is None:
+            return None
+        r = self._peticion(
+            "GET",
+            "/rest/v1/github_conexiones",
+            token,
+            params={
+                "owner_id": f"eq.{oid}",
+                "select": "installation_id,github_login,firma",
+                "limit": "1",
+            },
+        )
+        if r.status_code == 200:
+            filas = r.json()
+            return filas[0] if filas else None
+        raise self._fallo("leer la conexión con GitHub", r)
+
+    def guardar_conexion_github(
+        self, token: str, owner_id: str, installation_id: int, github_login: str, firma: str
+    ) -> None:
+        """Crea o reemplaza la conexión del usuario (upsert por owner_id); creado_en: la base."""
+        oid = _uuid_o_none(owner_id)
+        if oid is None:
+            raise ErrorSupabase("Usuario inválido")
+        r = self._peticion(
+            "POST",
+            "/rest/v1/github_conexiones",
+            token,
+            params={"on_conflict": "owner_id"},
+            json={
+                "owner_id": oid,
+                "installation_id": installation_id,
+                "github_login": github_login,
+                "firma": firma,
+            },
+            extra={"Prefer": "resolution=merge-duplicates,return=minimal"},
+        )
+        if r.status_code in (200, 201, 204):
+            return
+        raise self._fallo("guardar la conexión con GitHub", r)
+
+    def borrar_conexion_github(self, token: str, owner_id: str) -> int:
+        """Borra la conexión del usuario; cuántas filas borró (0 si no tenía)."""
+        oid = _uuid_o_none(owner_id)
+        if oid is None:
+            return 0
+        r = self._peticion(
+            "DELETE",
+            "/rest/v1/github_conexiones",
+            token,
+            params={"owner_id": f"eq.{oid}", "select": "owner_id"},
+            extra={"Prefer": "return=representation"},
+        )
+        if r.status_code == 200:
+            return len(r.json())
+        if r.status_code == 204:
+            return 0
+        raise self._fallo("borrar la conexión con GitHub", r)
+
 
 class AceptacionDuplicadaError(ErrorSupabase):
     """Otra petición creó la aceptación vigente al mismo tiempo (índice único parcial)."""
