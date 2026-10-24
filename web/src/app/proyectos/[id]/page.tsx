@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   Table,
@@ -56,6 +57,7 @@ export default function DetalleProyectoPage() {
   const [guardandoContexto, setGuardandoContexto] = useState(false);
   const [errorContexto, setErrorContexto] = useState<string | null>(null);
   const [contextoGuardadoMsg, setContextoGuardadoMsg] = useState(false);
+  const [cargandoInicial, setCargandoInicial] = useState(true);
 
   // Consulta de archivos cargados (A12.3)
   const cargarArchivos = useCallback(async () => {
@@ -86,8 +88,9 @@ export default function DetalleProyectoPage() {
   }, [proyectoId]);
 
   useEffect(() => {
-    cargarArchivos();
-    cargarContexto();
+    Promise.all([cargarArchivos(), cargarContexto()]).finally(() => {
+      setCargandoInicial(false);
+    });
   }, [cargarArchivos, cargarContexto]);
 
   // Subir archivo ZIP (RF-03)
@@ -240,7 +243,37 @@ export default function DetalleProyectoPage() {
           </div>
         </div>
 
-        {/* SECCIÓN 1: PESTAÑAS DE CARGA DE CÓDIGO (A12.4) */}
+        {cargandoInicial ? (
+          <div className="space-y-6" aria-label="Cargando información del proyecto">
+            <Card className="bg-superficie border-borde shadow-sm">
+              <CardContent className="p-6 space-y-4">
+                <Skeleton className="h-5 w-48" />
+                <div className="flex gap-2 border-b border-borde pb-2">
+                  <Skeleton className="h-8 w-24" />
+                  <Skeleton className="h-8 w-24" />
+                  <Skeleton className="h-8 w-24" />
+                </div>
+                <div className="py-6 space-y-4">
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-9 w-36" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-superficie border-borde shadow-sm">
+              <CardContent className="p-6 space-y-4">
+                <Skeleton className="h-5 w-56" />
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-32 w-full" />
+                <div className="flex justify-end">
+                  <Skeleton className="h-9 w-36" />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        ) : (
+          <div className="space-y-6 animar-aparicion">
+            {/* SECCIÓN 1: PESTAÑAS DE CARGA DE CÓDIGO (A12.4) */}
         <Card className="bg-superficie border-borde shadow-sm">
           <CardContent className="p-6 space-y-4">
             <h2 className="text-cuerpo font-bold uppercase tracking-wide text-texto">
@@ -496,8 +529,8 @@ export default function DetalleProyectoPage() {
               </div>
             </CardContent>
           </Card>
-
-        </div>
+          </div>
+        )}
 
       </div>
     </div>

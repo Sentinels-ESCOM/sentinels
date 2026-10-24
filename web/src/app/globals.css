@@ -243,6 +243,32 @@
   --color-chart-5: var(--chart-5);
 }
 
+@keyframes aparecer-suave {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes aparecer-opacidad {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@layer utilities {
+  .animar-aparicion {
+    animation: aparecer-suave var(--duracion-base) var(--ease-salida) forwards;
+  }
+}
+
 @layer base {
   * { @apply border-borde; }
   html { color-scheme: light; -webkit-font-smoothing: antialiased; }
@@ -253,6 +279,15 @@
   a { color: var(--color-marca); text-decoration: underline; text-underline-offset: 4px; }
   a:hover { color: var(--color-marca-hover); }
   @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+    .animar-aparicion {
+      animation: aparecer-opacidad var(--duracion-base) var(--ease-salida) forwards !important;
+    }
     [data-slot="dialog-content"], [data-slot="alert-dialog-content"] { --tw-enter-scale: 1; --tw-exit-scale: 1; }
   }
 }

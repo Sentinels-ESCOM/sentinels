@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Skeleton } from '@/components/ui/skeleton';
 import { BotonBorrarProyecto } from '@/components/boton-borrar-proyecto';
 
 interface Proyecto {
@@ -123,8 +124,22 @@ export default function ProyectosPage() {
 
         {/* Listado de proyectos */}
         {cargando ? (
-          <div className="py-12 text-center text-cuerpo text-texto-suave">
-            Cargando proyectos...
+          <div className="grid gap-4" aria-label="Cargando proyectos">
+            {[1, 2, 3].map((i) => (
+              <Card
+                key={i}
+                className="bg-superficie border-borde shadow-sm"
+              >
+                <CardContent className="p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                  <div className="space-y-2 w-full sm:w-2/3">
+                    <Skeleton className="h-6 w-1/3" />
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-3 w-1/4 pt-1" />
+                  </div>
+                  <Skeleton className="h-10 w-44 rounded-md" />
+                </CardContent>
+              </Card>
+            ))}
           </div>
         ) : proyectos.length === 0 && !errorCarga ? (
           <Card className="bg-superficie border-borde text-center py-10">
@@ -140,7 +155,7 @@ export default function ProyectosPage() {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-4">
+          <div className="grid gap-4 animar-aparicion">
             {proyectos.map((proyecto) => (
               <Card
                 key={proyecto.id}
