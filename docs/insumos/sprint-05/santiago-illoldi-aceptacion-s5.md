@@ -7,21 +7,6 @@
 - **Fuente de los criterios:** `Sentinels_Sprint-02_Documento-BORRADOR.pdf`, sección 4.1.1: RF-04 (p. 4), RF-13 a RF-16 (p. 6) y RF-25 (p. 11); sección 4.2: RN-02 (p. 14). Indicaciones de la profesora del 20 de octubre (guía del Sprint 5, sección 1.1). Los escenarios AC-S5-01 a 05 refinan las pruebas v0 PA-13 a PA-16 (sección 7.3, p. 31).
 - **Lo usa:** SP5-A29 (ejecución el lunes 26-oct en la web desplegada) y la demo del martes 27-oct.
 
-## Subactividades
-
-| Id | Se da por hecha cuando… | Estado | Evidencia |
-|---|---|---|---|
-| A16.1 | Un escenario por RF-13 a RF-16 (con el criterio citado) y uno de RF-15 que comprueba que el secreto no se ve completo | ✓ | Sección 3, AC-S5-01 a AC-S5-05 |
-| A16.2 | Un escenario de RF-25 (los conteos por tipo coinciden con la lista) y uno de GitHub con cuenta (repositorio privado autorizado) | ✓ | Sección 4, AC-S5-06 y AC-S5-07 |
-| A16.3 | Columna «resultado» vacía, lista para A29 | ✓ | Todas las tablas y la sección 5 |
-
-**No incluye:** escenarios de la corrección propuesta (SP5-A31, Mariana); dependencias vulnerables (RF-17, fuera del Sprint 5); medir el 90 % de detección sobre el corpus etiquetado, que mide Sergio en `vera-seguridad-s5.md` (SP5-A01.5) con el corpus de Mariana (SP5-A04).
-
-**Alcance de los criterios.** Los criterios de RF-13 a RF-16 se expresan como porcentaje sobre el corpus etiquetado; esa medición es de SP5-A01.5. Estos escenarios comprueban desde la web lo que el criterio implica para un usuario: cada defecto sembrado aparece con su archivo, línea, RF, tipo «Seguridad», severidad (crítica o alta, RN-02) e instrumento; los casos frontera no se marcan, y el archivo limpio no produce hallazgos (0 falsos positivos).
-
-**Seguridad de la prueba.** El código del proyecto de aceptación es peligroso a propósito (`eval(input())`, `os.system`, `pickle.loads`): **se sube y se analiza como texto, nunca se ejecuta** (guía del Sprint 5, sección 8.1). Los secretos son inventados, con formato real; ninguno es una llave verdadera (sección 8.2).
-
----
 
 ## 1 · El proyecto de aceptación
 
