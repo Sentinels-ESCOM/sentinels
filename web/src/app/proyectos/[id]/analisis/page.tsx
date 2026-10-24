@@ -3,6 +3,9 @@
 // Tablero de hallazgos (SP4-A04, RF-25, RN-06) con el detalle del hallazgo de A11 (Jorge).
 // Escrito en la S016 sobre los componentes de A23: tokens, sin colores a mano ni `dark:`.
 // Con la API apagada o sin análisis muestra un mensaje; nunca datos de ejemplo.
+// SP5-A05: conteo y filtro por tipo de problema (buenas prácticas · seguridad) y por RF con su
+// nombre; la lista muestra el mensaje y el tipo. El mensaje se pinta tal como lo da la API (un
+// secreto RF-15 ya viene enmascarado; la web no lo reconstruye ni lo vuelve a tapar).
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -10,6 +13,15 @@ import { useParams } from 'next/navigation';
 import { FileSearch } from 'lucide-react';
 import { apiJson, ErrorApi } from '@/lib/api';
 import type { Hallazgo } from '@/lib/tipos-hallazgo';
+import {
+  contarPorTipo,
+  ETIQUETA_TIPO,
+  nombreRf,
+  tipoDe,
+  type TipoProblema,
+} from '@/lib/tipos-problema';
+import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -59,6 +71,7 @@ export default function TableroAnalisisPage() {
   const [analizando, setAnalizando] = useState(false);
   const [errorAnalizar, setErrorAnalizar] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<Severidad[]>([]);
+  const [filtroTipo, setFiltroTipo] = useState<TipoProblema | null>(null);
   const [seleccionado, setSeleccionado] = useState<Hallazgo | null>(null);
 
   const cargar = useCallback(async () => {
@@ -98,9 +111,19 @@ export default function TableroAnalisisPage() {
   const analisis = estado.tipo === 'listo' ? estado.analisis : null;
   const visibles = useMemo(() => {
     if (!analisis) return [];
-    if (filtro.length === 0) return analisis.hallazgos;
-    return analisis.hallazgos.filter((h) => filtro.includes(A_BADGE[h.severidad]));
-  }, [analisis, filtro]);
+    return analisis.hallazgos.filter(
+      (h) =>
+        (filtro.length === 0 || filtro.includes(A_BADGE[h.severidad])) &&
+        (filtroTipo === null || tipoDe(h) === filtroTipo),
+    );
+  }, [analisis, filtro, filtroTipo]);
+
+  // Sobre la lista completa, no la filtrada: con un tipo elegido y sin filtro de severidad, el
+  // número de renglones es igual al conteo de ese tipo (RF-25).
+  const conteosTipo = useMemo(
+    () => (analisis ? contarPorTipo(analisis.hallazgos) : []),
+    [analisis],
+  );
 
   const conteos = {
     critica: analisis?.por_severidad['crítica'] ?? 0,
@@ -123,7 +146,8 @@ export default function TableroAnalisisPage() {
             <div>
               <h1 className="text-h1 font-bold text-marca">Tablero de hallazgos</h1>
               <p className="text-meta text-texto-suave">
-                Buenas prácticas RF-07 a RF-12 · cada hallazgo dice su regla y su instrumento
+                Buenas prácticas (RF-07 a RF-12) y seguridad (RF-13 a RF-16) · cada hallazgo
+                dice su tipo, su regla y su instrumento
               </p>
             </div>
             <Button
@@ -172,6 +196,42 @@ export default function TableroAnalisisPage() {
               onCambio={setFiltro}
             />
 
+            <div
+              role="group"
+              aria-label="Filtrar por tipo de problema"
+              className="flex h-10 items-center gap-1 rounded-lg border border-borde bg-superficie px-1 text-cuerpo tabular-nums"
+            >
+              {[
+                { tipo: null, texto: 'Todos', total: analisis.hallazgos.length },
+                ...conteosTipo.map((c) => ({
+                  tipo: c.tipo,
+                  texto: ETIQUETA_TIPO[c.tipo],
+                  total: c.total,
+                })),
+              ].map((op) => {
+                const activa = filtroTipo === op.tipo;
+                return (
+                  <button
+                    key={op.texto}
+                    type="button"
+                    aria-pressed={activa}
+                    onClick={() => setFiltroTipo(op.tipo)}
+                    className={cn(
+                      // Sin transición, igual que la tira de severidad (sistema.md §10).
+                      'inline-flex h-8 items-center gap-2 rounded-md border px-2.5 text-texto',
+                      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco',
+                      activa
+                        ? 'border-acento-fuerte bg-acento-suave'
+                        : 'border-transparent hover:bg-superficie-suave',
+                    )}
+                  >
+                    <span className="font-semibold">{op.total}</span>
+                    {op.texto}
+                  </button>
+                );
+              })}
+            </div>
+
             <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
               <Card>
                 <CardHeader>
@@ -187,7 +247,9 @@ export default function TableroAnalisisPage() {
                       <TableHeader>
                         <TableRow>
                           <TableHead>Archivo:línea</TableHead>
+                          <TableHead>Tipo</TableHead>
                           <TableHead>Severidad</TableHead>
+                          <TableHead>Mensaje</TableHead>
                           <TableHead>Regla</TableHead>
                           <TableHead>Instrumento</TableHead>
                         </TableRow>
@@ -210,7 +272,18 @@ export default function TableroAnalisisPage() {
                               </button>
                             </TableCell>
                             <TableCell>
+                              <Badge variant={tipoDe(h) === 'seguridad' ? 'marca' : 'neutro'}>
+                                {ETIQUETA_TIPO[tipoDe(h)]}
+                              </Badge>
+                              <div className="mt-1 text-meta text-texto-suave">
+                                {nombreRf(h.rf)}
+                              </div>
+                            </TableCell>
+                            <TableCell>
                               <BadgeSeveridad nivel={A_BADGE[h.severidad]} />
+                            </TableCell>
+                            <TableCell className="min-w-56 whitespace-normal break-words text-meta">
+                              {h.mensaje}
                             </TableCell>
                             <TableCell className="font-mono text-meta">{h.regla}</TableCell>
                             <TableCell className="text-meta">
@@ -235,6 +308,39 @@ export default function TableroAnalisisPage() {
                     />
                   </>
                 ) : (
+                  <>
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Por tipo de problema</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      {conteosTipo.map((c) => (
+                        <div key={c.tipo}>
+                          <div className="flex items-baseline justify-between border-b border-borde pb-1">
+                            <span className="text-cuerpo font-semibold">
+                              {ETIQUETA_TIPO[c.tipo]}
+                            </span>
+                            <span className="font-semibold tabular-nums">{c.total}</span>
+                          </div>
+                          {c.porRf.length === 0 ? (
+                            <p className="mt-1 text-meta text-texto-suave">Sin hallazgos.</p>
+                          ) : (
+                            <ul className="mt-1 space-y-0.5">
+                              {c.porRf.map((r) => (
+                                <li
+                                  key={r.rf}
+                                  className="flex justify-between gap-3 text-meta"
+                                >
+                                  <span>{nombreRf(r.rf)}</span>
+                                  <span className="tabular-nums">{r.total}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      ))}
+                    </CardContent>
+                  </Card>
                   <Card>
                     <CardHeader>
                       <CardTitle>Por regla</CardTitle>
@@ -257,6 +363,7 @@ export default function TableroAnalisisPage() {
                       </p>
                     </CardContent>
                   </Card>
+                  </>
                 )}
               </div>
             </div>
