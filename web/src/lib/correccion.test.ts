@@ -1,0 +1,176 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { apiJson, ErrorApi } from "@/lib/api";
+import {
+  etiquetaVeredicto,
+  parsearCorreccion,
+  resultadoErrorCorreccion,
+  solicitarCorreccion,
+} from "@/lib/correccion";
+import type { Hallazgo } from "@/lib/tipos-hallazgo";
+
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return { ...actual, apiJson: vi.fn() };
+});
+
+const hallazgo: Hallazgo = {
+  id: "hallazgo-1",
+  archivo: "src/main.py",
+  linea: 12,
+  regla: "ruff N802",
+  rf: "RF-07",
+  severidad: "media",
+  mensaje: "El nombre de la función no sigue la convención.",
+  instrumento: { nombre: "ruff", version: "0.14.0" },
+  estado: "detectado por regla",
+  version_motor: "1.0.0",
+};
+
+const respuestaReal = {
+  diff: "--- a/src/main.py\n+++ b/src/main.py\n@@ -1 +1 @@\n-print('x')\n+print('y')",
+  modelo: "determinista-v1",
+  version: "1.0.0",
+  tokens: {
+    promptTokenCount: 34,
+    candidatesTokenCount: 12,
+    totalTokenCount: 46,
+  },
+  estado: "sin validar",
+  veredicto: {
+    cumple: true,
+    resumen: "cumple los 3 criterios",
+    criterios: [
+      { nombre: "sintaxis", cumple: true, detalle: "El archivo corregido se puede leer." },
+      { nombre: "regla_resuelta", cumple: true, detalle: "La regla dejó de aparecer." },
+      {
+        nombre: "sin_hallazgos_nuevos",
+        cumple: true,
+        detalle: "No aparecieron hallazgos nuevos.",
+      },
+    ],
+  },
+};
+
+describe("parsearCorreccion", () => {
+  it("acepta la estructura real de A06/A15", () => {
+    expect(parsearCorreccion(respuestaReal)).toEqual(respuestaReal);
+  });
+
+  it("acepta diff null con estado sin corrección", () => {
+    expect(
+      parsearCorreccion({
+        ...respuestaReal,
+        diff: null,
+        estado: "sin corrección",
+        veredicto: { cumple: false, resumen: "no aplica: el diff está vacío", criterios: [] },
+      }),
+    ).toMatchObject({
+      diff: null,
+      estado: "sin corrección",
+      veredicto: { cumple: false, criterios: [] },
+    });
+  });
+
+  it("rechaza formas fuera del esquema real", () => {
+    expect(parsearCorreccion({ ...respuestaReal, estado: "validada" })).toBeNull();
+    expect(parsearCorreccion({ ...respuestaReal, tokens: 46 })).toBeNull();
+    expect(parsearCorreccion({ ...respuestaReal, veredicto: "cumple los 3 criterios" })).toBeNull();
+    expect(parsearCorreccion({ ...respuestaReal, diff: "" })).toBeNull();
+  });
+});
+
+describe("solicitarCorreccion", () => {
+  beforeEach(() => vi.mocked(apiJson).mockReset());
+
+  it("envía los datos del hallazgo al endpoint real y parsea la respuesta", async () => {
+    vi.mocked(apiJson).mockResolvedValue(respuestaReal);
+
+    await expect(solicitarCorreccion("proyecto 1", hallazgo)).resolves.toEqual({
+      ok: true,
+      correccion: respuestaReal,
+    });
+    expect(apiJson).toHaveBeenCalledWith(
+      "/proyectos/proyecto%201/hallazgos/hallazgo-1/correccion",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          archivo: hallazgo.archivo,
+          linea: hallazgo.linea,
+          regla: hallazgo.regla,
+          severidad: hallazgo.severidad,
+        }),
+      },
+    );
+  });
+
+  it("rechaza respuesta exitosa que no cumple el contrato", async () => {
+    vi.mocked(apiJson).mockResolvedValue({ detail: "not a correction" });
+
+    await expect(solicitarCorreccion("p-1", hallazgo)).resolves.toEqual({
+      ok: false,
+      status: null,
+      detail: "La API devolvió una respuesta de corrección no válida.",
+    });
+  });
+});
+
+describe("resultadoErrorCorreccion", () => {
+  it.each([
+    [403, "Para usar la IA primero acepta el envío al proveedor."],
+    [429, "Llegaste al límite de hoy; intenta mañana."],
+    [503, "El servicio externo no respondió; lo demás sigue funcionando."],
+  ])("conserva el detail oficial para HTTP %i", (status, detail) => {
+    expect(resultadoErrorCorreccion(new ErrorApi(detail, status))).toEqual({
+      ok: false,
+      status,
+      detail,
+    });
+  });
+
+  it("convierte 404 en el mensaje de no disponible", () => {
+    expect(resultadoErrorCorreccion(new ErrorApi("Not Found", 404))).toEqual({
+      ok: false,
+      status: 404,
+      detail: "La propuesta de corrección aún no está disponible",
+    });
+  });
+
+  it("da un mensaje claro cuando la API no responde", () => {
+    expect(resultadoErrorCorreccion(new ErrorApi("Failed to fetch", null))).toEqual({
+      ok: false,
+      status: null,
+      detail:
+        "No se pudo conectar con la API. Verifica que esté disponible e inténtalo de nuevo.",
+    });
+  });
+});
+
+describe("etiquetaVeredicto", () => {
+  it("muestra sin validar cuando el estado o el veredicto de A15 no cumple", () => {
+    const correccion = parsearCorreccion(respuestaReal);
+    expect(correccion).not.toBeNull();
+    if (!correccion) throw new Error("La fixture de A06/A15 debe ser válida.");
+
+    expect(etiquetaVeredicto(correccion)).toBe("sin validar");
+    expect(
+      etiquetaVeredicto({
+        ...correccion,
+        estado: "sin corrección",
+        veredicto: { ...correccion.veredicto, cumple: false },
+      }),
+    ).toBe("sin validar");
+  });
+
+  it("conserva sin corrección cuando no hay diff y el veredicto no cumple", () => {
+    const correccion = parsearCorreccion({
+      ...respuestaReal,
+      diff: null,
+      estado: "sin corrección",
+      veredicto: { cumple: false, resumen: "no aplica", criterios: [] },
+    });
+    expect(correccion).not.toBeNull();
+    if (!correccion) throw new Error("La fixture sin diff debe ser válida.");
+
+    expect(etiquetaVeredicto(correccion)).toBe("sin validar");
+  });
+});
