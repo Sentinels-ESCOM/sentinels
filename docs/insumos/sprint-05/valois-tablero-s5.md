@@ -72,7 +72,10 @@ en Vercel.
 
 ### Comprobaciones
 
-`npx vitest run` (desde `web/`): 4 archivos, **39 de 39 pruebas pasan**, 6 de ellas nuevas en
+Corridas el 24-oct sobre la rama ya al día con `develop` (merge `dfa5834`: incluye el motor de seguridad de SP5-A01,
+el encabezado de SP5-A37 y la pantalla de proyecto ajeno de SP5-A17, sin conflictos). La rama se integró en el PR #223.
+
+`npx vitest run` (desde `web/`): 9 archivos, **54 de 54 pruebas pasan**, 6 de ellas nuevas en
 `src/lib/tipos-problema.test.ts` (tipo deducido del RF, `eje` en sus dos grafías, nombre del RF y conteo por tipo y
 por RF con esperados escritos a mano).
 
@@ -89,31 +92,78 @@ grep -rnE "(^|[[:space:]\"'\`])dark:[a-z]" web/src --include=*.tsx --include=*.t
 
 ```text
    ▲ Next.js 15.5.27 (Turbopack)
- ✓ Compiled successfully in 3.6s
+ ✓ Compiled successfully in 18.3s
  ✓ Linting and checking validity of types
  ✓ Collecting page data
- ✓ Generating static pages (12/12)
+ ✓ Generating static pages (13/13)
  ✓ Collecting build traces
  ✓ Finalizing page optimization
 
 Route (app)                         Size  First Load JS
-├ ƒ /proyectos/[id]/analisis     11.1 kB         239 kB
+├ ƒ /proyectos/[id]/analisis     6.87 kB         259 kB
 ```
+
+### Prueba en lo desplegado (25-oct, `sentinels-web-phi.vercel.app`)
+
+Proyecto de prueba con dos archivos: `MT/Automatas.py` (código real de una materia, solo buenas prácticas) y
+`MT/prueba_seguridad_s5.py` (defectos de seguridad sembrados a propósito, con secretos inventados; se analiza como
+texto y nunca se ejecuta). Un solo análisis con el motor 0.1.0, 21 reglas evaluadas.
+
+**Los conteos coinciden con la lista (RF-25):**
+
+| Agrupación | Conteo | Suma |
+|---|---|---|
+| Por tipo | Buenas prácticas 59 · Seguridad 17 | 59 + 17 = **76** |
+| Por severidad | Crítica 8 · Alta 9 · Media 22 · Baja 37 | 8 + 9 + 22 + 37 = **76** |
+| Buenas prácticas por RF | RF-07 Nombres PEP 8: 1 · RF-08 Docstrings faltantes: 12 · RF-09 Formato: 24 · RF-10 Complejidad excesiva: 7 · RF-11 Código muerto y duplicado: 15 | 1 + 12 + 24 + 7 + 15 = **59** |
+| Seguridad por RF | RF-13 Inyección de código: 4 · RF-14 Inyección SQL: 4 · RF-15 Secretos en el código: 5 · RF-16 Deserialización y funciones inseguras: 4 | 4 + 4 + 5 + 4 = **17** |
+| Renglones de la lista | «Todos» 76 · filtro «Buenas prácticas» 59 · filtro «Seguridad» 17 | igual a cada conteo |
+
+RF-12 no aparece porque ninguno de los dos archivos tiene `except:` sin tipo ni `except Exception: pass`.
+
+Toda la seguridad sale crítica o alta (RN-02): las 8 críticas son RF-13 y RF-14 y las 9 altas son RF-15 y RF-16
+(8 + 9 = 17). Con el filtro «Seguridad» y las severidades «Crítica» y «Alta» activas la lista sigue en 17 (captura 6).
+
+RF-15 tiene 5 hallazgos y no 3 porque el token de GitHub y la llave de AWS los detectan dos reglas cada uno: por su
+formato (`token-github`, `llave-aws`) y por su entropía (`cadena-al-azar`); el quinto es `password-literal`. Es
+comportamiento del motor (SP5-A02), no del tablero. Los cinco mensajes muestran el secreto enmascarado
+(`ghp_****…sT`, `AKIA****…YZ`, `Supe****…6!`): el valor completo no aparece en ninguna captura.
+
+**Por regla** (tarjeta «Por regla», 24 reglas con al menos un hallazgo):
+
+| Regla | Hallazgos | Regla | Hallazgos |
+|---|---|---|---|
+| ruff E501 | 23 | regla propia codigo-muerto | 15 |
+| ruff D102 | 6 | regla propia sql-armado-execute | 4 |
+| regla propia funcion-larga | 3 | regla propia complejidad-ciclomatica | 3 |
+| ruff D100 | 2 | ruff D101 | 2 |
+| ruff D103 | 2 | regla propia cadena-al-azar | 2 |
+| ruff F401 | 1 | regla propia llave-aws | 1 |
+| regla propia token-github | 1 | regla propia password-literal | 1 |
+| regla propia eval-dato-externo | 1 | regla propia exec-dato-externo | 1 |
+| regla propia random-para-token | 1 | regla propia constante-minuscula | 1 |
+| regla propia pickle-dato-externo | 1 | regla propia anidamiento-excesivo | 1 |
+| regla propia yaml-load-sin-loader | 1 | regla propia hash-debil-contrasena | 1 |
+| regla propia os-system-dato-externo | 1 | regla propia subprocess-shell-dato-externo | 1 |
+
+Suma por regla: 23 + 15 + 6 + 4 + 3 + 3 + 2 + 2 + 2 + 2 + 14 × 1 = **76**.
 
 ### Capturas en Vercel
 
-Pendientes: dependen de que se integren a `develop` el motor de seguridad (SP5-A01 y A02, Sergio) y el encabezado
-(SP5-A37, Jorge), y de que Render y Vercel desplieguen.
+| # | Captura | Qué muestra | Sub |
+|---|---|---|---|
+| 1 | ![Tablero completo](valois-tablero-s5-1.jpg) | Filtro «Todos»: 76 hallazgos, conteo por tipo (59 · 17) y la tarjeta «Por tipo de problema» con cada RF y su nombre; columnas Tipo y Mensaje; dirección de Vercel visible | A05.2 |
+| 2 | ![Filtro Seguridad](valois-tablero-s5-2.jpg) | Filtro «Seguridad»: «Hallazgos (17)», igual al conteo de seguridad; solo renglones RF-13 a RF-16 | A05.2 |
+| 3 | ![Filtro Buenas prácticas](valois-tablero-s5-3.jpg) | Filtro «Buenas prácticas»: «Hallazgos (59)», igual al conteo; la tarjeta «Por tipo de problema» con el número de cada RF (59 y 17) | A05.2 |
+| 4 | ![Columnas Tipo y Mensaje](valois-tablero-s5-4.jpg) | Acercamiento a la lista: cada renglón con su tipo, el nombre del RF y el mensaje del hallazgo | A05.3 |
+| 5 | ![Secreto enmascarado](valois-tablero-s5-5.jpg) | Hallazgos RF-15 con el secreto enmascarado en la lista y en el detalle (`ghp_****…sT`) | A05.4 |
+| 6 | ![Crítica y alta](valois-tablero-s5-6.jpg) | Filtro «Seguridad» con «Crítica» y «Alta» activas: 17 renglones, RF-13 y RF-14 en crítica, RF-15 y RF-16 en alta | A05.4 |
+| 7 | ![Modo oscuro](valois-tablero-s5-7.jpg) | La misma pantalla en modo oscuro, solo con tokens (cero `dark:`) | A05.4 |
 
-| # | Captura | Sub |
-|---|---|---|
-| 1 | Tablero con conteo por tipo y por RF con su nombre, dirección visible | A05.2 |
-| 2 | Filtro «Seguridad»: renglones = conteo de seguridad | A05.2 |
-| 3 | Filtro «Buenas prácticas»: renglones = conteo de buenas prácticas | A05.2 |
-| 4 | Lista con las columnas Mensaje y Tipo | A05.3 |
-| 5 | Hallazgo RF-15 con el secreto enmascarado | A05.4 |
-| 6 | Hallazgos de seguridad con severidad crítica y alta | A05.4 |
-| 7 | La misma pantalla en modo oscuro | A05.4 |
+**Observación de las capturas:** con la ventana a ancho completo, la tabla empuja la columna derecha y los números
+de las tarjetas «Por tipo de problema» y «Por regla» quedan fuera de la vista (capturas 1, 2 y 7); con la ventana
+un poco más angosta se ven completos (captura 3). Queda como ajuste de diseño para el siguiente sprint; no cambia
+ningún conteo.
 
 ## No incluido
 
