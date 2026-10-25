@@ -178,3 +178,26 @@ def test_rf16_cada_hallazgo_dice_su_regla_de_origen():
             assert regla_esperada in h["regla"]
             assert h["instrumento"]["nombre"] == "regla propia"
             assert h["version_motor"]
+
+
+def test_mutacion_real_rf13_apagada(monkeypatch):
+    import importlib
+    from pathlib import Path
+
+    motor = importlib.import_module("app.motor.analizar")
+    corpus = Path(__file__).parent / "corpus" / "seguridad"
+    contenido = (corpus / "rf13_ejecucion.py").read_text(encoding="utf-8")
+    archivo = [{"ruta": "rf13_ejecucion.py", "contenido": contenido}]
+
+    # Control: con la regla activa sí hay hallazgos de RF-13.
+    assert any(h["rf"] == "RF-13" for h in analizar(archivo))
+
+    original = motor._analizar_seguridad
+    monkeypatch.setattr(
+        motor, "_analizar_seguridad",
+        lambda ruta, contenido, arboles: [
+            h for h in original(ruta, contenido, arboles) if h["rf"] != "RF-13"
+        ],
+    )
+    # Con la regla apagada, no queda ningún hallazgo de RF-13.
+    assert not any(h["rf"] == "RF-13" for h in analizar(archivo))
