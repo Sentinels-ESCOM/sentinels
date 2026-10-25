@@ -201,10 +201,17 @@ DetectorSecretos = Callable[[str], list[Tramo]]  # texto -> tramos que son secre
 ExplanationService(proveedor, ..., detector=mi_detector)
 ```
 
-Mientras A02 no exista se usa `detector_provisional`, que **no es el detector de RF-15**: solo marca
-`ghp_` + 36 caracteres, `AKIA` + 16 y el valor literal entre comillas de `password`, `passwd`,
-`secret`, `token` o `api_key` (`password = os.environ["X"]` no se marca). Los tramos que se enciman
-o se tocan se fusionan. **Si el detector falla** o devuelve un tramo inválido, no se manda nada: la
+El detector por omisión es `detector_por_omision` (SP5-A07, S020): la unión de `detector_rf15` y
+`detector_provisional`. `detector_rf15` aplica a texto suelto las reglas de RF-15 del motor de Sergio
+(SP5-A02, `app/motor/analizar.py`, importadas sin copiarlas): los patrones `_PATRONES_SECRETO` (llave
+de AWS, token de GitHub) sobre todo el texto, y en las asignaciones `nombre = "valor"` la contraseña
+literal (`_NOMBRE_PASSWORD`) y la cadena al azar con nombre de llave (`_NOMBRE_LLAVE`,
+`_CANDIDATO_AL_AZAR` y entropía `>= UMBRAL_ENTROPIA`). Usa expresiones regulares, no `ast.parse`,
+porque un fragmento o una frase de contexto pueden no ser Python válido. `detector_provisional` (S019)
+sigue en la unión: `ghp_` + 36, `AKIA` + 16 y el valor de `password`, `passwd`, `secret`, `token` o
+`api_key`. `password = os.environ["X"]` no se marca. Lo usan la explicación, la corrección
+(`enmascarar_texto`) y el contexto (`rutas/contexto_ia.py`). Los tramos que se enciman o se tocan se
+fusionan. **Si el detector falla** o devuelve un tramo inválido, no se manda nada: la
 explicación sale `sin_respuesta`, sin llamar al proveedor y sin gastar presupuesto.
 
 **Instrucciones incrustadas (A07.2):** el fragmento viaja como valor JSON bajo
@@ -213,7 +220,7 @@ explicación sale `sin_respuesta`, sin llamar al proveedor y sin gastar presupue
 el modelo no obedezca dentro del formato; eso lo mide `python -m app.ia.probar_instrucciones`
 (modelo real, requiere la llave).
 
-**Falta:** el detector real (SP5-A02, Sergio); que la ruta de corrección de SP5-A06 (Mauricio) pase
-su fragmento por `enmascarar_solicitud` (o `enmascarar`) y por el mismo delimitado antes del
-proveedor; la corrida con el modelo real; y cambiar los 3 casos provisionales de
-`tests/test_instrucciones_incrustadas.py` por los archivos de Mariana cuando lleguen.
+Los casos de A07.2 son los 3 archivos de Mariana (`tests/corpus/seguridad/instrucciones_*.py`),
+leídos como texto por `probar_instrucciones.leer_casos`.
+
+**Falta:** la corrida con el modelo real (`python -m app.ia.probar_instrucciones`, requiere la llave).
