@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams, useSearchParams } from "next/navigation";
 import { AlertCircle, CircleCheck, Info, Loader2 } from "lucide-react";
 
 import { apiFetch } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { sanitizarRutaRetorno, obtenerTextoRetorno } from "@/lib/navegacion";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -62,8 +64,13 @@ const TYPE_LABELS: Record<ElementType, string> = {
 // Página de Revisión de Contexto
 // ---------------------------------------------------------------------------
 
-export default function ContextReviewPage() {
+function ContextReviewContent() {
   const { id: projectId } = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
+  const volverParam = searchParams.get("volver");
+  const fallbackRetorno = projectId ? `/proyectos/${projectId}` : "/proyectos";
+  const rutaRetorno = sanitizarRutaRetorno(volverParam, fallbackRetorno);
+  const textoRetorno = obtenerTextoRetorno(rutaRetorno);
 
   const [consent, setConsent] = useState<AiConsent>({
     vigente: false,
@@ -120,6 +127,10 @@ export default function ContextReviewPage() {
       if (res.ok) {
         const data: AiConsent = await res.json();
         setConsent(data);
+        setNotice({
+          mensaje: "Aceptación registrada. Ya puedes volver al proyecto o procesar el contexto con IA.",
+          tipo: "exito",
+        });
       } else {
         const err = await res.json().catch(() => ({}));
         setNotice({
@@ -315,12 +326,28 @@ export default function ContextReviewPage() {
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
         {/* Encabezado */}
         <header className="mb-8">
-          <p className="text-meta font-semibold uppercase tracking-wider text-marca">
-            Proyecto {projectId}
-          </p>
-          <h1 className="mt-1 text-h1 font-bold tracking-tight text-marca">
-            Revisión del contexto procesado
-          </h1>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-meta font-semibold uppercase tracking-wider text-marca">
+                Proyecto {projectId}
+              </p>
+              <h1 className="mt-1 text-h1 font-bold tracking-tight text-marca">
+                Revisión del contexto procesado
+              </h1>
+            </div>
+            {consent.vigente && (
+              <Button
+                id="btn-volver-arriba"
+                variant="secundario"
+                size="sm"
+                asChild
+              >
+                <Link href={rutaRetorno}>
+                  ← {textoRetorno}
+                </Link>
+              </Button>
+            )}
+          </div>
           <p className="mt-2 text-cuerpo text-texto-secundario">
             El modelo propone elementos a partir de tu contexto; tú decides cuáles se quedan.
           </p>
@@ -363,7 +390,7 @@ export default function ContextReviewPage() {
               </p>
             )}
           </CardContent>
-          <CardFooter className="gap-3">
+          <CardFooter className="flex flex-wrap items-center gap-3">
             <Button
               id="btn-aceptar-ia"
               type="button"
@@ -382,6 +409,17 @@ export default function ContextReviewPage() {
             >
               Revocar
             </Button>
+            {consent.vigente && (
+              <Button
+                id="btn-volver-origen"
+                variant="secundario"
+                asChild
+              >
+                <Link href={rutaRetorno}>
+                  {textoRetorno} ➔
+                </Link>
+              </Button>
+            )}
           </CardFooter>
         </Card>
 
@@ -564,5 +602,13 @@ export default function ContextReviewPage() {
         )}
       </main>
     </div>
+  );
+}
+
+export default function ContextReviewPage() {
+  return (
+    <Suspense fallback={<div className="min-h-dvh bg-fondo" />}>
+      <ContextReviewContent />
+    </Suspense>
   );
 }

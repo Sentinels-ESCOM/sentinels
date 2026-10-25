@@ -78,7 +78,11 @@ export function ExplicacionHallazgo({
             <AlertDescription>
               {estado.mensaje}
               {(() => {
-                const enlace = enlaceParaResolver(estado.status, proyectoId);
+                const enlace = enlaceParaResolver(
+                  estado.status,
+                  proyectoId,
+                  `/proyectos/${proyectoId}#hallazgo-${hallazgo.id}`,
+                );
                 return enlace ? (
                   <>
                     {" "}
