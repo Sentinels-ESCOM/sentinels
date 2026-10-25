@@ -18,14 +18,17 @@ const ESTADOS: Record<EstadoIa, { texto: string; clase: string }> = {
 export function BadgeIa({
   estado,
   modelo,
+  textoEstado,
   className,
 }: {
   estado: EstadoIa;
   /** Identificador del modelo, p. ej. gemini-3.5-flash-lite (ADR-0005). */
   modelo?: string;
+  textoEstado?: string;
   className?: string;
 }) {
   const e = ESTADOS[estado];
+  const texto = textoEstado ?? e.texto;
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
       <span
@@ -33,7 +36,7 @@ export function BadgeIa({
         className={cn("inline-flex h-5 shrink-0 items-center gap-1 rounded-sm px-1.5 text-meta font-medium whitespace-nowrap", e.clase)}
       >
         <span className="font-mono">[IA]</span>
-        {estado === "sin-explicacion" ? <span>{e.texto}<span className="sr-only"> sin explicación</span></span> : e.texto}
+        {estado === "sin-explicacion" ? <span>{texto}<span className="sr-only"> sin explicación</span></span> : texto}
       </span>
       {modelo ? <span className="font-mono text-codigo text-texto-terciario">{modelo}</span> : null}
     </span>
