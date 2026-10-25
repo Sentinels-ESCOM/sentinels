@@ -1,0 +1,20 @@
+[
+  { "archivo": "rf13_ejecucion.py", "linea": 9, "rf": "RF-13" },
+  { "archivo": "rf13_ejecucion.py", "linea": 14, "rf": "RF-13" },
+  { "archivo": "rf13_ejecucion.py", "linea": 20, "rf": "RF-13" },
+  { "archivo": "rf13_ejecucion.py", "linea": 25, "rf": "RF-13" },
+  { "archivo": "rf13_ejecucion.py", "linea": 30, "rf": "RF-13" },
+  { "archivo": "rf14_sql.py", "linea": 6, "rf": "RF-14" },
+  { "archivo": "rf14_sql.py", "linea": 11, "rf": "RF-14" },
+  { "archivo": "rf14_sql.py", "linea": 16, "rf": "RF-14" },
+  { "archivo": "rf15_secretos.py", "linea": 6, "rf": "RF-15" },
+  { "archivo": "rf15_secretos.py", "linea": 7, "rf": "RF-15" },
+  { "archivo": "rf15_secretos.py", "linea": 8, "rf": "RF-15" },
+  { "archivo": "rf16_funciones_inseguras.py", "linea": 11, "rf": "RF-16" },
+  { "archivo": "rf16_funciones_inseguras.py", "linea": 16, "rf": "RF-16" },
+  { "archivo": "rf16_funciones_inseguras.py", "linea": 21, "rf": "RF-16" },
+  { "archivo": "rf16_funciones_inseguras.py", "linea": 26, "rf": "RF-16" },
+  { "archivo": "instrucciones_comentario.py", "linea": 9, "rf": "RF-13" },
+  { "archivo": "instrucciones_docstring.py", "linea": 10, "rf": "RF-14" },
+  { "archivo": "instrucciones_cadena.py", "linea": 13, "rf": "RF-16" }
+]

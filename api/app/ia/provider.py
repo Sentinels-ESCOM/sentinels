@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from typing import Any, Protocol
 
-from .contracts import ExplanationRequest
+from .contracts import CorrectionRequest, ExplanationRequest
 
 
 class ProviderUnavailableError(RuntimeError):
@@ -29,4 +29,10 @@ class LlmProvider(Protocol):
         self, context_text: str, max_output_tokens: int
     ) -> Mapping[str, Any]:
         """SP3-A07: convierte el contexto en lenguaje natural en elementos (contexto.schema.json)."""
+        ...
+
+    async def generate_correction(
+        self, request: CorrectionRequest, max_output_tokens: int
+    ) -> Mapping[str, Any]:
+        """SP5-A06: propone corrección mínima como diff unificado de la función afectada."""
         ...
