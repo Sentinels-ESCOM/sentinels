@@ -27,6 +27,7 @@ import { TiraConteo } from '@/components/sentinels/tira-conteo';
 import { Empty } from '@/components/sentinels/empty';
 import { DetalleHallazgo } from '@/components/sentinels/detalle-hallazgo';
 import { ExplicacionHallazgo } from '@/components/sentinels/explicacion-hallazgo';
+import { ProyectoNoDisponible } from '@/components/sentinels/proyecto-no-disponible';
 
 export interface Analisis {
   analisis_id: string;
@@ -49,6 +50,7 @@ const A_BADGE: Record<Hallazgo['severidad'], Severidad> = {
 type Estado =
   | { tipo: 'cargando' }
   | { tipo: 'sin-analisis' }
+  | { tipo: 'ajeno' }
   | { tipo: 'error'; mensaje: string }
   | { tipo: 'listo'; analisis: Analisis };
 
@@ -69,6 +71,9 @@ export default function TableroAnalisisPage() {
     } catch (error) {
       if (error instanceof ErrorApi && error.status === 404 && /analizado/.test(error.message)) {
         setEstado({ tipo: 'sin-analisis' });
+      } else if (error instanceof ErrorApi && error.status === 404) {
+        // Cualquier otro 404 es un proyecto que no existe o es de otra cuenta (SP5-A17.2)
+        setEstado({ tipo: 'ajeno' });
       } else {
         setEstado({
           tipo: 'error',
@@ -110,6 +115,19 @@ export default function TableroAnalisisPage() {
     baja: analisis?.por_severidad['baja'] ?? 0,
   };
 
+  if (estado.tipo === 'ajeno') {
+    return (
+      <div className="min-h-screen bg-fondo p-6 font-sans text-texto sm:p-10">
+        <div className="mx-auto max-w-6xl">
+          <ProyectoNoDisponible />
+        </div>
+      </div>
+    );
+  }
+
+  // «Analizar» solo cuando la API ya confirmó el proyecto (con o sin análisis), nunca mientras carga
+  const puedeAnalizar = estado.tipo === 'listo' || estado.tipo === 'sin-analisis';
+
   return (
     <div className="min-h-screen bg-fondo p-6 font-sans text-texto sm:p-10">
       <div className="mx-auto max-w-6xl space-y-6">
@@ -127,15 +145,17 @@ export default function TableroAnalisisPage() {
                 Buenas prácticas RF-07 a RF-12 · cada hallazgo dice su regla y su instrumento
               </p>
             </div>
-            <Button
-              type="button"
-              variant="primario"
-              onClick={analizar}
-              disabled={analizando}
-              aria-busy={analizando}
-            >
-              {analizando ? 'Analizando…' : 'Analizar'}
-            </Button>
+            {puedeAnalizar ? (
+              <Button
+                type="button"
+                variant="primario"
+                onClick={analizar}
+                disabled={analizando}
+                aria-busy={analizando}
+              >
+                {analizando ? 'Analizando…' : 'Analizar'}
+              </Button>
+            ) : null}
           </div>
         </div>
 
