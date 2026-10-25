@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import { ProveedorTema } from "@/components/sentinels/proveedor-tema";
+import { MarcoSesion } from "@/components/sentinels/marco-sesion";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
+import "./movimiento.css";
 
 // design/sistema.md §3 y §5: IBM Plex Sans (interfaz) e IBM Plex Mono (código),
 // autoalojadas por next/font. Las variables las consume --font-sans / --font-mono de
@@ -33,6 +35,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="es-MX" className={`${interfaz.variable} ${codigo.variable}`} suppressHydrationWarning>
       <body>
         <ProveedorTema>
+          <MarcoSesion />
           {children}
           <Toaster />
         </ProveedorTema>
