@@ -21,6 +21,7 @@ from app.ia.candado import (
     proveedor_configurado,
 )
 from app.ia.contracts import CorrectionRequest, extraer_funcion_afectada
+from app.ia.enmascarar import EnmascaradoFallo
 from app.ia.factory import provider_from_environment
 from app.ia.provider import LlmProvider, ProviderUnavailableError
 from app.ia.repositorio_supabase import RepositorioConsultasSupabase, repositorio_de_la_sesion
@@ -34,6 +35,9 @@ MENSAJE_HALLAZGO_NO_ENCONTRADO = "No encontramos ese hallazgo."
 MENSAJE_CUOTA_AGOTADA = "Llegaste al límite de hoy; intenta mañana."
 MENSAJE_SIN_ACEPTACION = "Para usar la IA primero acepta el envío al proveedor."
 MENSAJE_PROVEEDOR_CAIDO = "El servicio externo no respondió; lo demás sigue funcionando."
+MENSAJE_ENMASCARADO_FALLO = (
+    "No se pudo revisar el código en busca de secretos; no se envió nada al proveedor."
+)
 
 MENSAJES_DEL_CANDADO = {
     403: MENSAJE_SIN_ACEPTACION,
@@ -214,6 +218,8 @@ async def proponer_correccion(
         )
     except ErrorSupabase as error:
         raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+    except EnmascaradoFallo as error:
+        raise HTTPException(503, MENSAJE_ENMASCARADO_FALLO) from error
     except (ProviderUnavailableError, TimeoutError, ValueError) as error:
         raise HTTPException(503, MENSAJE_PROVEEDOR_CAIDO) from error
 
@@ -225,7 +231,7 @@ async def proponer_correccion(
         )
 
     outcome = resultado_candado.valor
-    if outcome is None:
+    if outcome is None or outcome.status == "sin_respuesta":
         raise HTTPException(503, MENSAJE_PROVEEDOR_CAIDO)
 
     tokens_reales = outcome.tokens or {

@@ -92,9 +92,10 @@ def enmascarar_solicitud(
     return replace(request, code_fragment=fragmento, context_items=tuple(contexto)), total
 
 
-def enmascarar_texto(texto: str, detector: DetectorSecretos = detector_provisional) -> str:
+def enmascarar_texto(texto: str, detector: DetectorSecretos | None = None) -> str:
     """Reemplaza secretos en `texto` usando el detector; devuelve el texto enmascarado."""
-    enmascarado, _ = enmascarar(texto, detector)
+    det = detector if detector is not None else detector_provisional
+    enmascarado, _ = enmascarar(texto, det)
     return enmascarado
 
 

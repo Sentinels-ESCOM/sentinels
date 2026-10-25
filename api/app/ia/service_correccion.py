@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .contracts import CorrectionRequest
-from .enmascarar import enmascarar_texto
+from .enmascarar import DetectorSecretos, enmascarar_texto
 from .provider import LlmProvider
 from .verificador_correccion import verificar_correccion
 
@@ -26,9 +26,11 @@ class CorrectionService:
         self,
         provider: LlmProvider,
         max_output_tokens: int = 2048,
+        detector: DetectorSecretos | None = None,
     ) -> None:
         self.provider = provider
         self.max_output_tokens = max_output_tokens
+        self.detector = detector
 
     async def propose_correction(
         self,
@@ -38,7 +40,7 @@ class CorrectionService:
     ) -> CorrectionOutcome:
         """Propone una corrección para el hallazgo, enmascarando secretos y verificando sin ejecutar."""
         # 1. Enmascarar la función afectada antes de enviar al modelo (RN-10, SP5-A07.1)
-        funcion_enmascarada = enmascarar_texto(request.function_code)
+        funcion_enmascarada = enmascarar_texto(request.function_code, detector=self.detector)
         req_enmascarado = CorrectionRequest(
             finding_id=request.finding_id,
             file_path=request.file_path,

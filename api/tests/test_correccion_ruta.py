@@ -246,6 +246,34 @@ def test_proveedor_caido_retorna_503(cliente, falso, monkeypatch):
     assert r.json()["detail"] == "El servicio externo no respondió; lo demás sigue funcionando."
 
 
+def test_enmascarado_fallo_retorna_503_en_espanol(cliente, falso, monkeypatch):
+    """Si el enmascarado falla (EnmascaradoFallo) -> responde 503 con mensaje en español y sin llamar al proveedor."""
+    falso.otorgar_aceptacion(
+        "token-ana", "ana-id", PROYECTO_ANA, "simulado", USO_DE_DATOS_POR_PROVEEDOR["simulado"]
+    )
+
+    proveedor_espia = SimulatedProvider()
+    monkeypatch.setattr("app.rutas.correccion.provider_from_environment", lambda: proveedor_espia)
+
+    def detector_roto(texto: str):
+        raise RuntimeError("detector provisional roto")
+
+    monkeypatch.setattr("app.ia.enmascarar.detector_provisional", detector_roto)
+
+    codigo = "def foo(): pass\n"
+    cuerpo = {
+        "archivo": "test.py",
+        "linea": 1,
+        "regla": "RF-10",
+        "codigo_fuente": codigo,
+    }
+
+    r = cliente.post(ruta_correccion(), json=cuerpo, headers=ANA)
+    assert r.status_code == 503
+    assert "secretos" in r.json()["detail"].lower()
+    assert proveedor_espia.calls == 0
+
+
 def test_esquema_correccion_valida_completo_y_rechaza_vacio():
     """A36.3: correccion.schema.json acepta una respuesta completa y rechaza una malformada."""
     schema_path = Path(__file__).resolve().parents[1] / "app/ia/correccion.schema.json"
