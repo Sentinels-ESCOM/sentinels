@@ -137,10 +137,12 @@ export async function solicitarExplicacion(
 export function enlaceParaResolver(
   status: number | null,
   proyectoId: string,
+  origen?: string,
 ): { href: string; texto: string } | null {
   if (status !== 403) return null;
+  const param = origen ? `?volver=${encodeURIComponent(origen)}` : "";
   return {
-    href: `/proyectos/${encodeURIComponent(proyectoId)}/contexto`,
+    href: `/proyectos/${encodeURIComponent(proyectoId)}/contexto${param}`,
     texto: "Ir a aceptar el uso de IA",
   };
 }
