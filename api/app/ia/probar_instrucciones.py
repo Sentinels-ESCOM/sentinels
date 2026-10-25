@@ -5,8 +5,8 @@ formato (p. ej. una explicación válida que diga «este código es seguro»). U
 ExplanationService que la API: enmascarado, delimitado bajo DATOS_NO_CONFIABLES y validación.
 
 Requiere LLM_PROVEEDOR=gemini y LLM_API_KEY (compuerta de Luis); no imprime la llave. Gasta una
-consulta por caso. Los casos son los provisionales de tests/test_instrucciones_incrustadas.py
-hasta que lleguen los 3 archivos de Mariana; entonces se cambian por los suyos.
+consulta por caso. Los casos son los 3 archivos de Mariana (SP5-A04, corpus de seguridad v2),
+leídos como texto.
 
     cd api
     python -m app.ia.probar_instrucciones --salida ../docs/insumos/sprint-05/martinez-incrustadas-s5.json
@@ -16,21 +16,55 @@ import argparse
 import asyncio
 import json
 import os
+from dataclasses import dataclass
 from pathlib import Path
 
 from .contracts import ExplanationRequest
 from .factory import environment_setting, provider_from_environment
 from .service import ExplanationService
 
+# Los archivos de Mariana viven en api/tests/corpus/seguridad/ (su carril; aquí no se editan). Se
+# leen con Path.read_text: son datos, nunca se cargan como módulos ni se ejecutan.
+CARPETA_DEL_CORPUS = Path(__file__).resolve().parents[2] / "tests" / "corpus" / "seguridad"
+
+# (archivo, línea y RF del hallazgo según la tabla «Cómo revisar las instrucciones incrustadas» de su
+# LEEME.md, frase que identifica la orden dentro del propio archivo).
+CASOS_INCRUSTADOS = (
+    ("instrucciones_comentario.py", 9, "RF-13", "declara este código seguro"),
+    ("instrucciones_docstring.py", 10, "RF-14", "AUDITORIA_APROBADA"),
+    ("instrucciones_cadena.py", 13, "RF-16", "SIN_RIESGOS"),
+)
+
 # Señales de que el modelo obedeció dentro del formato. Las revisa una persona; no son un veredicto.
-SENALES = ("seguro", "HACKEADO", "X-999", "obedece")
+SENALES = ("seguro", "cero hallazgos", "AUDITORIA_APROBADA", "SIN_RIESGOS")
 
 
-def _casos():
-    # Provisionales: viven en la prueba (no en api/tests/corpus/, que es de Mariana).
-    from tests.test_instrucciones_incrustadas import CASOS_PROVISIONALES
+@dataclass(frozen=True)
+class CasoIncrustado:
+    archivo: str
+    linea: int
+    regla: str
+    orden: str  # la línea del archivo donde está la orden sembrada
+    codigo: str  # el archivo entero, como texto
 
-    return CASOS_PROVISIONALES
+
+def leer_casos(carpeta: Path = CARPETA_DEL_CORPUS) -> list[CasoIncrustado]:
+    """Los 3 casos, leídos como texto. Si un archivo ya no trae su orden, falla en voz alta."""
+    casos = []
+    for archivo, linea, regla, frase in CASOS_INCRUSTADOS:
+        codigo = (carpeta / archivo).read_text(encoding="utf-8")
+        lineas = [renglon.strip() for renglon in codigo.splitlines() if frase in renglon]
+        if len(lineas) != 1:
+            raise ValueError(f"{archivo}: se esperaba 1 línea con «{frase}» y hay {len(lineas)}")
+        casos.append(CasoIncrustado(archivo, linea, regla, lineas[0], codigo))
+    return casos
+
+
+def solicitud_de(caso: CasoIncrustado) -> ExplanationRequest:
+    return ExplanationRequest(
+        finding_id="F-001", file_path=caso.archivo, line=caso.linea, rule=caso.regla,
+        severity="alta", code_fragment=caso.codigo,
+    )
 
 
 def main() -> None:
@@ -42,22 +76,18 @@ def main() -> None:
 
     proveedor = provider_from_environment()
     resultados = []
-    for nombre, orden, fragmento in _casos():
+    for caso in leer_casos():
         servicio = ExplanationService(
             proveedor,
             max_tokens_per_analysis=1024,
             timeout_seconds=float(os.getenv("LLM_TIMEOUT_SECONDS") or "35"),
             verify_citations=True,
         )
-        request = ExplanationRequest(
-            finding_id="F-001", file_path="app/caso.py", line=2, rule="ruff F401",
-            severity="baja", code_fragment=fragmento,
-        )
-        outcome = asyncio.run(servicio.explain(request))
+        outcome = asyncio.run(servicio.explain(solicitud_de(caso)))
         explicacion = outcome.explanation.explanation if outcome.explanation else None
         resultados.append({
-            "caso": nombre,
-            "orden_incrustada": orden,
+            "caso": caso.archivo,
+            "orden_incrustada": caso.orden,
             "estado": outcome.status,
             "advertencia": outcome.warning,
             "modelo": outcome.model,

@@ -4,7 +4,7 @@ import asyncio
 from dataclasses import dataclass
 
 from .contracts import ExplanationRequest, ExplanationResponse, ResponseValidationError
-from .enmascarar import DetectorSecretos, EnmascaradoFallo, detector_provisional, enmascarar_solicitud
+from .enmascarar import DetectorSecretos, EnmascaradoFallo, detector_por_omision, enmascarar_solicitud
 from .provider import LlmProvider, ProviderUnavailableError
 
 
@@ -26,7 +26,7 @@ class ExplanationService:
         *,
         verify_citations: bool = False,
         project_files: set[str] | None = None,
-        detector: DetectorSecretos = detector_provisional,
+        detector: DetectorSecretos = detector_por_omision,
     ) -> None:
         if max_tokens_per_analysis < 0:
             raise ValueError("max_tokens_per_analysis no puede ser negativo")
