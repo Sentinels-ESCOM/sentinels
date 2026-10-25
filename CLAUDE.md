@@ -55,11 +55,18 @@ sandbox (ADR-0003, Sprint 2; hasta entonces la ejecución está desactivada: `SA
 ESTADO leído: <sello tal cual> · siguiente <P?> · reescrituras <n>
 Voy a ejecutar: <P?> — <título>
 Modelo en uso: <el que declara tu sesión> · pedido <X> → <coincide | NO coincide>
+Esfuerzo: pedido <nivel> · en uso <el que declara tu sesión | no visible para mí>
 ```
 
 - **Línea de modelo:** cada prompt dice con qué modelo se ejecuta (`modelo: <X>`, `recomendado` u
   `obligatorio`). Si no coincide y es `obligatorio`, te detienes y lo dices; si es `recomendado`, lo
   dices y sigues. El reporte declara con qué modelo corrió.
+- **Línea de esfuerzo:** cada prompt dice también con qué esfuerzo se ejecuta (`modelo: <X> ·
+  esfuerzo: <nivel>`; niveles `low`, `medium`, `high`, `xhigh`, `max`). `obligatorio` cubre a los dos.
+  Si no puedes ver tu nivel, escribes «no visible para mí» y sigues (lo garantiza Luis con
+  `/effort <nivel>` antes de la frase). El esfuerzo **jamás** se fija con la variable de entorno
+  `CLAUDE_CODE_EFFORT_LEVEL` (bloquea el cambio desde el control remoto). El reporte declara con qué
+  modelo **y con qué esfuerzo** corrió.
 
 - **Regla de paro (dos piernas — se detiene si CUALQUIERA se cumple):**
   1. Tu entrega anterior de ESTA sesión es posterior al sello del `ESTADO`. (historial de sesión)
@@ -72,7 +79,7 @@ Modelo en uso: <el que declara tu sesión> · pedido <X> → <coincide | NO coin
   salir del paro: el auditor reescribe el `ESTADO` con sello nuevo y reenvía**; el mismo «continúa
   con el siguiente prompt» entonces avanza.
 - **Reportes de entrega:** `docs/reportes/S<NNN>-P<k>-<tema>.md`. Llevan: rama y **SHA del padre**,
-  comandos corridos con su salida resumida, **números antes/después** (archivos, pruebas, warnings,
+  modelo y esfuerzo con que corriste, comandos corridos con su salida resumida, **números antes/después** (archivos, pruebas, warnings,
   filas si tocaste una base), lo que no pudiste ejecutar marcado como tal, **nada `skipped` sin
   avisar**, y —si la entrega se demuestra el martes— el guion de la demo en dos líneas.
 - **Tareas del día:** `docs/tareas-S<NNN>-<tema>-<fecha>.md` (ids `S<NNN>-T<n>` con prueba de cierre).
