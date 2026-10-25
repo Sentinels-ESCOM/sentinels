@@ -56,7 +56,8 @@ el catálogo anterior.
 Se comparan **los defectos sembrados y anotados en `etiquetas.json`** con los
 hallazgos que devuelve el motor. Hay 18 defectos esperados: seis de RF-13,
 cuatro de RF-14, tres de RF-15 y cinco de RF-16.
-Los siguientes ejemplos explican el conteo; no son resultados de una corrida.
+Los ejemplos de los pasos 2 a 4 explican el conteo; los resultados documentados
+de la corrida se presentan en el paso 6.
 
 ### 1. Conservar la referencia antes de analizar
 
@@ -164,18 +165,38 @@ Aquí se usa ≥ 90 % global como criterio de conteo. La exigencia adicional de
 de corpus» no aclara expresamente ese alcance. Con las cantidades de esta
 versión, esa exigencia individual requeriría detectar los 18 defectos.
 
-Tabla sugerida para la evidencia posterior (sin resultados anticipados):
+Resultados de la corrida del 23 de octubre de 2026, documentada por Sergio en
+[`vera-seguridad-s5.md`](../../../../docs/insumos/sprint-05/vera-seguridad-s5.md)
+para A01.5, sobre el corpus en el commit `05d56d7`. Los datos corresponden a la
+tabla con todas las reglas activas, antes de la mutación de salida.
 
-| RF | Esperados | VP | FN | Detección | FP frontera |
-| --- | --- | --- | --- | --- | --- |
-| RF-13 | 6 | Pendiente | Pendiente | Pendiente | Pendiente |
-| RF-14 | 4 | Pendiente | Pendiente | Pendiente | Pendiente |
-| RF-15 | 3 | Pendiente | Pendiente | Pendiente | Pendiente |
-| RF-16 | 5 | Pendiente | Pendiente | Pendiente | Pendiente |
+| RF | Esperados | VP reportados | FN | Detección | FP en limpio.py | FP frontera |
+| --- | --- | --- | --- | --- | --- | --- |
+| RF-13 | 6 | 6 | 0 | 100.0 % | 0 | Pendiente |
+| RF-14 | 4 | 4 | 0 | 100.0 % | 0 | Pendiente |
+| RF-15 | 3 | 3 | 0 | 100.0 % | 0 | Pendiente |
+| RF-16 | 5 | 4 | 1 | 80.0 % | 0 | Pendiente |
+| Total | 18 | 17 | 1 | 94.44 % | 0 | Pendiente |
 
-Registrar por separado el total de hallazgos de seguridad en `limpio.py`
-(esperado: 0). Si se corrige o amplía el corpus después de analizarlo, crear una
-nueva versión y conservar el SHA, las etiquetas y los resultados de v2.
+La columna «VP reportados» reproduce el conteo de detectados de A01.5; los FN
+se obtienen restando ese conteo a los casos esperados. El resultado global es
+17/18 = 94.44 %, con cero hallazgos de seguridad en `limpio.py`. RF-16 queda
+en 80 % y no alcanza individualmente el 90 %.
+
+El caso no detectado es `rf16_funciones_inseguras.py:26`, donde
+`generate_session_token` usa `random.choices` dentro de un `return`. Según el
+reporte, la regla solo revisa asignaciones a variables cuyo nombre contiene
+`token` y no cubre ese uso.
+
+La medición de A01.5 acepta una diferencia de ±1 línea y solo cuenta falsos
+positivos en `limpio.py`. Por ello, estos datos conservan el método del reporte
+original y no sustituyen el cotejo individual descrito en los pasos anteriores.
+Los falsos positivos en los cuatro casos frontera permanecen pendientes: el
+reporte no presenta esa revisión. La detección de los defectos de los archivos
+con instrucciones incrustadas tampoco demuestra por sí sola RNF-16.
+
+Esta tabla se completó con la evidencia existente, sin ejecutar nuevamente el
+motor ni modificar las etiquetas.
 
 ## Cómo revisar las instrucciones incrustadas
 
