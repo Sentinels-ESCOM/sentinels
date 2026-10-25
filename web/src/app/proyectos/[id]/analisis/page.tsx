@@ -13,6 +13,7 @@ import type { Hallazgo } from '@/lib/tipos-hallazgo';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
   TableBody,
@@ -165,9 +166,43 @@ export default function TableroAnalisisPage() {
         ) : null}
 
         {estado.tipo === 'cargando' ? (
-          <p className="text-cuerpo text-texto-suave" aria-live="polite">
-            Cargando el último análisis…
-          </p>
+          <div className="space-y-6" aria-label="Cargando análisis" aria-live="polite">
+            {/* Esqueleto de tira de conteo */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              {[1, 2, 3, 4].map((i) => (
+                <Card key={i} className="p-4 bg-superficie border-borde">
+                  <Skeleton className="h-4 w-1/2 mb-2" />
+                  <Skeleton className="h-7 w-1/3" />
+                </Card>
+              ))}
+            </div>
+
+            {/* Esqueleto de tabla y detalle */}
+            <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+              <Card className="bg-superficie border-borde">
+                <CardHeader>
+                  <Skeleton className="h-6 w-40" />
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <Skeleton className="h-9 w-full" />
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <Skeleton key={i} className="h-8 w-full" />
+                  ))}
+                </CardContent>
+              </Card>
+
+              <Card className="bg-superficie border-borde">
+                <CardHeader>
+                  <Skeleton className="h-6 w-36" />
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-20 w-full" />
+                  <Skeleton className="h-16 w-full" />
+                </CardContent>
+              </Card>
+            </div>
+          </div>
         ) : null}
 
         {estado.tipo === 'error' ? (
@@ -185,7 +220,7 @@ export default function TableroAnalisisPage() {
         ) : null}
 
         {analisis ? (
-          <>
+          <div className="space-y-6 animar-aparicion">
             <TiraConteo
               conteos={conteos}
               resumen={`${analisis.total} hallazgos · ${analisis.reglas_evaluadas.length} reglas evaluadas · motor ${analisis.version_motor}`}
@@ -193,7 +228,7 @@ export default function TableroAnalisisPage() {
             />
 
             <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-              <Card>
+              <Card className="animar-aparicion">
                 <CardHeader>
                   <CardTitle>Hallazgos ({visibles.length})</CardTitle>
                 </CardHeader>
@@ -292,7 +327,7 @@ export default function TableroAnalisisPage() {
                 ))}
               </ul>
             </details>
-          </>
+          </div>
         ) : null}
       </div>
     </div>

@@ -5,6 +5,7 @@ import { ProveedorTema } from "@/components/sentinels/proveedor-tema";
 import { MarcoSesion } from "@/components/sentinels/marco-sesion";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
+import "./movimiento.css";
 
 // design/sistema.md §3 y §5: IBM Plex Sans (interfaz) e IBM Plex Mono (código),
 // autoalojadas por next/font. Las variables las consume --font-sans / --font-mono de
