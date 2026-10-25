@@ -4,6 +4,11 @@ Lee el contexto guardado del proyecto, pasa por el candado de consultas (RN-09 s
 RN-04 sin cuota → 429), consulta al modelo por la capa de proveedor, valida la respuesta contra
 contexto.schema.json y descarta los elementos cuya frase de origen no está en el texto.
 Si el proveedor no responde → 503 y el resto del servicio sigue funcionando (RNF-12).
+
+Antes del modelo (SP5-A07, PA-019.3): al proveedor va una copia del contexto con los secretos
+enmascarados (`detector_por_omision`); el contexto guardado no cambia. Las frases de origen se
+comprueban contra esa copia, que es lo que el modelo leyó. Si el detector falla → 503, sin consultar
+al modelo ni gastar cuota.
 """
 
 from functools import partial
@@ -22,6 +27,7 @@ from app.ia.contexto import (
     procesar_contexto,
 )
 from app.ia.contracts import ResponseValidationError
+from app.ia.enmascarar import EnmascaradoFallo, detector_por_omision, enmascarar
 from app.ia.factory import provider_from_environment
 from app.ia.provider import LlmProvider, ProviderUnavailableError
 from app.ia.repositorio_supabase import RepositorioConsultasSupabase, repositorio_de_la_sesion
@@ -38,6 +44,9 @@ MENSAJE_CONTEXTO_LARGO = (
 )
 MENSAJE_RESPUESTA_NO_UTIL = (
     "El modelo devolvió una respuesta que no se pudo usar; intenta de nuevo más tarde."
+)
+MENSAJE_SIN_REVISAR = (
+    "No se pudo revisar el contexto en busca de secretos; no se envió nada al modelo."
 )
 
 MENSAJES_DEL_CANDADO = {403: MENSAJE_SIN_ACEPTACION, 429: MENSAJE_CUOTA_AGOTADA}
@@ -113,10 +122,15 @@ async def procesar_contexto_del_proyecto(
         raise HTTPException(422, MENSAJE_CONTEXTO_LARGO)
 
     try:
+        enviado, _ = enmascarar(contexto, detector_por_omision)
+    except EnmascaradoFallo as error:
+        raise HTTPException(503, MENSAJE_SIN_REVISAR) from error
+
+    try:
         resultado = await candado.ejecutar_con_candado(
             sesion.usuario_id,
             proyecto_id,
-            lambda: procesar_contexto(proveedor, contexto),
+            lambda: procesar_contexto(proveedor, enviado),
             proveedor=proveedor.name,
             modelo=proveedor.model,
         )
@@ -131,7 +145,7 @@ async def procesar_contexto_del_proyecto(
         codigo = resultado.verificacion.codigo_http
         raise HTTPException(codigo, MENSAJES_DEL_CANDADO.get(codigo, resultado.verificacion.mensaje))
 
-    depurado = depurar_por_frase_origen(resultado.valor, contexto)
+    depurado = depurar_por_frase_origen(resultado.valor, enviado)
     return ContextoProcesado(
         elementos=[ElementoContextoSalida(**e.to_mapping()) for e in depurado.elementos],
         advertencias=list(depurado.advertencias),

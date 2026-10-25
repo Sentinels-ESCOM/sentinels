@@ -27,6 +27,7 @@ class SimulatedProvider:
         # Lo que llegó al proveedor, tal cual (para probar que los secretos no salen, SP5-A07.1).
         self.recibidos: list[ExplanationRequest] = []
         self.recibidos_correccion: list[CorrectionRequest] = []
+        self.recibidos_contexto: list[str] = []
 
     async def generate_explanation(
         self, request: ExplanationRequest, max_output_tokens: int
@@ -69,6 +70,7 @@ class SimulatedProvider:
         Cada frase_origen es una oración literal del texto, así que pasa la comprobación.
         """
         self.calls += 1
+        self.recibidos_contexto.append(context_text)
         if self.delay_seconds is None:
             await asyncio.Event().wait()
         elif self.delay_seconds > 0:
