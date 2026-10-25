@@ -91,3 +91,24 @@ OAuth y el alcance `repo` (…/scopes-for-oauth-apps), token de instalación de 
 (…/authenticating-as-a-github-app-installation) y token de usuario de 8 horas
 (…/generating-a-user-access-token-for-a-github-app). Lo que existe hoy se leyó en `api/app/ingesta/github.py`
 (rechaza privados) y `api/app/supabase.py` (sin `service_role`) el 2026-10-22.
+
+## Errata · 2026-10-24 (S020, auditoría de S020-P1)
+
+Lo de arriba no cambia. Al implementarlo se corrigieron tres puntos:
+
+1. **La tabla `github_conexiones` lleva una columna más, `firma`.** Con RLS por dueño y escritura para
+   `authenticated`, un usuario puede escribir su propia fila directo en la Data API de Supabase con el
+   `installation_id` de otra persona (no es secreto: viaja en la dirección de regreso de GitHub). La
+   comprobación con `GET /user/installations` protege `POST /github/conexion`, no la tabla. La API guarda
+   `firma` = HMAC-SHA256 con `GITHUB_ESTADO_SECRETO` de `owner_id`, `installation_id` y `github_login`, y no
+   usa ninguna fila cuya firma no coincida: la borra y responde 401 «Conecta GitHub de nuevo.». Sigue sin
+   `service_role` y sin ningún token en la tabla. Cambiar `GITHUB_ESTADO_SECRETO` obliga a todos a conectar
+   de nuevo.
+   Evidencia: migración `supabase/migrations/20261024142528_sp5_a10_github_conexiones.sql`; prueba
+   `test_fila_escrita_a_mano_con_la_instalacion_de_a_no_sirve`; en el Postgres del auditor la cuenta B sí
+   pudo escribir su fila con la instalación de A, y quitar la comprobación de la firma pone 3 pruebas en rojo.
+2. **`github_login` es el login del usuario que autorizó** (`GET /user`), no el de la cuenta donde quedó
+   instalada la app; en una organización son distintos.
+3. **Un 401 de GitHub al pedir el token de instalación se trata como instalación revocada** y se borra la
+   fila. Ese 401 también puede venir de una llave o un `GITHUB_APP_ID` mal tecleados; se revisa con la app
+   real (pendiente del Sprint 5).
