@@ -21,7 +21,9 @@ rf16_funciones_inseguras.py, línea 26: random.choices dentro de un return en la
 
 ## Mutación
 
-Mutación de salida: al presentar la tabla se descartan los hallazgos de RF-13 (no se apagó la regla en el código).
+Mutación de salida: al presentar la tabla se descartan los hallazgos de RF-13. RF-13 baja de 100 % a 0 %; los demás RF no cambian.
+
+Mutación real: la prueba `test_mutacion_real_rf13_apagada` (api/tests/test_motor.py) apaga `_analizar_seguridad` filtrando RF-13 con monkeypatch. Antes de apagarla, verifica que el corpus sí produce hallazgos de RF-13 (control). Con la regla apagada, no queda ninguno.
 
 | RF | Sembrados | Detectados | % | Falsos positivos (limpio.py) |
 | --- | --- | --- | --- | --- |
