@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/card";
 import { BadgeSeveridad, type Severidad } from "@/components/sentinels/badge-severidad";
 import { Procedencia } from "@/components/sentinels/procedencia";
+import { PropuestaCorreccion } from "@/components/sentinels/propuesta-correccion";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 
 const severidadBadge: Record<Hallazgo["severidad"], Severidad> = {
@@ -16,7 +17,13 @@ const severidadBadge: Record<Hallazgo["severidad"], Severidad> = {
   baja: "baja",
 };
 
-export function DetalleHallazgo({ hallazgo }: { hallazgo: Hallazgo }) {
+export function DetalleHallazgo({
+  proyectoId,
+  hallazgo,
+}: {
+  proyectoId: string;
+  hallazgo: Hallazgo;
+}) {
   return (
     <Card className="animar-aparicion">
       <CardHeader>
@@ -55,6 +62,7 @@ export function DetalleHallazgo({ hallazgo }: { hallazgo: Hallazgo }) {
           </div>
         </dl>
         <p className="text-cuerpo">{hallazgo.mensaje}</p>
+        <PropuestaCorreccion proyectoId={proyectoId} hallazgo={hallazgo} />
       </CardContent>
     </Card>
   );

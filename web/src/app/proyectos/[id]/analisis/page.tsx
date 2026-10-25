@@ -282,7 +282,7 @@ export default function TableroAnalisisPage() {
               <div className="space-y-6">
                 {seleccionado ? (
                   <>
-                    <DetalleHallazgo hallazgo={seleccionado} />
+                    <DetalleHallazgo proyectoId={proyectoId} hallazgo={seleccionado} />
                     <ExplicacionHallazgo
                       key={seleccionado.id}
                       proyectoId={proyectoId}
