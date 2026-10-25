@@ -13,6 +13,9 @@ info:
     - `GET /cuota`: consulta de cuota diaria de IA (usadas, límite, restantes) para
     el usuario (RF-28).
 
+    - `GET /github/instalar`, `POST /github/conexion`, `DELETE /github/conexion`:
+    conexión de la cuenta de GitHub del usuario mediante GitHub App (ADR-0010).
+
     - `GET /github/repos`: listado de repositorios autorizados de la cuenta de GitHub
     del usuario (públicos y privados).
 
@@ -95,6 +98,90 @@ paths:
           $ref: '#/components/responses/NoAutenticado'
         '503':
           $ref: '#/components/responses/ServicioExterno'
+  /github/instalar:
+    get:
+      tags:
+      - github
+      summary: Dirección para instalar la app en GitHub
+      description: Devuelve la URL de instalación de la GitHub App con un `state` firmado
+        ligado al usuario en sesión (vigencia de 10 minutos, ADR-0010).
+      operationId: instalarGithub
+      x-estado: implementado
+      responses:
+        '200':
+          description: URL de instalación firmada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstalacionGithub'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '503':
+          $ref: '#/components/responses/GithubNoDisponible'
+  /github/conexion:
+    post:
+      tags:
+      - github
+      summary: Guardar conexión de la cuenta de GitHub del usuario
+      description: Valida el `state` firmado, comprueba la instalación en GitHub con
+        el `code` de autorización y guarda la conexión sin almacenar tokens (ADR-0010).
+      operationId: conectarGithub
+      x-estado: implementado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConexionEntrada'
+      responses:
+        '200':
+          description: Cuenta de GitHub conectada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConexionGithub'
+        '400':
+          description: '`state` caducado, alterado o de otro usuario, o `code` rechazado.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                estadoInvalido:
+                  value:
+                    detail: La conexión con GitHub caducó o no es válida. Vuelve a intentarlo desde tu proyecto.
+                codigoRechazado:
+                  value:
+                    detail: GitHub no aceptó la autorización. Vuelve a conectar GitHub desde tu proyecto.
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          description: La instalación no pertenece al usuario de GitHub que autorizó.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                detail: Esa instalación de GitHub no está disponible para tu cuenta.
+        '422':
+          $ref: '#/components/responses/Invalido'
+        '503':
+          $ref: '#/components/responses/GithubNoDisponible'
+    delete:
+      tags:
+      - github
+      summary: Desconectar la cuenta de GitHub del usuario
+      description: Borra la conexión guardada del usuario en Supabase (la app sigue instalada
+        en GitHub hasta que el usuario la revoque ahí).
+      operationId: desconectarGithub
+      x-estado: implementado
+      responses:
+        '204':
+          description: Conexión borrada.
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '503':
+          $ref: '#/components/responses/GithubNoDisponible'
   /github/repos:
     get:
       tags:
@@ -102,9 +189,12 @@ paths:
       summary: Listar repositorios autorizados en GitHub
       description: Devuelve la lista de repositorios (públicos y privados) a los que
         el usuario dio acceso en GitHub. Responde 401 si no ha conectado su cuenta
-        de GitHub.
+        de GitHub («Conecta tu cuenta de GitHub para continuar.») o si la instalación
+        fue revocada / necesita reconectarse («Conecta GitHub de nuevo.»), y 503 si
+        el servidor no tiene configurada la conexión con GitHub o si GitHub/Supabase
+        no responden.
       operationId: listarReposGithub
-      x-estado: pendiente
+      x-estado: implementado
       responses:
         '200':
           description: Repositorios autorizados.
@@ -115,7 +205,7 @@ paths:
         '401':
           $ref: '#/components/responses/SinGithubConectado'
         '503':
-          $ref: '#/components/responses/ServicioExterno'
+          $ref: '#/components/responses/GithubNoDisponible'
   /proyectos:
     get:
       tags:
@@ -681,13 +771,31 @@ components:
           example:
             detail: Inicia sesión para continuar.
     SinGithubConectado:
-      description: No ha conectado su cuenta de GitHub o el token ha vencido.
+      description: Sin sesión, sin cuenta de GitHub conectada o instalación revocada («Conecta GitHub de nuevo.»).
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
-          example:
-            detail: Conecta tu cuenta de GitHub para continuar.
+          examples:
+            sinConexion:
+              value:
+                detail: Conecta tu cuenta de GitHub para continuar.
+            reconectar:
+              value:
+                detail: Conecta GitHub de nuevo.
+    GithubNoDisponible:
+      description: GitHub o Supabase no respondieron, o la conexión con GitHub no está configurada en el servidor.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            sinConfigurar:
+              value:
+                detail: La conexión con GitHub no está configurada en el servidor.
+            servicioCaido:
+              value:
+                detail: El servicio externo no respondió; lo demás sigue funcionando.
     SinAceptacion:
       description: El proyecto no tiene aceptación vigente para enviar datos al modelo
         (RN-09).
@@ -777,6 +885,55 @@ components:
           type: integer
           minimum: 0
           description: Consultas que todavía puede hacer hoy (limite - usadas).
+    InstalacionGithub:
+      type: object
+      required:
+      - url
+      properties:
+        url:
+          type: string
+          description: URL para instalar la GitHub App con el `state` firmado del usuario.
+          examples:
+          - https://github.com/apps/sentinels/installations/new?state=eyJ...
+    ConexionEntrada:
+      type: object
+      required:
+      - code
+      - installation_id
+      - state
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Código temporal devuelto por GitHub tras autorizar la instalación.
+        installation_id:
+          oneOf:
+          - type: string
+            pattern: ^[1-9][0-9]{0,17}$
+          - type: integer
+            minimum: 1
+          description: Identificador de la instalación de la GitHub App.
+        state:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          description: Estado firmado con HMAC ligado al usuario en sesión (10 min).
+    ConexionGithub:
+      type: object
+      required:
+      - conectado
+      - cuenta
+      properties:
+        conectado:
+          type: boolean
+          examples:
+          - true
+        cuenta:
+          type: string
+          description: Login de GitHub del usuario que autorizó la instalación.
+          examples:
+          - octocat
     RepositorioGithub:
       type: object
       required:

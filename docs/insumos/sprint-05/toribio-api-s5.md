@@ -13,7 +13,11 @@ En cumplimiento de la actividad **SP5-A36**, se entrega el contrato de API v0.4 
 1. **`toribio-api-v0-4.yaml` (SP5-A36.1):**
    - Nuevo endpoint `POST /proyectos/{id}/hallazgos/{hid}/correccion`: propuesta de corrección como diff con IA (RF-33) con su veredicto (SP5-A15).
    - Nuevo endpoint `GET /cuota`: consulta de cuota diaria de IA (usadas, límite, restantes) para el usuario (RF-28).
-   - Nuevo endpoint `GET /github/repos`: listado de repositorios autorizados de la cuenta de GitHub del usuario (públicos y privados).
+   - Nuevos endpoints de conexión con GitHub App (ADR-0010):
+     - `GET /github/instalar` → `{url}` (200, 401, 503).
+     - `POST /github/conexion` con `{code, installation_id, state}` → `{conectado, cuenta}` (200, 400, 401, 403, 422, 503).
+     - `DELETE /github/conexion` → 204 (401, 503).
+   - Nuevo endpoint `GET /github/repos`: listado de repositorios autorizados de la cuenta de GitHub del usuario (públicos y privados), incluyendo respuestas 401 («Conecta tu cuenta de GitHub para continuar.» / «Conecta GitHub de nuevo.») y 503 (servidor sin configurar o servicio externo caído).
    - Actualización de `POST /proyectos/{id}/github`: acepta tanto `{repo}` (repositorio autorizado) como `{url}` (URL pública), manteniendo los límites del ADR-0006.
    - Especificación completa de códigos de error: 401 (sin autenticación o sin GitHub conectado), 403 (sin aceptación de IA), 404 (no encontrado / proyecto ajeno), 422 (datos no válidos), 429 (cuota diaria agotada), 503 (servicio externo caído).
 
