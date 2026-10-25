@@ -61,6 +61,8 @@ El endpoint de A09, integrado en `develop`, devuelve `{usadas, limite, restantes
 
 **Qué se hizo:** el middleware evita almacenar respuestas de rutas privadas con `Cache-Control: private, no-store, max-age=0`. Si el navegador restaura una página desde bfcache, `MarcoSesion` vuelve a consultar la sesión y redirige a `/entrar` si ya no existe o no se puede verificar.
 
+**Alcance:** el middleware y la revalidación en bfcache cubren el caso de Atrás sin sesión; el caso de volver con Atrás a una página cargada por otra cuenta en el mismo navegador no está cubierto (ver hallazgo para el Sprint 6).
+
 **Archivos:** `web/src/middleware.ts`, `web/src/components/sentinels/marco-sesion.tsx`.
 
 **Commits:** `2073729` (`fix(web): evita restaurar proyectos tras cerrar sesión`).
@@ -77,6 +79,14 @@ El endpoint de A09, integrado en `develop`, devuelve `{usadas, limite, restantes
 Jorge reportó como aprobados en local los diez casos: encabezado y cuota real, encabezado dentro de proyecto, ausencia en páginas públicas, salida, Atrás, teclado, Ajustes deshabilitado, temas claro/oscuro y marcado de pantalla actual. Ese recorrido manual se hizo antes del ajuste final del texto de cuota; las capturas de `/proyectos` también conservan el rótulo anterior.
 
 **Pendiente:** el recorrido y todas las capturas son locales, con la API real configurada mediante `--env-file ../.env`. No se verificó en Vercel ni se cuenta todavía con capturas de la vista previa; las imágenes anteriores deberán reemplazarse por evidencia de Vercel antes de cerrar ese requisito.
+
+## Hallazgo para el Sprint 6
+
+- **Reportado por:** Francisco, en la reunión del 2026-10-23.
+- **Qué pasa:** al salir y entrar con otra cuenta en el mismo navegador, la flecha «Atrás» muestra la página de la cuenta anterior.
+- **Causa:** el manejo de `pageshow` en `MarcoSesion` redirige a `/entrar` si no hay sesión, pero no compara el usuario con el que se cargó la página contra el de la sesión actual.
+- **Propuesta:** guardar el id de usuario con el que se cargó la página, compararlo con el de la sesión al restaurar desde bfcache y recargar si difieren; con prueba automatizada.
+- **Estado:** pendiente, no corregido en el Sprint 5.
 
 ## Validación automatizada
 
