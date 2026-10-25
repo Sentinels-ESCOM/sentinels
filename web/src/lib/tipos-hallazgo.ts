@@ -4,6 +4,8 @@ export type Hallazgo = {
   linea: number;
   regla: string;
   rf: string;
+  /** Tipo de problema (contrato v0.4). Opcional: GET …/analisis/ultimo todavía no lo devuelve. */
+  eje?: "buenas prácticas" | "buenas_prácticas" | "seguridad";
   severidad: "crítica" | "alta" | "media" | "baja";
   mensaje: string;
   instrumento: {
