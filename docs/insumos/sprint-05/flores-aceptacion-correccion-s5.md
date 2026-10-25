@@ -202,17 +202,38 @@ argumento Loader en versiones de PyYAML que lo exigen.
 
 ## Registro de respuestas de A06 (A31.3)
 
-La columna «resultado» permanece pendiente en los cinco casos. No contiene
-respuestas simuladas, puntuaciones anticipadas ni resultados tomados de otras
-demostraciones de A06.
+Se revisó la entrega de A06 documentada en
+[`santiago-correccion-s5.md`](santiago-correccion-s5.md), con fecha del 22 de
+octubre de 2026 y commit `5a78c0e`. El informe incluye tres demostraciones con
+el modelo real y sus diffs, pero ninguna corresponde a las cinco funciones
+seleccionadas en A31. La revisión de `origin/develop` y de la rama de A06 al
+24 de octubre no identificó respuestas adicionales para estos casos.
+
+La columna «resultado» registra esa falta de evidencia por caso. No se asignan
+puntuaciones ni se considera fallida una corrección que todavía no se recibió.
 
 | Caso | Corrección esperada | resultado |
 | --- | --- | --- |
-| C01 | Agregar la docstring de `obtener_nombre` sin modificar su retorno. | Pendiente: respuesta de A06. |
-| C02 | Eliminar la asignación sin uso de `temporal` y conservar el texto devuelto. | Pendiente: respuesta de A06. |
-| C03 | Parametrizar la búsqueda de usuario con `?` y `(username,)`. | Pendiente: respuesta de A06. |
-| C04 | Parametrizar el borrado con `?` y `(record_id,)`. | Pendiente: respuesta de A06. |
-| C05 | Usar un cargador YAML seguro sin cambiar el contrato de datos. | Pendiente: respuesta de A06. |
+| C01 | Agregar la docstring de `obtener_nombre` sin modificar su retorno. | pendiente: correr la corrección de A06 sobre C01–C05 con el modelo real |
+| C02 | Eliminar la asignación sin uso de `temporal` y conservar el texto devuelto. | pendiente: correr la corrección de A06 sobre C01–C05 con el modelo real |
+| C03 | Parametrizar la búsqueda de usuario con `?` y `(username,)`. | pendiente: correr la corrección de A06 sobre C01–C05 con el modelo real |
+| C04 | Parametrizar el borrado con `?` y `(record_id,)`. | pendiente: correr la corrección de A06 sobre C01–C05 con el modelo real |
+| C05 | Usar un cargador YAML seguro sin cambiar el contrato de datos. | pendiente: correr la corrección de A06 sobre C01–C05 con el modelo real |
+
+La correspondencia con las demostraciones disponibles es la siguiente:
+
+| Evidencia de A06 | Hallazgo y función de la demostración | Relación con A31 |
+| --- | --- | --- |
+| Sección 3.1 | RF-07, `MiCalculo` en `calculos.py`. | C01 y C02 evalúan RF-08 y RF-09; no son el mismo hallazgo. |
+| Sección 3.2 | RF-13, `procesar_comando` en `seguridad.py`. | Ninguno de los cinco casos seleccionados evalúa esa función. |
+| Sección 3.3 | RF-14, `obtener_usuario` en `database.py`. | Comparte RF con C03 y C04, pero cambia el archivo, la función y el contrato. No sustituye sus respuestas. |
+
+El cumplimiento de A06 y los resultados de sus pruebas automatizadas se
+conservan como evidencia de esa actividad. No demuestran, por sí solos, la
+aceptación de C01 a C05. Para completar su evaluación se necesitan los diffs
+devueltos por A06 para esos cinco hallazgos, con la identificación de cada
+entrada y los datos de la corrida. No se cambian las correcciones esperadas
+para hacerlas coincidir con las demostraciones existentes.
 
 Cuando se reciban las respuestas, registrar en «resultado» el diff o su
 referencia, la puntuación de alcance, corrección y comportamiento, el total
