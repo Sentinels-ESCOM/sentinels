@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Hallazgo",
-  "description": "Formato único de hallazgo (ADR-0004, RNF-03). Lo produce el motor, lo guarda y lo devuelve la API y lo muestran el tablero y el detalle.",
+  "description": "Formato único de hallazgo (ADR-0004, RNF-03). Lo produce el motor, lo guarda y lo devuelve la API y lo muestran el tablero y el detalle. Sprint 5: se agrega el campo «eje» y se admiten RF-13 a RF-16 (seguridad).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -38,33 +38,54 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 100,
-      "description": "Regla de origen, por ejemplo «ruff N802»."
+      "description": "Regla de origen, por ejemplo «ruff N802» o «sentinels SEC-SQL-FSTRING»."
     },
     "rf": {
       "type": "string",
       "pattern": "^RF-[0-9]{2}$",
-      "description": "Requerimiento funcional que cubre la regla, por ejemplo «RF-07»."
+      "description": "Requerimiento funcional que cubre la regla: RF-07 a RF-12 (buenas prácticas) o RF-13 a RF-16 (seguridad)."
+    },
+    "eje": {
+      "type": "string",
+      "enum": [
+        "buenas prácticas",
+        "buenas_prácticas",
+        "seguridad"
+      ],
+      "description": "Tipo de problema: «buenas prácticas» (RF-07 a RF-12) o «seguridad» (RF-13 a RF-16). Sprint 5."
     },
     "severidad": {
       "type": "string",
-      "enum": ["crítica", "alta", "media", "baja"],
+      "enum": [
+        "crítica",
+        "alta",
+        "media",
+        "baja"
+      ],
       "description": "Exactamente una severidad (RN-02). Se escribe con acento: «crítica»."
     },
     "mensaje": {
       "type": "string",
       "minLength": 1,
       "maxLength": 500,
-      "description": "Qué se encontró, en español."
+      "description": "Qué se encontró, en español. Si es un secreto (RF-15), muestra el valor enmascarado (p. ej. «ghp_****…f3»), nunca el valor completo."
     },
     "instrumento": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["nombre", "version"],
+      "required": [
+        "nombre",
+        "version"
+      ],
       "description": "Qué produjo el hallazgo (RF-24, RNF-03).",
       "properties": {
         "nombre": {
           "type": "string",
-          "enum": ["ruff", "regla propia"]
+          "enum": [
+            "ruff",
+            "regla propia",
+            "sentinels"
+          ]
         },
         "version": {
           "type": "string",
@@ -74,8 +95,10 @@
     },
     "estado": {
       "type": "string",
-      "enum": ["detectado por regla"],
-      "description": "Cómo se llegó al hallazgo. En el Sprint 4 todos son «detectado por regla»."
+      "enum": [
+        "detectado por regla"
+      ],
+      "description": "Cómo se llegó al hallazgo. Todos son «detectado por regla»."
     },
     "version_motor": {
       "type": "string",

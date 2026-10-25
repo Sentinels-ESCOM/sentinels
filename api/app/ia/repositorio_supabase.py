@@ -64,6 +64,37 @@ class RepositorioConsultasSupabase:
             partial(self.cliente.contar_consultas, self.token, desde, hasta)
         )
 
+    async def reservar_consulta(
+        self, reserva: RegistroConsulta, limite: int, desde: datetime, hasta: datetime
+    ) -> str | None:
+        # La atomicidad la da la función reservar_consulta_ia de la base (candado por usuario).
+        return await to_thread.run_sync(
+            partial(self.cliente.reservar_consulta, self.token, reserva, limite, desde, hasta)
+        )
+
+    async def cerrar_consulta(
+        self,
+        reserva_id: str,
+        *,
+        tokens_entrada: int | None,
+        tokens_salida: int | None,
+        costo_estimado: float | None,
+        duracion_ms: int,
+        resultado: str,
+    ) -> bool:
+        return await to_thread.run_sync(
+            partial(
+                self.cliente.cerrar_consulta,
+                self.token,
+                reserva_id,
+                tokens_entrada=tokens_entrada,
+                tokens_salida=tokens_salida,
+                costo_estimado=costo_estimado,
+                duracion_ms=duracion_ms,
+                resultado=resultado,
+            )
+        )
+
     async def registrar_consulta(self, registro: RegistroConsulta) -> None:
         await to_thread.run_sync(partial(self.cliente.registrar_consulta, self.token, registro))
 
