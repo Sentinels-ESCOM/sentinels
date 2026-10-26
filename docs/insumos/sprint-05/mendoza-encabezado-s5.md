@@ -24,19 +24,20 @@ Rama: `feat/plataforma/encabezado`
 
 ## A37.2 · Navegación entre Proyectos y Ajustes
 
-**Qué se hizo:** «Proyectos» es un enlace con foco visible y `aria-current="page"` en sus rutas. «Ajustes» queda como elemento deshabilitado, sin `href` ni foco de teclado, con `aria-disabled="true"` y el texto auxiliar «Disponible próximamente». La única bandera `AJUSTES_DISPONIBLE` se activa cuando Diego integre A17. No se creó la pantalla de Ajustes.
+**Qué se hizo:** «Proyectos» sigue como enlace con foco visible y `aria-current="page"` en sus rutas. Tras integrarse `/ajustes` de Diego (A17) en `develop`, se habilitó «Ajustes» con `AJUSTES_DISPONIBLE = true`; ahora es un enlace a `/ajustes`, recibe foco y se marca con `aria-current="page"` en esa ruta. La página existe en `web/src/app/ajustes/page.tsx`, usa `MarcoSesion` desde el layout raíz y está protegida por el middleware. No se creó ni modificó la pantalla de Ajustes.
 
-**Archivos:** `web/src/components/sentinels/barra.tsx`, `web/src/components/sentinels/marco-sesion.tsx`, `web/src/components/sentinels/navegacion-sesion.tsx`, `web/src/components/sentinels/navegacion-sesion.test.tsx`.
+**Archivos:** `web/src/components/sentinels/navegacion-sesion.tsx`, `web/src/components/sentinels/navegacion-sesion.test.tsx`.
 
-**Commits:** `fb87769` (`feat(web): agrega navegación de sesión`).
+**Commits:** `fb87769` (`feat(web): agrega navegación de sesión`), `05aff88` (`feat(web): habilita el acceso a Ajustes`).
 
-**Prueba manual local:** aprobada por Jorge: navegación por teclado, Ajustes deshabilitado y pantalla actual marcada.
+**Prueba manual local con la API real:** Jorge confirmó que el clic en Ajustes navega a `/ajustes`; el encabezado aparece y la pantalla actual queda marcada; Tab, foco visible y Enter funcionan; se puede volver a Proyectos y salir desde `/ajustes`; los temas claro y oscuro funcionan.
 
-**Automatización:** pruebas de navegación aprobadas.
+**Automatización:** tres pruebas verifican que Ajustes es un enlace a `/ajustes` con foco visible y sin `tabindex="-1"`, que lleva `aria-current="page"` en esa ruta, y que Proyectos conserva enlace, foco visible y marcado de sus rutas. El enlace nativo con `href` es enfocable por teclado.
 
-**Captura local; se reemplazará por Vercel:**
+**Capturas:**
 
-- `capturas-a37/a37-ajustes-deshabilitado.png` — Ajustes deshabilitado y sin destino navegable.
+- `capturas-a37/a37-ajustes-deshabilitado.png` — evidencia histórica del estado anterior, con Ajustes deshabilitado.
+- `capturas-a37/a37-ajustes-habilitado.png` — pantalla de Ajustes habilitado en tema claro. Captura local; se reemplazará por Vercel cuando haya vista previa.
 
 ## A37.3 · Consultas de IA disponibles
 
@@ -76,7 +77,7 @@ El endpoint de A09, integrado en `develop`, devuelve `{usadas, limite, restantes
 
 ## Resultado manual y alcance de las evidencias
 
-Jorge reportó como aprobados en local los diez casos: encabezado y cuota real, encabezado dentro de proyecto, ausencia en páginas públicas, salida, Atrás, teclado, Ajustes deshabilitado, temas claro/oscuro y marcado de pantalla actual. Ese recorrido manual se hizo antes del ajuste final del texto de cuota; las capturas de `/proyectos` también conservan el rótulo anterior.
+Jorge reportó como aprobados en local los diez casos: encabezado y cuota real, encabezado dentro de proyecto, ausencia en páginas públicas, salida, Atrás, teclado, Ajustes deshabilitado (estado anterior a la integración de A17), temas claro/oscuro y marcado de pantalla actual. Ese recorrido manual se hizo antes del ajuste final del texto de cuota; las capturas de `/proyectos` también conservan el rótulo anterior. El acceso habilitado a Ajustes se cubre en esta rama con pruebas automatizadas; no se afirma una prueba manual nueva.
 
 **Pendiente:** el recorrido y todas las capturas son locales, con la API real configurada mediante `--env-file ../.env`. No se verificó en Vercel ni se cuenta todavía con capturas de la vista previa; las imágenes anteriores deberán reemplazarse por evidencia de Vercel antes de cerrar ese requisito.
 
@@ -92,9 +93,9 @@ Jorge reportó como aprobados en local los diez casos: encabezado y cuota real, 
 
 Comandos ejecutados desde `web/`:
 
-- `npm ci`: correcto; npm informó 10 vulnerabilidades en dependencias (2 críticas, 6 altas, 2 moderadas). No se aplicaron cambios de dependencias.
+- `npm ci`: correcto; npm informó 5 vulnerabilidades en dependencias (3 críticas, 1 alta, 1 moderada). No se aplicaron cambios de dependencias.
 - `npm run lint`: sin errores.
-- `npm run build`: compilación correcta; 12 rutas.
-- `npm test`: 7 archivos, 44 pruebas aprobadas.
-- `npm run tokens`: generador ejecutado; `globals.css` quedó sin diferencias.
+- `npm run build`: compilación correcta; 14 rutas.
+- `npm test`: 12 archivos, 92 pruebas aprobadas.
+- `npm run tokens`: generador ejecutado correctamente; no produjo cambios en `globals.css`.
 - `npm run contraste`: 166 aprobados, 0 reprobados, 20 saltados.
