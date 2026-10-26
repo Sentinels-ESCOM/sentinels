@@ -30,14 +30,14 @@ Rama: `feat/plataforma/encabezado`
 
 **Commits:** `fb87769` (`feat(web): agrega navegación de sesión`), `05aff88` (`feat(web): habilita el acceso a Ajustes`).
 
-**Prueba manual anterior:** Jorge aprobó navegación por teclado cuando Ajustes aún estaba deshabilitado. No se reporta un recorrido manual nuevo de la versión habilitada.
+**Prueba manual local con la API real:** Jorge confirmó que el clic en Ajustes navega a `/ajustes`; el encabezado aparece y la pantalla actual queda marcada; Tab, foco visible y Enter funcionan; se puede volver a Proyectos y salir desde `/ajustes`; los temas claro y oscuro funcionan.
 
 **Automatización:** tres pruebas verifican que Ajustes es un enlace a `/ajustes` con foco visible y sin `tabindex="-1"`, que lleva `aria-current="page"` en esa ruta, y que Proyectos conserva enlace, foco visible y marcado de sus rutas. El enlace nativo con `href` es enfocable por teclado.
 
 **Capturas:**
 
 - `capturas-a37/a37-ajustes-deshabilitado.png` — evidencia histórica del estado anterior, con Ajustes deshabilitado.
-- No existe todavía `capturas-a37/a37-ajustes-habilitado.png`; queda pendiente una captura del enlace habilitado, que se reemplazará por Vercel cuando haya vista previa.
+- `capturas-a37/a37-ajustes-habilitado.png` — pantalla de Ajustes habilitado en tema claro. Captura local; se reemplazará por Vercel cuando haya vista previa.
 
 ## A37.3 · Consultas de IA disponibles
 
