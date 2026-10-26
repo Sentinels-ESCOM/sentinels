@@ -3,22 +3,38 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { NavegacionSesion } from "./navegacion-sesion";
 
-describe("NavegacionSesion", () => {
-  it("deja Proyectos como enlace y Ajustes deshabilitado, sin destino navegable", () => {
-    const markup = renderToStaticMarkup(<NavegacionSesion ruta="/proyectos" />);
+function obtenerEnlace(markup: string, etiqueta: string): string {
+  const enlace = markup.match(new RegExp(`<a\\b[^>]*>${etiqueta}</a>`))?.[0];
+  if (!enlace) throw new Error(`No se encontró el enlace «${etiqueta}».`);
+  return enlace;
+}
 
-    expect(markup).toContain('href="/proyectos"');
-    expect(markup).toContain('aria-current="page"');
-    expect(markup).toMatch(/<span[^>]*aria-disabled="true"[^>]*title="Disponible próximamente"/);
-    expect(markup).not.toMatch(/<a[^>]*>Ajustes<\/a>/);
+describe("NavegacionSesion", () => {
+  it("muestra Ajustes como enlace enfocable a /ajustes con foco visible", () => {
+    const markup = renderToStaticMarkup(<NavegacionSesion ruta="/proyectos" />);
+    const enlaceAjustes = obtenerEnlace(markup, "Ajustes");
+
+    expect(enlaceAjustes).toContain('href="/ajustes"');
+    expect(enlaceAjustes).toContain("focus-visible:outline-(--barra-foco)");
+    expect(enlaceAjustes).not.toContain('tabindex="-1"');
   });
 
-  it("no permite activar Ajustes con teclado porque no es un enlace enfocable", () => {
-    const markup = renderToStaticMarkup(<NavegacionSesion ruta="/proyectos/123" />);
+  it("marca Ajustes como la página actual en /ajustes", () => {
+    const markup = renderToStaticMarkup(<NavegacionSesion ruta="/ajustes" />);
+    const enlaceAjustes = obtenerEnlace(markup, "Ajustes");
 
-    expect(markup).toContain('aria-disabled="true"');
-    expect(markup).not.toContain('href="/ajustes"');
-    expect(markup).toContain('href="/proyectos"');
-    expect(markup).toContain("focus-visible:outline-(--barra-foco)");
+    expect(enlaceAjustes).toContain('href="/ajustes"');
+    expect(enlaceAjustes).toContain('aria-current="page"');
+  });
+
+  it("mantiene Proyectos como enlace enfocable y marca sus rutas actuales", () => {
+    const markup = renderToStaticMarkup(<NavegacionSesion ruta="/proyectos/123" />);
+    const enlaceProyectos = obtenerEnlace(markup, "Proyectos");
+    const enlaceAjustes = obtenerEnlace(markup, "Ajustes");
+
+    expect(enlaceProyectos).toContain('href="/proyectos"');
+    expect(enlaceProyectos).toContain('aria-current="page"');
+    expect(enlaceProyectos).toContain("focus-visible:outline-(--barra-foco)");
+    expect(enlaceAjustes).toContain('href="/ajustes"');
   });
 });
