@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-const AJUSTES_DISPONIBLE = false; // Activar cuando Diego integre SP5-A17.
+const AJUSTES_DISPONIBLE = true; // A17 ya está integrado en develop; habilitar el acceso a /ajustes.
 const focoBarra =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--barra-foco)";
 
