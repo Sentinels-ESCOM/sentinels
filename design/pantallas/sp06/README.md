@@ -51,4 +51,5 @@ la fuente en el mismo PR, y avisa a quien lo implementa.
 | Estados | Jorge, Jessica | A07.3, A18.2 | Los cinco textos tal cual (403, 429, 503, API apagada, sin coincidencias) |
 
 Comprobación al implementar: `npm run build`, la prueba de desbordamiento de SP6-A11 en verde en 390/768/1366/1600 px, cero
-colores crudos y cero `dark:` (convenciones §8), y una captura en Vercel junto a la del diseño.
+colores crudos y cero `dark:` (convenciones §8), y una captura en Vercel **en claro y en oscuro** junto a la imagen del diseño
+(el diseño está dibujado en claro; el oscuro sale de los tokens).
