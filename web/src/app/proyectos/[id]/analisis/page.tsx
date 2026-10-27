@@ -202,8 +202,8 @@ export default function TableroAnalisisPage() {
             </div>
 
             {/* Esqueleto de tabla y detalle */}
-            <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-              <Card className="bg-superficie border-borde">
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+              <Card className="min-w-0 bg-superficie border-borde">
                 <CardHeader>
                   <Skeleton className="h-6 w-40" />
                 </CardHeader>
@@ -215,7 +215,7 @@ export default function TableroAnalisisPage() {
                 </CardContent>
               </Card>
 
-              <Card className="bg-superficie border-borde">
+              <Card className="min-w-0 bg-superficie border-borde">
                 <CardHeader>
                   <Skeleton className="h-6 w-36" />
                 </CardHeader>
@@ -287,14 +287,14 @@ export default function TableroAnalisisPage() {
               })}
             </div>
 
-            <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-              <Card className="animar-aparicion">
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+              <Card className="min-w-0 animar-aparicion">
                 <CardHeader>
                   <CardTitle>Hallazgos ({visibles.length})</CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-0 sm:p-6">
                   {visibles.length === 0 ? (
-                    <p className="text-cuerpo text-texto-suave">
+                    <p className="p-6 text-cuerpo text-texto-suave">
                       Sin hallazgos con este filtro.
                     </p>
                   ) : (
@@ -352,7 +352,7 @@ export default function TableroAnalisisPage() {
                 </CardContent>
               </Card>
 
-              <div className="space-y-6">
+              <div className="min-w-0 space-y-6">
                 {seleccionado ? (
                   <>
                     <DetalleHallazgo proyectoId={proyectoId} hallazgo={seleccionado} />
