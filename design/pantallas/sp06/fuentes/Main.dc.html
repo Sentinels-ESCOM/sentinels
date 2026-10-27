@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Tablero de hallazgos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EAF1F3}
+a{color:#123C4A}a:hover{color:#0C2C37}
+.trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</helmet>
+<div style="min-height: 1120px; background: #EAF1F3; color: #111827; font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif; font-size: 14px; line-height: 20px;">
+
+  <header style="height: 48px; background: #123C4A; color: #FFFFFF; display: flex; align-items: center; gap: 24px; padding: 0 24px; box-sizing: border-box;">
+    <div style="display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.7-7 9-4-1.3-7-4.5-7-9V6l7-3z"></path></svg>
+      Sentinels
+    </div>
+    <nav aria-label="Principal" style="display: flex; gap: 4px;">
+      <a href="#" aria-current="page" style="color: #FFFFFF; text-decoration: none; font-weight: 500; padding: 6px 10px; border-radius: 6px; background: rgba(255,255,255,0.10);">Proyectos</a>
+      <a href="#" style="color: #B9CED5; text-decoration: none; padding: 6px 10px; border-radius: 6px;">Ajustes</a>
+    </nav>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 16px;">
+      <span style="font-size: 12px; color: #B9CED5; font-variant-numeric: tabular-nums;">Consultas de IA hoy: <strong style="color: #FFFFFF; font-weight: 600;">16 de 20</strong></span>
+      <button type="button" style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; background: transparent; color: #FFFFFF; font: inherit; cursor: pointer;">usuario@example.com
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 24px 24px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px;">
+
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px;">
+      <div style="flex: 1 1 480px; min-width: 0;">
+        <a href="#" style="font-size: 12px; text-decoration: none; display: inline-flex; gap: 4px; align-items: center;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Prueba 2</a>
+        <h1 style="margin: 4px 0 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; color: #123C4A;">Tablero de hallazgos</h1>
+        <p style="margin: 2px 0 0; font-size: 12px; line-height: 16px; color: #475467; font-variant-numeric: tabular-nums;">Análisis del 26 oct 2026, 20:00 · 21 reglas evaluadas · motor <span style="font-family: 'IBM Plex Mono', ui-monospace, monospace;">0.1.0</span></p>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" style="height: 36px; padding: 0 14px; border: 1px dashed #8A5A12; border-radius: 8px; background: #FFFFFF; color: #111827; font: inherit; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;"><span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #8A5A12;">[IA]</span>Resumir con IA</button>
+        <button type="button" style="height: 36px; padding: 0 16px; border: 1px solid #0B7A66; border-radius: 8px; background: #19C7A5; color: #123C4A; font: inherit; font-weight: 600; cursor: pointer;">Analizar de nuevo</button>
+      </div>
+    </div>
+
+    <div role="toolbar" aria-label="Filtros" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 40px; padding: 4px; box-sizing: border-box; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; font-variant-numeric: tabular-nums;">
+      <div style="display: flex; flex-wrap: wrap; gap: 2px;" aria-label="Severidad">
+        <button type="button" aria-pressed="false" style="height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; font: inherit; display: inline-flex; align-items: center; gap: 6px; color: #111827; cursor: pointer;"><span aria-hidden="true" style="display: flex; gap: 1px;"><span style="width: 3px; height: 10px; background: #DC2626;"></span><span style="width: 3px; height: 10px; background: #DC2626;"></span><span style="width: 3px; height: 10px; background: #DC2626;"></span><span style="width: 3px; height: 10px; background: #DC2626;"></span></span><strong style="color: #DC2626;">1</strong>Crítica</button>
+        <button type="button" aria-pressed="false" style="height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; font: inherit; display: inline-flex; align-items: center; gap: 6px; color: #111827; cursor: pointer;"><span aria-hidden="true" style="display: flex; gap: 1px;"><span style="width: 3px; height: 10px; background: #C2410C;"></span><span style="width: 3px; height: 10px; background: #C2410C;"></span><span style="width: 3px; height: 10px; background: #C2410C;"></span><span style="width: 3px; height: 10px; background: #C9D2D8;"></span></span><strong style="color: #C2410C;">3</strong>Alta</button>
+        <button type="button" aria-pressed="false" style="height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; font: inherit; display: inline-flex; align-items: center; gap: 6px; color: #111827; cursor: pointer;"><span aria-hidden="true" style="display: flex; gap: 1px;"><span style="width: 3px; height: 10px; background: #A16207;"></span><span style="width: 3px; height: 10px; background: #A16207;"></span><span style="width: 3px; height: 10px; background: #C9D2D8;"></span><span style="width: 3px; height: 10px; background: #C9D2D8;"></span></span><strong style="color: #A16207;">16</strong>Media</button>
+        <button type="button" aria-pressed="false" style="height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; font: inherit; display: inline-flex; align-items: center; gap: 6px; color: #111827; cursor: pointer;"><span aria-hidden="true" style="display: flex; gap: 1px;"><span style="width: 3px; height: 10px; background: #4A6170;"></span><span style="width: 3px; height: 10px; background: #C9D2D8;"></span><span style="width: 3px; height: 10px; background: #C9D2D8;"></span><span style="width: 3px; height: 10px; background: #C9D2D8;"></span></span><strong style="color: #4A6170;">69</strong>Baja</button>
+      </div>
+      <span aria-hidden="true" style="width: 1px; height: 24px; background: #E5E7EB;"></span>
+      <div style="display: flex; flex-wrap: wrap; gap: 2px;" aria-label="Tipo de problema">
+        <button type="button" aria-pressed="true" style="height: 32px; padding: 0 10px; border: 1px solid #0B7A66; border-radius: 8px; background: #F0FDFA; font: inherit; font-weight: 500; color: #111827; cursor: pointer;"><strong>89</strong> Todos</button>
+        <button type="button" aria-pressed="false" style="height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; font: inherit; color: #111827; cursor: pointer;"><strong>52</strong> Buenas prácticas</button>
+        <button type="button" aria-pressed="false" style="height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; font: inherit; color: #111827; cursor: pointer;"><strong>37</strong> Seguridad</button>
+      </div>
+      <span style="margin-left: auto; padding: 0 12px; font-size: 12px; color: #475467;">Mostrando 89 de 89</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; align-items: start;">
+
+      <section aria-label="Hallazgos" style="min-width: 0; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; overflow: hidden;">
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums;">
+            <colgroup><col style="width: 96px"><col style="width: 30%"><col><col style="width: 76px"><col style="width: 132px"></colgroup>
+            <thead>
+              <tr style="height: 32px; background: #F9FAFB; border-bottom: 1px solid #E5E7EB; text-align: left; font-size: 12px; color: #475467;">
+                <th scope="col" aria-sort="descending" style="padding: 0 12px; font-weight: 500;">Severidad ↓</th>
+                <th scope="col" style="padding: 0 12px; font-weight: 500;">Archivo:línea</th>
+                <th scope="col" style="padding: 0 12px; font-weight: 500;">Hallazgo</th>
+                <th scope="col" style="padding: 0 12px; font-weight: 500;">Regla</th>
+                <th scope="col" style="padding: 0 12px; font-weight: 500;">Tipo</th>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{filas}}" as="f" hint-placeholder-count="14">
+                <tr style="height: 40px; border-bottom: 1px solid #E5E7EB; background: {{f.fondo}}; cursor: pointer;">
+                  <td style="padding: 0 12px;">
+                    <span style="display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 6px; border: 1px solid {{f.color}}; border-radius: 4px; background: #FFFFFF; color: {{f.color}}; font-size: 12px; font-weight: 500;"><span aria-hidden="true" style="display: flex; gap: 1px;"><span style="width: 3px; height: 10px; background: {{f.m1}};"></span><span style="width: 3px; height: 10px; background: {{f.m2}};"></span><span style="width: 3px; height: 10px; background: {{f.m3}};"></span><span style="width: 3px; height: 10px; background: {{f.m4}};"></span></span>{{f.sev}}</span>
+                  </td>
+                  <td class="trunc" title="{{f.archivo}}" style="padding: 0 12px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 13px; color: #123C4A;"><span style="color: #475467;">{{f.dir}}</span>{{f.base}}<span style="color: #111827;">:{{f.linea}}</span></td>
+                  <td class="trunc" title="{{f.mensaje}}" style="padding: 0 12px; color: #111827;">{{f.mensaje}}</td>
+                  <td style="padding: 0 12px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 13px; color: #344054;">{{f.regla}}</td>
+                  <td class="trunc" style="padding: 0 12px; font-size: 12px; color: #344054;" title="{{f.rf}}">{{f.tipo}}</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 12px; border-top: 1px solid #E5E7EB; font-size: 12px; color: #475467;">
+          <span>1–25 de 89</span>
+          <div style="display: flex; gap: 4px;">
+            <button type="button" disabled="" style="height: 28px; padding: 0 10px; border: 1px solid #E5E7EB; border-radius: 6px; background: #FFFFFF; color: #667085; font: inherit;">Anterior</button>
+            <button type="button" style="height: 28px; padding: 0 10px; border: 1px solid #7D8B96; border-radius: 6px; background: #FFFFFF; color: #111827; font: inherit; cursor: pointer;">Siguiente</button>
+          </div>
+        </div>
+      </section>
+
+      <aside aria-label="Detalle del hallazgo" style="min-width: 0; display: flex; flex-direction: column; gap: 16px; position: sticky; top: 16px;">
+        <section style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span style="display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 6px; border: 1px solid #A16207; border-radius: 4px; color: #A16207; font-size: 12px; font-weight: 500;"><span aria-hidden="true" style="display: flex; gap: 1px;"><span style="width: 3px; height: 10px; background: #A16207;"></span><span style="width: 3px; height: 10px; background: #A16207;"></span><span style="width: 3px; height: 10px; background: #C9D2D8;"></span><span style="width: 3px; height: 10px; background: #C9D2D8;"></span></span>Media</span>
+            <span style="font-size: 12px; color: #344054;">Buenas prácticas · RF-08 Docstrings faltantes</span>
+          </div>
+          <h2 style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; color: #111827;">Falta el docstring del módulo público</h2>
+          <p style="margin: 0; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 13px; line-height: 20px; color: #123C4A; overflow-wrap: anywhere;">AI103-Code-Samples/Agent-Fundamentals.py<span style="color: #111827;">:1</span></p>
+          <p style="margin: 0; color: #344054;">Missing docstring in public module</p>
+          <dl style="margin: 0; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 6px 12px; font-size: 14px;">
+            <dt style="color: #475467;">Regla</dt><dd style="margin: 0; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 13px;">D100</dd>
+            <dt style="color: #475467;">Instrumento</dt><dd style="margin: 0; display: flex; align-items: center; gap: 8px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 13px; color: #475467;"><span aria-hidden="true" style="width: 2px; height: 12px; background: #123C4A;"></span>regla · ruff 0.6.9</dd>
+            <dt style="color: #475467;">Motor</dt><dd style="margin: 0; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 13px;">0.1.0</dd>
+          </dl>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; padding-top: 4px;">
+            <button type="button" style="height: 36px; padding: 0 14px; border: 1px solid #0B7A66; border-radius: 8px; background: #19C7A5; color: #123C4A; font: inherit; font-weight: 600; cursor: pointer;">Explicar con IA</button>
+            <button type="button" style="height: 36px; padding: 0 14px; border: 1px solid #7D8B96; border-radius: 8px; background: #FFFFFF; color: #111827; font: inherit; font-weight: 500; cursor: pointer;">Proponer corrección</button>
+          </div>
+        </section>
+        <section style="background: #FFFFFF; border: 1px dashed #8A5A12; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #8A5A12;">[IA]</span>
+            <h3 style="margin: 0; font-size: 14px; font-weight: 600;">Explicación</h3>
+            <span style="margin-left: auto; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #475467;">gemini-3.5-flash-lite</span>
+          </div>
+          <p style="margin: 0; color: #344054;">Todavía no la pides. Usa una de tus 16 consultas de hoy.</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1366,"height":1120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const v = '#C9D2D8';
+    const critica = { sev: 'Crítica', color: '#DC2626', m1: '#DC2626', m2: '#DC2626', m3: '#DC2626', m4: '#DC2626' };
+    const alta = { sev: 'Alta', color: '#C2410C', m1: '#C2410C', m2: '#C2410C', m3: '#C2410C', m4: v };
+    const media = { sev: 'Media', color: '#A16207', m1: '#A16207', m2: '#A16207', m3: v, m4: v };
+    const baja = { sev: 'Baja', color: '#4A6170', m1: '#4A6170', m2: v, m3: v, m4: v };
+    const base = [
+      [critica, 'AI103-Code-Samples/agents/', 'planner_with_a_long_name.py', 26, 'Use of `eval` on a function parameter', 'RF13', 'Seguridad', 'RF-13 Inyección de código'],
+      [alta, 'AI103-Code-Samples/', 'Agent-Fundamentals.py', 13, 'Possible SQL injection: query built by concatenation', 'S608', 'Seguridad', 'RF-14 Inyección SQL'],
+      [alta, 'AI103-Code-Samples/', 'Agent-Fundamentals.py', 16, 'Hardcoded secret detected: ghp_****************', 'RF15', 'Seguridad', 'RF-15 Secretos en el código'],
+      [alta, 'AI103-Code-Samples/', 'tools.py', 40, '`random` used to build a token', 'RF16', 'Seguridad', 'RF-16 Funciones inseguras'],
+      [media, 'AI103-Code-Samples/', 'Agent-Fundamentals.py', 1, 'Missing docstring in public module', 'D100', 'Buenas prácticas', 'RF-08 Docstrings faltantes'],
+      [baja, 'AI103-Code-Samples/', 'Agent-Fundamentals.py', 4, 'Line too long (122 > 99)', 'E501', 'Buenas prácticas', 'RF-09 Formato'],
+      [baja, 'AI103-Code-Samples/', 'Agent-Fundamentals.py', 10, 'Line too long (125 > 99)', 'E501', 'Buenas prácticas', 'RF-09 Formato'],
+      [baja, 'AI103-Code-Samples/', 'Agent-Fundamentals.py', 20, 'Variable name `myVar` should be snake_case', 'N806', 'Buenas prácticas', 'RF-07 Nombres'],
+      [baja, 'AI103-Code-Samples/agents/', 'planner_with_a_long_name.py', 31, 'Function is too complex (14 > 10)', 'C901', 'Buenas prácticas', 'RF-10 Complejidad'],
+      [baja, 'AI103-Code-Samples/', 'tools.py', 7, 'Imported but unused: `os`', 'F401', 'Buenas prácticas', 'RF-11 Código muerto'],
+      [baja, 'AI103-Code-Samples/', 'tools.py', 12, 'Line too long (104 > 99)', 'E501', 'Buenas prácticas', 'RF-09 Formato'],
+      [baja, 'AI103-Code-Samples/', 'main.py', 3, 'Missing docstring in public function', 'D103', 'Buenas prácticas', 'RF-08 Docstrings faltantes'],
+      [baja, 'AI103-Code-Samples/', 'main.py', 18, 'Local variable `tmp` is assigned but never used', 'F841', 'Buenas prácticas', 'RF-11 Código muerto'],
+      [baja, 'AI103-Code-Samples/', 'main.py', 22, 'Line too long (101 > 99)', 'E501', 'Buenas prácticas', 'RF-09 Formato']
+    ];
+    const filas = base.map((r, i) => ({ ...r[0], dir: r[1], base: r[2], linea: r[3], archivo: r[1] + r[2] + ':' + r[3], mensaje: r[4], regla: r[5], tipo: r[6], rf: r[7], fondo: i === 4 ? '#F0FDFA' : '#FFFFFF' }));
+    return { filas };
+  }
+}
+</script>
+</body>
+</html>

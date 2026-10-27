@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Estados de la IA</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EAF1F3}
+</style>
+</helmet>
+<div style="width: 1366px; min-height: 860px; box-sizing: border-box; padding: 40px 48px; background: #EAF1F3; color: #111827; font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif; font-size: 14px; line-height: 20px; display: flex; flex-direction: column; gap: 24px;">
+  <div>
+    <h1 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; color: #123C4A;">Estados de «Resumir con IA» y «Probar una regla»</h1>
+    <p style="margin: 4px 0 0; color: #475467; max-width: 80ch;">Mismo texto en los dos lugares. El mensaje ocupa el sitio del resultado; el tablero y la lista siguen usables. Ninguno muestra datos inventados.</p>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;">
+    <sc-for list="{{estados}}" as="e" hint-placeholder-count="5">
+      <section style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #475467;">{{e.codigo}}</span>
+          <h2 style="margin: 0; font-size: 15px; line-height: 20px; font-weight: 600;">{{e.titulo}}</h2>
+        </div>
+        <p style="margin: 0; color: #344054;">{{e.texto}}</p>
+        <sc-if value="{{e.boton}}" hint-placeholder-val="{{true}}">
+          <div><button type="button" style="height: 36px; padding: 0 14px; border: 1px solid #7D8B96; border-radius: 8px; background: #FFFFFF; color: #111827; font: inherit; font-weight: 500; cursor: pointer;">{{e.boton}}</button></div>
+        </sc-if>
+      </section>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1366,"height":860}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const estados = [
+      { codigo: '403', titulo: 'Falta aceptar el envío a la IA', texto: 'Para usar la IA en este proyecto, primero revisa qué se envía al proveedor y acéptalo. Sin eso, el tablero muestra solo lo que detectó el motor.', boton: 'Revisar y aceptar' },
+      { codigo: '429', titulo: 'Ya usaste tus consultas de hoy', texto: 'Usaste las 20 consultas de IA de hoy. Mañana vuelves a tener 20. Lo que detectó el motor sigue disponible.', boton: '' },
+      { codigo: '503', titulo: 'El servicio de IA no respondió', texto: 'El proveedor del modelo no contestó. Inténtalo de nuevo en unos minutos; lo que detectó el motor sigue disponible.', boton: 'Reintentar' },
+      { codigo: 'red', titulo: 'No se pudo conectar con la API', texto: 'No se pudo conectar con la API. Verifica que esté disponible e inténtalo de nuevo.', boton: 'Reintentar' },
+      { codigo: '0', titulo: 'Sin coincidencias', texto: 'La IA no encontró lugares donde la regla deje de cumplirse. Eso no prueba que se cumpla en todo el proyecto: revisa los archivos que más importan.', boton: '' }
+    ];
+    return { estados };
+  }
+}
+</script>
+</body>
+</html>
