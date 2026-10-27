@@ -17,7 +17,7 @@ y él lo sube (se anota quién y por qué).
 
 | Cuándo | Qué |
 |---|---|
-| **Miércoles 28-oct 14:00** | **Diseños de Luis** en `design/pantallas/sp06/` (tablero, encabezado y menú, resumen del agente, reglas de negocio, probar una regla, comparación de modelos): cada pantalla con su liga al diseño y su especificación |
+| **Miércoles 28-oct 14:00** | **Diseños de Luis** en `design/pantallas/sp06/` (tablero, encabezado y menú, resumen del agente, reglas de negocio, probar una regla, comparación de modelos): cada pantalla con su imagen (`imagenes/`), su fuente (`fuentes/`) y su especificación; el lienzo también se comparte por el grupo |
 | **Jueves 29-oct 20:00** | Las piezas de las que dependen otros (🕗 en la tabla): primitivas de maquetación integradas (Mau), contrato v0.5 (Jessica), encabezado y menú unificados (Jorge), conjunto de evaluación v2 (Mariana), API del agente con proveedor simulado (Luis) |
 | **Viernes 30-oct 18:00** | **Reunión del equipo completo por Google Meet** (20–30 min): qué llegó el jueves, qué bloquea, % real. Convoca Luis; la registra María Fernanda (SP6-A23) |
 | **Sábado 31-oct 20:00** | **Todo lo demás.** Es la fecha que manda |
@@ -101,7 +101,8 @@ este sprint · pruebas de estrés y carga: la profesora dijo que no son el objet
 8. Si una subactividad no se puede hacer, **escribe por qué** en tu archivo antes del corte.
 9. **`web/src/app/globals.css` no se edita a mano**: se genera desde `design/tokens/` con `npm run tokens`.
 10. **Una pantalla se implementa como está en su diseño** (`design/pantallas/sp06/`): mismos textos, mismo orden, mismos
-    componentes. Lo que no se pueda, se pregunta a Luis **antes** de cambiarlo, por escrito.
+    componentes. Lo que no se pueda, se pregunta a Luis **antes** de cambiarlo, por escrito. Cada pantalla se entrega con su captura
+    **en claro y en oscuro**, junto a la imagen del diseño (el diseño está dibujado en claro; el oscuro sale de los tokens).
 11. **Una captura cuenta si muestra la barra de direcciones y no está editada** (sin recortes ni texto agregado).
 
 ## Orden de integración (web)
@@ -209,7 +210,7 @@ este sprint · pruebas de estrés y carga: la profesora dijo que no son el objet
 |---|---|
 | A18.1 | En «Reglas de negocio», el campo «Probar una regla ahora» y su resultado como en el diseño: cada coincidencia con archivo:línea, razón y la marca `[IA]` con el modelo; nada se suma al tablero |
 | A18.2 | Sin aceptación, sin cuota, con la API apagada o sin coincidencias, el mensaje del diseño (no una lista vacía muda) |
-| A18.3 | `toribio-regla-ahora-s6.md` con capturas en Vercel de una regla con coincidencias y una sin ellas |
+| A18.3 | `toribio-regla-ahora-s6.md` con capturas en Vercel, en claro y en oscuro, de una regla con coincidencias y una sin ellas |
 **No incluye:** la API (A25).
 
 **SP6-A19 · Arrastre de SP5-A19.3: «reducir movimiento», con evidencia válida** — Jessica · S
@@ -232,7 +233,7 @@ este sprint · pruebas de estrés y carga: la profesora dijo que no son el objet
 | Sub | Se da por hecho cuando… |
 |---|---|
 | A36.1 🕗 | El menú del correo lleva cuenta, «Ajustes» y «Salir»; **el selector de tema sale del menú** y queda solo en `/ajustes` (`grep SelectorTema web/src` fuera de Ajustes y `/diseno` = 0) |
-| A36.2 | El encabezado en teléfono (390 px) se ve como en el diseño, sin salirse de la ventana (A11 en verde) |
+| A36.2 | El encabezado en teléfono (390 px) se ve como en el diseño, sin salirse de la ventana (A11 en verde); capturas del encabezado, el menú y Ajustes en claro y en oscuro |
 | A36.3 | `design/sistema.md` §4 dice que el selector de tema vive en Ajustes (hoy dice «en el menú del usuario»), en el mismo PR |
 **No incluye:** otras opciones en Ajustes.
 
@@ -249,7 +250,7 @@ este sprint · pruebas de estrés y carga: la profesora dijo que no son el objet
 | A15.1 | El tablero como en el diseño, con `ListaDetalle` (A12): en 1366 px se ven a la vez severidad, archivo:línea, mensaje y tipo de cada hallazgo, y el detalle a la derecha |
 | A15.2 | En teléfono la lista y el detalle van uno debajo del otro y la tira de severidades no se sale de la ventana (A11 en verde en 390 px) |
 | A15.3 | Los conteos por severidad y por tipo siguen coincidiendo con la lista (RF-25) y el filtro sigue funcionando, con su prueba |
-| A15.4 | `valois-tablero-s6.md` con capturas en Vercel en 1366 px y en teléfono |
+| A15.4 | `valois-tablero-s6.md` con capturas en Vercel en 1366 px y en teléfono, cada una en claro y en oscuro |
 **No incluye:** el resumen del agente (A07).
 
 **SP6-A17 · Pantalla de carga de código: en español y con el sistema de diseño** — Juan José · M · rama `feat/plataforma/carga-s6`
@@ -271,7 +272,7 @@ este sprint · pruebas de estrés y carga: la profesora dijo que no son el objet
 |---|---|
 | A21.1 | La pantalla «Reglas de negocio» del diseño: cada regla con su **texto completo** y **la frase del contexto de la que salió** (RF-32), no solo su identificador |
 | A21.2 | Sin contexto procesado, el estado vacío del diseño con el botón para procesarlo |
-| A21.3 | `gonzalez-reglas-s6.md` con capturas en Vercel |
+| A21.3 | `gonzalez-reglas-s6.md` con capturas en Vercel en claro y en oscuro |
 **No incluye:** «Probar una regla ahora» (A18).
 
 **SP6-A27 · Arrastre de SP5-A11.1 y A11.3: GitHub con tu cuenta, recorrido completo** — Diego · M
