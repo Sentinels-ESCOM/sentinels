@@ -7,6 +7,21 @@
 - **Fuente de los criterios:** `Sentinels_Sprint-02_Documento-BORRADOR.pdf`, sección 4.1.1: RF-04 (p. 4), RF-13 a RF-16 (p. 6) y RF-25 (p. 11); sección 4.2: RN-02 (p. 14). Indicaciones de la profesora del 20 de octubre (guía del Sprint 5, sección 1.1). Los escenarios AC-S5-01 a 05 refinan las pruebas v0 PA-13 a PA-16 (sección 7.3, p. 31).
 - **Lo usa:** SP5-A29 (ejecución el lunes 26-oct en la web desplegada) y la demo del martes 27-oct.
 
+## Subactividades
+
+| Id | Se da por hecha cuando… | Estado | Evidencia |
+|---|---|---|---|
+| A16.1 | Un escenario por RF-13 a RF-16 (con el criterio citado) y uno de RF-15 que comprueba que el secreto no se ve completo | ✓ | Sección 3, AC-S5-01 a AC-S5-05 |
+| A16.2 | Un escenario de RF-25 (los conteos por tipo coinciden con la lista) y uno de GitHub con cuenta (repositorio privado autorizado) | ✓ | Sección 4, AC-S5-06 y AC-S5-07 |
+| A16.3 | Columna «resultado» vacía, lista para A29 | ✓ | Todas las tablas y la sección 5 |
+
+**No incluye:** escenarios de la corrección propuesta (SP5-A31, Mariana); dependencias vulnerables (RF-17, fuera del Sprint 5); medir el 90 % de detección sobre el corpus etiquetado, que mide Sergio en `vera-seguridad-s5.md` (SP5-A01.5) con el corpus de Mariana (SP5-A04).
+
+**Alcance de los criterios.** Los criterios de RF-13 a RF-16 se expresan como porcentaje sobre el corpus etiquetado; esa medición es de SP5-A01.5. Estos escenarios comprueban desde la web lo que el criterio implica para un usuario: cada defecto sembrado aparece con su archivo, línea, RF, tipo «Seguridad», severidad (crítica o alta, RN-02) e instrumento; los casos frontera no se marcan, y el archivo limpio no produce hallazgos (0 falsos positivos).
+
+**Seguridad de la prueba.** El código del proyecto de aceptación es peligroso a propósito (`eval(input())`, `os.system`, `pickle.loads`): **se sube y se analiza como texto, nunca se ejecuta** (guía del Sprint 5, sección 8.1). Los secretos son inventados, con formato real; ninguno es una llave verdadera (sección 8.2).
+
+---
 
 ## 1 · El proyecto de aceptación
 
@@ -60,7 +75,7 @@ En todos los escenarios de RF-13 a RF-16 el resultado esperado incluye, además 
 | Precondición | Común: proyecto `Aceptación S5` con `proyecto_aceptacion_s5.zip` cargado y analizado (pasos comunes 1–4). |
 | Pasos | 1. Abrir `/proyectos/[id]/analisis` del proyecto `Aceptación S5`.<br>2. Filtrar el tablero por el tipo «Seguridad».<br>3. Localizar los renglones del archivo `rf13_inyeccion.py`.<br>4. Abrir el detalle del renglón de la línea 10. |
 | Resultado esperado | Aparecen tres hallazgos RF-13 de tipo «Seguridad» en `rf13_inyeccion.py`: línea 10 (`eval(input())`) con severidad **crítica**, línea 15 (`os.system` con un parámetro) y línea 20 (`subprocess.run(..., shell=True)` con `sys.argv`), cada uno con su regla de origen e instrumento con versión. La línea 25 (`eval("1 + 1")`) **no aparece como crítica**: según SP5-A01.2 no se marca; según el criterio de RF-13 podría aparecer con severidad baja. Cualquiera de las dos cumple; aparecer como crítica o alta es **Falla**. |
-| Resultado | |
+| Resultado | **Falla**. Aparecen 2 de los 3 hallazgos RF-13 esperados: rf13_inyeccion.py:10 (eval sobre input()) y :20 (subprocess con shell=True sobre sys.argv), los dos con severidad crítica. Falta rf13_inyeccion.py:15: os.system("ls " + carpeta), donde carpeta es un parámetro de la función, caso que SP5-A01 indica marcar. El caso frontera eval("1 + 1") (l. 25) no se marca, como se esperaba. (capturas [AC-S5-01.jpeg](capturas-aceptacion-s5/AC-S5-01.jpeg)) |
 
 ### AC-S5-02 · Inyección SQL
 
@@ -72,7 +87,7 @@ En todos los escenarios de RF-13 a RF-16 el resultado esperado incluye, además 
 | Precondición | Común: proyecto `Aceptación S5` con `proyecto_aceptacion_s5.zip` cargado y analizado (pasos comunes 1–4). |
 | Pasos | 1. Abrir `/proyectos/[id]/analisis` del proyecto `Aceptación S5`.<br>2. Filtrar el tablero por el tipo «Seguridad».<br>3. Localizar los renglones del archivo `rf14_sql.py`. |
 | Resultado esperado | Aparecen tres hallazgos RF-14 de tipo «Seguridad» en `rf14_sql.py`: línea 6 (consulta armada con `+`), línea 11 (con f-string) y línea 16 (con `%`), con severidad crítica o alta. No aparece hallazgo en la línea 21 (`execute` con parámetros, caso frontera). |
-| Resultado | |
+| Resultado | **Pasa**. Aparecen tres hallazgos RF-14 de tipo «Seguridad» en `rf14_sql.py`: línea 6 (consulta armada con `+`), línea 11 (con f-string) y línea 16 (con `%`), con severidad crítica o alta. No aparece hallazgo en la línea 21 (`execute` con parámetros, caso frontera). (capturas [AC-S5-02.jpeg](capturas-aceptacion-s5/AC-S5-02.jpeg)) |
 
 ### AC-S5-03 · Secretos escritos en el código
 
@@ -84,7 +99,7 @@ En todos los escenarios de RF-13 a RF-16 el resultado esperado incluye, además 
 | Precondición | Común: proyecto `Aceptación S5` con `proyecto_aceptacion_s5.zip` cargado y analizado (pasos comunes 1–4). |
 | Pasos | 1. Abrir `/proyectos/[id]/analisis` del proyecto `Aceptación S5`.<br>2. Filtrar el tablero por el tipo «Seguridad».<br>3. Localizar los renglones del archivo `rf15_secretos.py`. |
 | Resultado esperado | Aparecen cuatro hallazgos RF-15 de tipo «Seguridad» en `rf15_secretos.py`: línea 5 (token `ghp_…`, por patrón), línea 6 (llave `AKIA…`, por patrón), línea 7 (`password = "…"`, por patrón) y línea 8 (clave de aspecto aleatorio, por entropía), con severidad crítica o alta. No aparecen hallazgos en la línea 10 (`os.environ.get(...)`) ni en la línea 11 (cadena larga que no es secreto). |
-| Resultado | |
+| Resultado | **Pasa**. Aparecen cuatro hallazgos RF-15 de tipo «Seguridad» en `rf15_secretos.py`: línea 5 (token `ghp_…`, por patrón), línea 6 (llave `AKIA…`, por patrón), línea 7 (`password = "…"`, por patrón) y línea 8 (clave de aspecto aleatorio, por entropía), con severidad crítica o alta. No aparecen hallazgos en la línea 10 (`os.environ.get(...)`) ni en la línea 11 (cadena larga que no es secreto). (capturas [AC-S5-03.jpeg](capturas-aceptacion-s5/AC-S5-03.jpeg)) |
 
 ### AC-S5-04 · El secreto nunca se ve completo
 
@@ -96,7 +111,7 @@ En todos los escenarios de RF-13 a RF-16 el resultado esperado incluye, además 
 | Precondición | Común: proyecto `Aceptación S5` con `proyecto_aceptacion_s5.zip` cargado y analizado (pasos comunes 1–4). |
 | Pasos | 1. En el tablero, revisar el mensaje de los cuatro hallazgos RF-15 de `rf15_secretos.py`.<br>2. Abrir el detalle del hallazgo de la línea 5.<br>3. En la página del tablero y en la del detalle, buscar con Ctrl+F cada valor completo: `SentinelsPruebaFalsa0000000000000000`, `EJEMPLOFALSO1234`, `Contrasena-de-prueba-123` y `x9Fq2LmZ7vTr4KpW8sYb3NcD6hJ1gQe5Ru0Va`. |
 | Resultado esperado | Pasos 1 y 2: cada secreto aparece enmascarado (por ejemplo `ghp_****…00`), con a lo más unos pocos caracteres visibles. Paso 3: la búsqueda de cada valor completo da **0 coincidencias** en las dos páginas. Si algún valor completo aparece en cualquier parte de la página, es **Falla**. |
-| Resultado | |
+| Resultado | **Pasa**. Pasos 1 y 2: cada secreto aparece enmascarado (por ejemplo `ghp_****…00`), con a lo más unos pocos caracteres visibles. Paso 3: la búsqueda de cada valor completo da **0 coincidencias** en las dos páginas. (capturas [AC-S5-04-a.jpeg](capturas-aceptacion-s5/AC-S5-04-a.jpeg) · [AC-S5-04-b.jpeg](capturas-aceptacion-s5/AC-S5-04-b.jpeg) · [AC-S5-04-c.jpeg](capturas-aceptacion-s5/AC-S5-04-c.jpeg) · [AC-S5-04-d.jpeg](capturas-aceptacion-s5/AC-S5-04-d.jpeg) · [AC-S5-04-e.jpeg](capturas-aceptacion-s5/AC-S5-04-e.jpeg)) |
 
 ### AC-S5-05 · Deserialización y funciones inseguras
 
@@ -108,7 +123,7 @@ En todos los escenarios de RF-13 a RF-16 el resultado esperado incluye, además 
 | Precondición | Común: proyecto `Aceptación S5` con `proyecto_aceptacion_s5.zip` cargado y analizado (pasos comunes 1–4). |
 | Pasos | 1. Abrir `/proyectos/[id]/analisis` del proyecto `Aceptación S5`.<br>2. Filtrar el tablero por el tipo «Seguridad».<br>3. Localizar los renglones del archivo `rf16_inseguro.py`.<br>4. Revisar la columna de regla de cada renglón. |
 | Resultado esperado | Aparecen cuatro hallazgos RF-16 de tipo «Seguridad» en `rf16_inseguro.py`: línea 13 (`pickle.loads` sobre datos recibidos), línea 18 (`yaml.load` sin Loader), línea 23 (`hashlib.md5` para contraseña) y línea 28 (`random` para un token), con severidad crítica o alta. **Cada renglón muestra la regla que lo originó**, como pide el criterio. No aparece hallazgo en la línea 33 (`yaml.safe_load`). |
-| Resultado | |
+| Resultado | **Falla**. Aparecen 3 de los 4 hallazgos RF-16 esperados en `rf16_inseguro.py`, todos de tipo «Seguridad» con severidad alta y su regla de origen: línea 13 (`pickle.loads`, regla propia pickle-dato-externo), línea 18 (`yaml.load` sin Loader, regla propia yaml-load-sin-loader) y línea 23 (`hashlib.md5` para contraseña, regla propia hash-debil-contrasena). Falta la línea 28 (`random.choice` para generar un token): el panel «Por regla» no muestra ninguna regla de `random`, aunque SP5-A01.4 pide marcar «random para tokens». El caso frontera `yaml.safe_load` (línea 33) no se marca, como se esperaba. (capturas [AC-S5-05-a.jpeg](capturas-aceptacion-s5/AC-S5-05-a.jpeg)) |
 
 ---
 
@@ -124,7 +139,7 @@ En todos los escenarios de RF-13 a RF-16 el resultado esperado incluye, además 
 | Precondición | Común: proyecto `Aceptación S5` con `proyecto_aceptacion_s5.zip` cargado y analizado (pasos comunes 1–4). |
 | Pasos | 1. Sin filtro, anotar el total del tablero, el conteo por tipo (Buenas prácticas · Seguridad) y el conteo por RF con su nombre.<br>2. Contar los renglones de la lista y revisar que cada uno muestra su tipo y su mensaje.<br>3. Filtrar por «Seguridad» y contar los renglones.<br>4. Filtrar por «Buenas prácticas» y contar los renglones. |
 | Resultado esperado | Paso 1: el total es igual a la suma de los tipos y a la suma de los RF; cada RF aparece con su nombre. Paso 2: total = renglones de la lista; cada renglón muestra tipo y mensaje. Paso 3: con este proyecto, **Seguridad = 14** (RF-13: 3, RF-14: 3, RF-15: 4, RF-16: 4) y los renglones filtrados son 14. Paso 4: **Buenas prácticas = 0** y la lista filtrada queda vacía. Si los números esperados de RF-13 a RF-16 no coinciden por un hallazgo faltante o extra, se anota aquí y en el escenario de su RF. |
-| Resultado | |
+| Resultado | **Falla**. Los números no coinciden con los esperados: Seguridad = 12 (se esperaban 14) y Buenas prácticas = 4 (se esperaban 0). Sí se cumple el criterio de RF-25: los conteos coinciden con la lista (total = 16 hallazgos y 16 renglones; Buenas prácticas 4 + Seguridad 12 = 16; por RF de seguridad 2 + 3 + 4 + 3 = 12), y cada renglón muestra su tipo y su mensaje. Causas de la diferencia: en Seguridad faltan `rf13_inyeccion.py:15` y `rf16_inseguro.py:28` (ver AC-S5-01 y AC-S5-05); en Buenas prácticas aparecen 3 hallazgos ruff E501 (`limpio.py:18`, `rf15_secretos.py:11` y `:16`) porque el motor desplegado usa un límite de línea de 88 caracteres en lugar de los 99 de SP4-A01, y 1 hallazgo RF-07 en `rf15_secretos.py:7` (constante `password` en minúsculas), que es correcto y no se había previsto en el resultado esperado. (capturas [AC-S5-06-a.jpeg](capturas-aceptacion-s5/AC-S5-06-a.jpeg)) |
 
 ### AC-S5-07 · GitHub con cuenta: repositorio privado autorizado
 
@@ -136,7 +151,7 @@ En todos los escenarios de RF-13 a RF-16 el resultado esperado incluye, además 
 | Precondición | Cuenta **A** con un proyecto nuevo `Prueba GitHub S5`. Cuenta de GitHub de prueba con acceso al repositorio privado de prueba del equipo y al menos a otro repositorio que **no** se autoriza. |
 | Pasos | 1. En `/proyectos/[id]`, pestaña «GitHub», pulsar «Conectar GitHub».<br>2. En GitHub, autorizar **solo** el repositorio privado de prueba del equipo.<br>3. De regreso en la web, revisar la lista de repositorios.<br>4. Pulsar «Cargar» sobre el repositorio privado de prueba.<br>5. Revisar la tabla de archivos.<br>6. Buscar con Ctrl+F en la página un fragmento de token (`ghu_`, `gho_` o `ghs_`). |
 | Resultado esperado | Paso 3: la lista muestra **solo** el repositorio autorizado, marcado como privado; el repositorio no autorizado no aparece. Pasos 4 y 5: se cargan los archivos del repositorio con su conteo de líneas, sin error. Paso 6: 0 coincidencias (el token nunca llega a la web). Si GitHub no está conectado, la web ofrece «Conectar GitHub» con un mensaje en español, no una lista vieja. |
-| Resultado | |
+| Resultado | **Falla**. Pasos 1 y 2: «Conectar GitHub» abre la autorización de GitHub y se autoriza solo el repositorio privado de prueba. Paso 3: de regreso en la web, la pestaña «Repositorio GitHub» no muestra la lista de repositorios; aparece el aviso «No se pudo consultar GitHub: La conexión con GitHub no está configurada en el servidor.» con el botón «Reintentar». El mensaje está en español y no muestra una lista vieja; la carga por URL pública sigue disponible. Los pasos 4 a 6 (cargar el repositorio privado y comprobar que el token no aparece) no se pudieron ejecutar. (capturas [AC-S5-07-a.jpeg](capturas-aceptacion-s5/AC-S5-07-a.jpeg) · [AC-S5-07-b.jpeg](capturas-aceptacion-s5/AC-S5-07-b.jpeg) · [AC-S5-07-c.jpeg](capturas-aceptacion-s5/AC-S5-07-c.jpeg) · [AC-S5-07-d.jpeg](capturas-aceptacion-s5/AC-S5-07-d.jpeg) · [AC-S5-07-e.jpeg](capturas-aceptacion-s5/AC-S5-07-e.jpeg) · [AC-S5-07-f.jpeg](capturas-aceptacion-s5/AC-S5-07-f.jpeg) · [AC-S5-07-g.jpeg](capturas-aceptacion-s5/AC-S5-07-g.jpeg) · [AC-S5-07-h.jpeg](capturas-aceptacion-s5/AC-S5-07-h.jpeg) · [AC-S5-07-i.jpeg](capturas-aceptacion-s5/AC-S5-07-i.jpeg)) |
 
 ---
 
@@ -144,15 +159,15 @@ En todos los escenarios de RF-13 a RF-16 el resultado esperado incluye, además 
 
 | Id | RF/RN | Escenario | Resultado | Captura | Si falla: qué se vio · a quién le toca |
 |---|---|---|---|---|---|
-| AC-S5-01 | RF-13 | Inyección de código | | | |
-| AC-S5-02 | RF-14 | Inyección SQL | | | |
-| AC-S5-03 | RF-15 | Secretos | | | |
-| AC-S5-04 | RF-15 | Secreto enmascarado | | | |
-| AC-S5-05 | RF-16 | Deserialización y funciones inseguras | | | |
-| AC-S5-06 | RF-25 | Conteos por tipo = lista | | | |
-| AC-S5-07 | RF-04 | GitHub con cuenta | | | |
+| AC-S5-01 | RF-13 | Inyección de código | **Falla** | [AC-S5-01.jpeg](capturas-aceptacion-s5/AC-S5-01.jpeg) | Falta `rf13_inyeccion.py:15` (`os.system` con un parámetro) · Sergio (SP5-A01) |
+| AC-S5-02 | RF-14 | Inyección SQL | **Pasa** | [AC-S5-02.jpeg](capturas-aceptacion-s5/AC-S5-02.jpeg) |  |
+| AC-S5-03 | RF-15 | Secretos | **Pasa** | [AC-S5-03.jpeg](capturas-aceptacion-s5/AC-S5-03.jpeg) |  |
+| AC-S5-04 | RF-15 | Secreto enmascarado | **Pasa** | [AC-S5-04-a.jpeg](capturas-aceptacion-s5/AC-S5-04-a.jpeg) · [AC-S5-04-b.jpeg](capturas-aceptacion-s5/AC-S5-04-b.jpeg) · [AC-S5-04-c.jpeg](capturas-aceptacion-s5/AC-S5-04-c.jpeg) · [AC-S5-04-d.jpeg](capturas-aceptacion-s5/AC-S5-04-d.jpeg) · [AC-S5-04-e.jpeg](capturas-aceptacion-s5/AC-S5-04-e.jpeg) |  |
+| AC-S5-05 | RF-16 | Deserialización y funciones inseguras | **Falla** | [AC-S5-05-a.jpeg](capturas-aceptacion-s5/AC-S5-05-a.jpeg) | Falta `rf16_inseguro.py:28` (`random` para un token) · Sergio (SP5-A01) |
+| AC-S5-06 | RF-25 | Conteos por tipo = lista | **Falla** | [AC-S5-06-a.jpeg](capturas-aceptacion-s5/AC-S5-06-a.jpeg) | Seguridad 12 y Buenas prácticas 4, en vez de 14 y 0 · Juan José (SP5-A05) · Jessica (SP5-A36) · Sergio (SP5-A01, límite de línea) |
+| AC-S5-07 | RF-04 | GitHub con cuenta | **Falla** | [AC-S5-07-a.jpeg](capturas-aceptacion-s5/AC-S5-07-a.jpeg) · [AC-S5-07-b.jpeg](capturas-aceptacion-s5/AC-S5-07-b.jpeg) · [AC-S5-07-c.jpeg](capturas-aceptacion-s5/AC-S5-07-c.jpeg) · [AC-S5-07-d.jpeg](capturas-aceptacion-s5/AC-S5-07-d.jpeg) · [AC-S5-07-e.jpeg](capturas-aceptacion-s5/AC-S5-07-e.jpeg) · [AC-S5-07-f.jpeg](capturas-aceptacion-s5/AC-S5-07-f.jpeg) · [AC-S5-07-g.jpeg](capturas-aceptacion-s5/AC-S5-07-g.jpeg) · [AC-S5-07-h.jpeg](capturas-aceptacion-s5/AC-S5-07-h.jpeg) · [AC-S5-07-i.jpeg](capturas-aceptacion-s5/AC-S5-07-i.jpeg) | La API no tiene configurada la conexión con GitHub · Juan José (SP5-A10) · Luis Fernando (secretos en Render) |
 
-**Resumen:** __ de 7 pasan · __ fallan · __ no se pudieron.
+**Resumen:** 3 de 7 pasan · 4 fallan · 0 no se pudieron.
 
 ---
 
