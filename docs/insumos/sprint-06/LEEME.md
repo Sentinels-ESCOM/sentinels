@@ -17,7 +17,7 @@ y él lo sube (se anota quién y por qué).
 
 | Cuándo | Qué |
 |---|---|
-| **Miércoles 28-oct 14:00** | **Diseños de Luis** en `design/pantallas/sp06/` (tablero, encabezado y menú, resumen del agente, reglas de negocio, probar una regla, comparación de modelos): cada pantalla con su liga al diseño y su especificación |
+| **Miércoles 28-oct 14:00** | **Diseños de Luis** en `design/pantallas/sp06/` (tablero, encabezado y menú, resumen del agente, reglas de negocio, probar una regla, comparación de modelos): cada pantalla con su imagen (`imagenes/`), su fuente (`fuentes/`) y su especificación; el lienzo también se comparte por el grupo |
 | **Jueves 29-oct 20:00** | Las piezas de las que dependen otros (🕗 en la tabla): primitivas de maquetación integradas (Mau), contrato v0.5 (Jessica), encabezado y menú unificados (Jorge), conjunto de evaluación v2 (Mariana), API del agente con proveedor simulado (Luis) |
 | **Viernes 30-oct 18:00** | **Reunión del equipo completo por Google Meet** (20–30 min): qué llegó el jueves, qué bloquea, % real. Convoca Luis; la registra María Fernanda (SP6-A23) |
 | **Sábado 31-oct 20:00** | **Todo lo demás.** Es la fecha que manda |

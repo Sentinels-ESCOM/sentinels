@@ -8,6 +8,38 @@ modo oscuro sale solo.
 
 Lienzo: «Sentinels · Pantallas del Sprint 6» (Luis lo comparte con cada quien; la liga va en el grupo, no en el repo).
 
+## Dónde está el diseño — aquí, en el repo
+
+| Qué | Dónde | Para qué |
+|---|---|---|
+| Una imagen por pantalla, a su tamaño real (1366 px de ancho; el teléfono, 390 px) | `imagenes/*.png` | Es lo que se implementa. Ábrela junto a tu pantalla y compara |
+| Los archivos del lienzo | `fuentes/*.dc.html` y `fuentes/canvas.json` | Solo para consultar textos, espacios y colores exactos (ábrelos como texto). **No se importan al código** |
+| Reglas de uso de los tokens | `../../sistema.md` y `../../componentes.md` | Qué token y qué componente usar |
+
+Las imágenes son una exportación del lienzo del 27-oct (S023), con la tipografía del diseño (IBM Plex Sans y Mono). Si
+una imagen y el lienzo no coinciden, manda el lienzo y se avisa a Luis. Si Luis cambia un diseño, cambia aquí la imagen y
+la fuente en el mismo PR, y avisa a quien lo implementa.
+
+### Tablero de hallazgos · laptop (SP6-A15 · Juan José)
+![Tablero de hallazgos, laptop](imagenes/tablero-laptop.png)
+
+### Tablero de hallazgos · teléfono (SP6-A15.2 · Juan José)
+![Tablero de hallazgos, teléfono](imagenes/tablero-telefono.png)
+
+### Resumen del diagnóstico con IA (SP6-A07 · Jorge)
+![Resumen del diagnóstico con IA](imagenes/resumen-ia.png)
+
+### Menú de cuenta y Ajustes (SP6-A36 · Jorge)
+![Menú de cuenta y Ajustes](imagenes/menu-y-ajustes.png)
+
+### Reglas de negocio y «Probar una regla ahora» (SP6-A21 · Diego, SP6-A18 · Jessica)
+![Reglas de negocio y Probar una regla ahora](imagenes/reglas-y-probar-regla.png)
+
+### Estados (SP6-A07.3 · Jorge, SP6-A18.2 · Jessica)
+![Estados de la IA](imagenes/estados.png)
+
+## Qué no puede faltar en cada pantalla
+
 | Pantalla (artboard) | Quién la implementa | Actividad | Qué no puede faltar |
 |---|---|---|---|
 | Tablero de hallazgos · laptop | Juan José | SP6-A15 | Una sola barra de filtros (severidad + tipo, cada conteo es un botón con `aria-pressed`); tabla `table-fixed` con columnas Severidad 96 px · Archivo:línea 30 % · Hallazgo (resto) · Regla 76 px · Tipo 132 px, texto truncado con `title`; detalle de 400 px a la derecha con `ListaDetalle` (A12); en 1366 px no hay barra horizontal |
