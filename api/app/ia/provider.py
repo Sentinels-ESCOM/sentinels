@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from typing import Any, Protocol
 
-from .contracts import CorrectionRequest, ExplanationRequest
+from .contracts import AgentStepRequest, CorrectionRequest, ExplanationRequest
 
 
 class ProviderUnavailableError(RuntimeError):
@@ -35,4 +35,10 @@ class LlmProvider(Protocol):
         self, request: CorrectionRequest, max_output_tokens: int
     ) -> Mapping[str, Any]:
         """SP5-A06: propone corrección mínima como diff unificado de la función afectada."""
+        ...
+
+    async def generate_agent_step(
+        self, request: AgentStepRequest, max_output_tokens: int
+    ) -> Mapping[str, Any]:
+        """SP6-A06: un paso del agente de diagnóstico; pide una herramienta o entrega el resumen."""
         ...

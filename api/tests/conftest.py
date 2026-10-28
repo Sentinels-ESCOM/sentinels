@@ -235,6 +235,14 @@ class SupabaseFalso:
                         return dict(h)
         return None
 
+    def hallazgos_de_analisis(self, token, proyecto_id, analisis_id):
+        """SP6-A06: filtra por dueño (RLS), proyecto e id del análisis a la vez; None si no hay."""
+        dueno = self._dueno(token)
+        for a in getattr(self, "analisis", []):
+            if a["owner_id"] == dueno and a["proyecto_id"] == proyecto_id and a["id"] == analisis_id:
+                return [{k: v for k, v in h.items() if k != "clave"} for h in a["hallazgos"]]
+        return None
+
     # --- SP5-A10: github_conexiones, con la RLS por dueño de la migración sp5_a10 -------------
 
     def leer_conexion_github(self, token, owner_id):
