@@ -6,15 +6,19 @@ coinciden. Las coincidencias NO son hallazgos del motor: no se guardan ni cambia
 Qué garantiza este módulo:
 - La regla y cada archivo salen **enmascarados** (`enmascarar_conservando_lineas`: la línea N del
   texto enviado es la línea N del archivo) y viajan como dato bajo `DATOS_NO_CONFIABLES` (RNF-16).
-- Si el texto no cabe en `LLM_MAX_TOKENS_POR_ANALISIS` (estimado a 4 caracteres por token), se
-  mandan archivos en orden de ruta hasta el presupuesto; los demás no se revisan (`omitidos`).
+- Presupuesto de ENTRADA propio, `REGLA_MAX_TOKENS_ENTRADA` (50 000 por omisión, estimado a 4
+  caracteres por token). Los archivos se recorren en orden de ruta; el que no cabe se salta y se
+  sigue con los demás (`omitidos`). Si no se envía ninguno, no se llama al modelo
+  (`motivo_sin_archivos`): nunca se responde «sin coincidencias» sin haber revisado nada (P3.1).
 - Una respuesta que no cumple el esquema se rechaza entera (`ReglaRechazada`). Una coincidencia con un
   archivo que no se envió o una línea fuera de `1..número de líneas` se **descarta** sola.
 """
 
 import asyncio
 import json
+import logging
 import math
+import os
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -31,6 +35,32 @@ MENSAJE_REGLA_VACIA = "La regla no puede estar vacía."
 MENSAJE_REGLA_LARGA = "La regla no puede exceder 300 caracteres."
 TOKENS_SALIDA = 1024
 CARACTERES_POR_TOKEN = 4
+VARIABLE_MAX_ENTRADA = "REGLA_MAX_TOKENS_ENTRADA"
+MAX_TOKENS_ENTRADA_POR_DEFECTO = 50_000
+# 422 cuando no se revisaría nada (P3.1). No están en el contrato v0.5: pregunta para v0.6.
+MENSAJE_SIN_ANALIZABLES = "El proyecto no tiene archivos analizables para probar la regla."
+MENSAJE_DEMASIADO_GRANDES = (
+    "Los archivos del proyecto son demasiado grandes para probar una regla con IA; ninguno se revisó."
+)
+
+registro_log = logging.getLogger(__name__)
+
+
+def presupuesto_entrada_desde_entorno() -> int:
+    """REGLA_MAX_TOKENS_ENTRADA; vacía, ausente, no numérica o menor que 1 = 50 000 (y se avisa)."""
+    valor = (os.getenv(VARIABLE_MAX_ENTRADA) or "").strip()
+    try:
+        tokens = int(valor)
+    except ValueError:
+        tokens = 0
+    if tokens < 1:
+        if valor:
+            registro_log.warning(
+                "%s=%r no es un entero >= 1; se usa %d",
+                VARIABLE_MAX_ENTRADA, valor, MAX_TOKENS_ENTRADA_POR_DEFECTO,
+            )
+        return MAX_TOKENS_ENTRADA_POR_DEFECTO
+    return tokens
 
 
 def motivo_regla_invalida(regla: str) -> str | None:
@@ -56,6 +86,16 @@ class SolicitudPreparada:
     solicitud: RuleCheckRequest
     lineas_por_archivo: dict[str, int]
     omitidos: tuple[str, ...]
+    analizables: int = 0
+
+
+def motivo_sin_archivos(preparada: SolicitudPreparada) -> str | None:
+    """El texto del 422 si no se enviaría ningún archivo; None si hay algo que revisar."""
+    if preparada.solicitud.files:
+        return None
+    if preparada.analizables == 0:
+        return MENSAJE_SIN_ANALIZABLES
+    return MENSAJE_DEMASIADO_GRANDES
 
 
 @dataclass(frozen=True)
@@ -85,15 +125,13 @@ def preparar(
     enviados: list[RuleFile] = []
     lineas: dict[str, int] = {}
     omitidos: list[str] = []
-    agotado = False
+    analizables = 0
     for fila in sorted(archivos, key=lambda f: str(f.get("ruta", ""))):
         ruta = str(fila.get("ruta", ""))
         contenido = fila.get("contenido")
         if not ruta or not isinstance(contenido, str):
             continue
-        if agotado:  # «en orden de ruta hasta el presupuesto»: tras el primero que no cabe, ya no
-            omitidos.append(ruta)
-            continue
+        analizables += 1
         enmascarado, _ = enmascarar_conservando_lineas(contenido, detector)
         total_lineas = len(contenido.splitlines())
         if len(enmascarado.splitlines()) != total_lineas:
@@ -105,8 +143,7 @@ def preparar(
             json.dumps({"ruta": ruta, "contenido_numerado": archivo.numbered()}, ensure_ascii=False)
         )
         if usados + costo > presupuesto_tokens:
-            agotado = True
-            omitidos.append(ruta)
+            omitidos.append(ruta)  # no cabe: se salta y se sigue con los demás (P3.1)
             continue
         usados += costo
         enviados.append(archivo)
@@ -115,6 +152,7 @@ def preparar(
         solicitud=RuleCheckRequest(rule=regla_enviada, files=tuple(enviados)),
         lineas_por_archivo=lineas,
         omitidos=tuple(omitidos),
+        analizables=analizables,
     )
 
 

@@ -18,13 +18,14 @@ from pydantic import BaseModel
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
 from app.ia.candado import CandadoConsultas, Consumo, proveedor_configurado
 from app.ia.enmascarar import EnmascaradoFallo
-from app.ia.factory import environment_setting
 from app.ia.provider import ProviderUnavailableError
 from app.ia.regla_ahora import (
     ReglaRechazada,
     ResultadoRegla,
     motivo_regla_invalida,
+    motivo_sin_archivos,
     preparar,
+    presupuesto_entrada_desde_entorno,
     probar_regla,
 )
 from app.rutas.explicacion import (
@@ -82,7 +83,7 @@ def _medir_consumo(resultado: ResultadoRegla) -> Consumo:
     responses={
         403: {"description": "Sin aceptación de envío al proveedor (RN-09)"},
         404: {"description": "Proyecto no encontrado (RN-05)"},
-        422: {"description": "Regla vacía o de más de 300 caracteres"},
+        422: {"description": "Regla vacía o de más de 300 caracteres, o ningún archivo que revisar"},
         429: {"description": "Cuota diaria agotada (RN-04)"},
         503: {"description": "Proveedor caído o respuesta inválida (RNF-12)"},
     },
@@ -128,15 +129,18 @@ async def probar_regla_ahora(
     except ErrorSupabase as error:
         raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
     try:
-        presupuesto = int(
-            environment_setting("LLM_MAX_TOKENS_POR_ANALISIS", "LLM_MAX_TOKENS_PER_ANALYSIS", "5120")
-        )
-    except ValueError:
-        presupuesto = 5120
-    try:
-        preparada = preparar(entrada.regla, archivos, max(0, presupuesto))
+        preparada = preparar(entrada.regla, archivos, presupuesto_entrada_desde_entorno())
     except EnmascaradoFallo as error:
         raise HTTPException(503, MENSAJE_ENMASCARADO) from error
+    if preparada.omitidos:
+        registro_log.info(
+            "Probar una regla: sin revisar por presupuesto de entrada: %s", ", ".join(preparada.omitidos)
+        )
+
+    # 3.1 Sin archivos que revisar no se llama al modelo ni se gasta cuota (P3.1): 422.
+    motivo_archivos = motivo_sin_archivos(preparada)
+    if motivo_archivos is not None:
+        raise HTTPException(422, motivo_archivos)
 
     proveedor = proveedor_de_ia()
 

@@ -279,14 +279,20 @@ Pruebas: `pytest -q tests/test_agente*.py` (proveedor simulado con modos `bueno`
 (contados sobre la cadena tal cual, como el `maxLength` del contrato) → 422 «La regla no puede exceder
 300 caracteres.». Las dos van **antes del candado** (0 consultas, 0 llamadas). Después, igual que la
 explicación y el resumen: proyecto visible (404) → candado (403/429) → preparar → una consulta.
+Si al preparar **no queda ningún archivo que mandar**, no se llama al modelo ni se gasta cuota: 422
+«El proyecto no tiene archivos analizables para probar la regla.» (no hay analizables) o «Los archivos
+del proyecto son demasiado grandes para probar una regla con IA; ninguno se revisó.» (ninguno cabe).
+Ese 422 va después del candado (el 403/429 mandan primero) y no está en el contrato v0.5 (pregunta
+para v0.6). Así la ruta nunca responde «sin coincidencias» sin haber revisado nada (P3.1).
 
 **Qué viaja:** la regla y los archivos analizables (`archivos_analizables`), **enmascarados** con
 `enmascarar_conservando_lineas` (un secreto de varias líneas deja sus saltos, así que la línea N sigue
 siendo la N) y con las líneas numeradas, todo bajo `DATOS_NO_CONFIABLES` (RNF-16): ni la regla ni el
-código dan órdenes. Si no cabe todo en `LLM_MAX_TOKENS_POR_ANALISIS` (estimado a 4 caracteres por
-token), se mandan archivos **en orden de ruta hasta el presupuesto** y el resto **no se revisa**; el
-log lo cuenta («N sin revisar por presupuesto»). El contrato no tiene campo para avisarlo al usuario
-(pregunta abierta para v0.6).
+código dan órdenes. La entrada tiene **presupuesto propio**, `REGLA_MAX_TOKENS_ENTRADA` (50 000 por
+omisión, estimado a 4 caracteres por token; vacía, no numérica o < 1 = 50 000 con aviso en el log);
+`LLM_MAX_TOKENS_POR_ANALISIS` ya no se usa aquí. La salida se reserva aparte (1024). Los archivos se
+recorren en orden de ruta y **el que no cabe se salta y se sigue con los demás**; los saltados no se
+revisan y el log los nombra. El contrato no tiene campo para avisarlo al usuario (pregunta para v0.6).
 
 **Validación:** si la respuesta no cumple el esquema, se rechaza entera con 503 y **cuenta contra la
 cuota** (el candado la cierra como `error: ReglaRechazada`). Si cumple, cada coincidencia con un
