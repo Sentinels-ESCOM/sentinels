@@ -24,6 +24,7 @@ from app.rutas.explicacion import router as explicacion_router
 from app.rutas.github import router as github_router
 from app.rutas.github_cuenta import router as github_cuenta_router
 from app.rutas.proyectos import router as proyectos_router
+from app.rutas.reglas import router as reglas_router
 from app.rutas.resumen import router as resumen_router
 from app.supabase import ErrorSupabase
 
@@ -62,6 +63,7 @@ app.include_router(github_router)
 app.include_router(github_cuenta_router)
 app.include_router(cuota_router)
 app.include_router(resumen_router)
+app.include_router(reglas_router)
 
 
 @app.exception_handler(RequestValidationError)

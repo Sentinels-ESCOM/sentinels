@@ -142,6 +142,27 @@ def enmascarar(texto: str, detector: DetectorSecretos) -> tuple[str, int]:
     return "".join(partes), len(fusionados)
 
 
+def enmascarar_conservando_lineas(texto: str, detector: DetectorSecretos) -> tuple[str, int]:
+    """Como `enmascarar`, pero cada tramo conserva sus saltos de línea (SP6-A25).
+
+    Un secreto de varias líneas queda como MARCA_SECRETO seguida de los mismos saltos, así que el
+    texto enmascarado tiene el mismo número de líneas que el original y la línea N sigue siendo la N.
+    """
+    try:
+        tramos = list(detector(texto))
+    except Exception as error:
+        raise EnmascaradoFallo(f"el detector de secretos falló: {type(error).__name__}") from error
+    fusionados = _fusionar(tramos, len(texto))
+    partes = []
+    cursor = 0
+    for inicio, fin in fusionados:
+        partes.append(texto[cursor:inicio])
+        partes.append(MARCA_SECRETO + "\n" * texto.count("\n", inicio, fin))
+        cursor = fin
+    partes.append(texto[cursor:])
+    return "".join(partes), len(fusionados)
+
+
 def enmascarar_solicitud(
     request: ExplanationRequest, detector: DetectorSecretos
 ) -> tuple[ExplanationRequest, int]:
