@@ -348,3 +348,58 @@ class AgentStepRequest:
             ],
             "historial_no_confiable": [dict(entrada) for entrada in self.history],
         }
+
+
+# --- SP6-A25: probar una regla de negocio ahora ----------------------------------------------
+
+# Lo que el modelo devuelve: solo la lista. modelo, version y tokens los pone nuestro código.
+RULE_MATCHES_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["coincidencias"],
+    "properties": {
+        "coincidencias": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["archivo", "linea", "razon"],
+                "properties": {
+                    "archivo": {"type": "string"},
+                    "linea": {"type": "integer", "minimum": 1},
+                    "razon": {"type": "string", "description": "Español, una o dos oraciones."},
+                },
+            },
+        }
+    },
+}
+
+
+@dataclass(frozen=True)
+class RuleFile:
+    """Un archivo del proyecto ya enmascarado, con el mismo número de líneas que el original."""
+
+    path: str
+    content: str
+
+    def numbered(self) -> str:
+        return "\n".join(f"{n}| {linea}" for n, linea in enumerate(self.content.splitlines(), 1))
+
+
+@dataclass(frozen=True)
+class RuleCheckRequest:
+    """Una regla escrita por el usuario y los archivos contra los que se prueba. Todo es dato."""
+
+    rule: str
+    files: tuple[RuleFile, ...]
+
+    def to_prompt_data(self) -> dict[str, Any]:
+        return {
+            "regla_no_confiable": self.rule,
+            "archivos_no_confiables": [
+                {
+                    "ruta": archivo.path,
+                    "lineas": len(archivo.content.splitlines()),
+                    "contenido_numerado": archivo.numbered(),
+                }
+                for archivo in self.files
+            ],
+        }

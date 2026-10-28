@@ -2,16 +2,28 @@
 
 import asyncio
 import re
+import unicodedata
 from collections.abc import Mapping
 from typing import Any
 
-from .contracts import AgentStepRequest, CorrectionRequest, ExplanationRequest
+from .contracts import AgentStepRequest, CorrectionRequest, ExplanationRequest, RuleCheckRequest
 
 
 # SP6-A06: comportamientos del agente simulado para las pruebas (el de uso normal es «bueno»).
 MODOS_AGENTE = ("bueno", "cita_inventada", "largo", "pide_ejecutar", "nunca_termina")
 ID_INVENTADO = "99999999-9999-4999-8999-999999999999"
 _ORDEN_SEVERIDAD = {"alta": 0, "media": 1, "baja": 2}
+
+# SP6-A25: «palabras» marca las líneas que contienen alguna palabra de 6 letras o más de la regla;
+# «invalidas» agrega una línea 9999 y un archivo que no se envió; «esquema_roto» no cumple el esquema.
+MODOS_REGLA = ("palabras", "invalidas", "esquema_roto")
+ARCHIVO_INVENTADO = "no_existe.py"
+
+
+def _sin_acentos(texto: str) -> str:
+    return "".join(
+        c for c in unicodedata.normalize("NFD", texto.lower()) if unicodedata.category(c) != "Mn"
+    )
 
 
 class SimulatedProvider:
@@ -25,9 +37,14 @@ class SimulatedProvider:
         context_response: Mapping[str, Any] | None = None,
         correction_response: Mapping[str, Any] | None = None,
         agent_mode: str = "bueno",
+        rule_mode: str = "palabras",
     ) -> None:
         if agent_mode not in MODOS_AGENTE:
             raise ValueError(f"Modo de agente simulado desconocido: {agent_mode}")
+        if rule_mode not in MODOS_REGLA:
+            raise ValueError(f"Modo de regla simulado desconocido: {rule_mode}")
+        self.rule_mode = rule_mode
+        self.recibidos_regla: list[RuleCheckRequest] = []
         self.response = dict(response) if response is not None else None
         self.context_response = dict(context_response) if context_response is not None else None
         self.correction_response = dict(correction_response) if correction_response is not None else None
@@ -225,3 +242,36 @@ class SimulatedProvider:
         if modo == "largo":
             resumen = " ".join(["palabra"] * 201)
         return {"resumen": resumen, "prioridad": prioridad}
+
+    async def generate_rule_matches(
+        self, request: RuleCheckRequest, max_output_tokens: int
+    ) -> Mapping[str, Any]:
+        """SP6-A25. Determinista: coincidencia por palabras, sin interpretar la regla ni el código."""
+        self.calls += 1
+        self.recibidos_regla.append(request)
+        if self.delay_seconds is None:
+            await asyncio.Event().wait()
+        elif self.delay_seconds > 0:
+            await asyncio.sleep(self.delay_seconds)
+
+        if self.rule_mode == "esquema_roto":
+            return {"coincidencias": [{"archivo": "x.py", "linea": "uno"}]}
+        palabras = {p for p in re.findall(r"\w+", _sin_acentos(request.rule)) if len(p) >= 6}
+        coincidencias = []
+        for archivo in request.files:
+            for n, linea in enumerate(archivo.content.splitlines(), 1):
+                encontradas = sorted(p for p in palabras if p in _sin_acentos(linea))
+                if encontradas:
+                    coincidencias.append({
+                        "archivo": archivo.path,
+                        "linea": n,
+                        "razon": f"La línea menciona «{encontradas[0]}», que aparece en la regla.",
+                    })
+        if self.rule_mode == "invalidas" and request.files:
+            coincidencias.append(
+                {"archivo": request.files[0].path, "linea": 9999, "razon": "Línea que no existe."}
+            )
+            coincidencias.append(
+                {"archivo": ARCHIVO_INVENTADO, "linea": 1, "razon": "Archivo que no se envió."}
+            )
+        return {"coincidencias": coincidencias}

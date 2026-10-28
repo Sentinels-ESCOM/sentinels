@@ -268,3 +268,33 @@ corrida, se aborta con 503 y ese fragmento no sale).
 Pruebas: `pytest -q tests/test_agente*.py` (proveedor simulado con modos `bueno`, `cita_inventada`,
 `largo`, `pide_ejecutar`, `nunca_termina`). `GeminiProvider.generate_agent_step` tiene la forma de
 `generate_explanation` y **no se ha probado contra el modelo real** (A06.5, corrida de Luis).
+
+## Probar una regla ahora (SP6-A25)
+
+`POST /proyectos/{id}/reglas/probar` con `{regla}` (`rutas/reglas.py`, `regla_ahora.py`) responde
+`{coincidencias: [{archivo, linea, razon}], modelo, version, tokens}` (contrato v0.5,
+`regla-ahora.schema.json`). La marca `[IA]` **no es un campo**: la pinta la pantalla.
+
+**Orden:** regla vacía o solo espacios → 422 «La regla no puede estar vacía.»; más de 300 caracteres
+(contados sobre la cadena tal cual, como el `maxLength` del contrato) → 422 «La regla no puede exceder
+300 caracteres.». Las dos van **antes del candado** (0 consultas, 0 llamadas). Después, igual que la
+explicación y el resumen: proyecto visible (404) → candado (403/429) → preparar → una consulta.
+
+**Qué viaja:** la regla y los archivos analizables (`archivos_analizables`), **enmascarados** con
+`enmascarar_conservando_lineas` (un secreto de varias líneas deja sus saltos, así que la línea N sigue
+siendo la N) y con las líneas numeradas, todo bajo `DATOS_NO_CONFIABLES` (RNF-16): ni la regla ni el
+código dan órdenes. Si no cabe todo en `LLM_MAX_TOKENS_POR_ANALISIS` (estimado a 4 caracteres por
+token), se mandan archivos **en orden de ruta hasta el presupuesto** y el resto **no se revisa**; el
+log lo cuenta («N sin revisar por presupuesto»). El contrato no tiene campo para avisarlo al usuario
+(pregunta abierta para v0.6).
+
+**Validación:** si la respuesta no cumple el esquema, se rechaza entera con 503 y **cuenta contra la
+cuota** (el candado la cierra como `error: ReglaRechazada`). Si cumple, cada coincidencia con un
+`archivo` que no se envió o una `linea` fuera de `1..número de líneas` **se descarta sola**, y el log
+dice cuántas.
+
+**Nada se escribe en la base:** ni `hallazgos` ni `analisis`; los conteos del tablero no cambian. La
+única escritura es la consulta de la cuota.
+
+Pruebas: `pytest -q tests/test_regla_ahora_ruta.py` (simulado con modos `palabras`, `invalidas`,
+`esquema_roto`). `GeminiProvider.generate_rule_matches` **no se ha probado contra el modelo real**.

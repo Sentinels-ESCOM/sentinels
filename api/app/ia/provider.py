@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from typing import Any, Protocol
 
-from .contracts import AgentStepRequest, CorrectionRequest, ExplanationRequest
+from .contracts import AgentStepRequest, CorrectionRequest, ExplanationRequest, RuleCheckRequest
 
 
 class ProviderUnavailableError(RuntimeError):
@@ -41,4 +41,10 @@ class LlmProvider(Protocol):
         self, request: AgentStepRequest, max_output_tokens: int
     ) -> Mapping[str, Any]:
         """SP6-A06: un paso del agente de diagnóstico; pide una herramienta o entrega el resumen."""
+        ...
+
+    async def generate_rule_matches(
+        self, request: RuleCheckRequest, max_output_tokens: int
+    ) -> Mapping[str, Any]:
+        """SP6-A25: líneas del proyecto que coinciden con una regla escrita por el usuario."""
         ...

@@ -1,0 +1,159 @@
+"""«Probar una regla ahora» (SP6-A25, contrato v0.5, `regla-ahora.schema.json`).
+
+El usuario escribe una regla de negocio (≤ 300 caracteres) y el modelo señala líneas del proyecto que
+coinciden. Las coincidencias NO son hallazgos del motor: no se guardan ni cambian los conteos (A25.2).
+
+Qué garantiza este módulo:
+- La regla y cada archivo salen **enmascarados** (`enmascarar_conservando_lineas`: la línea N del
+  texto enviado es la línea N del archivo) y viajan como dato bajo `DATOS_NO_CONFIABLES` (RNF-16).
+- Si el texto no cabe en `LLM_MAX_TOKENS_POR_ANALISIS` (estimado a 4 caracteres por token), se
+  mandan archivos en orden de ruta hasta el presupuesto; los demás no se revisan (`omitidos`).
+- Una respuesta que no cumple el esquema se rechaza entera (`ReglaRechazada`). Una coincidencia con un
+  archivo que no se envió o una línea fuera de `1..número de líneas` se **descarta** sola.
+"""
+
+import asyncio
+import json
+import math
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any
+
+from app.esquemas_s6 import motivos_rechazo_regla_ahora, validar_regla_ahora
+
+from .contracts import RuleCheckRequest, RuleFile
+from .enmascarar import DetectorSecretos, detector_por_omision, enmascarar_conservando_lineas
+from .provider import LlmProvider
+
+MAX_CARACTERES_REGLA = 300
+# Textos del contrato v0.5 (ejemplos del 422).
+MENSAJE_REGLA_VACIA = "La regla no puede estar vacía."
+MENSAJE_REGLA_LARGA = "La regla no puede exceder 300 caracteres."
+TOKENS_SALIDA = 1024
+CARACTERES_POR_TOKEN = 4
+
+
+def motivo_regla_invalida(regla: str) -> str | None:
+    """El texto del 422, o None si la regla vale. Los 300 se cuentan sobre la cadena tal cual
+    (el contrato pone `maxLength: 300` a la cadena); «vacía» es vacía o solo espacios."""
+    if not regla.strip():
+        return MENSAJE_REGLA_VACIA
+    if len(regla) > MAX_CARACTERES_REGLA:
+        return MENSAJE_REGLA_LARGA
+    return None
+
+
+class ReglaRechazada(ValueError):
+    """La respuesta del modelo no cumple `regla-ahora.schema.json`."""
+
+    def __init__(self, motivo: str):
+        super().__init__(motivo)
+        self.motivo = motivo
+
+
+@dataclass(frozen=True)
+class SolicitudPreparada:
+    solicitud: RuleCheckRequest
+    lineas_por_archivo: dict[str, int]
+    omitidos: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class ResultadoRegla:
+    respuesta: dict[str, Any]
+    descartadas: int
+    enviados: int
+    omitidos: tuple[str, ...]
+
+
+def _tokens_estimados(texto: str) -> int:
+    return math.ceil(len(texto) / CARACTERES_POR_TOKEN)
+
+
+def preparar(
+    regla: str,
+    archivos: Sequence[Mapping[str, Any]],
+    presupuesto_tokens: int,
+    detector: DetectorSecretos = detector_por_omision,
+) -> SolicitudPreparada:
+    """Enmascara la regla y los archivos y arma la solicitud dentro del presupuesto.
+
+    Lanza `EnmascaradoFallo` si el detector falla: entonces no se manda nada.
+    """
+    regla_enviada, _ = enmascarar_conservando_lineas(regla.strip(), detector)
+    usados = _tokens_estimados(regla_enviada)
+    enviados: list[RuleFile] = []
+    lineas: dict[str, int] = {}
+    omitidos: list[str] = []
+    agotado = False
+    for fila in sorted(archivos, key=lambda f: str(f.get("ruta", ""))):
+        ruta = str(fila.get("ruta", ""))
+        contenido = fila.get("contenido")
+        if not ruta or not isinstance(contenido, str):
+            continue
+        if agotado:  # «en orden de ruta hasta el presupuesto»: tras el primero que no cabe, ya no
+            omitidos.append(ruta)
+            continue
+        enmascarado, _ = enmascarar_conservando_lineas(contenido, detector)
+        total_lineas = len(contenido.splitlines())
+        if len(enmascarado.splitlines()) != total_lineas:
+            # Un separador de línea raro dentro de un secreto: la numeración no sería la del archivo.
+            omitidos.append(ruta)
+            continue
+        archivo = RuleFile(path=ruta, content=enmascarado)
+        costo = _tokens_estimados(
+            json.dumps({"ruta": ruta, "contenido_numerado": archivo.numbered()}, ensure_ascii=False)
+        )
+        if usados + costo > presupuesto_tokens:
+            agotado = True
+            omitidos.append(ruta)
+            continue
+        usados += costo
+        enviados.append(archivo)
+        lineas[ruta] = total_lineas
+    return SolicitudPreparada(
+        solicitud=RuleCheckRequest(rule=regla_enviada, files=tuple(enviados)),
+        lineas_por_archivo=lineas,
+        omitidos=tuple(omitidos),
+    )
+
+
+async def probar_regla(
+    proveedor: LlmProvider, preparada: SolicitudPreparada, timeout_segundos: float = 35.0
+) -> ResultadoRegla:
+    """Una llamada al modelo; valida contra el esquema y descarta lo que no existe (A25.2)."""
+    crudo = await asyncio.wait_for(
+        proveedor.generate_rule_matches(preparada.solicitud, TOKENS_SALIDA),
+        timeout=timeout_segundos,
+    )
+    uso = getattr(proveedor, "last_usage", None)
+    tokens = (
+        dict(uso) if isinstance(uso, dict)
+        else {"promptTokenCount": 0, "candidatesTokenCount": 0, "totalTokenCount": 0}
+    )
+    version = (
+        getattr(proveedor, "last_model_version", None) or getattr(proveedor, "version", None) or "v1"
+    )
+    candidato = {
+        "coincidencias": crudo.get("coincidencias") if isinstance(crudo, Mapping) else None,
+        "modelo": proveedor.model,
+        "version": version,
+        "tokens": tokens,
+    }
+    motivos = motivos_rechazo_regla_ahora(candidato)
+    if motivos:
+        raise ReglaRechazada("; ".join(motivos))
+
+    validas = [
+        {"archivo": c["archivo"], "linea": c["linea"], "razon": c["razon"]}
+        for c in candidato["coincidencias"]
+        if c["archivo"] in preparada.lineas_por_archivo
+        and 1 <= c["linea"] <= preparada.lineas_por_archivo[c["archivo"]]
+    ]
+    respuesta = validar_regla_ahora(dict(candidato, coincidencias=validas))
+    return ResultadoRegla(
+        respuesta=respuesta,
+        descartadas=len(candidato["coincidencias"]) - len(validas),
+        enviados=len(preparada.solicitud.files),
+        omitidos=preparada.omitidos,
+    )
