@@ -224,3 +224,47 @@ Los casos de A07.2 son los 3 archivos de Mariana (`tests/corpus/seguridad/instru
 leídos como texto por `probar_instrucciones.leer_casos`.
 
 **Falta:** la corrida con el modelo real (`python -m app.ia.probar_instrucciones`, requiere la llave).
+
+## Agente que resume y prioriza el diagnóstico (SP6-A06, RF-34)
+
+`POST /proyectos/{id}/analisis/{aid}/resumen` (`rutas/resumen.py`) responde
+`{resumen, prioridad: [{hallazgo_id, razon}], modelo, version, tokens}` (contrato v0.5,
+`resumen.schema.json`). Pasa por el mismo candado que la explicación (403 sin aceptación, 429 sin
+cuota, ambos sin llamar al modelo) y **todo el recorrido del agente es una sola consulta** de la
+cuota. Nada se guarda en la base. `aid` tiene que ser un análisis **de ese proyecto**
+(`ClienteSupabase.hallazgos_de_analisis` filtra por proyecto y por id a la vez); si no, 404.
+
+**El bucle vive en `agente.py`, no en el proveedor.** En cada paso el modelo
+(`LlmProvider.generate_agent_step`) devuelve una de dos cosas: `{herramienta, argumentos}` o
+`{resumen, prioridad}`. Herramientas, lista blanca de **solo lectura**:
+
+| Herramienta | Qué devuelve |
+|---|---|
+| `listar_hallazgos` | Los hallazgos del análisis `{aid}`: id (`hallazgos.id`), archivo, linea, regla, severidad, mensaje (enmascarado). |
+| `leer_fragmento(archivo, linea)` | ±3 líneas, con los secretos enmascarados. Un archivo que no es del proyecto o una línea que no existe es un error **para el modelo**, no una excepción. |
+| `leer_contexto` | Los elementos de contexto aceptados, enmascarados, como dato (`contexto_no_confiable`). |
+
+**Por qué no ejecuta nada:** ninguna herramienta escribe, importa ni ejecuta; leen datos que la
+ruta ya cargó con el token del usuario. Cualquier otro nombre (`ejecutar`, `exec`, `run`, `shell`…)
+se rechaza: no se ejecuta, cuenta como paso, se le contesta al modelo que no existe y queda en el
+log (`app.ia.agente`, «herramienta rechazada») y en `ResultadoAgente.herramientas_rechazadas`. Todo
+lo que vuelve al modelo viaja bajo `DATOS_NO_CONFIABLES` (RNF-16).
+
+**Topes (RNF-05):** `AGENTE_MAX_PASOS` llamadas al modelo (6 por omisión; vacía o inválida = 6) y,
+de tokens de salida, `LLM_MAX_TOKENS_POR_ANALISIS` reservando 768 por paso (6 × 768 = 4,608 < 5,120:
+con la configuración de ejemplo manda el tope de pasos). Sin resumen al llegar a cualquiera de los dos
+→ 503. Esa consulta **sí cuenta contra la cuota**: el candado la cierra como
+`error: AgenteSinResumen` (`test_el_tope_de_pasos_si_cuenta_contra_la_cuota`).
+
+**Validación de la salida (A06.3), en orden:** `validar_resumen` del contrato → `resumen` de ≤ 200
+palabras (`split()`) → cada `hallazgo_id` está en el conjunto de `listar_hallazgos` (no en lo que diga
+el texto) → sin repetidos → ≤ 5. Si algo falla, **se rechaza entera con 503**; no se recorta ni se
+quita la cita inventada (201 palabras = rechazo).
+
+**Enmascarado:** los mensajes de los hallazgos y el contexto se enmascaran **antes del primer paso**
+(si el detector falla ahí, 503 sin llamar al modelo); cada fragmento, al leerlo (si falla a media
+corrida, se aborta con 503 y ese fragmento no sale).
+
+Pruebas: `pytest -q tests/test_agente*.py` (proveedor simulado con modos `bueno`, `cita_inventada`,
+`largo`, `pide_ejecutar`, `nunca_termina`). `GeminiProvider.generate_agent_step` tiene la forma de
+`generate_explanation` y **no se ha probado contra el modelo real** (A06.5, corrida de Luis).

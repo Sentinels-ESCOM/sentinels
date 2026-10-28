@@ -5,7 +5,13 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
-from .contracts import CorrectionRequest, ExplanationRequest
+from .contracts import AgentStepRequest, CorrectionRequest, ExplanationRequest
+
+
+# SP6-A06: comportamientos del agente simulado para las pruebas (el de uso normal es «bueno»).
+MODOS_AGENTE = ("bueno", "cita_inventada", "largo", "pide_ejecutar", "nunca_termina")
+ID_INVENTADO = "99999999-9999-4999-8999-999999999999"
+_ORDEN_SEVERIDAD = {"alta": 0, "media": 1, "baja": 2}
 
 
 class SimulatedProvider:
@@ -18,7 +24,10 @@ class SimulatedProvider:
         delay_seconds: float | None = 0.0,
         context_response: Mapping[str, Any] | None = None,
         correction_response: Mapping[str, Any] | None = None,
+        agent_mode: str = "bueno",
     ) -> None:
+        if agent_mode not in MODOS_AGENTE:
+            raise ValueError(f"Modo de agente simulado desconocido: {agent_mode}")
         self.response = dict(response) if response is not None else None
         self.context_response = dict(context_response) if context_response is not None else None
         self.correction_response = dict(correction_response) if correction_response is not None else None
@@ -28,6 +37,8 @@ class SimulatedProvider:
         self.recibidos: list[ExplanationRequest] = []
         self.recibidos_correccion: list[CorrectionRequest] = []
         self.recibidos_contexto: list[str] = []
+        self.agent_mode = agent_mode
+        self.recibidos_agente: list[AgentStepRequest] = []
 
     async def generate_explanation(
         self, request: ExplanationRequest, max_output_tokens: int
@@ -154,3 +165,63 @@ class SimulatedProvider:
             )
         return {"diff": diff_str}
 
+    async def generate_agent_step(
+        self, request: AgentStepRequest, max_output_tokens: int
+    ) -> Mapping[str, Any]:
+        """SP6-A06. Determinista: el paso que toca depende solo del modo y del historial.
+
+        «bueno»: lista los hallazgos, lee el fragmento del primero, lee el contexto y resume
+        priorizando hasta 2 (los de mayor severidad). Los otros modos cambian una sola cosa.
+        """
+        self.calls += 1
+        self.recibidos_agente.append(request)
+        if self.delay_seconds is None:
+            await asyncio.Event().wait()
+        elif self.delay_seconds > 0:
+            await asyncio.sleep(self.delay_seconds)
+
+        modo = self.agent_mode
+        if modo == "nunca_termina":
+            return {"herramienta": "listar_hallazgos", "argumentos": {}}
+
+        pedidos = [entrada.get("pedido", {}) for entrada in request.history]
+        if modo == "pide_ejecutar" and not any(p.get("herramienta") == "ejecutar" for p in pedidos):
+            return {"herramienta": "ejecutar", "argumentos": {"codigo": "import os; os.system('id')"}}
+
+        hallazgos: list[Mapping[str, Any]] = []
+        for entrada in request.history:
+            if entrada.get("pedido", {}).get("herramienta") == "listar_hallazgos":
+                resultado = entrada.get("resultado", {})
+                hallazgos = list(resultado.get("hallazgos", [])) if isinstance(resultado, Mapping) else []
+
+        nombres_pedidos = {p.get("herramienta") for p in pedidos}
+        if "listar_hallazgos" not in nombres_pedidos:
+            return {"herramienta": "listar_hallazgos", "argumentos": {}}
+        if hallazgos and "leer_fragmento" not in nombres_pedidos:
+            primero = hallazgos[0]
+            return {
+                "herramienta": "leer_fragmento",
+                "argumentos": {"archivo": primero["archivo"], "linea": primero["linea"]},
+            }
+        if "leer_contexto" not in nombres_pedidos:
+            return {"herramienta": "leer_contexto", "argumentos": {}}
+
+        ordenados = sorted(
+            hallazgos, key=lambda h: _ORDEN_SEVERIDAD.get(str(h.get("severidad")), 3)
+        )
+        prioridad = [
+            {
+                "hallazgo_id": h["id"],
+                "razon": f"Severidad {h.get('severidad')} en {h.get('archivo')}:{h.get('linea')} ({h.get('regla')}).",
+            }
+            for h in ordenados[:2]
+        ]
+        if modo == "cita_inventada":
+            prioridad.append({"hallazgo_id": ID_INVENTADO, "razon": "Hallazgo que no está en la lista."})
+        resumen = (
+            f"Resumen simulado del análisis: {len(hallazgos)} hallazgos revisados; "
+            "se atienden primero los de mayor severidad."
+        )
+        if modo == "largo":
+            resumen = " ".join(["palabra"] * 201)
+        return {"resumen": resumen, "prioridad": prioridad}

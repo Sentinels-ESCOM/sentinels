@@ -295,3 +295,56 @@ def extraer_funcion_afectada(codigo: str, linea: int) -> tuple[str, int, int]:
     fin = min(len(lineas), linea + 3)
     return "".join(lineas[ini - 1 : fin]), ini, fin
 
+
+
+# --- SP6-A06: un paso del agente que resume y prioriza el diagnóstico (RF-34) ------------------
+
+# Lo que el modelo puede devolver en un paso: pedir UNA herramienta o terminar con el resumen. El
+# esquema es plano (todo opcional) porque quien decide qué es válido es app/ia/agente.py, no el
+# proveedor; así Gemini no tiene que soportar anyOf en responseJsonSchema.
+AGENT_STEP_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "herramienta": {"type": "string"},
+        "argumentos": {
+            "type": "object",
+            "properties": {"archivo": {"type": "string"}, "linea": {"type": "integer"}},
+        },
+        "resumen": {"type": "string", "description": "Español, máximo 200 palabras."},
+        "prioridad": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+                "type": "object",
+                "properties": {"hallazgo_id": {"type": "string"}, "razon": {"type": "string"}},
+                "required": ["hallazgo_id", "razon"],
+            },
+        },
+    },
+}
+
+
+@dataclass(frozen=True)
+class AgentStepRequest:
+    """Lo que el agente le manda al modelo en cada paso. Todo es dato; nada se ejecuta.
+
+    `historial` lleva, en orden, cada pedido del modelo y lo que le respondió nuestro código (ya
+    enmascarado). `herramientas` es la lista blanca con su descripción.
+    """
+
+    analysis_id: str
+    step: int
+    max_steps: int
+    tools: tuple[tuple[str, str], ...]
+    history: tuple[Mapping[str, Any], ...] = ()
+
+    def to_prompt_data(self) -> dict[str, Any]:
+        return {
+            "analisis_id": self.analysis_id,
+            "paso": self.step,
+            "pasos_maximos": self.max_steps,
+            "herramientas_disponibles": [
+                {"nombre": nombre, "descripcion": descripcion} for nombre, descripcion in self.tools
+            ],
+            "historial_no_confiable": [dict(entrada) for entrada in self.history],
+        }
