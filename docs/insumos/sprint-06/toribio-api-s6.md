@@ -1,7 +1,7 @@
 # Insumo SP6-A20 · Contrato de la API v0.5
 
 **Responsable:** Alma Jessica Toribio Segura (Plataforma)  
-**Fecha:** Martes 27 de octubre de 2026, 19:00 (entrega adelantada; límite jueves 29-oct 20:00 🕗)  
+**Fecha:** Martes 27 de octubre de 2026, 19:00  
 **Carga:** M (2 puntos)  
 **Rama:** `feat/plataforma/contrato-v05`  
 **Archivos entregados:**
