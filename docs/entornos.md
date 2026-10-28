@@ -40,6 +40,7 @@ La plantilla está en `.env.example` (raíz del repositorio). La API (`api/`) le
 | `LLM_API_KEY` | Llave del proveedor del modelo | **Sí** | `.env` local de quien la usa y Render. Jamás en el repositorio, capturas ni mensajes |
 | `LLM_MAX_TOKENS_POR_ANALISIS` | Tope de tokens por análisis (RNF-05) | No | `.env` local, Render |
 | `LLM_PROVIDER_TIMEOUT_SECONDS` | Segundos de espera al proveedor del modelo antes de avisar (RNF-12) | No | `.env` local, Render |
+| `REGLA_MAX_TOKENS_ENTRADA` | Tokens de entrada estimados (4 caracteres por token) que «Probar una regla ahora» manda al modelo (SP6-A25); vacía o inválida = 50000 | No | `.env` local, Render |
 | `LLM_CUOTA_DIARIA_POR_USUARIO` | Consultas al modelo por usuario y día, hora de México (RN-04, SP3-A08); 0 = ninguna | No | `.env` local, Render |
 | `SENTINELS_MAX_ZIP_SIZE_BYTES` | Tamaño máximo del zip (SP3-A04); valor provisional: 5242880 (5 MB) | No | `.env` local, Render |
 | `SENTINELS_MAX_FILES` | Máximo de archivos por zip; valor provisional: 200 | No | `.env` local, Render |

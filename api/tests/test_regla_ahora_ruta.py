@@ -56,6 +56,7 @@ def entorno_base(monkeypatch, falso):
     monkeypatch.delenv("LLM_PROVIDER", raising=False)
     monkeypatch.delenv("LLM_MAX_TOKENS_PER_ANALYSIS", raising=False)
     monkeypatch.delenv("LLM_MAX_TOKENS_POR_ANALISIS", raising=False)
+    monkeypatch.delenv("REGLA_MAX_TOKENS_ENTRADA", raising=False)
     monkeypatch.setenv("LLM_PROVEEDOR", "simulado")
     monkeypatch.setenv("LLM_CUOTA_DIARIA_POR_USUARIO", "5")
 
@@ -273,8 +274,9 @@ def test_proveedor_caido_503(cliente, falso, monkeypatch):
 
 def test_sobre_el_presupuesto_se_mandan_archivos_en_orden_de_ruta(cliente, falso, monkeypatch, caplog):
     # a_precios.py estimado ~33 tokens, b_carrito.py ~35, la regla ~8: con 60 cabe solo el primero.
+    # (P3.1: el presupuesto de entrada es REGLA_MAX_TOKENS_ENTRADA, ya no LLM_MAX_TOKENS_POR_ANALISIS.)
     aceptar(falso)
-    monkeypatch.setenv("LLM_MAX_TOKENS_POR_ANALISIS", "60")
+    monkeypatch.setenv("REGLA_MAX_TOKENS_ENTRADA", "60")
     proveedor = usar(monkeypatch, SimulatedProvider())
 
     with caplog.at_level(logging.INFO, logger="app.rutas.reglas"):
@@ -296,3 +298,104 @@ def test_enmascarar_conservando_lineas_no_recorre_la_numeracion():
     assert cuantos == 1
     assert enmascarado == f'a = 1\npassword = """{MARCA_SECRETO}\n"""\nb = 2\n'
     assert enmascarado.splitlines()[3] == "b = 2"
+
+
+# --- P3.1: presupuesto de entrada propio, saltar lo que no cabe y no responder vacío sin revisar ---
+
+# 403 líneas de 71 caracteres más su salto = 29 016 caracteres (~29 KB); ninguna palabra de REGLA.
+A_0_GRANDE = "".join(
+    f"relleno_{n:03d} = 'texto de relleno sin relacion con la regla de negocio x'\n" for n in range(403)
+)
+MENSAJE_SIN_ANALIZABLES = "El proyecto no tiene archivos analizables para probar la regla."
+MENSAJE_DEMASIADO_GRANDES = (
+    "Los archivos del proyecto son demasiado grandes para probar una regla con IA; ninguno se revisó."
+)
+
+
+def agregar_grande(falso):
+    falso.archivos[PROYECTO_ANA].append(
+        {"ruta": "a_0_grande.py", "contenido": A_0_GRANDE, "lineas": 403, "analizable": True,
+         "owner_id": "ana-id", "proyecto_id": PROYECTO_ANA}
+    )
+
+
+def test_el_archivo_grande_de_403_lineas_ya_no_deja_fuera_a_los_demas(cliente, falso, monkeypatch):
+    assert len(A_0_GRANDE.splitlines()) == 403 and len(A_0_GRANDE) > 29_000
+    aceptar(falso)
+    agregar_grande(falso)
+    proveedor = usar(monkeypatch, SimulatedProvider())
+
+    r = cliente.post(RUTA, json={"regla": REGLA}, headers=ANA)
+
+    assert r.status_code == 200
+    assert [f.path for f in proveedor.recibidos_regla[0].files] == [
+        "a_0_grande.py", "a_precios.py", "b_carrito.py"
+    ]
+    assert pares(r.json()) == [("a_precios.py", 1), ("a_precios.py", 2), ("b_carrito.py", 3)]
+
+
+def test_el_que_no_cabe_se_salta_y_se_sigue_con_los_demas(cliente, falso, monkeypatch, caplog):
+    # El grande estima ~7 800 tokens (con la numeración); los chicos, ~35 cada uno: con 1000 caben los chicos.
+    aceptar(falso)
+    agregar_grande(falso)
+    monkeypatch.setenv("REGLA_MAX_TOKENS_ENTRADA", "1000")
+    proveedor = usar(monkeypatch, SimulatedProvider())
+
+    with caplog.at_level(logging.INFO, logger="app.rutas.reglas"):
+        r = cliente.post(RUTA, json={"regla": REGLA}, headers=ANA)
+
+    assert r.status_code == 200
+    assert [f.path for f in proveedor.recibidos_regla[0].files] == ["a_precios.py", "b_carrito.py"]
+    assert pares(r.json()) == [("a_precios.py", 1), ("a_precios.py", 2), ("b_carrito.py", 3)]
+    assert any("a_0_grande.py" in m for m in caplog.messages)
+
+
+def test_si_no_cabe_ninguno_422_sin_llamar_ni_gastar_cuota(cliente, falso, monkeypatch):
+    aceptar(falso)
+    monkeypatch.setenv("REGLA_MAX_TOKENS_ENTRADA", "10")
+    proveedor = usar(monkeypatch, SimulatedProvider())
+
+    r = cliente.post(RUTA, json={"regla": REGLA}, headers=ANA)
+
+    assert r.status_code == 422
+    assert r.json() == {"detail": MENSAJE_DEMASIADO_GRANDES}
+    assert proveedor.calls == 0
+    assert falso.consultas == []
+
+
+def test_proyecto_sin_analizables_422_sin_llamar_ni_gastar_cuota(cliente, falso, monkeypatch):
+    aceptar(falso)
+    falso.archivos[PROYECTO_ANA] = [
+        f for f in falso.archivos[PROYECTO_ANA] if not f["analizable"]
+    ]
+    proveedor = usar(monkeypatch, SimulatedProvider())
+
+    r = cliente.post(RUTA, json={"regla": REGLA}, headers=ANA)
+
+    assert r.status_code == 422
+    assert r.json() == {"detail": MENSAJE_SIN_ANALIZABLES}
+    assert proveedor.calls == 0
+    assert falso.consultas == []
+
+
+def test_sin_aceptacion_manda_antes_que_el_422_de_archivos(cliente, falso, monkeypatch):
+    falso.archivos[PROYECTO_ANA] = []
+    proveedor = usar(monkeypatch, SimulatedProvider())
+
+    r = cliente.post(RUTA, json={"regla": REGLA}, headers=ANA)
+
+    assert r.status_code == 403
+    assert proveedor.calls == 0
+
+
+@pytest.mark.parametrize("valor", ["abc", "", "0", "-5"])
+def test_regla_max_tokens_entrada_invalido_usa_50000(cliente, falso, monkeypatch, valor):
+    aceptar(falso)
+    agregar_grande(falso)
+    monkeypatch.setenv("REGLA_MAX_TOKENS_ENTRADA", valor)
+    proveedor = usar(monkeypatch, SimulatedProvider())
+
+    r = cliente.post(RUTA, json={"regla": REGLA}, headers=ANA)
+
+    assert r.status_code == 200
+    assert len(proveedor.recibidos_regla[0].files) == 3
