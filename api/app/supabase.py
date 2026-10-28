@@ -577,6 +577,43 @@ class ClienteSupabase:
         analisis["hallazgos"] = r.json()
         return analisis
 
+    def hallazgos_de_analisis(
+        self, token: str, proyecto_id: str, analisis_id: str
+    ) -> list[dict] | None:
+        """Hallazgos del análisis `analisis_id` del proyecto `proyecto_id` (SP6-A06), o None.
+
+        Filtra por proyecto Y por id del análisis a la vez, con el token del usuario (la RLS
+        aplica): un análisis de otro proyecto, aunque sea del mismo usuario, da None (R12).
+        """
+        pid = _uuid_o_none(proyecto_id)
+        aid = _uuid_o_none(analisis_id)
+        if pid is None or aid is None:
+            return None
+        r = self._peticion(
+            "GET",
+            "/rest/v1/analisis",
+            token,
+            params={"id": f"eq.{aid}", "proyecto_id": f"eq.{pid}", "select": "id", "limit": "1"},
+        )
+        if r.status_code != 200:
+            raise self._fallo("leer el análisis", r)
+        if not r.json():
+            return None
+        r = self._peticion(
+            "GET",
+            "/rest/v1/hallazgos",
+            token,
+            params={
+                "analisis_id": f"eq.{aid}",
+                "proyecto_id": f"eq.{pid}",
+                "select": "id,archivo,linea,regla,rf,severidad,mensaje",
+                "order": "archivo.asc,linea.asc",
+            },
+        )
+        if r.status_code != 200:
+            raise self._fallo("leer los hallazgos", r)
+        return r.json()
+
     # --- Conexión con GitHub (SP5-A10, ADR-0010) -----------------------------------------------
     # Tabla de supabase/migrations/20261024142528_sp5_a10_github_conexiones.sql: una fila por
     # usuario con installation_id, github_login y la firma de la API. Ningún token de GitHub.
