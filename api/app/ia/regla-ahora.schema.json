@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ReglaAhoraRespuesta",
-  "description": "Formato de respuesta al evaluar una regla de negocio ad-hoc mediante IA (SP6-A20.2, SP6-A25, SP6-A18).",
+  "description": "Formato de respuesta al evaluar una regla de negocio ad-hoc mediante IA (SP6-A20.2, SP6-A25, SP6-A18, contrato v0.6).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -40,6 +40,16 @@
           }
         }
       }
+    },
+    "archivos_revisados": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Número de archivos analizables que entraron en el presupuesto de tokens y fueron analizados por la IA."
+    },
+    "archivos_omitidos": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Número de archivos analizables que se saltaron por exceder el presupuesto de tokens de entrada."
     },
     "modelo": {
       "type": "string",
