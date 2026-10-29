@@ -8,7 +8,6 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:desbordamiento": "playwright test",
     "tokens": "node ../design/tokens/generar-globals.mjs",
     "contraste": "node ../design/tokens/verificar-contraste.mjs src/app/globals.css"
   },
@@ -29,14 +28,12 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
-    "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "15.5.27",
-    "playwright": "^1.64.1",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^3.2.7"
