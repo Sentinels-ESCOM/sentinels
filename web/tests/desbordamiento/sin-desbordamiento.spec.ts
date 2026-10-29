@@ -1,3 +1,4 @@
+import http from "node:http";
 import { test, expect } from "@playwright/test";
 import { crearMocksLocales } from "./mock-servers";
 
@@ -15,8 +16,8 @@ const RUTAS = [
   "/proyectos/mock-proj-1234/analisis"
 ];
 
-let serverSupabase: any;
-let serverApi: any;
+let serverSupabase: http.Server;
+let serverApi: http.Server;
 
 test.beforeAll(async () => {
   const mocks = crearMocksLocales();
