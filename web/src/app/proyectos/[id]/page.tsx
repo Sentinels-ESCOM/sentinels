@@ -7,6 +7,7 @@ import { apiJson } from '@/lib/api';
 import { accesoDesdeError, type AccesoProyecto } from '@/lib/acceso-proyecto';
 import { ProyectoNoDisponible } from '@/components/sentinels/proyecto-no-disponible';
 import { PanelGithub } from '@/components/sentinels/panel-github';
+import { PaginaApp } from '@/components/sentinels/pagina-app';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -227,8 +228,8 @@ export default function DetalleProyectoPage() {
   // Proyecto ajeno, inexistente, o sin poder comprobarlo: ningún control de carga ni de análisis (SP5-A17.2)
   if (acceso.tipo !== 'propio') {
     return (
-      <div className="min-h-screen bg-fondo text-texto font-sans p-6 sm:p-10">
-        <div className="max-w-5xl mx-auto space-y-6">
+      <div className="min-h-screen bg-fondo text-texto font-sans">
+        <PaginaApp ancho="formulario">
           {acceso.tipo === 'verificando' && (
             <p className="py-12 text-center text-cuerpo text-texto-suave" aria-live="polite">
               Comprobando el proyecto…
@@ -250,14 +251,14 @@ export default function DetalleProyectoPage() {
               </Alert>
             </>
           )}
-        </div>
+        </PaginaApp>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-fondo text-texto font-sans p-6 sm:p-10">
-      <div className="max-w-5xl mx-auto space-y-6">
+    <div className="min-h-screen bg-fondo text-texto font-sans">
+      <PaginaApp ancho="formulario">
 
         {/* Encabezado y navegación */}
         <div className="border-b border-borde pb-4">
@@ -590,7 +591,7 @@ export default function DetalleProyectoPage() {
         </div>
       )}
 
-      </div>
+      </PaginaApp>
     </div>
   );
 }

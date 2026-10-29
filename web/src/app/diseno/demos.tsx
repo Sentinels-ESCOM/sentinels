@@ -73,7 +73,7 @@ export function DemoAceptacionIa() {
             Para explicar un hallazgo, Sentinels envía al proveedor solo la función afectada. Lo aceptas una vez por proyecto.
           </DialogDescription>
         </DialogHeader>
-        <dl className="m-0 grid grid-cols-[112px_1fr] gap-x-4 gap-y-2 text-cuerpo">
+        <dl className="m-0 grid grid-cols-[112px_minmax(0,1fr)] gap-x-4 gap-y-2 text-cuerpo">
           {DATOS_ACEPTACION.map(([termino, valor]) => (
             <div key={termino} className="contents">
               <dt className="text-texto-terciario">{termino}</dt>
