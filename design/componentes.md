@@ -128,6 +128,21 @@ const estados = {
 ```
 `analizando` gira con `motion-safe:animate-spin`; con movimiento reducido queda quieto. `aria-live="polite"` en el contenedor del estado de análisis.
 
+## Primitivas de maquetación (SP6-A12)
+
+Para evitar desbordamientos de página y estandarizar el layout de las pantallas con sesión:
+
+### PaginaApp — `components/sentinels/pagina-app.tsx`
+Contenedor principal para todas las vistas con sesión (`web/src/app/**/page.tsx`). Controla el ancho máximo estándar, centrado horizontal y relleno adaptativo:
+- `ancho="lista"`: `max-w-[768px]` (ajustes, pantallas compactas).
+- `ancho="formulario"`: `max-w-[1024px]` (predeterminado; proyectos, carga de código, contexto).
+- `ancho="tablero"`: `max-w-[1152px]` (tablero de hallazgos y análisis).
+
+### ListaDetalle — `components/sentinels/lista-detalle.tsx`
+Disposición maestra/detalle para pantallas densas. En escritorio divide el espacio en dos columnas `minmax(0, 2fr)` y `minmax(0, 1fr)` con protección estricta contra desbordamientos. En móvil apila los elementos en una sola columna fluida.
+
+---
+
 ## Table (densa)
 
 Igual que v1: fila `h-8 border-b hover:bg-superficie-suave data-[state=selected]:bg-acento-suave`, cabecera `sticky top-0 bg-superficie-suave`, `title` con el texto completo en toda celda que trunca, anchos en el `<th>` (no `<colgroup>`).
