@@ -183,7 +183,7 @@ function Leyenda({ children }: { children: ReactNode }) {
 
 export default function DisenoPage() {
   return (
-    <div className="min-h-dvh bg-fondo">
+    <div className="min-h-dvh bg-fondo overflow-x-hidden">
       <Barra
         migas={[{ texto: "Proyectos", href: "/diseno" }, { texto: "control-escolar", href: "/diseno" }, { texto: "Análisis" }]}
         correo="arojas@example.com"
