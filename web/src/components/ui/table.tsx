@@ -67,10 +67,20 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   )
 }
 
-function TableHead({ className, ...props }: React.ComponentProps<"th">) {
+interface TableHeadProps extends React.ComponentProps<"th"> {
+  width?: number | string;
+}
+
+function TableHead({ className, width, style, ...props }: TableHeadProps) {
+  const mergedStyle: React.CSSProperties = {
+    ...style,
+    ...(width !== undefined ? { width, minWidth: width, maxWidth: width } : {}),
+  };
+
   return (
     <th
       data-slot="table-head"
+      style={mergedStyle}
       className={cn(
         "h-8 px-3 text-left align-middle text-meta font-medium whitespace-nowrap text-texto-terciario",
         className
@@ -80,16 +90,27 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   )
 }
 
-function TableCell({ className, ...props }: React.ComponentProps<"td">) {
+interface TableCellProps extends React.ComponentProps<"td"> {
+  truncado?: boolean;
+}
+
+function TableCell({ className, truncado, children, title, ...props }: TableCellProps) {
+  const computedTitle =
+    title ?? (truncado && typeof children === "string" ? children : undefined);
+
   return (
     <td
       data-slot="table-cell"
+      title={computedTitle}
       className={cn(
-        "px-3 py-0 align-middle whitespace-nowrap text-texto",
+        "px-3 py-0 align-middle text-texto",
+        truncado ? "truncate max-w-0" : "whitespace-nowrap",
         className
       )}
       {...props}
-    />
+    >
+      {children}
+    </td>
   )
 }
 

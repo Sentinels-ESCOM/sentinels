@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { useTheme } from 'next-themes';
 import { Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { PaginaApp } from '@/components/sentinels/pagina-app';
 import { cn } from '@/lib/utils';
 
 const OPCIONES: { valor: string; etiqueta: string; descripcion: string; icono: LucideIcon }[] = [
@@ -32,8 +33,8 @@ export default function AjustesPage() {
   const elegido = montado ? (theme ?? 'system') : null;
 
   return (
-    <div className="min-h-screen bg-fondo p-6 font-sans text-texto sm:p-10">
-      <div className="mx-auto max-w-3xl space-y-6">
+    <div className="min-h-screen bg-fondo font-sans text-texto">
+      <PaginaApp ancho="lista">
         <div className="border-b border-borde pb-4">
           <Link href="/proyectos" className="text-meta font-medium text-marca hover:text-marca-hover">
             ← Volver a proyectos
@@ -92,7 +93,7 @@ export default function AjustesPage() {
             </p>
           </CardContent>
         </Card>
-      </div>
+      </PaginaApp>
     </div>
   );
 }
