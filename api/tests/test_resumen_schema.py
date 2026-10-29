@@ -34,6 +34,7 @@ RESUMEN_COMPLETO = {
 CAMPOS_OBLIGATORIOS = ["resumen", "prioridad", "modelo", "version", "tokens"]
 RAIZ = Path(__file__).resolve().parents[2]
 CONTRATO_V5 = RAIZ / "docs" / "insumos" / "sprint-06" / "toribio-api-v0-5.yaml"
+CONTRATO_V6 = RAIZ / "docs" / "insumos" / "sprint-06" / "toribio-api-v0-6.yaml"
 
 
 def con(**cambios):
@@ -123,6 +124,14 @@ def test_lo_que_no_es_objeto_se_rechaza():
             validar_resumen(invalido)
 
 
+def test_esquema_resumen_vive_solo_en_ia_y_no_en_motor():
+    """Acuerdo v0.6 (#241/#242): El esquema de IA vive únicamente en api/app/ia/."""
+    dir_motor = RAIZ / "api" / "app" / "motor"
+    assert not (dir_motor / "resumen.schema.json").exists(), (
+        "No deben existir copias de resumen.schema.json en api/app/motor/"
+    )
+
+
 def test_el_contrato_openapi_define_endpoint_y_esquema_resumen():
     """El contrato toribio-api-v0-5.yaml define POST /proyectos/{id}/analisis/{aid}/resumen con sus errores (SP6-A20.1)."""
     assert CONTRATO_V5.exists(), "El contrato OpenAPI v0.5 no existe"
@@ -133,6 +142,26 @@ def test_el_contrato_openapi_define_endpoint_y_esquema_resumen():
     op = contrato["paths"][ruta]["post"]
 
     # Respuestas y errores exigidos por A20.1
+    for codigo in ["200", "401", "403", "404", "422", "429", "503"]:
+        assert codigo in op["responses"], f"Falta código {codigo} en {ruta}"
+
+    schema_ref = op["responses"]["200"]["content"]["application/json"]["schema"]["$ref"]
+    nombre_esquema = schema_ref.split("/")[-1]
+    esquema_contrato = contrato["components"]["schemas"][nombre_esquema]
+
+    for campo in CAMPOS_OBLIGATORIOS:
+        assert campo in esquema_contrato["required"], f"Falta {campo} en required de {nombre_esquema}"
+
+
+def test_el_contrato_openapi_v06_define_endpoint_y_esquema_resumen():
+    """El contrato toribio-api-v0-6.yaml define POST /proyectos/{id}/analisis/{aid}/resumen con sus errores."""
+    assert CONTRATO_V6.exists(), "El contrato OpenAPI v0.6 no existe"
+    contrato = yaml.safe_load(CONTRATO_V6.read_text(encoding="utf-8"))
+
+    ruta = "/proyectos/{id}/analisis/{aid}/resumen"
+    assert ruta in contrato["paths"]
+    op = contrato["paths"][ruta]["post"]
+
     for codigo in ["200", "401", "403", "404", "422", "429", "503"]:
         assert codigo in op["responses"], f"Falta código {codigo} en {ruta}"
 
