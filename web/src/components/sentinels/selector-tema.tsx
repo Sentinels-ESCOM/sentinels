@@ -12,9 +12,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-// Selector «Claro · Oscuro · Sistema» (design/componentes.md § Barra superior y
-// selector de modo). Va dentro del menú del usuario; como ese menú solo se abre en el
-// cliente, no necesita la guarda `mounted` contra el desajuste de hidratación.
+// Selector «Claro · Oscuro · Sistema» (design/componentes.md § selector de modo).
+// Se conserva para el muestrario de `/diseno`; el menú de cuenta no lo renderiza.
 export function SelectorTema() {
   const { theme, setTheme } = useTheme();
   return (
