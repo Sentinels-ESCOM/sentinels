@@ -40,6 +40,7 @@ import { Empty } from '@/components/sentinels/empty';
 import { DetalleHallazgo } from '@/components/sentinels/detalle-hallazgo';
 import { ExplicacionHallazgo } from '@/components/sentinels/explicacion-hallazgo';
 import { ProyectoNoDisponible } from '@/components/sentinels/proyecto-no-disponible';
+import { ResumenDiagnostico } from '@/components/sentinels/resumen-diagnostico';
 import { PaginaApp } from '@/components/sentinels/pagina-app';
 
 export interface Analisis {
@@ -246,6 +247,12 @@ export default function TableroAnalisisPage() {
 
         {analisis ? (
           <div className="space-y-6 animar-aparicion">
+            <ResumenDiagnostico
+              proyectoId={proyectoId}
+              analisisId={analisis.analisis_id}
+              hallazgos={analisis.hallazgos}
+              onSeleccionar={setSeleccionado}
+            />
             <TiraConteo
               conteos={conteos}
               resumen={`${analisis.total} hallazgos · ${analisis.reglas_evaluadas.length} reglas evaluadas · motor ${analisis.version_motor}`}
