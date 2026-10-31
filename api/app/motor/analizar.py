@@ -374,8 +374,15 @@ def _es_externo(nodo, tainted):
         if isinstance(nodo.value, ast.Name) and nodo.value.id == "sys" and nodo.attr == "argv":
             return True
         return _es_externo(nodo.value, tainted)
+    if isinstance(nodo, ast.BinOp):
+        return _es_externo(nodo.left, tainted) or _es_externo(nodo.right, tainted)
+    if isinstance(nodo, ast.JoinedStr):
+        return any(
+            _es_externo(v.value, tainted)
+            for v in nodo.values
+            if isinstance(v, ast.FormattedValue)
+        )
     return False
-
 
 def _asignados_desde_externo(ambito, base):
     tainted = set(base)
