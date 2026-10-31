@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { apiJson } from '@/lib/api';
@@ -46,6 +46,8 @@ export default function DetalleProyectoPage() {
   const [pestanaActiva, setPestanaActiva] = useState<'zip' | 'github' | 'pegar'>('zip');
 
   const [archivoZip, setArchivoZip] = useState<File | null>(null);
+  // El campo nativo se vacía junto con el estado, para poder volver a elegir el mismo archivo
+  const entradaZip = useRef<HTMLInputElement>(null);
   const [urlGithub, setUrlGithub] = useState('');
   const [nombreArchivoPegado, setNombreArchivoPegado] = useState('main.py');
   const [codigoPegado, setCodigoPegado] = useState('');
@@ -131,6 +133,7 @@ export default function DetalleProyectoPage() {
       if (data?.archivos) setArchivos(data.archivos);
       setMensajeExito('Archivo zip procesado correctamente');
       setArchivoZip(null);
+      if (entradaZip.current) entradaZip.current.value = '';
     } catch (err: unknown) {
       const mensaje = err instanceof Error ? err.message : 'Error al validar el archivo zip (422)';
       setErrorCarga(mensaje);
@@ -267,7 +270,7 @@ export default function DetalleProyectoPage() {
           </Link>
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mt-2">
             <div>
-              <h1 className="text-h1 font-bold text-marca">Cargar Código y Contexto</h1>
+              <h1 className="text-h1 font-bold text-marca">Cargar código y contexto</h1>
               <span className="text-meta font-mono text-texto-suave">
                 ID: {proyectoId}
               </span>
@@ -322,8 +325,8 @@ export default function DetalleProyectoPage() {
             {/* SECCIÓN 1: PESTAÑAS DE CARGA DE CÓDIGO (A12.4) */}
         <Card className="bg-superficie border-borde shadow-sm">
           <CardContent className="p-6 space-y-4">
-            <h2 className="text-cuerpo font-bold uppercase tracking-wide text-texto">
-              1. Origen del Código Python (RN-01)
+            <h2 className="text-h3 font-semibold text-texto">
+              1. Origen del código Python (RN-01)
             </h2>
 
             <div className="flex border-b border-borde gap-2 text-meta font-medium">
@@ -367,7 +370,7 @@ export default function DetalleProyectoPage() {
                     : 'border-transparent text-texto-suave hover:text-texto'
                 }`}
               >
-                Pegar Código (RF-05)
+                Pegar código (RF-05)
               </button>
             </div>
 
@@ -389,12 +392,33 @@ export default function DetalleProyectoPage() {
             {pestanaActiva === 'zip' && (
               <form onSubmit={handleSubirZip} className="space-y-4 pt-2">
                 <div className="border-2 border-dashed border-borde-control rounded-lg p-6 text-center bg-fondo hover:bg-superficie-suave transition-colors">
-                  <input
-                    type="file"
-                    accept=".zip"
-                    onChange={(e) => setArchivoZip(e.target.files?.[0] || null)}
-                    className="block w-full text-meta text-texto-secundario file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-meta file:font-semibold file:bg-marca file:text-texto-sobre-marca hover:file:bg-marca-hover cursor-pointer"
-                  />
+                  {/* SP6-A17: el campo nativo decía «Choose File» según el idioma del navegador. Queda
+                      oculto pero enfocable; el label con estilo de Button lo abre y muestra el foco. */}
+                  <div className="relative flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-3">
+                    <input
+                      ref={entradaZip}
+                      id="archivo-zip"
+                      type="file"
+                      accept=".zip"
+                      aria-describedby="archivo-zip-elegido"
+                      onChange={(e) => setArchivoZip(e.target.files?.[0] || null)}
+                      className="peer sr-only"
+                    />
+                    <Button
+                      asChild
+                      variant="secundario"
+                      className="cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-foco"
+                    >
+                      <label htmlFor="archivo-zip">Elegir archivo .zip</label>
+                    </Button>
+                    <span
+                      id="archivo-zip-elegido"
+                      className="max-w-full truncate text-meta text-texto-secundario"
+                      title={archivoZip?.name}
+                    >
+                      {archivoZip ? archivoZip.name : 'Ningún archivo elegido'}
+                    </span>
+                  </div>
                   <p className="text-meta text-texto-suave mt-2">
                     Límite máximo 5 MB. Solo se analizan archivos .py; se rechazan binarios y rutas peligrosas (../).
                   </p>
@@ -490,8 +514,8 @@ export default function DetalleProyectoPage() {
 
           <Card className="bg-superficie border-borde shadow-sm">
             <CardContent className="p-5 space-y-3">
-              <h2 className="text-cuerpo font-bold uppercase tracking-wide text-texto">
-                Archivos del Proyecto ({archivos.length})
+              <h2 className="text-h3 font-semibold text-texto">
+                Archivos del proyecto ({archivos.length})
               </h2>
               {errorArchivos && (
                 <p className="text-meta text-error font-medium">⚠ {errorArchivos}</p>
@@ -543,8 +567,8 @@ export default function DetalleProyectoPage() {
             <CardContent className="p-5 space-y-3 flex flex-col justify-between h-full">
               <div>
                 <div className="flex justify-between items-center mb-1">
-                  <h2 className="text-cuerpo font-bold uppercase tracking-wide text-texto">
-                    Contexto de Negocio (RF-06)
+                  <h2 className="text-h3 font-semibold text-texto">
+                    Contexto de negocio (RF-06)
                   </h2>
                   <label className="text-meta text-marca hover:text-marca-hover underline cursor-pointer font-medium">
                     Subir .md / .txt
