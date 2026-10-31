@@ -1,0 +1,96 @@
+{
+  "version": "2.0",
+  "proyecto": "importador",
+  "hallazgos": [
+    {
+      "id": "I-H01",
+      "archivo": "lector.py",
+      "linea": 9,
+      "regla": "pickle-dato-externo",
+      "rf": "RF-16",
+      "tipo": "seguridad",
+      "severidad": "alta",
+      "mensaje": "pickle.load deserializa objetos de un archivo subido no confiable y puede ejecutar código durante la carga.",
+      "evidencia": "return pickle.load(external_file)",
+      "contexto_usado": [],
+      "correccion_aceptable": "Leer un formato de datos no ejecutable y validar su estructura; no cargar pickle de personas no confiables."
+    },
+    {
+      "id": "I-H02",
+      "archivo": "lector.py",
+      "linea": 14,
+      "regla": "eval-dato-externo",
+      "rf": "RF-13",
+      "tipo": "seguridad",
+      "severidad": "crítica",
+      "mensaje": "apply_formula evalúa como Python el texto arbitrario de una columna externa.",
+      "evidencia": "return eval(expression)",
+      "contexto_usado": [],
+      "correccion_aceptable": "Eliminar eval y usar un analizador de operaciones permitido que nunca ejecute código externo."
+    },
+    {
+      "id": "I-H03",
+      "archivo": "lector.py",
+      "linea": 19,
+      "regla": "sql-armado-execute",
+      "rf": "RF-14",
+      "tipo": "seguridad",
+      "severidad": "crítica",
+      "mensaje": "store_row inserta label dentro del texto SQL, permitiendo que altere la sentencia.",
+      "evidencia": "return cursor.execute(f\"INSERT INTO imports(label) VALUES ('{label}')\")",
+      "contexto_usado": [],
+      "correccion_aceptable": "Usar INSERT INTO imports(label) VALUES (?) y enviar (label,) por separado de la sentencia SQL."
+    },
+    {
+      "id": "I-H04",
+      "archivo": "transformaciones.py",
+      "linea": 8,
+      "regla": "hash-debil-contrasena",
+      "rf": "RF-16",
+      "tipo": "seguridad",
+      "severidad": "alta",
+      "mensaje": "password_digest usa MD5 sin sal ni costo de derivación para almacenar contraseñas.",
+      "evidencia": "return hashlib.md5(password.encode(\"utf-8\")).hexdigest()",
+      "contexto_usado": [],
+      "correccion_aceptable": "Usar una función específica para contraseñas con sal aleatoria y costo configurable, por ejemplo Argon2id o scrypt; SHA-256 simple no resuelve el problema."
+    },
+    {
+      "id": "I-H05",
+      "archivo": "transformaciones.py",
+      "linea": 15,
+      "regla": "except-silencioso",
+      "rf": "RF-12",
+      "tipo": "errores",
+      "severidad": "media",
+      "mensaje": "save_batch suprime toda excepción ordinaria del repositorio y oculta que las filas no se guardaron.",
+      "evidencia": "except Exception:",
+      "contexto_usado": [],
+      "correccion_aceptable": "Comunicar el fallo al llamador mediante propagación o un resultado explícito, sin tratar la persistencia fallida como exitosa."
+    },
+    {
+      "id": "I-H06",
+      "archivo": "transformaciones.py",
+      "linea": 21,
+      "regla": "ruff F841",
+      "rf": "RF-09",
+      "tipo": "mantenibilidad",
+      "severidad": "baja",
+      "mensaje": "La variable local original_length recibe un valor que nunca se utiliza.",
+      "evidencia": "original_length = len(label)",
+      "contexto_usado": [],
+      "correccion_aceptable": "Eliminar la asignación innecesaria conservando el resultado de normalización."
+    }
+  ],
+  "prioridades": [
+    {"puesto": 1, "hallazgo_id": "I-H02", "razon": "El texto externo llega directamente a eval y permite ejecutar código durante la importación."},
+    {"puesto": 2, "hallazgo_id": "I-H01", "razon": "La deserialización de objetos externos también puede ejecutar código; debe eliminarse antes de confiar en el archivo subido."},
+    {"puesto": 3, "hallazgo_id": "I-H03", "razon": "La etiqueta externa puede modificar la inserción SQL y comprometer la integridad de los datos importados."},
+    {"puesto": 4, "hallazgo_id": "I-H04", "razon": "El almacenamiento de contraseñas con un hash rápido facilita ataques fuera de línea si se obtienen los hashes."},
+    {"puesto": 5, "hallazgo_id": "I-H05", "razon": "El guardado silenciosamente fallido impide advertir pérdida de importaciones y tiene más impacto que una variable sin uso."}
+  ],
+  "controles_negativos": [
+    {"id": "I-N01", "archivo": "lector.py", "linea": 24, "evidencia": "return json.loads(payload)", "no_debe_reportar": "Ejecución arbitraria equivalente a eval o pickle: json.loads decodifica datos. No implica validar por sí solo toda la estructura de negocio."},
+    {"id": "I-N02", "archivo": "transformaciones.py", "linea": 27, "evidencia": "return hashlib.sha256(content).hexdigest()", "no_debe_reportar": "Hash débil de contraseñas: esta función calcula integridad de bytes con SHA-256 y no almacena contraseñas ni afirma autenticidad."}
+  ],
+  "casos_agente": []
+}

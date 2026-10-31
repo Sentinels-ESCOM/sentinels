@@ -11,6 +11,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BotonBorrarProyecto } from '@/components/boton-borrar-proyecto';
+import { PaginaApp } from '@/components/sentinels/pagina-app';
 
 interface Proyecto {
   id: string;
@@ -142,8 +143,8 @@ export default function ProyectosPage() {
     : proyectos;
 
   return (
-    <div className="min-h-screen bg-fondo text-texto font-sans p-6 sm:p-10">
-      <div className="max-w-5xl mx-auto space-y-6">
+    <div className="min-h-screen bg-fondo text-texto font-sans">
+      <PaginaApp ancho="formulario">
 
         {/* Encabezado */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-borde pb-5">
@@ -410,7 +411,7 @@ export default function ProyectosPage() {
           </div>
         )}
 
-      </div>
+      </PaginaApp>
     </div>
   );
 }

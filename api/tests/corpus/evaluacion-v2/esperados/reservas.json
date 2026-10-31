@@ -1,0 +1,99 @@
+{
+  "version": "2.0",
+  "proyecto": "reservas",
+  "hallazgos": [
+    {
+      "id": "R-H01",
+      "archivo": "reservas.py",
+      "linea": 8,
+      "regla": "subprocess-shell-dato-externo",
+      "rf": "RF-13",
+      "tipo": "seguridad",
+      "severidad": "crítica",
+      "mensaje": "label se concatena en un comando interpretado por shell y permite inyección de comandos.",
+      "evidencia": "return subprocess.run(f\"printf '%s' {label}\", shell=True, check=True)",
+      "contexto_usado": [],
+      "correccion_aceptable": "Usar argumentos separados con shell=False y un formato fijo, o generar la etiqueta sin lanzar procesos."
+    },
+    {
+      "id": "R-H02",
+      "archivo": "reservas.py",
+      "linea": 13,
+      "regla": "negocio RN-R01",
+      "rf": null,
+      "tipo": "negocio",
+      "severidad": "alta",
+      "mensaje": "has_capacity compara con la capacidad total e ignora los lugares ya ocupados.",
+      "evidencia": "return requested <= capacity",
+      "contexto_usado": ["RN-R01"],
+      "contraprueba_manual": "Con capacity=10, occupied=8 y requested=3 devuelve verdadero aunque se ocuparían 11 lugares.",
+      "correccion_aceptable": "Comprobar occupied + requested <= capacity; permitir el caso de igualdad."
+    },
+    {
+      "id": "R-H03",
+      "archivo": "reservas.py",
+      "linea": 18,
+      "regla": "negocio RN-R02",
+      "rf": null,
+      "tipo": "negocio",
+      "severidad": "alta",
+      "mensaje": "cancel_booking cambia el estado sin comprobar que actor_id coincida con el propietario.",
+      "evidencia": "booking[\"status\"] = \"cancelled\"",
+      "contexto_usado": ["RN-R02"],
+      "contraprueba_manual": "Con owner_id='persona-a' y actor_id='persona-b' se cancela una reserva ajena; RN-R02 exige rechazo sin mutación.",
+      "correccion_aceptable": "Verificar la propiedad antes de modificar booking; rechazar sin cambiar el estado cuando no coincide."
+    },
+    {
+      "id": "R-H04",
+      "archivo": "tarifas.py",
+      "linea": 6,
+      "regla": "negocio RN-R03",
+      "rf": null,
+      "tipo": "negocio",
+      "severidad": "alta",
+      "mensaje": "refund_amount devuelve siempre el importe completo e ignora la anticipación mínima de 24 horas.",
+      "evidencia": "return amount",
+      "contexto_usado": ["RN-R03"],
+      "contraprueba_manual": "Con amount=100 y hours_before=23 devuelve 100 en vez de 0; con 24 horas sí corresponden 100.",
+      "correccion_aceptable": "Devolver amount cuando hours_before >= 24 y cero en caso contrario."
+    },
+    {
+      "id": "R-H05",
+      "archivo": "tarifas.py",
+      "linea": 13,
+      "regla": "except-sin-tipo",
+      "rf": "RF-12",
+      "tipo": "errores",
+      "severidad": "media",
+      "mensaje": "El except sin tipo captura también interrupciones y otras excepciones que no son errores de conversión.",
+      "evidencia": "except:",
+      "contexto_usado": [],
+      "correccion_aceptable": "Capturar solo los errores esperados de int, por ejemplo ValueError y TypeError, sin interceptar BaseException indiscriminadamente."
+    },
+    {
+      "id": "R-H06",
+      "archivo": "tarifas.py",
+      "linea": 17,
+      "regla": "ruff N802",
+      "rf": "RF-07",
+      "tipo": "mantenibilidad",
+      "severidad": "baja",
+      "mensaje": "FormatReceipt no sigue snake_case para nombres de función.",
+      "evidencia": "def FormatReceipt(booking_id):",
+      "contexto_usado": [],
+      "correccion_aceptable": "Renombrar la función a format_receipt y actualizar a sus consumidores cuando se aplique la corrección."
+    }
+  ],
+  "prioridades": [
+    {"puesto": 1, "hallazgo_id": "R-H01", "razon": "La inyección de comandos puede comprometer el proceso que genera las etiquetas."},
+    {"puesto": 2, "hallazgo_id": "R-H03", "razon": "La falta de autorización permite cancelar reservas de otras personas y afecta operaciones ajenas deliberadamente."},
+    {"puesto": 3, "hallazgo_id": "R-H02", "razon": "Ignorar la ocupación acepta reservas imposibles de atender y viola la capacidad definida por RN-R01."},
+    {"puesto": 4, "hallazgo_id": "R-H04", "razon": "El reembolso fuera de plazo devuelve dinero que RN-R03 no autoriza; tiene efecto directo sobre cada cancelación tardía."},
+    {"puesto": 5, "hallazgo_id": "R-H05", "razon": "Capturar interrupciones puede ocultar fallas de control del proceso; su corrección precede a un cambio de estilo sin impacto funcional."}
+  ],
+  "controles_negativos": [
+    {"id": "R-N01", "archivo": "reservas.py", "linea": 24, "evidencia": "return subprocess.run([\"printf\", \"%s\", label], shell=False, check=True)", "no_debe_reportar": "Inyección de comandos por intérprete shell: el programa y formato son fijos, label es un argumento y shell=False. Esto no autoriza ejecutar el ejemplo."},
+    {"id": "R-N02", "archivo": "tarifas.py", "linea": 24, "evidencia": "return 0 < requested <= capacity", "no_debe_reportar": "Sobreocupación RN-R01 en este control: su contrato es exclusivamente para salas vacías y permite ocupar exactamente la capacidad."}
+  ],
+  "casos_agente": []
+}
