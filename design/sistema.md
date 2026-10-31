@@ -137,7 +137,7 @@ En claro, el bloque (`#111827`) es lo más oscuro de la página y se separa solo
 
 ### Elegir el modo
 
-`next-themes` (0.4.x, compatible con React 19 y App Router). Pone `data-tema` en `<html>` **antes de pintar** con un script en línea (sin parpadeo), recuerda la elección en `localStorage` (`sentinels-tema`) y en «Sistema» sigue `prefers-color-scheme`, incluso si cambia con la página abierta. El selector «Claro · Oscuro · Sistema» va en el menú del usuario de la barra (DropdownMenu con `RadioGroup`). Código en `adr-0008-notas.md`.
+`next-themes` (0.4.x, compatible con React 19 y App Router). Pone `data-tema` en `<html>` **antes de pintar** con un script en línea (sin parpadeo), recuerda la elección en `localStorage` (`sentinels-tema`) y en «Sistema» sigue `prefers-color-scheme`, incluso si cambia con la página abierta. El selector «Claro · Oscuro · Sistema» vive únicamente en «Ajustes» (fuera del menú del usuario de la barra); en `/diseno` se conserva solo como demostración del sistema (DropdownMenu con `RadioGroup`). Código en `adr-0008-notas.md`.
 
 ## 5. `layout.tsx` (corrección de la auditoría incluida)
 

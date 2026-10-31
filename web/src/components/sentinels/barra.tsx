@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ChevronDown, LogOut, ShieldCheck } from "lucide-react";
+import { ChevronDown, LogOut, Settings, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
@@ -12,7 +12,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { SelectorTema } from "@/components/sentinels/selector-tema";
 import { NavegacionSesion } from "@/components/sentinels/navegacion-sesion";
 
 // Barra superior (design/componentes.md § Barra superior; sistema.md §11): 48 px,
@@ -22,6 +21,35 @@ import { NavegacionSesion } from "@/components/sentinels/navegacion-sesion";
 export type Miga = { texto: string; href?: string };
 
 const focoBarra = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--barra-foco)";
+
+export const MENU_CUENTA = {
+  titulo: "Sesión iniciada como",
+  ajustes: "Ajustes",
+  salir: "Salir",
+} as const;
+
+export function ContenidoMenuCuenta({ correo, onSalir }: { correo: string; onSalir?: () => void }) {
+  return (
+    <>
+      <DropdownMenuLabel className="text-meta font-normal text-texto-terciario">
+        <span className="block">{MENU_CUENTA.titulo}</span>
+        <span className="block truncate text-cuerpo text-texto">{correo}</span>
+      </DropdownMenuLabel>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem asChild>
+        <Link href="/ajustes">
+          <Settings aria-hidden />
+            {MENU_CUENTA.ajustes}
+        </Link>
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem onSelect={onSalir} variant="destructivo">
+        <LogOut aria-hidden />
+        {MENU_CUENTA.salir}
+      </DropdownMenuItem>
+    </>
+  );
+}
 
 export function Barra({
   migas = [],
@@ -92,14 +120,7 @@ export function Barra({
             <ChevronDown aria-hidden />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-[200px]">
-            <DropdownMenuLabel className="truncate text-meta font-normal text-texto-terciario">{correo}</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <SelectorTema />
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={onSalir}>
-              <LogOut aria-hidden />
-              Salir
-            </DropdownMenuItem>
+            <ContenidoMenuCuenta correo={correo} onSalir={onSalir} />
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}

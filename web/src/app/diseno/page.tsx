@@ -719,7 +719,7 @@ export default function DisenoPage() {
 
         <Seccion
           titulo="Selector de modo · menú del usuario"
-          nota="«Sistema» sigue prefers-color-scheme y es el valor por defecto. La elección se guarda en sentinels-tema; next-themes la aplica antes de pintar, sin parpadeo. El cambio de modo no se anima. El selector está en el menú del correo de la barra y en el botón «Tema» de arriba."
+          nota="«Sistema» sigue prefers-color-scheme y es el valor por defecto. La elección se guarda en sentinels-tema; next-themes la aplica antes de pintar, sin parpadeo. El cambio de modo no se anima. El selector vive en «Ajustes»; este botón «Tema» solo demuestra el componente."
         >
           <div>
             <MenuTema />
