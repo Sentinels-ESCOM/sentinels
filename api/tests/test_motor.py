@@ -192,3 +192,17 @@ def test_rf16_random_para_token_dentro_de_una_funcion():
         if h.get("eje") == "seguridad" and h["rf"] == "RF-16"
     ]
     assert hallazgos, "random dentro de generar_token debe marcarse como RF-16"
+
+
+def test_rf13_parametro_y_concatenacion_se_marcan():
+    casos = [
+        "def ejecutar(c):\n    return eval(c)\n",
+        "import os\n\ndef limpiar(carpeta):\n    os.system(\"ls \" + carpeta)\n",
+        "import os\n\ndef correr(cmd):\n    os.system(cmd)\n",
+    ]
+    for contenido in casos:
+        hallazgos = [
+            h for h in analizar([{"ruta": "x.py", "contenido": contenido}])
+            if h.get("eje") == "seguridad" and h["rf"] == "RF-13"
+        ]
+        assert hallazgos, contenido
