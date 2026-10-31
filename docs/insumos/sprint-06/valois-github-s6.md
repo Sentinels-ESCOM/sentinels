@@ -14,7 +14,7 @@ Autor: Juan José Valois Domínguez (Plataforma) · Fecha: 31-oct-2026
 - **Servicio:** API desplegada en Render, `https://sentinels-gaa7.onrender.com/docs`.
 - **Ruta:** `GET /github/repos`, que devuelve solo los repositorios que el usuario eligió para la GitHub App
   «Sentinels ESCOM» (ADR-0010, SP5-A10).
-- **Sesión:** token de Supabase de una cuenta de prueba del equipo, puesto en «Authorize» del `/docs`. El token no
+- **Sesión:** token de Supabase de la cuenta con la que se hizo la prueba, puesto en «Authorize» del `/docs`. El token no
   aparece en este archivo ni en las capturas.
 - **Conexión:** la app se instaló desde la web en Vercel («Conectar GitHub», pestaña «Repositorio GitHub (RF-04)»),
   con el repositorio de prueba `Acerina014/pruebasparasentinels` elegido. Ya se puede instalar desde una cuenta ajena a
