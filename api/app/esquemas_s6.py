@@ -1,8 +1,6 @@
-"""Validadores de esquemas de IA para el Sprint 6 (SP6-A20.2, RF-34, SP6-A25).
+"""Validadores de esquemas de IA para el Sprint 6 (SP6-A20.2, RF-34, SP6-A25, contrato v0.6).
 
-Contiene los esquemas y validadores para:
-- Resumen ejecutivo y priorización de diagnóstico (`resumen.schema.json`).
-- Evaluación ad-hoc de una regla de negocio («Probar una regla ahora», `regla-ahora.schema.json`).
+Los esquemas de respuesta de IA viven únicamente en `api/app/ia/` (acuerdo v0.6, PR #241/#242).
 """
 
 import json
@@ -11,9 +9,10 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
+DIR_IA = Path(__file__).resolve().parent / "ia"
 DIR_MOTOR = Path(__file__).resolve().parent / "motor"
-RUTA_ESQUEMA_RESUMEN = DIR_MOTOR / "resumen.schema.json"
-RUTA_ESQUEMA_REGLA_AHORA = DIR_MOTOR / "regla-ahora.schema.json"
+RUTA_ESQUEMA_RESUMEN = DIR_IA / "resumen.schema.json"
+RUTA_ESQUEMA_REGLA_AHORA = DIR_IA / "regla-ahora.schema.json"
 
 
 class ResumenInvalido(ValueError):
@@ -30,6 +29,19 @@ class ReglaAhoraInvalida(ValueError):
     def __init__(self, motivos: list[str]):
         super().__init__("; ".join(motivos))
         self.motivos = motivos
+
+
+def verificar_sin_copias_en_motor() -> None:
+    """Verifica que no existan copias divergentes de esquemas de IA en `api/app/motor/`."""
+    duplicados = [
+        nombre for nombre in ["resumen.schema.json", "regla-ahora.schema.json"]
+        if (DIR_MOTOR / nombre).exists()
+    ]
+    if duplicados:
+        raise RuntimeError(
+            f"Los esquemas de IA deben vivir únicamente en api/app/ia/. "
+            f"Se encontraron copias duplicadas en api/app/motor/: {', '.join(duplicados)}"
+        )
 
 
 def _crear_validador(ruta: Path) -> Draft202012Validator:
