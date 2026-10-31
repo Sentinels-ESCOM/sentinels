@@ -406,6 +406,19 @@ def _parece_contrasena(nodo):
 
 def _hallazgos_seguridad(nodo, tainted):
     """Lista de (linea, regla, rf, severidad, mensaje) para un nodo, o [] si no aplica."""
+    if isinstance(nodo, ast.FunctionDef) and "token" in nodo.name.lower():
+        # RF-16: random dentro de una función que genera un token (ej. generar_token)
+        for sub in ast.walk(nodo):
+            if (
+                isinstance(sub, ast.Call)
+                and isinstance(sub.func, ast.Attribute)
+                and isinstance(sub.func.value, ast.Name)
+                and sub.func.value.id == "random"
+            ):
+                return [(sub.lineno, "random-para-token", "RF-16", "alta",
+                         "random no sirve para generar tokens")]
+        return []
+
     if isinstance(nodo, ast.Assign) and isinstance(nodo.value, ast.Call):
         f = nodo.value.func
         if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id == "random":
@@ -414,6 +427,7 @@ def _hallazgos_seguridad(nodo, tainted):
                     return [(nodo.lineno, "random-para-token", "RF-16", "alta",
                              "random no sirve para generar tokens")]
         return []
+
     if not isinstance(nodo, ast.Call):
         return []
 

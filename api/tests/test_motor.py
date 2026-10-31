@@ -178,3 +178,17 @@ def test_rf16_cada_hallazgo_dice_su_regla_de_origen():
             assert regla_esperada in h["regla"]
             assert h["instrumento"]["nombre"] == "regla propia"
             assert h["version_motor"]
+
+
+def test_rf16_random_para_token_dentro_de_una_funcion():
+    contenido = (
+        "import random\n"
+        "\n"
+        "def generar_token():\n"
+        "    return \"\".join(random.choices(\"abcdef0123456789\", k=32))\n"
+    )
+    hallazgos = [
+        h for h in analizar([{"ruta": "x.py", "contenido": contenido}])
+        if h.get("eje") == "seguridad" and h["rf"] == "RF-16"
+    ]
+    assert hallazgos, "random dentro de generar_token debe marcarse como RF-16"
