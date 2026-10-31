@@ -41,6 +41,7 @@ import { DetalleHallazgo } from '@/components/sentinels/detalle-hallazgo';
 import { ExplicacionHallazgo } from '@/components/sentinels/explicacion-hallazgo';
 import { ProyectoNoDisponible } from '@/components/sentinels/proyecto-no-disponible';
 import { ResumenDiagnostico } from '@/components/sentinels/resumen-diagnostico';
+import { PaginaApp } from '@/components/sentinels/pagina-app';
 
 export interface Analisis {
   analisis_id: string;
@@ -141,10 +142,10 @@ export default function TableroAnalisisPage() {
 
   if (estado.tipo === 'ajeno') {
     return (
-      <div className="min-h-screen bg-fondo p-6 font-sans text-texto sm:p-10">
-        <div className="mx-auto max-w-6xl">
+      <div className="min-h-screen bg-fondo font-sans text-texto">
+        <PaginaApp ancho="tablero">
           <ProyectoNoDisponible />
-        </div>
+        </PaginaApp>
       </div>
     );
   }
@@ -153,8 +154,8 @@ export default function TableroAnalisisPage() {
   const puedeAnalizar = estado.tipo === 'listo' || estado.tipo === 'sin-analisis';
 
   return (
-    <div className="min-h-screen bg-fondo p-6 font-sans text-texto sm:p-10">
-      <div className="mx-auto max-w-6xl space-y-6">
+    <div className="min-h-screen bg-fondo font-sans text-texto">
+      <PaginaApp ancho="tablero">
         <div className="border-b border-borde pb-4">
           <Link
             href={`/proyectos/${proyectoId}`}
@@ -443,7 +444,7 @@ export default function TableroAnalisisPage() {
             </details>
           </div>
         ) : null}
-      </div>
+      </PaginaApp>
     </div>
   );
 }

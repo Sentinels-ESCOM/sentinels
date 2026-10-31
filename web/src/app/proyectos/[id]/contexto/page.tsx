@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import { PaginaApp } from "@/components/sentinels/pagina-app";
 
 // ---------------------------------------------------------------------------
 // Tipos: contrato de AceptacionIa y Elemento (toribio-api-v0-2.yaml, SP4-A21)
@@ -322,8 +323,8 @@ function ContextReviewContent() {
   const acceptedCount = elements.filter((el) => el.accepted).length;
 
   return (
-    <div className="min-h-dvh bg-fondo text-texto">
-      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
+    <div className="min-h-dvh bg-fondo text-texto font-sans">
+      <PaginaApp ancho="formulario">
         {/* Encabezado */}
         <header className="mb-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -600,7 +601,7 @@ function ContextReviewContent() {
             </div>
           </section>
         )}
-      </main>
+      </PaginaApp>
     </div>
   );
 }

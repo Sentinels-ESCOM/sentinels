@@ -33,6 +33,8 @@ import { Barra } from "@/components/sentinels/barra";
 import { BloqueCodigo } from "@/components/sentinels/bloque-codigo";
 import { Empty } from "@/components/sentinels/empty";
 import { Estado } from "@/components/sentinels/estado";
+import { PaginaApp } from "@/components/sentinels/pagina-app";
+import { ListaDetalle } from "@/components/sentinels/lista-detalle";
 import { GraficaCategorias, GraficaSeveridad } from "@/components/sentinels/grafica-barras";
 import { GraficaTendencia } from "@/components/sentinels/grafica-tendencia";
 import { Procedencia } from "@/components/sentinels/procedencia";
@@ -719,11 +721,38 @@ export default function DisenoPage() {
 
         <Seccion
           titulo="Selector de modo · menú del usuario"
-          nota="«Sistema» sigue prefers-color-scheme y es el valor por defecto. La elección se guarda en sentinels-tema; next-themes la aplica antes de pintar, sin parpadeo. El cambio de modo no se anima. El selector está en el menú del correo de la barra y en el botón «Tema» de arriba."
+          nota="«Sistema» sigue prefers-color-scheme y es el valor por defecto. La elección se guarda en sentinels-tema; next-themes la aplica antes de pintar, sin parpadeo. El cambio de modo no se anima. El selector vive en «Ajustes»; este botón «Tema» solo demuestra el componente."
         >
           <div>
             <MenuTema />
           </div>
+        </Seccion>
+
+        <Seccion
+          titulo="Primitivas de maquetación (SP6-A12)"
+          nota="PaginaApp (ancho controlado lista/formulario/tablero) y ListaDetalle (dos columnas con minmax(0,...) y colapso en móvil)."
+        >
+          <Panel className="space-y-4">
+            <PaginaApp ancho="formulario" className="p-0 space-y-3">
+              <div className="rounded border border-borde p-3 bg-superficie">
+                <span className="text-meta font-semibold text-texto-secundario block mb-2">
+                  Ejemplo ListaDetalle dentro de PaginaApp (ancho=&quot;formulario&quot;)
+                </span>
+                <ListaDetalle
+                  lista={
+                    <div className="rounded border border-borde p-3 bg-superficie-suave text-cuerpo text-texto">
+                      Columna Lista (minmax(0, 2fr))
+                    </div>
+                  }
+                  detalle={
+                    <div className="rounded border border-borde p-3 bg-superficie-suave text-cuerpo text-texto">
+                      Columna Detalle (minmax(0, 1fr))
+                    </div>
+                  }
+                />
+              </div>
+            </PaginaApp>
+          </Panel>
         </Seccion>
       </main>
     </div>

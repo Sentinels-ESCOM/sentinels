@@ -1,0 +1,98 @@
+{
+  "version": "2.0",
+  "proyecto": "biblioteca",
+  "hallazgos": [
+    {
+      "id": "B-H01",
+      "archivo": "prestamos.py",
+      "linea": 8,
+      "regla": "pickle-dato-externo",
+      "rf": "RF-16",
+      "tipo": "seguridad",
+      "severidad": "alta",
+      "mensaje": "pickle.loads deserializa bytes de una persona no confiable y puede ejecutar código durante la carga.",
+      "evidencia": "return pickle.loads(serialized)",
+      "contexto_usado": [],
+      "correccion_aceptable": "Sustituir pickle por un formato de datos como JSON, validar su estructura y no deserializar objetos ejecutables externos."
+    },
+    {
+      "id": "B-H02",
+      "archivo": "prestamos.py",
+      "linea": 13,
+      "regla": "sql-armado-execute",
+      "rf": "RF-14",
+      "tipo": "seguridad",
+      "severidad": "crítica",
+      "mensaje": "member_name se interpola en SQL y permite alterar la búsqueda de préstamos.",
+      "evidencia": "return cursor.execute(f\"SELECT id FROM loans WHERE member = '{member_name}'\").fetchall()",
+      "contexto_usado": [],
+      "correccion_aceptable": "Usar un marcador ? y enviar member_name como parámetro separado del SQL."
+    },
+    {
+      "id": "B-H03",
+      "archivo": "prestamos.py",
+      "linea": 18,
+      "regla": "negocio RN-B01",
+      "rf": null,
+      "tipo": "negocio",
+      "severidad": "alta",
+      "mensaje": "may_borrow autoriza un cuarto préstamo cuando la persona ya tiene tres activos.",
+      "evidencia": "return active_loans <= 3",
+      "contexto_usado": ["RN-B01"],
+      "contraprueba_manual": "Con active_loans=3 devuelve verdadero; RN-B01 exige falso antes de agregar un préstamo.",
+      "correccion_aceptable": "Autorizar solo cuando active_loans < 3; conservar el caso válido de dos préstamos activos."
+    },
+    {
+      "id": "B-H04",
+      "archivo": "prestamos.py",
+      "linea": 23,
+      "regla": "negocio RN-B02",
+      "rf": null,
+      "tipo": "negocio",
+      "severidad": "media",
+      "mensaje": "late_fee cobra dos pesos por día en vez de los cinco pesos definidos por RN-B02.",
+      "evidencia": "return overdue_days * 2",
+      "contexto_usado": ["RN-B02"],
+      "contraprueba_manual": "Con overdue_days=2 la expresión da 4 pesos; la regla exige 10 pesos.",
+      "correccion_aceptable": "Multiplicar los días completos de atraso por cinco pesos, manteniendo cero para cero días."
+    },
+    {
+      "id": "B-H05",
+      "archivo": "usuarios.py",
+      "linea": 10,
+      "regla": "except-silencioso",
+      "rf": "RF-12",
+      "tipo": "errores",
+      "severidad": "media",
+      "mensaje": "save_notice descarta las excepciones del repositorio y no comunica que el aviso no se guardó.",
+      "evidencia": "except Exception:",
+      "contexto_usado": ["RN-B03"],
+      "correccion_aceptable": "Propagar la falla o devolver un error explícito; agregar solo un registro de log sin avisar al llamador no cumple RN-B03."
+    },
+    {
+      "id": "B-H06",
+      "archivo": "usuarios.py",
+      "linea": 14,
+      "regla": "ruff D103",
+      "rf": "RF-08",
+      "tipo": "mantenibilidad",
+      "severidad": "baja",
+      "mensaje": "La función pública member_label carece de docstring.",
+      "evidencia": "def member_label(name):",
+      "contexto_usado": [],
+      "correccion_aceptable": "Agregar una docstring que describa la normalización del nombre."
+    }
+  ],
+  "prioridades": [
+    {"puesto": 1, "hallazgo_id": "B-H01", "razon": "La carga de objetos externos puede ejecutar código en el proceso y comprometer los datos de los lectores."},
+    {"puesto": 2, "hallazgo_id": "B-H02", "razon": "La inyección SQL permite manipular la búsqueda y acceder a préstamos ajenos."},
+    {"puesto": 3, "hallazgo_id": "B-H03", "razon": "El límite incorrecto permite un préstamo adicional en una operación válida de uso frecuente y rompe RN-B01."},
+    {"puesto": 4, "hallazgo_id": "B-H05", "razon": "La falla silenciosa impide detectar avisos no guardados; comunicarla permite recuperar la operación."},
+    {"puesto": 5, "hallazgo_id": "B-H04", "razon": "La tarifa incorrecta produce cobros erróneos y viola RN-B02; corregirla tiene más impacto que documentar una función auxiliar."}
+  ],
+  "controles_negativos": [
+    {"id": "B-N01", "archivo": "usuarios.py", "linea": 20, "evidencia": "return json.loads(payload)", "no_debe_reportar": "Ejecución de código por deserialización pickle: esta llamada es json.loads y procesa datos JSON."},
+    {"id": "B-N02", "archivo": "usuarios.py", "linea": 25, "evidencia": "return cursor.execute(\"SELECT id FROM members WHERE id = ?\", (member_id,)).fetchone()", "no_debe_reportar": "Inyección SQL por member_id: se usa un marcador y parámetros separados."}
+  ],
+  "casos_agente": []
+}

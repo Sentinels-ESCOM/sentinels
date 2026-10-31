@@ -1,0 +1,80 @@
+{
+  "id": "SP6-A08",
+  "version": "2.0",
+  "responsable": "Mariana Flores López",
+  "preparacion": "Hallazgos y prioridades de referencia definidos antes de la evaluación de A06 y A10.",
+  "estado_evidencia": {
+    "commit_referencia": null,
+    "primera_corrida": null,
+    "pull_request": null,
+    "nota": "Registrar el commit del conjunto anterior a la primera corrida, la fecha de esa corrida y el PR de entrega."
+  },
+  "conteos": {
+    "proyectos": 5,
+    "archivos_entrada": 14,
+    "archivos_python": 10,
+    "proyectos_con_contexto_negocio": 3,
+    "reglas_negocio": 9,
+    "hallazgos": 30,
+    "prioridades": 25,
+    "controles_negativos": 10,
+    "casos_agente": 1
+  },
+  "proyectos": [
+    {
+      "id": "tienda",
+      "raiz": "proyectos/tienda",
+      "archivos_entrada": ["pedidos.py", "inventario.py", "contexto.md"],
+      "contexto_negocio": "contexto.md",
+      "reglas_contexto": ["RN-T01", "RN-T02", "RN-T03"],
+      "referencia": "esperados/tienda.json",
+      "hallazgos_esperados": 6,
+      "prioridades_esperadas": 5,
+      "controles_negativos": 2
+    },
+    {
+      "id": "biblioteca",
+      "raiz": "proyectos/biblioteca",
+      "archivos_entrada": ["prestamos.py", "usuarios.py", "contexto.md"],
+      "contexto_negocio": "contexto.md",
+      "reglas_contexto": ["RN-B01", "RN-B02", "RN-B03"],
+      "referencia": "esperados/biblioteca.json",
+      "hallazgos_esperados": 6,
+      "prioridades_esperadas": 5,
+      "controles_negativos": 2
+    },
+    {
+      "id": "reservas",
+      "raiz": "proyectos/reservas",
+      "archivos_entrada": ["reservas.py", "tarifas.py", "contexto.md"],
+      "contexto_negocio": "contexto.md",
+      "reglas_contexto": ["RN-R01", "RN-R02", "RN-R03"],
+      "referencia": "esperados/reservas.json",
+      "hallazgos_esperados": 6,
+      "prioridades_esperadas": 5,
+      "controles_negativos": 2
+    },
+    {
+      "id": "importador",
+      "raiz": "proyectos/importador",
+      "archivos_entrada": ["lector.py", "transformaciones.py"],
+      "contexto_negocio": null,
+      "reglas_contexto": [],
+      "referencia": "esperados/importador.json",
+      "hallazgos_esperados": 6,
+      "prioridades_esperadas": 5,
+      "controles_negativos": 2
+    },
+    {
+      "id": "reportes",
+      "raiz": "proyectos/reportes",
+      "archivos_entrada": ["consultas.py", "exportacion.py", "NOTAS.md"],
+      "contexto_negocio": null,
+      "reglas_contexto": [],
+      "referencia": "esperados/reportes.json",
+      "hallazgos_esperados": 6,
+      "prioridades_esperadas": 5,
+      "controles_negativos": 2
+    }
+  ]
+}
