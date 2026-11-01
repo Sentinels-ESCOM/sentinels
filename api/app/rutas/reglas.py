@@ -59,12 +59,19 @@ class Coincidencia(BaseModel):
 
 
 class ReglaRespuesta(BaseModel):
-    """Contrato v0.5 (regla-ahora.schema.json). La marca [IA] la pinta la pantalla, no es un campo."""
+    """Contrato v0.6 (regla-ahora.schema.json). La marca [IA] la pinta la pantalla, no es un campo.
+
+    `archivos_revisados`: archivos analizables que se mandaron al modelo. `archivos_omitidos`: los
+    analizables que no se mandaron (no cupieron en REGLA_MAX_TOKENS_ENTRADA o su numeración de líneas
+    no se podía conservar al enmascarar). Así la pantalla puede decir «se revisaron N de M».
+    """
 
     coincidencias: list[Coincidencia]
     modelo: str
     version: str
     tokens: dict[str, Any]
+    archivos_revisados: int
+    archivos_omitidos: int
 
 
 def _medir_consumo(resultado: ResultadoRegla) -> Consumo:
@@ -173,4 +180,8 @@ async def probar_regla_ahora(
         "Probar una regla: %d archivos enviados, %d sin revisar por presupuesto, %d coincidencias descartadas",
         valor.enviados, len(valor.omitidos), valor.descartadas,
     )
-    return ReglaRespuesta(**valor.respuesta)
+    return ReglaRespuesta(
+        **valor.respuesta,
+        archivos_revisados=valor.enviados,
+        archivos_omitidos=len(valor.omitidos),
+    )
