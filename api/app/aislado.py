@@ -1,7 +1,8 @@
 """Ejecución aislada de archivos del corpus (RNF-01, SP6-A09).
 
-El archivo nunca se ejecuta fuera del contenedor. Con SANDBOX_ENABLED=false
-responde sin llamar a Docker.
+El archivo nunca se ejecuta fuera del contenedor. Solo se llama a Docker cuando
+SANDBOX_ENABLED vale exactamente "true"; si falta o tiene cualquier otro valor,
+responde sin llamar a Docker (instrucciones §5.1.2, ADR-0003).
 """
 import os
 import subprocess
@@ -13,7 +14,7 @@ IMAGEN = "python:3.12-slim"
 
 
 def ejecutar_aislado(archivo, tiempo_max):
-    if os.environ.get("SANDBOX_ENABLED", "true").lower() == "false":
+    if os.environ.get("SANDBOX_ENABLED", "false").strip().lower() != "true":
         return {"estado": "entorno aislado apagado"}
 
     origen = Path(archivo).resolve()
