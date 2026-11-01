@@ -178,3 +178,43 @@ def test_rf16_cada_hallazgo_dice_su_regla_de_origen():
             assert regla_esperada in h["regla"]
             assert h["instrumento"]["nombre"] == "regla propia"
             assert h["version_motor"]
+
+
+def test_rf16_random_para_token_dentro_de_una_funcion():
+    contenido = (
+        "import random\n"
+        "\n"
+        "def generar_token():\n"
+        "    return \"\".join(random.choices(\"abcdef0123456789\", k=32))\n"
+    )
+    hallazgos = [
+        h for h in analizar([{"ruta": "x.py", "contenido": contenido}])
+        if h.get("eje") == "seguridad" and h["rf"] == "RF-16"
+    ]
+    assert hallazgos, "random dentro de generar_token debe marcarse como RF-16"
+
+
+def test_rf13_parametro_y_concatenacion_se_marcan():
+    casos = [
+        "def ejecutar(c):\n    return eval(c)\n",
+        "import os\n\ndef limpiar(carpeta):\n    os.system(\"ls \" + carpeta)\n",
+        "import os\n\ndef correr(cmd):\n    os.system(cmd)\n",
+    ]
+    for contenido in casos:
+        hallazgos = [
+            h for h in analizar([{"ruta": "x.py", "contenido": contenido}])
+            if h.get("eje") == "seguridad" and h["rf"] == "RF-13"
+        ]
+        assert hallazgos, contenido
+
+
+def test_e501_se_reporta_desde_100_caracteres():
+    linea_99 = "x = '" + "a" * 93 + "'"   # 99 caracteres
+    linea_100 = "x = '" + "a" * 94 + "'"  # 100 caracteres
+    assert len(linea_99) == 99 and len(linea_100) == 100
+    e501_99 = [h for h in analizar([{"ruta": "x.py", "contenido": linea_99 + "\n"}])
+               if h["regla"].endswith("E501")]
+    e501_100 = [h for h in analizar([{"ruta": "x.py", "contenido": linea_100 + "\n"}])
+                if h["regla"].endswith("E501")]
+    assert not e501_99, "una línea de 99 caracteres no debe marcarse"
+    assert e501_100, "una línea de 100 caracteres sí debe marcarse"
