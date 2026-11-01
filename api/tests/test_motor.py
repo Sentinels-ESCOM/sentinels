@@ -206,3 +206,15 @@ def test_rf13_parametro_y_concatenacion_se_marcan():
             if h.get("eje") == "seguridad" and h["rf"] == "RF-13"
         ]
         assert hallazgos, contenido
+
+
+def test_e501_se_reporta_desde_100_caracteres():
+    linea_99 = "x = '" + "a" * 93 + "'"   # 99 caracteres
+    linea_100 = "x = '" + "a" * 94 + "'"  # 100 caracteres
+    assert len(linea_99) == 99 and len(linea_100) == 100
+    e501_99 = [h for h in analizar([{"ruta": "x.py", "contenido": linea_99 + "\n"}])
+               if h["regla"].endswith("E501")]
+    e501_100 = [h for h in analizar([{"ruta": "x.py", "contenido": linea_100 + "\n"}])
+                if h["regla"].endswith("E501")]
+    assert not e501_99, "una línea de 99 caracteres no debe marcarse"
+    assert e501_100, "una línea de 100 caracteres sí debe marcarse"
