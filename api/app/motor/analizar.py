@@ -100,7 +100,7 @@ def _analizar_ruff(ruta: str, contenido: str, version: str) -> list[Hallazgo]:
     try:
         result = subprocess.run(
             [
-                *RUFF, "check", "--isolated",
+                *RUFF, "check", "--isolated", "--line-length", "99",
                 "--output-format", "json",
                 "--stdin-filename", ruta,
                 "-",
@@ -374,8 +374,15 @@ def _es_externo(nodo, tainted):
         if isinstance(nodo.value, ast.Name) and nodo.value.id == "sys" and nodo.attr == "argv":
             return True
         return _es_externo(nodo.value, tainted)
+    if isinstance(nodo, ast.BinOp):
+        return _es_externo(nodo.left, tainted) or _es_externo(nodo.right, tainted)
+    if isinstance(nodo, ast.JoinedStr):
+        return any(
+            _es_externo(v.value, tainted)
+            for v in nodo.values
+            if isinstance(v, ast.FormattedValue)
+        )
     return False
-
 
 def _asignados_desde_externo(ambito, base):
     tainted = set(base)
@@ -406,6 +413,19 @@ def _parece_contrasena(nodo):
 
 def _hallazgos_seguridad(nodo, tainted):
     """Lista de (linea, regla, rf, severidad, mensaje) para un nodo, o [] si no aplica."""
+    if isinstance(nodo, ast.FunctionDef) and "token" in nodo.name.lower():
+        # RF-16: random dentro de una función que genera un token (ej. generar_token)
+        for sub in ast.walk(nodo):
+            if (
+                isinstance(sub, ast.Call)
+                and isinstance(sub.func, ast.Attribute)
+                and isinstance(sub.func.value, ast.Name)
+                and sub.func.value.id == "random"
+            ):
+                return [(sub.lineno, "random-para-token", "RF-16", "alta",
+                         "random no sirve para generar tokens")]
+        return []
+
     if isinstance(nodo, ast.Assign) and isinstance(nodo.value, ast.Call):
         f = nodo.value.func
         if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id == "random":
@@ -414,6 +434,7 @@ def _hallazgos_seguridad(nodo, tainted):
                     return [(nodo.lineno, "random-para-token", "RF-16", "alta",
                              "random no sirve para generar tokens")]
         return []
+
     if not isinstance(nodo, ast.Call):
         return []
 
