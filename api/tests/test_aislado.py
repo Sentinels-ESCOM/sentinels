@@ -1,4 +1,21 @@
+import shutil
 import subprocess
+
+import pytest
+
+
+def _docker_disponible():
+    if shutil.which("docker") is None:
+        return False
+    try:
+        return subprocess.run(["docker", "info"], capture_output=True, timeout=10).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+requiere_docker = pytest.mark.skipif(
+    not _docker_disponible(), reason="Docker no responde: prueba del entorno aislado saltada"
+)
 
 
 def test_sandbox_apagado_responde_sin_docker(monkeypatch):
@@ -14,6 +31,24 @@ def test_sandbox_apagado_responde_sin_docker(monkeypatch):
     assert llamadas == [], "con el entorno apagado no se debe llamar a Docker"
 
 
+@pytest.mark.parametrize("valor", [None, "", "1", "yes", "verdadero", "False"])
+def test_sin_true_explicito_no_llama_a_docker(monkeypatch, valor):
+    from app.aislado import ejecutar_aislado
+
+    if valor is None:
+        monkeypatch.delenv("SANDBOX_ENABLED", raising=False)
+    else:
+        monkeypatch.setenv("SANDBOX_ENABLED", valor)
+    llamadas = []
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: llamadas.append(a))
+
+    resultado = ejecutar_aislado("tests/corpus/aislado/caso.py", 5)
+
+    assert resultado == {"estado": "entorno aislado apagado"}
+    assert llamadas == [], "sin SANDBOX_ENABLED=true no se debe llamar a Docker"
+
+
+@requiere_docker
 def test_bucle_infinito_se_detiene_por_tiempo(tmp_path, monkeypatch):
     import subprocess as sp
     from app.aislado import ejecutar_aislado
@@ -32,6 +67,7 @@ def test_bucle_infinito_se_detiene_por_tiempo(tmp_path, monkeypatch):
     assert contenedores == "", "el contenedor debe destruirse al terminar"
 
 
+@requiere_docker
 def test_bucle_infinito_corta_en_tiempo_max(tmp_path, monkeypatch):
     import time
     from app.aislado import ejecutar_aislado
