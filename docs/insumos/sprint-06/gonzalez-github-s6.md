@@ -6,8 +6,8 @@
 
 | Sub | Estado | Evidencia |
 |---|---|---|
-| A27.1 | Pendiente de capturas | Sección 2 |
-| A27.2 | Pendiente de capturas | Este archivo |
+| A27.1 | Hecha (31-oct): conectar, lista con el repositorio privado, «Cargar» y la URL pública | Secciones 2 y 3 |
+| A27.2 | Hecha: 6 capturas sin editar en `capturas-a27/` | Sección 3 |
 
 ## 1. Qué ya está integrado (comprobado el 31-oct)
 
@@ -56,6 +56,38 @@ privado, solo código de ejemplo y nada personal.
 Con esos archivos, el tablero debería marcar dos docstrings faltantes (RF-08: `agotados` y `precio_con_iva`) y código
 muerto (RF-11: el `print` después del `return` en `precio_con_iva`).
 
-## 3. Resultado
+## 3. Resultado (31-oct, Vercel, Edge InPrivate)
 
-Se completa al hacer el recorrido: qué pasó en cada paso y, si algo falló, el mensaje exacto y a quién le toca.
+| Paso | Resultado | Captura |
+|---|---|---|
+| 1 | Proyecto nuevo, pestaña «Repositorio GitHub»: «GitHub no está conectado» con «Conectar GitHub»; la URL pública aparece abajo | ![paso 1](capturas-a27/a27-1-conectar.png) |
+| 2 | GitHub muestra «Install & Authorize Sentinels ESCOM» en la cuenta `Diegod1234`, con permiso de solo lectura («Read access to code and metadata») y regreso a `sentinels-web-phi.vercel.app/github/callback` | ![paso 2](capturas-a27/a27-2-instalar.png) |
+| 3 | «Only select repositories» con «Selected 1 repository»: `Diegod1234/sentinels-privado-prueba` (candado de privado) | ![paso 3](capturas-a27/a27-3-elegir-repo.png) |
+| 4 | De regreso en el proyecto, la lista muestra solo `Diegod1234/sentinels-privado-prueba` con «Privado», «Actualizado: 31 oct 2026» y «Cargar»; aparecen «Elegir repositorios en GitHub» y «Desconectar GitHub» | ![paso 4](capturas-a27/a27-4-lista-privado.png) |
+| 5 | «Cargar»: «Repositorio Diegod1234/sentinels-privado-prueba descargado y procesado correctamente» y «Archivos del proyecto (2)», los dos analizables (14 y 21 líneas) | ![paso 5](capturas-a27/a27-5-cargado.png) |
+| 6 | Por la URL pública, `Diegod1234/sentinels-publico-prueba` (un repositorio público de prueba con los mismos dos archivos): «Repositorio descargado y procesado correctamente», con los 2 archivos | ![paso 6](capturas-a27/a27-6-url-publica.png) |
+
+En ninguna captura aparece un token ni la dirección de `/github/callback` con `code`. El `state` que se ve en la
+dirección de GitHub (pasos 2 y 3) no es un secreto: está firmado por la API, va ligado a la sesión y caduca en 10
+minutos (ADR-0010).
+
+### 3.1 Lo que pasó en el camino
+
+- **Una instalación anterior.** Al primer intento GitHub no ofreció «Install», sino la página de configuración, porque
+  la App ya estaba instalada en la cuenta desde un intento previo. Se desinstaló desde GitHub («Uninstall») y el
+  recorrido se repitió desde el paso 1 para que las capturas mostraran el flujo completo.
+- **Hallazgo: «GitHub limitó las consultas» en la URL pública.** En el primer intento del paso 6 se pegó por error la
+  URL del repositorio **privado**. La API respondió «GitHub limitó las consultas. Intenta de nuevo más tarde.» en vez
+  de «El repositorio no existe o no es público.».
+  - **Causa:** la carga por URL pública (`api/app/ingesta/github.py`) consulta `api.github.com` sin autenticarse.
+    GitHub permite 60 consultas por hora por IP, y la IP de salida de Render es compartida, así que el 403 de límite
+    llega antes que el 404 del repositorio privado.
+  - **Lo que sí funcionó:** la pantalla mostró el mensaje en español y la lista autorizada siguió visible (A11.2). Con
+    un repositorio público y después de esperar, el paso 6 funcionó.
+  - **Propuesta:** autenticar también la carga pública, con un token de instalación o de la App, para usar el límite
+    de 5000 por hora.
+  - **A quién le toca:** la API, Luis Fernando (SP5-A10) o Juan José. No es de este sprint.
+
+### 3.2 Entrega
+
+Las capturas se tomaron entre las 20:07 y las 20:23 del 31-oct: el recorrido terminó después del corte de las 20:00.
