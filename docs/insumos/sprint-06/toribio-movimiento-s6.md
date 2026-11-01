@@ -24,7 +24,7 @@ En cumplimiento de **SP6-A19**, se valida el respeto a la preferencia del sistem
 - **Ubicación de la grabación:** Carpeta compartida de Google Drive de Sentinels — Sprint 06:
   `[Carpeta Drive Sprint 6 - Sentinels]/evidencias/toribio-movimiento-s6.mp4`
 - **Fecha de realización:** 31 de octubre de 2026
-- **Entorno probado:** Web desplegada en Vercel (`https://sentinels-six.vercel.app` / vista previa de PR)
+- **Entorno probado:** Web desplegada en Vercel (`https://sentinels-web-phi.vercel.app` / vista previa de PR)
 
 ### Comportamiento verificado en la web:
 1. **Con movimiento estándar (`prefers-reduced-motion: no-preference`):**
