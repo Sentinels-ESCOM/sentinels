@@ -401,7 +401,7 @@ export default function DetalleProyectoPage() {
                     accept=".zip"
                     aria-describedby="ayuda-zip"
                     onChange={(e) => setArchivoZip(e.target.files?.[0] || null)}
-                    className="block w-full text-meta text-texto-secundario file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-meta file:font-semibold file:bg-marca file:text-texto-sobre-marca hover:file:bg-marca-hover cursor-pointer"
+                    className="block w-full text-meta text-texto-secundario file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-meta file:font-semibold file:bg-acento file:text-texto-sobre-acento hover:file:bg-acento-hover cursor-pointer"
                   />
                   <p id="ayuda-zip" className="text-meta text-texto-suave mt-2">
                     Límite máximo 5 MB. Solo se analizan archivos .py; se rechazan binarios y rutas peligrosas (../).
