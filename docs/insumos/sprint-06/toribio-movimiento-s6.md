@@ -36,6 +36,12 @@ En cumplimiento de **SP6-A19**, se valida el respeto a la preferencia del sistem
    - La animación de aparición `.animar-aparicion` cambia a `aparecer-opacidad` (solo desvanecimiento `0 → 1`, suprimiendo la escala `transform: scale`).
    - Se anulan giros de carga decorativos y desplazamientos que puedan provocar malestar vestibular.
 
+### 2.1 Captura con movimiento normal (`No emulation`)
+![Movimiento normal en Vercel con barra de direcciones](capturas-a19/a19-movimiento-normal.png)
+
+### 2.2 Captura con movimiento reducido (`prefers-reduced-motion: reduce`)
+![Movimiento reducido en Vercel con barra de direcciones](capturas-a19/a19-movimiento-reducido.png)
+
 ---
 
 ## 3. Salida de compilación limpia (`npm run build`)
