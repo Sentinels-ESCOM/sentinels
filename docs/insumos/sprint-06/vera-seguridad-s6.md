@@ -3,7 +3,7 @@
 Corpus: api/tests/corpus/seguridad/ (18 casos sembrados y limpio.py).
 Comando: cd api && python -m app.motor.medir_seguridad
 Antes: develop en 4c0d1b4 (estado al cierre del Sprint 5).
-Después: feat/nucleo/motor-seguridad-s6 en f2ec0cc (con A14.1, A14.2 y A14.3).
+Después: feat/nucleo/motor-seguridad-s6 en 656fddd (con A14.1, A14.2 y A14.3).
 
 ## Antes
 
