@@ -26,6 +26,7 @@ class SupabaseFalso:
         self.consultas = []
         self.reservas = {}  # id de la reserva -> índice en consultas
         self.conexiones_github = {}  # owner_id -> fila de github_conexiones (SP5-A10)
+        self.elementos = []  # filas de elementos_contexto (SP6-A21), con owner_id
         self.texto_crudo = 'PGRST301 {"code":"42501","message":"permission denied for table x"}'
 
     def usuario_de_token(self, token):
@@ -150,6 +151,9 @@ class SupabaseFalso:
             (f for f in self.filas if f["id"] == proyecto_id and f["owner_id"] == dueno), None
         )
 
+    def leer_proyecto(self, token, proyecto_id):
+        return self.obtener_proyecto(token, proyecto_id)
+
     def borrar_proyecto(self, token, proyecto_id):
         proyecto = self.obtener_proyecto(token, proyecto_id)
         if proyecto is None:
@@ -157,6 +161,7 @@ class SupabaseFalso:
         self.filas.remove(proyecto)
         self.archivos.pop(proyecto_id, None)  # la base real borra en cascada
         self.contextos.pop(proyecto_id, None)
+        self.elementos = [e for e in self.elementos if e["proyecto_id"] != proyecto_id]
         self.analisis = [a for a in getattr(self, "analisis", []) if a["proyecto_id"] != proyecto_id]
         return True
 
@@ -186,6 +191,33 @@ class SupabaseFalso:
         fila = {"texto": texto, "updated_at": actualizado_en}
         self.contextos[proyecto_id] = fila
         return fila
+
+    # --- SP6-A21: elementos_contexto y reemplazar_elementos_contexto, con su RLS --------------
+
+    def leer_elementos(self, token, proyecto_id):
+        dueno = self._dueno(token)
+        mias = [
+            e for e in self.elementos if e["proyecto_id"] == proyecto_id and e["owner_id"] == dueno
+        ]
+        return sorted(mias, key=lambda e: e["orden"])
+
+    def reemplazar_elementos(self, token, proyecto_id, elementos):
+        dueno = self._dueno(token)
+        # La función falla con 42501 si el proyecto no es de quien llama, sin tocar nada.
+        if not self.proyecto_visible(token, proyecto_id):
+            raise ErrorSupabase("42501 proyecto no encontrado")
+        self.elementos = [e for e in self.elementos if e["proyecto_id"] != proyecto_id]
+        for orden, e in enumerate(elementos):
+            self.elementos.append(
+                {
+                    **e,
+                    "proyecto_id": proyecto_id,
+                    "owner_id": dueno,
+                    "orden": orden,
+                    "creado_en": "2026-10-31T20:00:00+00:00",
+                }
+            )
+        return len(elementos)
 
     # --- SP4-A19 (S016): análisis y hallazgos, con la RLS de la migración de A19 ----------------
 
