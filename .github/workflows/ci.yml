@@ -32,6 +32,12 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+      - name: Instalar Playwright y navegadores
+        run: |
+          npm install -D @playwright/test
+          npx playwright install --with-deps chromium
+      - name: Prueba automática sin desbordamiento (SP6-A11)
+        run: npx playwright test
 
   api:
     name: API (pytest)
