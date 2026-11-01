@@ -42,3 +42,7 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# Playwright (SP6-A11)
+/test-results/
+/playwright-report/
