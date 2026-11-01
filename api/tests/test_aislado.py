@@ -30,3 +30,19 @@ def test_bucle_infinito_se_detiene_por_tiempo(tmp_path, monkeypatch):
         capture_output=True, text=True,
     ).stdout.strip()
     assert contenedores == "", "el contenedor debe destruirse al terminar"
+
+
+def test_bucle_infinito_corta_en_tiempo_max(tmp_path, monkeypatch):
+    import time
+    from app.aislado import ejecutar_aislado
+
+    monkeypatch.setenv("SANDBOX_ENABLED", "true")
+    caso = tmp_path / "bucle.py"
+    caso.write_text("while True:\n    pass\n", encoding="utf-8")
+
+    inicio = time.time()
+    resultado = ejecutar_aislado(str(caso), 5)
+    duracion = time.time() - inicio
+
+    assert resultado["estado"] == "tiempo agotado"
+    assert duracion < 8, f"el bucle tardó {duracion:.1f} s con tiempo_max=5"
