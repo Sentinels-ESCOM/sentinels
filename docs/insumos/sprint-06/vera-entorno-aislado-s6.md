@@ -6,7 +6,7 @@ Entorno: macOS, Docker Desktop, versión del motor 29.6.2, imagen python:3.12-sl
 ## Estado de las subactividades
 
 - A09.1 ✓ ejecutar_aislado(archivo, tiempo_max) corre el archivo en un contenedor con --network none, --cpus 0.5, --memory 128m, --pids-limit 64, --read-only, --tmpfs /tmp, --user 65534:65534 y el archivo montado solo lectura. El contenedor se elimina al terminar, incluso si hay timeout.
-- A09.2 ✓ parcial. Casos de Mariana (A38) corridos desde feat/documentacion/evaluacion-v2: tres de cuatro cumplen; el bucle se detiene a 15 s y no a 5 s (ver sección A09.2, hallazgo 1).
+- A09.2 ✓ Casos de Mariana (A38) corridos desde feat/documentacion/evaluacion-v2: los cuatro cumplen. El bucle se detiene a 5.2 s tras el arreglo de timeout dentro del contenedor (commit b3faca9).
 - A09.3 ✓ Con SANDBOX_ENABLED=false responde «entorno aislado apagado» sin llamar a Docker. Prueba: tests/test_aislado.py::test_sandbox_apagado_responde_sin_docker.
 - A09.4 ✓ Este documento: comandos, salidas y opciones para producción.
 
@@ -35,7 +35,7 @@ Límites efectivos: --network none, --memory 128m, --cpus 0.5, --pids-limit 64, 
 | escritura_fuera_tmp.py | error | ✓ Falla por sistema de archivos de solo lectura (Read-only file system) | 0.3 s |
 | consumo_memoria.py | error | ✓ Termina por límite de memoria, código 137 (corrida directa con docker run) | 0.4 s |
 
-Hallazgo 1: el bucle tardó 15 s y no 5 s. ejecutar_aislado usa tiempo_max + 10 como timeout de Python, y el contenedor sigue corriendo hasta ese límite. Queda pendiente aplicar el timeout dentro de docker run.
+Hallazgo 1 (cerrado en b3faca9): el bucle tardó 15 s y no 5 s, porque el contenedor no tenía límite propio y solo Python lo cortaba a tiempo_max + 10. Ahora el comando dentro del contenedor es timeout tiempo_max; el bucle se detiene a 5.2 s.
 
 Hallazgo 2: ejecutar_aislado devuelve solo ok o error, así que no registra el código de salida. Por eso el código 137 se obtuvo con docker run directamente.
 
