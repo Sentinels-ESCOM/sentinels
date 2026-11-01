@@ -290,7 +290,7 @@ export default function DetalleProyectoPage() {
         </div>
 
         {cargandoInicial ? (
-          <div className="space-y-6" aria-label="Cargando información del proyecto">
+          <div className="space-y-6" role="status" aria-label="Cargando información del proyecto">
             <Card className="bg-superficie border-borde shadow-sm">
               <CardContent className="p-6 space-y-4">
                 <Skeleton className="h-5 w-48" />
@@ -326,9 +326,10 @@ export default function DetalleProyectoPage() {
               1. Origen del Código Python (RN-01)
             </h2>
 
-            <div className="flex border-b border-borde gap-2 text-meta font-medium">
+            <div role="group" aria-label="Origen del código" className="flex border-b border-borde gap-2 text-meta font-medium">
               <button
                 type="button"
+                aria-pressed={pestanaActiva === 'zip'}
                 onClick={() => {
                   setPestanaActiva('zip');
                   setErrorCarga(null);
@@ -343,6 +344,7 @@ export default function DetalleProyectoPage() {
               </button>
               <button
                 type="button"
+                aria-pressed={pestanaActiva === 'github'}
                 onClick={() => {
                   setPestanaActiva('github');
                   setErrorCarga(null);
@@ -357,6 +359,7 @@ export default function DetalleProyectoPage() {
               </button>
               <button
                 type="button"
+                aria-pressed={pestanaActiva === 'pegar'}
                 onClick={() => {
                   setPestanaActiva('pegar');
                   setErrorCarga(null);
@@ -389,13 +392,18 @@ export default function DetalleProyectoPage() {
             {pestanaActiva === 'zip' && (
               <form onSubmit={handleSubirZip} className="space-y-4 pt-2">
                 <div className="border-2 border-dashed border-borde-control rounded-lg p-6 text-center bg-fondo hover:bg-superficie-suave transition-colors">
+                  <Label htmlFor="archivo-zip" className="mb-2 block text-meta font-medium text-texto">
+                    Archivo .zip del proyecto
+                  </Label>
                   <input
+                    id="archivo-zip"
                     type="file"
                     accept=".zip"
+                    aria-describedby="ayuda-zip"
                     onChange={(e) => setArchivoZip(e.target.files?.[0] || null)}
                     className="block w-full text-meta text-texto-secundario file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-meta file:font-semibold file:bg-marca file:text-texto-sobre-marca hover:file:bg-marca-hover cursor-pointer"
                   />
-                  <p className="text-meta text-texto-suave mt-2">
+                  <p id="ayuda-zip" className="text-meta text-texto-suave mt-2">
                     Límite máximo 5 MB. Solo se analizan archivos .py; se rechazan binarios y rutas peligrosas (../).
                   </p>
                 </div>
@@ -496,7 +504,12 @@ export default function DetalleProyectoPage() {
               {errorArchivos && (
                 <p className="text-meta text-error font-medium">⚠ {errorArchivos}</p>
               )}
-              <div className="border border-borde rounded-md overflow-hidden max-h-64 overflow-y-auto">
+              <div
+                role="region"
+                aria-label="Archivos del proyecto"
+                tabIndex={0}
+                className="border border-borde rounded-md overflow-hidden max-h-64 overflow-y-auto"
+              >
                 {archivos.length === 0 ? (
                   <div className="p-4 text-center text-meta text-texto-suave">
                     No hay archivos cargados en este proyecto.
@@ -543,23 +556,26 @@ export default function DetalleProyectoPage() {
             <CardContent className="p-5 space-y-3 flex flex-col justify-between h-full">
               <div>
                 <div className="flex justify-between items-center mb-1">
-                  <h2 className="text-cuerpo font-bold uppercase tracking-wide text-texto">
+                  <h2 id="titulo-contexto" className="text-cuerpo font-bold uppercase tracking-wide text-texto">
                     Contexto de Negocio (RF-06)
                   </h2>
-                  <label className="text-meta text-marca hover:text-marca-hover underline cursor-pointer font-medium">
+                  <label className="text-meta text-marca hover:text-marca-hover underline cursor-pointer font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-foco">
                     Subir .md / .txt
+                    {/* sr-only en vez de hidden: así el campo se alcanza con el teclado */}
                     <input
                       type="file"
                       accept=".md,.txt"
                       onChange={handleSubirArchivoContexto}
-                      className="hidden"
+                      className="sr-only"
                     />
                   </label>
                 </div>
-                <p className="text-meta text-texto-suave mb-2">
+                <p id="ayuda-contexto" className="text-meta text-texto-suave mb-2">
                   Opcional (RN-08). Reglas de negocio y requerimientos para que la IA contextualice hallazgos.
                 </p>
                 <Textarea
+                  aria-labelledby="titulo-contexto"
+                  aria-describedby="ayuda-contexto"
                   rows={6}
                   value={contexto}
                   onChange={(e) => setContexto(e.target.value)}

@@ -182,7 +182,7 @@ export default function ProyectosPage() {
 
         {/* Listado de proyectos */}
         {cargando ? (
-          <div className="grid gap-4" aria-label="Cargando proyectos">
+          <div className="grid gap-4" role="status" aria-label="Cargando proyectos">
             {[1, 2, 3].map((i) => (
               <Card
                 key={i}
@@ -334,17 +334,23 @@ export default function ProyectosPage() {
 
         {/* Modal: Crear nuevo proyecto */}
         {modalAbierto && (
-          <div className="fixed inset-0 bg-velo flex items-center justify-center p-4 z-50">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titulo-nuevo-proyecto"
+            className="fixed inset-0 bg-velo flex items-center justify-center p-4 z-50"
+          >
             <Card className="bg-superficie-elevada border-borde max-w-md w-full shadow-lg">
               <CardContent className="p-6 space-y-4">
                 <div className="flex justify-between items-center border-b border-borde pb-3">
-                  <h3 className="font-bold text-h3 text-texto">Crear Nuevo Proyecto</h3>
+                  <h2 id="titulo-nuevo-proyecto" className="font-bold text-h3 text-texto">Crear Nuevo Proyecto</h2>
                   <button
                     type="button"
                     onClick={() => setModalAbierto(false)}
+                    aria-label="Cerrar"
                     className="text-texto-suave hover:text-texto text-cuerpo"
                   >
-                    ✕
+                    <span aria-hidden="true">✕</span>
                   </button>
                 </div>
 
