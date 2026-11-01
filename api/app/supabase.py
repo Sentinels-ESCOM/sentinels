@@ -112,6 +112,22 @@ class ClienteSupabase:
             return filas[0] if filas else None
         raise self._fallo("consultar el proyecto", r)
 
+    def leer_proyecto(self, token: str, proyecto_id: str) -> dict | None:
+        """El proyecto con nombre y descripción, o None si no existe o no es del usuario (RLS)."""
+        pid = _uuid_o_none(proyecto_id)
+        if pid is None:
+            return None
+        r = self._peticion(
+            "GET",
+            "/rest/v1/proyectos",
+            token,
+            params={"id": f"eq.{pid}", "select": "id,nombre,descripcion,created_at"},
+        )
+        if r.status_code == 200:
+            filas = r.json()
+            return filas[0] if filas else None
+        raise self._fallo("consultar el proyecto", r)
+
     def borrar_proyecto(self, token: str, proyecto_id: str) -> bool:
         """Borra el proyecto; la base borra en cascada sus archivos y su contexto (RN-07)."""
         pid = _uuid_o_none(proyecto_id)
@@ -258,6 +274,46 @@ class ClienteSupabase:
         if r.status_code in (200, 201):
             return r.json()[0]
         raise self._fallo("guardar el contexto", r)
+
+    # --- Elementos revisados del contexto (SP6-A21) ------------------------------------------
+    # Tabla y función de supabase/migrations/20261031200000_sp6_a21_elementos_contexto.sql.
+
+    def leer_elementos(self, token: str, proyecto_id: str) -> list[dict]:
+        """Las reglas guardadas del proyecto en su orden; [] si no hay o el proyecto es ajeno."""
+        pid = _uuid_o_none(proyecto_id)
+        if pid is None:
+            return []
+        r = self._peticion(
+            "GET",
+            "/rest/v1/elementos_contexto",
+            token,
+            params={
+                "proyecto_id": f"eq.{pid}",
+                "select": "clave,tipo,texto,frase_origen,orden,creado_en",
+                "order": "orden.asc",
+            },
+        )
+        if r.status_code == 200:
+            return r.json()
+        raise self._fallo("leer las reglas del contexto", r)
+
+    def reemplazar_elementos(self, token: str, proyecto_id: str, elementos: list[dict]) -> int:
+        """Borra la lista anterior e inserta `elementos` en una transacción; cuántos guardó."""
+        pid = _uuid_o_none(proyecto_id)
+        if pid is None:
+            raise ErrorSupabase("Proyecto inválido")
+        r = self._peticion(
+            "POST",
+            "/rest/v1/rpc/reemplazar_elementos_contexto",
+            token,
+            json={"p_proyecto_id": pid, "p_elementos": elementos},
+        )
+        if r.status_code != 200:
+            raise self._fallo("guardar las reglas del contexto", r)
+        try:
+            return int(r.json())
+        except (TypeError, ValueError):
+            raise self._fallo("guardar las reglas del contexto", r) from None
 
     # --- Aceptación del envío al modelo y registro de consultas (SP3-A08.3) ----------------
     # Tablas de supabase/migrations/20261007183000_sp3_a08_aceptaciones_consultas.sql. Las fechas

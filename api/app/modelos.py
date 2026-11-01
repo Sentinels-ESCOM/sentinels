@@ -2,7 +2,7 @@
 
 from enum import Enum
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ProyectoNuevo(BaseModel):
@@ -65,12 +65,29 @@ class TipoElemento(str, Enum):
 
 class Elemento(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
-    id: str
+    # Los mismos límites que los check de la tabla elementos_contexto (SP6-A21)
+    id: str = Field(min_length=1, max_length=40)
     tipo: TipoElemento
-    texto: str
-    frase_origen: str
+    texto: str = Field(min_length=1, max_length=2000)
+    frase_origen: str = Field(min_length=1, max_length=2000)
 
 
 class ListaElementos(BaseModel):
-    elementos: list[Elemento]
+    elementos: list[Elemento] = Field(max_length=200)
+
+    @field_validator("elementos")
+    @classmethod
+    def ids_sin_repetir(cls, elementos: list[Elemento]) -> list[Elemento]:
+        vistos: set[str] = set()
+        for elemento in elementos:
+            if elemento.id in vistos:
+                raise ValueError(f"el identificador {elemento.id} está repetido")
+            vistos.add(elemento.id)
+        return elementos
+
+
+class ElementosGuardados(ListaElementos):
+    """Lo que devuelve GET /proyectos/{id}/contexto/elementos: la lista y cuándo se guardó."""
+
+    actualizado_en: str | None = None
 
