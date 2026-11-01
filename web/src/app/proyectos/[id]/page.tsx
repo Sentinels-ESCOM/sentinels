@@ -228,7 +228,7 @@ export default function DetalleProyectoPage() {
   // Proyecto ajeno, inexistente, o sin poder comprobarlo: ningún control de carga ni de análisis (SP5-A17.2)
   if (acceso.tipo !== 'propio') {
     return (
-      <div className="min-h-screen bg-fondo text-texto font-sans">
+      <main className="min-h-screen bg-fondo text-texto font-sans">
         <PaginaApp ancho="formulario">
           {acceso.tipo === 'verificando' && (
             <p className="py-12 text-center text-cuerpo text-texto-suave" aria-live="polite">
@@ -252,12 +252,12 @@ export default function DetalleProyectoPage() {
             </>
           )}
         </PaginaApp>
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="min-h-screen bg-fondo text-texto font-sans">
+    <main className="min-h-screen bg-fondo text-texto font-sans">
       <PaginaApp ancho="formulario">
 
         {/* Encabezado y navegación */}
@@ -281,7 +281,7 @@ export default function DetalleProyectoPage() {
             </Link>
             <Link
               href={`/proyectos/${proyectoId}/analisis`}
-              className="no-underline bg-acento hover:bg-acento-hover text-marca px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
+              className="no-underline bg-acento hover:bg-acento-hover text-texto-sobre-acento px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
             >
               Ir al tablero de análisis ➔
             </Link>
@@ -410,7 +410,7 @@ export default function DetalleProyectoPage() {
                 <Button
                   type="submit"
                   disabled={enviando || !archivoZip}
-                  className="bg-acento hover:bg-acento-hover text-marca font-semibold"
+                  className="bg-acento hover:bg-acento-hover text-texto-sobre-acento font-semibold"
                 >
                   {enviando ? 'Validando y cargando...' : 'Subir archivo ZIP'}
                 </Button>
@@ -446,7 +446,7 @@ export default function DetalleProyectoPage() {
                 <Button
                   type="submit"
                   disabled={enviando || !urlGithub}
-                  className="bg-acento hover:bg-acento-hover text-marca font-semibold"
+                  className="bg-acento hover:bg-acento-hover text-texto-sobre-acento font-semibold"
                 >
                   {enviando ? 'Descargando y validando...' : 'Descargar desde GitHub'}
                 </Button>
@@ -484,7 +484,7 @@ export default function DetalleProyectoPage() {
                 <Button
                   type="submit"
                   disabled={enviando || !codigoPegado}
-                  className="bg-acento hover:bg-acento-hover text-marca font-semibold"
+                  className="bg-acento hover:bg-acento-hover text-texto-sobre-acento font-semibold"
                 >
                   {enviando ? 'Guardando código...' : 'Guardar código pegado'}
                 </Button>
@@ -596,7 +596,7 @@ export default function DetalleProyectoPage() {
                   type="button"
                   onClick={handleGuardarContexto}
                   disabled={guardandoContexto}
-                  className="bg-acento hover:bg-acento-hover text-marca font-semibold"
+                  className="bg-acento hover:bg-acento-hover text-texto-sobre-acento font-semibold"
                 >
                   {guardandoContexto ? 'Guardando...' : 'Guardar contexto'}
                 </Button>
@@ -608,6 +608,6 @@ export default function DetalleProyectoPage() {
       )}
 
       </PaginaApp>
-    </div>
+    </main>
   );
 }

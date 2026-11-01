@@ -143,7 +143,7 @@ export default function ProyectosPage() {
     : proyectos;
 
   return (
-    <div className="min-h-screen bg-fondo text-texto font-sans">
+    <main className="min-h-screen bg-fondo text-texto font-sans">
       <PaginaApp ancho="formulario">
 
         {/* Encabezado */}
@@ -158,7 +158,7 @@ export default function ProyectosPage() {
               setErrorModal(null);
               setModalAbierto(true);
             }}
-            className="bg-acento hover:bg-acento-hover text-marca font-semibold"
+            className="bg-acento hover:bg-acento-hover text-texto-sobre-acento font-semibold"
           >
             + Nuevo proyecto
           </Button>
@@ -292,7 +292,8 @@ export default function ProyectosPage() {
                     {ultimo.estado === 'con-analisis' && (
                       <Link
                         href={`/proyectos/${proyecto.id}/analisis`}
-                        className="no-underline bg-acento hover:bg-acento-hover text-marca px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
+                        aria-label={`Ver reporte de «${proyecto.nombre}»`}
+                        className="no-underline bg-acento hover:bg-acento-hover text-texto-sobre-acento px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
                       >
                         Ver reporte
                       </Link>
@@ -300,13 +301,15 @@ export default function ProyectosPage() {
                     {ultimo.estado === 'sin-analisis' && (
                       <Link
                         href={`/proyectos/${proyecto.id}/analisis`}
-                        className="no-underline bg-acento hover:bg-acento-hover text-marca px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
+                        aria-label={`Analizar «${proyecto.nombre}»`}
+                        className="no-underline bg-acento hover:bg-acento-hover text-texto-sobre-acento px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
                       >
                         Analizar
                       </Link>
                     )}
                     <Link
                       href={`/proyectos/${proyecto.id}`}
+                      aria-label={`Cargar código / Configurar «${proyecto.nombre}»`}
                       className="no-underline border border-borde-control text-marca hover:bg-superficie-suave px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
                     >
                       Cargar código / Configurar ➔
@@ -406,7 +409,7 @@ export default function ProyectosPage() {
                       type="submit"
                       variant="primario"
                       disabled={guardando}
-                      className="bg-acento hover:bg-acento-hover text-marca font-semibold"
+                      className="bg-acento hover:bg-acento-hover text-texto-sobre-acento font-semibold"
                     >
                       {guardando ? 'Guardando...' : 'Crear proyecto'}
                     </Button>
@@ -418,6 +421,6 @@ export default function ProyectosPage() {
         )}
 
       </PaginaApp>
-    </div>
+    </main>
   );
 }

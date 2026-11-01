@@ -7,7 +7,7 @@
 
 | Sub | Estado | Evidencia |
 |---|---|---|
-| A28.1 | Pendiente de medir en Vercel | Sección 2 |
+| A28.1 | Proyectos medida (94, 31-oct); faltan carga y tablero | Sección 2 |
 | A28.2 | Hecha en código para las pantallas propias (lista de proyectos y carga); las de otros, asignadas | Secciones 3 y 4 |
 
 ## 1. Pantallas y responsables
@@ -29,11 +29,19 @@
 
 | Pantalla | Puntuación antes (develop) | Puntuación después (esta rama) | Captura |
 |---|---|---|---|
-| `/proyectos` | pendiente | pendiente | `capturas-a28/a28-proyectos.png` |
+| `/proyectos` | **94** (31-oct, 18:52, Edge InPrivate, modo oscuro) | pendiente | `capturas-a28/a28-proyectos.png` |
 | `/proyectos/<id>` | pendiente | pendiente | `capturas-a28/a28-carga.png` |
 | `/proyectos/<id>/analisis` | pendiente | no aplica (de Juan José) | `capturas-a28/a28-tablero.png` |
 
 La columna «después» se llena cuando esta rama esté desplegada.
+
+Lo que marcó Lighthouse en `/proyectos` (develop):
+
+| Auditoría | Tipo | Causa | Corrección en esta rama |
+|---|---|---|---|
+| `color-contrast`: «Background and foreground colors do not have a sufficient contrast ratio» | Falla (cuenta en el número) | Los botones y enlaces turquesa ponían `text-marca` sobre `bg-acento`. En oscuro, `text-marca` es `petroleo-200` sobre `turquesa-400`: **1.32:1**, cuando el mínimo es 4.5:1. En claro daba 5.51:1, por eso no se notaba. | Se usa el token pensado para eso, `text-texto-sobre-acento`: 5.51:1 en claro y más alto en oscuro, donde vale `petroleo-950`. Son 4 lugares en la lista y 5 en la carga. |
+| `landmark-one-main`: «Document does not have a main landmark» | Buena práctica | La página no tenía `<main>` | El contenedor de la página pasa de `div` a `main` (`proyectos/page.tsx:146` y `:424`; `[id]/page.tsx:231`, `:255`, `:260` y `:611`) |
+| `identical-links-same-purpose`: «Identical links have the same purpose» | Revisión manual | Cada tarjeta repite «Cargar código / Configurar», «Ver reporte» y «Analizar» hacia otro proyecto | `aria-label` con el nombre del proyecto y el mismo texto visible al inicio (WCAG 2.5.3), por ejemplo «Ver reporte de «prueba»» (`proyectos/page.tsx:295`, `:304` y `:312`) |
 
 ## 3. Fallas corregidas en las pantallas propias (A28.2)
 
@@ -60,6 +68,7 @@ todos de tokens, sin colores crudos ni `dark:`.
 | Pantalla | Falla | A quién le toca |
 |---|---|---|
 | Tablero (`analisis/page.tsx:195`) | `aria-label` en un `div` sin rol en el esqueleto de carga (`aria-prohibited-attr`); se arregla con `role="status"` | Juan José (SP6-A15) |
+| Portada (`web/src/app/page.tsx:20`) | El mismo contraste de 1.32:1 en oscuro (`text-marca` sobre `bg-acento`); se arregla con `text-texto-sobre-acento` | Quien mantiene la portada (último cambio: Mauricio, SP3-A09); se avisa a Luis Fernando |
 
 Lo que salga al medir en Vercel se agrega a esta tabla.
 
