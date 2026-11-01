@@ -22,7 +22,7 @@ En cumplimiento de **SP6-A19**, se valida el respeto a la preferencia del sistem
 ## 2. Evidencia visual en Vercel (A19.1)
 
 - **Ubicación de la grabación:** Carpeta compartida de Google Drive de Sentinels — Sprint 06:
-  `[Carpeta Drive Sprint 6 - Sentinels]/evidencias/toribio-movimiento-s6.mp4`
+  `[Carpeta Drive Sprint 6 - Sentinels]/evidencias/toribio-movimiento-s6.mp4` (archivo original: `Grabación de pantalla 2026-09-11 191416.mp4`)
 - **Fecha de realización:** 31 de octubre de 2026
 - **Entorno probado:** Web desplegada en Vercel (`https://sentinels-web-phi.vercel.app` / vista previa de PR)
 
