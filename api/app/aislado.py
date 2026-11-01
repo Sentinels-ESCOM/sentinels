@@ -28,9 +28,11 @@ def ejecutar_aislado(archivo, tiempo_max):
                  "--pids-limit", "64", "--read-only", "--tmpfs", "/tmp",
                  "--user", "65534:65534",
                  "-v", f"{destino}:/app/caso.py:ro",
-                 IMAGEN, "python", "/app/caso.py"],
+                 IMAGEN, "timeout", str(tiempo_max), "python", "/app/caso.py"],
                 capture_output=True, text=True, timeout=tiempo_max + 10,
             )
+            if r.returncode == 124:
+                return {"estado": "tiempo agotado"}
             return {"estado": "ok" if r.returncode == 0 else "error",
                     "salida": r.stdout[-2000:], "error": r.stderr[-2000:]}
         except subprocess.TimeoutExpired:
