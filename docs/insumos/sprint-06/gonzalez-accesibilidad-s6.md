@@ -7,7 +7,7 @@
 
 | Sub | Estado | Evidencia |
 |---|---|---|
-| A28.1 | Proyectos medida (94, 31-oct); faltan carga y tablero | Sección 2 |
+| A28.1 | Hecha: proyectos 94, carga 89 y tablero 98 (develop, 31-oct) | Sección 2 |
 | A28.2 | Hecha en código para las pantallas propias (lista de proyectos y carga); las de otros, asignadas | Secciones 3 y 4 |
 
 ## 1. Pantallas y responsables
@@ -30,10 +30,12 @@
 | Pantalla | Puntuación antes (develop) | Puntuación después (esta rama) | Captura |
 |---|---|---|---|
 | `/proyectos` | **94** (31-oct, 18:52, Edge InPrivate, modo oscuro) | pendiente | `capturas-a28/a28-proyectos.png` |
-| `/proyectos/<id>` | pendiente | pendiente | `capturas-a28/a28-carga.png` |
-| `/proyectos/<id>/analisis` | pendiente | no aplica (de Juan José) | `capturas-a28/a28-tablero.png` |
+| `/proyectos/<id>` | **89** (31-oct, 19:05) — **no cumple** RNF-09 | pendiente | `capturas-a28/a28-carga.png` |
+| `/proyectos/<id>/analisis` | **98** (31-oct, 19:07) | no aplica (de Juan José) | `capturas-a28/a28-tablero.png` |
 
 La columna «después» se llena cuando esta rama esté desplegada.
+
+Las tres mediciones se hicieron en Edge InPrivate, en modo oscuro, con Lighthouse 13.5.0 «Emulated Desktop».
 
 Lo que marcó Lighthouse en `/proyectos` (develop):
 
@@ -42,6 +44,16 @@ Lo que marcó Lighthouse en `/proyectos` (develop):
 | `color-contrast`: «Background and foreground colors do not have a sufficient contrast ratio» | Falla (cuenta en el número) | Los botones y enlaces turquesa ponían `text-marca` sobre `bg-acento`. En oscuro, `text-marca` es `petroleo-200` sobre `turquesa-400`: **1.32:1**, cuando el mínimo es 4.5:1. En claro daba 5.51:1, por eso no se notaba. | Se usa el token pensado para eso, `text-texto-sobre-acento`: 5.51:1 en claro y más alto en oscuro, donde vale `petroleo-950`. Son 4 lugares en la lista y 5 en la carga. |
 | `landmark-one-main`: «Document does not have a main landmark» | Buena práctica | La página no tenía `<main>` | El contenedor de la página pasa de `div` a `main` (`proyectos/page.tsx:146` y `:424`; `[id]/page.tsx:231`, `:255`, `:260` y `:611`) |
 | `identical-links-same-purpose`: «Identical links have the same purpose» | Revisión manual | Cada tarjeta repite «Cargar código / Configurar», «Ver reporte» y «Analizar» hacia otro proyecto | `aria-label` con el nombre del proyecto y el mismo texto visible al inicio (WCAG 2.5.3), por ejemplo «Ver reporte de «prueba»» (`proyectos/page.tsx:295`, `:304` y `:312`) |
+
+Lo que marcó Lighthouse en `/proyectos/<id>`, la carga (develop):
+
+| Auditoría | Tipo | Causa | Corrección en esta rama |
+|---|---|---|---|
+| `label`: «Form elements do not have associated labels» | Falla | El campo de archivo .zip y el cuadro de contexto no tenían etiqueta | Sección 3, dos primeras filas |
+| `color-contrast` | Falla | Los botones turquesa con `text-marca` (1.32:1 en oscuro), igual que en la lista, y el botón «Elegir archivo» del campo .zip: blanco sobre `bg-marca`, que en oscuro es `petroleo-200`, da **1.63:1** | `text-texto-sobre-acento` en los botones; «Elegir archivo» pasa a `file:bg-acento file:text-texto-sobre-acento` (5.51:1 en claro y 7.81:1 en oscuro) |
+| `landmark-one-main` | Buena práctica | Sin `<main>` | `<main>`, igual que en la lista |
+
+Lo que marcó Lighthouse en el tablero (develop): solo `landmark-one-main`, que se asigna en la sección 4.
 
 ## 3. Fallas corregidas en las pantallas propias (A28.2)
 
@@ -67,6 +79,7 @@ todos de tokens, sin colores crudos ni `dark:`.
 
 | Pantalla | Falla | A quién le toca |
 |---|---|---|
+| Tablero | Sin `<main>` (`landmark-one-main`, lo marcó Lighthouse con 98); se arregla cambiando el contenedor a `main`, como en la lista y la carga | Juan José (SP6-A15) |
 | Tablero (`analisis/page.tsx:195`) | `aria-label` en un `div` sin rol en el esqueleto de carga (`aria-prohibited-attr`); se arregla con `role="status"` | Juan José (SP6-A15) |
 | Portada (`web/src/app/page.tsx:20`) | El mismo contraste de 1.32:1 en oscuro (`text-marca` sobre `bg-acento`); se arregla con `text-texto-sobre-acento` | Quien mantiene la portada (último cambio: Mauricio, SP3-A09); se avisa a Luis Fernando |
 
