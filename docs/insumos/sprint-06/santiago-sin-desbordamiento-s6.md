@@ -77,3 +77,16 @@ Se incorporaron los pasos correspondientes en `.github/workflows/ci.yml`:
         run: npx playwright test
 ```
 Cualquier PR posterior que introduzca una pantalla que se desborde pondrá en rojo el job de la CI.
+
+## Nota del coordinador (S025, 1-nov-2026) — ajuste final
+
+Ajuste hecho por el coordinador; no cuenta en contra de SP6-A11. Medido en Playwright 1.63 (Chromium) con `next dev`:
+
+- La cookie original no era una sesión válida para `@supabase/ssr` y las rutas con sesión redirigían a `/entrar`.
+  Se cambió por la sesión completa en base64 (`cookieDeSesion()`) y se agregó una comprobación: si una ruta con
+  sesión redirige, la prueba falla. Con la cookie original: 3 de 3 rutas con sesión en rojo («la sesión simulada no
+  entró»); con la nueva: **40 de 40 en verde** (10 rutas × 4 anchos, ya con `/proyectos/mock-proj-1234/reglas`).
+- Control rojo medido con la cookie corregida sobre `e37caa1` (antes del arreglo del tablero): el tablero desborda a
+  390, 768, 1366 y 1600 px (1569, 1570, 1940 y 2096 px de ancho). El control que decía este documento («tablero a
+  1366 px, 1528 px») no se reprodujo con la cookie original.
+- `@playwright/test` 1.63.0 quedó en `devDependencies`; la CI ya no lo instala en cada corrida.
