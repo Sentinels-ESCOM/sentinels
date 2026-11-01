@@ -105,7 +105,12 @@ def test_regla_con_coincidencias_en_dos_archivos(cliente, falso, monkeypatch):
     assert r.status_code == 200
     datos = r.json()
     validar_regla_ahora(datos)
-    assert set(datos) == {"coincidencias", "modelo", "version", "tokens"}
+    assert set(datos) == {
+        "coincidencias", "modelo", "version", "tokens", "archivos_revisados", "archivos_omitidos"
+    }
+    # notas.txt no es analizable: no cuenta ni como revisado ni como omitido.
+    assert datos["archivos_revisados"] == 2
+    assert datos["archivos_omitidos"] == 0
     assert pares(datos) == [("a_precios.py", 1), ("a_precios.py", 2), ("b_carrito.py", 3)]
     lineas = {"a_precios.py": 3, "b_carrito.py": 4}
     assert all(1 <= c["linea"] <= lineas[c["archivo"]] for c in datos["coincidencias"])
@@ -348,6 +353,9 @@ def test_el_que_no_cabe_se_salta_y_se_sigue_con_los_demas(cliente, falso, monkey
     assert [f.path for f in proveedor.recibidos_regla[0].files] == ["a_precios.py", "b_carrito.py"]
     assert pares(r.json()) == [("a_precios.py", 1), ("a_precios.py", 2), ("b_carrito.py", 3)]
     assert any("a_0_grande.py" in m for m in caplog.messages)
+    # Contrato v0.6: la respuesta dice cuántos se revisaron y cuántos se saltaron (S025-P1).
+    assert r.json()["archivos_revisados"] == 2
+    assert r.json()["archivos_omitidos"] == 1
 
 
 def test_si_no_cabe_ninguno_422_sin_llamar_ni_gastar_cuota(cliente, falso, monkeypatch):
@@ -399,3 +407,15 @@ def test_regla_max_tokens_entrada_invalido_usa_50000(cliente, falso, monkeypatch
 
     assert r.status_code == 200
     assert len(proveedor.recibidos_regla[0].files) == 3
+
+
+def test_conteos_de_archivos_con_el_grande_dentro_del_presupuesto(cliente, falso, monkeypatch):
+    """S025-P1: con el presupuesto por defecto caben los 3; ninguno se omite."""
+    aceptar(falso)
+    agregar_grande(falso)
+    usar(monkeypatch, SimulatedProvider())
+
+    datos = cliente.post(RUTA, json={"regla": REGLA}, headers=ANA).json()
+
+    validar_regla_ahora(datos)
+    assert (datos["archivos_revisados"], datos["archivos_omitidos"]) == (3, 0)
