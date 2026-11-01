@@ -100,7 +100,7 @@ def _analizar_ruff(ruta: str, contenido: str, version: str) -> list[Hallazgo]:
     try:
         result = subprocess.run(
             [
-                *RUFF, "check", "--isolated",
+                *RUFF, "check", "--isolated", "--line-length", "99",
                 "--output-format", "json",
                 "--stdin-filename", ruta,
                 "-",
