@@ -1,0 +1,157 @@
+"use client";
+
+import { cn } from "@/lib/utils";
+import { Muescas, SEVERIDADES, type Severidad } from "@/components/sentinels/badge-severidad";
+import { ETIQUETA_TIPO, type ConteoTipo, type TipoProblema } from "@/lib/tipos-problema";
+import { ORDEN_SEVERIDAD } from "@/lib/tablero";
+
+// Barra de filtros del tablero (SP6-A15, diseño «Tablero de hallazgos · laptop» y «· teléfono»).
+// Una sola barra: severidad (varias a la vez) y tipo (uno o «Todos»); cada conteo es un botón con
+// aria-pressed. En teléfono los conteos van en rejilla de 4 y los tipos como chips con su propio
+// desplazamiento horizontal. Sin transición, igual que la tira de conteo (sistema.md §10).
+
+const FOCO = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco";
+const ACTIVO = "border-acento-fuerte bg-acento-suave";
+
+export function FiltrosTablero({
+  conteos,
+  conteosTipo,
+  total,
+  mostrando,
+  severidades,
+  tipo,
+  onSeveridades,
+  onTipo,
+}: {
+  conteos: Record<Severidad, number>;
+  conteosTipo: ConteoTipo[];
+  total: number;
+  mostrando: number;
+  severidades: Severidad[];
+  tipo: TipoProblema | null;
+  onSeveridades: (seleccion: Severidad[]) => void;
+  onTipo: (tipo: TipoProblema | null) => void;
+}) {
+  const alternar = (nivel: Severidad) =>
+    onSeveridades(
+      severidades.includes(nivel) ? severidades.filter((s) => s !== nivel) : [...severidades, nivel],
+    );
+
+  const opcionesTipo = [
+    { tipo: null, texto: "Todos", total },
+    ...conteosTipo.map((c) => ({ tipo: c.tipo, texto: ETIQUETA_TIPO[c.tipo], total: c.total })),
+  ];
+
+  return (
+    <>
+      {/* Laptop y tableta */}
+      <div
+        role="toolbar"
+        aria-label="Filtros"
+        className="hidden min-h-10 flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-borde bg-superficie p-1 text-cuerpo tabular-nums md:flex"
+      >
+        <div role="group" aria-label="Severidad" className="flex flex-wrap gap-0.5">
+          {ORDEN_SEVERIDAD.map((nivel) => {
+            const activa = severidades.includes(nivel);
+            const s = SEVERIDADES[nivel];
+            return (
+              <button
+                key={nivel}
+                type="button"
+                aria-pressed={activa}
+                onClick={() => alternar(nivel)}
+                className={cn(
+                  "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-texto",
+                  FOCO,
+                  activa ? ACTIVO : "border-transparent hover:bg-superficie-suave",
+                )}
+              >
+                <Muescas nivel={nivel} className={s.color} />
+                <strong className={cn("font-semibold", s.color)}>{conteos[nivel]}</strong>
+                {s.texto}
+              </button>
+            );
+          })}
+        </div>
+        <span aria-hidden="true" className="h-6 w-px bg-borde" />
+        <div role="group" aria-label="Tipo de problema" className="flex flex-wrap gap-0.5">
+          {opcionesTipo.map((op) => {
+            const activa = tipo === op.tipo;
+            return (
+              <button
+                key={op.texto}
+                type="button"
+                aria-pressed={activa}
+                onClick={() => onTipo(op.tipo)}
+                className={cn(
+                  "inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-texto",
+                  FOCO,
+                  activa ? cn(ACTIVO, "font-medium") : "border-transparent hover:bg-superficie-suave",
+                )}
+              >
+                <strong className="font-semibold">{op.total}</strong> {op.texto}
+              </button>
+            );
+          })}
+        </div>
+        <span className="ml-auto px-3 text-meta text-texto-terciario" aria-live="polite">
+          Mostrando {mostrando} de {total}
+        </span>
+      </div>
+
+      {/* Teléfono */}
+      <div className="space-y-3 md:hidden">
+        <div
+          role="group"
+          aria-label="Severidad"
+          className="grid grid-cols-4 gap-1 rounded-xl border border-borde bg-superficie p-1 tabular-nums"
+        >
+          {ORDEN_SEVERIDAD.map((nivel) => {
+            const activa = severidades.includes(nivel);
+            const s = SEVERIDADES[nivel];
+            return (
+              <button
+                key={nivel}
+                type="button"
+                aria-pressed={activa}
+                onClick={() => alternar(nivel)}
+                className={cn(
+                  "flex h-13 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border text-texto",
+                  FOCO,
+                  activa ? ACTIVO : "border-transparent",
+                )}
+              >
+                <strong className={cn("text-h3 font-semibold", s.color)}>{conteos[nivel]}</strong>
+                <span className="text-meta">{s.texto}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div
+          role="group"
+          aria-label="Tipo de problema"
+          className="flex min-w-0 gap-1 overflow-x-auto tabular-nums"
+        >
+          {opcionesTipo.map((op) => {
+            const activa = tipo === op.tipo;
+            return (
+              <button
+                key={op.texto}
+                type="button"
+                aria-pressed={activa}
+                onClick={() => onTipo(op.tipo)}
+                className={cn(
+                  "h-9 flex-none rounded-full border px-3 text-texto",
+                  FOCO,
+                  activa ? cn(ACTIVO, "font-medium") : "border-borde bg-superficie",
+                )}
+              >
+                {op.texto} {op.total}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </>
+  );
+}
