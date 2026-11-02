@@ -7,9 +7,14 @@
 
 | Sub | Estado | Evidencia |
 |---|---|---|
-| A21.1 | Hecha en código; captura pendiente de aplicar la migración y desplegar | Sección 2 |
-| A21.2 | Hecha en código; captura pendiente | Sección 2 |
-| A21.3 | Pendiente: capturas en Vercel en claro y en oscuro | Sección 3 |
+| A21.1 | Hecha (1-nov): cada regla con texto completo, tipo y «De tu contexto» en Vercel | Secciones 2 y 4 |
+| A21.2 | Hecha (1-nov): estado vacío con «Procesar contexto» en Vercel | Secciones 2 y 4 |
+| A21.3 | Hecha (1-nov): 3 capturas sin editar, en claro y en oscuro | Sección 4 |
+
+**Integración:** PR #262, aprobado e integrado en `develop` por Luis Fernando. La migración se aplicó en PRUEBAS el
+1-nov a las 14:29 (foto antes y después: 41 proyectos sin cambio, 3 políticas y 1 función). Luis Fernando repitió la
+prueba de dos cuentas contra la base real: B no ve, no borra ni inserta reglas en el proyecto de A. Si se quita la
+condición del proyecto en la política de insertar, B sí puede: esa condición es la que protege.
 
 ## 1. Por qué cambió la API
 
@@ -41,11 +46,29 @@ tabla de Supabase con RLS (opción 2). El detalle técnico, las pruebas y la pru
 
 ## 3. Capturas (A21.3)
 
-Se toman cuando Luis Fernando aplique la migración y se despliegue la rama. Cada captura muestra la barra de
-direcciones y va sin editar.
+Cada captura muestra la barra de direcciones y va sin editar.
 
 | Captura | Qué muestra |
 |---|---|
 | `capturas-a21/a21-reglas-claro.png` | Reglas con texto y «De tu contexto», en claro |
 | `capturas-a21/a21-reglas-oscuro.png` | La misma pantalla en oscuro |
 | `capturas-a21/a21-vacio.png` | Proyecto sin reglas: estado vacío con «Procesar contexto» |
+
+## 4. Resultado (1-nov, Vercel, Edge InPrivate)
+
+Se tomaron entre las 18:20 y las 18:25 con la cuenta del equipo, contra `develop` desplegado con el PR #262.
+
+| Captura | Resultado | Imagen |
+|---|---|---|
+| Claro | Proyecto «Prueba 6». El subtítulo dice «Salieron del contexto que guardaste el 1 nov 2026 · 3 reglas y 2 requerimientos». Las 5 filas (E1 a E5) muestran clave, texto completo, tipo y «De tu contexto: "…"»; el enlace de regreso dice «← Prueba 6», leído de `GET /proyectos/{id}` | ![claro](capturas-a21/a21-reglas-claro.png) |
+| Oscuro | La misma pantalla con el tema oscuro de Ajustes: fondo, tarjeta, insignias y texto cambian por tokens | ![oscuro](capturas-a21/a21-reglas-oscuro.png) |
+| Vacío | Proyecto «Prueba vacío A21», sin contexto procesado: «Todavía no hay reglas guardadas» con «Procesar contexto»; «Probar una regla ahora» sigue debajo | ![vacío](capturas-a21/a21-vacio.png) |
+
+Notas:
+
+- **Claves E1 a E5.** El diseño usa R1 y Q1 de ejemplo; las claves las propone la IA al procesar el contexto y la
+  pantalla muestra las que se guardaron.
+- **Clasificación.** La IA marcó «Cada archivo principal debe decir para qué sirve» como requerimiento y no como regla
+  de negocio. Es decisión del modelo; se puede corregir en la pantalla de contexto antes de guardar.
+- **Correo visible.** En el encabezado aparece el correo de la cuenta de prueba del equipo, no uno personal, igual que
+  en las capturas de A28.
