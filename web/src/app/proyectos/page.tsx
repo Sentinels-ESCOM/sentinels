@@ -143,7 +143,7 @@ export default function ProyectosPage() {
     : proyectos;
 
   return (
-    <div className="min-h-screen bg-fondo text-texto font-sans">
+    <main className="min-h-screen bg-fondo text-texto font-sans">
       <PaginaApp ancho="formulario">
 
         {/* Encabezado */}
@@ -158,7 +158,7 @@ export default function ProyectosPage() {
               setErrorModal(null);
               setModalAbierto(true);
             }}
-            className="bg-acento hover:bg-acento-hover text-marca font-semibold"
+            className="bg-acento hover:bg-acento-hover text-texto-sobre-acento font-semibold"
           >
             + Nuevo proyecto
           </Button>
@@ -182,7 +182,7 @@ export default function ProyectosPage() {
 
         {/* Listado de proyectos */}
         {cargando ? (
-          <div className="grid gap-4" aria-label="Cargando proyectos">
+          <div className="grid gap-4" role="status" aria-label="Cargando proyectos">
             {[1, 2, 3].map((i) => (
               <Card
                 key={i}
@@ -292,7 +292,8 @@ export default function ProyectosPage() {
                     {ultimo.estado === 'con-analisis' && (
                       <Link
                         href={`/proyectos/${proyecto.id}/analisis`}
-                        className="no-underline bg-acento hover:bg-acento-hover text-marca px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
+                        aria-label={`Ver reporte de «${proyecto.nombre}»`}
+                        className="no-underline bg-acento hover:bg-acento-hover text-texto-sobre-acento px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
                       >
                         Ver reporte
                       </Link>
@@ -300,13 +301,15 @@ export default function ProyectosPage() {
                     {ultimo.estado === 'sin-analisis' && (
                       <Link
                         href={`/proyectos/${proyecto.id}/analisis`}
-                        className="no-underline bg-acento hover:bg-acento-hover text-marca px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
+                        aria-label={`Analizar «${proyecto.nombre}»`}
+                        className="no-underline bg-acento hover:bg-acento-hover text-texto-sobre-acento px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
                       >
                         Analizar
                       </Link>
                     )}
                     <Link
                       href={`/proyectos/${proyecto.id}`}
+                      aria-label={`Cargar código / Configurar «${proyecto.nombre}»`}
                       className="no-underline border border-borde-control text-marca hover:bg-superficie-suave px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
                     >
                       Cargar código / Configurar ➔
@@ -334,17 +337,23 @@ export default function ProyectosPage() {
 
         {/* Modal: Crear nuevo proyecto */}
         {modalAbierto && (
-          <div className="fixed inset-0 bg-velo flex items-center justify-center p-4 z-50">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titulo-nuevo-proyecto"
+            className="fixed inset-0 bg-velo flex items-center justify-center p-4 z-50"
+          >
             <Card className="bg-superficie-elevada border-borde max-w-md w-full shadow-lg">
               <CardContent className="p-6 space-y-4">
                 <div className="flex justify-between items-center border-b border-borde pb-3">
-                  <h3 className="font-bold text-h3 text-texto">Crear Nuevo Proyecto</h3>
+                  <h2 id="titulo-nuevo-proyecto" className="font-bold text-h3 text-texto">Crear Nuevo Proyecto</h2>
                   <button
                     type="button"
                     onClick={() => setModalAbierto(false)}
+                    aria-label="Cerrar"
                     className="text-texto-suave hover:text-texto text-cuerpo"
                   >
-                    ✕
+                    <span aria-hidden="true">✕</span>
                   </button>
                 </div>
 
@@ -400,7 +409,7 @@ export default function ProyectosPage() {
                       type="submit"
                       variant="primario"
                       disabled={guardando}
-                      className="bg-acento hover:bg-acento-hover text-marca font-semibold"
+                      className="bg-acento hover:bg-acento-hover text-texto-sobre-acento font-semibold"
                     >
                       {guardando ? 'Guardando...' : 'Crear proyecto'}
                     </Button>
@@ -412,6 +421,6 @@ export default function ProyectosPage() {
         )}
 
       </PaginaApp>
-    </div>
+    </main>
   );
 }
