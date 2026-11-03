@@ -158,7 +158,10 @@ def _analizar_ast(ruta: str, contenido: str, arboles: dict) -> list[Hallazgo]:
         if isinstance(nodo_top, ast.Assign) and isinstance(nodo_top.value, ast.Constant):
             for objetivo in nodo_top.targets:
                 if isinstance(objetivo, ast.Name) and not objetivo.id.startswith("_"):
-                    if not objetivo.id.isupper():
+                    if not objetivo.id.isupper() and not any(
+                        s in objetivo.id.lower()
+                        for s in ("password", "passwd", "secret", "token", "clave", "llave")
+                    ):
                         hallazgos.append(_crear_hallazgo(
                             ruta, nodo_top.lineno, "constante-minuscula", "RF-07",
                             "baja",
