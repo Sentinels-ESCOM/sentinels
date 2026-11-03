@@ -12,9 +12,10 @@
 | A21.3 | Hecha (1-nov): 3 capturas sin editar, en claro y en oscuro | Sección 4 |
 
 **Integración:** PR #262, aprobado e integrado en `develop` por Luis Fernando. La migración se aplicó en PRUEBAS el
-1-nov a las 14:29 (foto antes y después: 41 proyectos sin cambio, 3 políticas y 1 función). Luis Fernando repitió la
-prueba de dos cuentas contra la base real: B no ve, no borra ni inserta reglas en el proyecto de A. Si se quita la
-condición del proyecto en la política de insertar, B sí puede: esa condición es la que protege.
+1-nov a las 14:29 (foto antes y después: 41 proyectos sin cambio, 3 políticas y 1 función); en la base real solo se
+tomaron esas fotos. Luis Fernando repitió la prueba de dos cuentas en un Postgres con los roles de Supabase simulados:
+B no ve, no borra ni inserta reglas en el proyecto de A. Si se quita la condición del proyecto en la política de
+insertar, B sí puede: esa condición es la que protege.
 
 ## 1. Por qué cambió la API
 
