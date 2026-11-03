@@ -8,6 +8,7 @@ Entorno: macOS, Docker Desktop, versión del motor 29.6.2, imagen python:3.12-sl
 - A09.1 ✓ ejecutar_aislado(archivo, tiempo_max) corre el archivo en un contenedor con --network none, --cpus 0.5, --memory 128m, --pids-limit 64, --read-only, --tmpfs /tmp, --user 65534:65534 y el archivo montado solo lectura. El contenedor se elimina al terminar, incluso si hay timeout.
 - A09.2 ✓ Casos de Mariana (A38) corridos desde feat/documentacion/evaluacion-v2: los cuatro cumplen. El bucle se detiene a 5.2 s tras el arreglo de timeout dentro del contenedor (commit b3faca9).
 - A09.3 ✓ Con SANDBOX_ENABLED=false responde «entorno aislado apagado» sin llamar a Docker. Prueba: tests/test_aislado.py::test_sandbox_apagado_responde_sin_docker.
+  Por defecto (SANDBOX_ENABLED sin definir) el entorno queda apagado; ajuste de Luis Fernando en PR #267.
 - A09.4 ✓ Este documento: comandos, salidas y opciones para producción.
 
 ## Salidas
