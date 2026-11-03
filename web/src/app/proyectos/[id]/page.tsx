@@ -282,6 +282,13 @@ export default function DetalleProyectoPage() {
             >
               Aceptación de IA
             </Link>
+            {/* SP6-A18/A21: entrada a «Reglas de negocio» y «Probar una regla ahora» (antes solo por URL). */}
+            <Link
+              href={`/proyectos/${proyectoId}/reglas`}
+              className="no-underline border border-borde hover:bg-superficie-suave text-texto px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
+            >
+              Reglas de negocio
+            </Link>
             <Link
               href={`/proyectos/${proyectoId}/analisis`}
               className="no-underline bg-acento hover:bg-acento-hover text-texto-sobre-acento px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
