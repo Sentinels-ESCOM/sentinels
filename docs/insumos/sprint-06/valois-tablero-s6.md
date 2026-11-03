@@ -38,12 +38,7 @@ botón iguales a su conteo, orden por severidad, paginación (1–25 de 89, 76�
 
 ## Capturas
 
-Pendientes: se toman en Vercel después del despliegue, con la barra de direcciones visible y sin editar.
-
-- 1366 px, claro: _pendiente_
-- 1366 px, oscuro: _pendiente_
-- 390 px (herramientas de desarrollador), claro: _pendiente_
-- 390 px, oscuro: _pendiente_
+En carpeta: sprint-06/capturas-a15-tablero, todas en los tamaños y especificaciones dadas
 
 ## Lo que se dejó como estaba y por qué
 
