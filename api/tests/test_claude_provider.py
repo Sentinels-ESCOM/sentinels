@@ -1,0 +1,175 @@
+import asyncio
+import json
+from urllib.error import HTTPError
+from urllib.request import Request
+
+import pytest
+
+from app.ia.claude import ClaudeProvider, DEFAULT_CLAUDE_MODEL
+from app.ia.contracts import CorrectionRequest, ExplanationRequest, ResponseValidationError
+from app.ia.factory import provider_from_environment
+from app.ia.provider import ProviderUnavailableError
+
+
+@pytest.fixture(autouse=True)
+def isolated_environment(monkeypatch):
+    for name in (
+        "LLM_API_KEY",
+        "ANTHROPIC_API_KEY",
+        "LLM_PROVIDER",
+        "LLM_PROVEEDOR",
+        "LLM_MODEL",
+        "LLM_MODELO",
+        "LLM_PROVIDER_TIMEOUT_SECONDS",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+    def forbidden_network(*args, **kwargs):
+        raise AssertionError("Las pruebas unitarias no pueden acceder a la red")
+
+    monkeypatch.setattr("socket.create_connection", forbidden_network)
+    monkeypatch.setattr("app.ia.claude.urlopen", forbidden_network)
+
+
+def sample_explanation_request():
+    return ExplanationRequest(
+        finding_id="F-001",
+        file_path="ejemplo.py",
+        line=3,
+        rule="S102",
+        severity="alta",
+        code_fragment="eval(entrada)",
+    )
+
+
+def sample_correction_request():
+    return CorrectionRequest(
+        finding_id="F-001",
+        file_path="ejemplo.py",
+        line=3,
+        rule="S102",
+        severity="alta",
+        function_code="def f(x):\n    return eval(x)\n",
+        file_content="def f(x):\n    return eval(x)\n",
+    )
+
+
+def test_missing_api_key_raises_provider_unavailable():
+    with pytest.raises(ProviderUnavailableError, match="ANTHROPIC_API_KEY no está configurada"):
+        ClaudeProvider(api_key="")
+
+
+def test_invalid_model_format_raises_value_error():
+    with pytest.raises(ValueError, match="Modelo Claude inválido"):
+        ClaudeProvider(api_key="valid-key", model="invalid model name")
+
+
+def test_negative_timeout_raises_value_error():
+    with pytest.raises(ValueError, match="timeout_seconds debe ser positivo"):
+        ClaudeProvider(api_key="valid-key", timeout_seconds=-5.0)
+
+
+def test_generate_explanation_tool_use_success():
+    expected_output = {
+        "hallazgo_id": "F-001",
+        "archivo": "ejemplo.py",
+        "linea": 3,
+        "regla": "S102",
+        "explicacion": "Se detectó eval en ejemplo.py línea 3 con regla S102.",
+        "contexto_usado": [],
+        "advertencias": [],
+    }
+
+    def mock_transport(req: Request, timeout: float):
+        assert req.get_header("X-api-key") == "test-key"
+        assert req.get_header("Anthropic-version") == "2023-06-01"
+        data = json.loads(req.data.decode("utf-8"))
+        assert data["model"] == DEFAULT_CLAUDE_MODEL
+        return {
+            "id": "msg_01",
+            "model": DEFAULT_CLAUDE_MODEL,
+            "content": [
+                {
+                    "type": "tool_use",
+                    "id": "toolu_01",
+                    "name": "entregar_explicacion",
+                    "input": expected_output,
+                }
+            ],
+            "usage": {"input_tokens": 120, "output_tokens": 45},
+        }
+
+    provider = ClaudeProvider(api_key="test-key", transport=mock_transport)
+    result = asyncio.run(provider.generate_explanation(sample_explanation_request(), 512))
+
+    assert result == expected_output
+    assert provider.last_usage == {
+        "promptTokenCount": 120,
+        "candidatesTokenCount": 45,
+        "totalTokenCount": 165,
+    }
+    assert provider.last_model_version == DEFAULT_CLAUDE_MODEL
+
+
+def test_generate_correction_tool_use_success():
+    expected_diff = "--- a/ejemplo.py\n+++ b/ejemplo.py\n@@ -1,2 +1,2 @@\n def f(x):\n-    return eval(x)\n+    return int(x)\n"
+
+    def mock_transport(req: Request, timeout: float):
+        return {
+            "id": "msg_02",
+            "model": DEFAULT_CLAUDE_MODEL,
+            "content": [
+                {
+                    "type": "tool_use",
+                    "id": "toolu_02",
+                    "name": "entregar_correccion",
+                    "input": {"diff": expected_diff},
+                }
+            ],
+            "usage": {"input_tokens": 200, "output_tokens": 60},
+        }
+
+    provider = ClaudeProvider(api_key="test-key", transport=mock_transport)
+    result = asyncio.run(provider.generate_correction(sample_correction_request(), 512))
+
+    assert result == {"diff": expected_diff}
+    assert provider.last_usage["promptTokenCount"] == 200
+
+
+def test_text_fallback_with_markdown_fences():
+    def mock_transport(req: Request, timeout: float):
+        json_str = json.dumps({"diff": "--- a/ejemplo.py\n+++ b/ejemplo.py\n"})
+        return {
+            "id": "msg_03",
+            "model": DEFAULT_CLAUDE_MODEL,
+            "content": [{"type": "text", "text": f"```json\n{json_str}\n```"}],
+            "usage": {"input_tokens": 50, "output_tokens": 30},
+        }
+
+    provider = ClaudeProvider(api_key="test-key", transport=mock_transport)
+    result = asyncio.run(provider.generate_correction(sample_correction_request(), 512))
+    assert result == {"diff": "--- a/ejemplo.py\n+++ b/ejemplo.py\n"}
+
+
+def test_missing_data_block_raises_response_validation_error():
+    def mock_transport(req: Request, timeout: float):
+        return {
+            "id": "msg_04",
+            "model": DEFAULT_CLAUDE_MODEL,
+            "content": [{"type": "text", "text": "Sin json aquí"}],
+        }
+
+    provider = ClaudeProvider(api_key="test-key", transport=mock_transport)
+    with pytest.raises(ResponseValidationError, match="sin JSON utilizable"):
+        asyncio.run(provider.generate_explanation(sample_explanation_request(), 512))
+
+
+def test_claude_factory_selection(monkeypatch):
+    monkeypatch.setenv("LLM_PROVEEDOR", "claude")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test-key")
+    monkeypatch.setenv("LLM_MODELO", "claude-3-5-sonnet-20241022")
+
+    provider = provider_from_environment()
+    assert isinstance(provider, ClaudeProvider)
+    assert provider.api_key == "sk-ant-test-key"
+    assert provider.model == "claude-3-5-sonnet-20241022"

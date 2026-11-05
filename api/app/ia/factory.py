@@ -2,6 +2,7 @@
 
 import os
 
+from .claude import ClaudeProvider
 from .gemini import GeminiProvider
 from .provider import ProviderUnavailableError
 from .simulated import SimulatedProvider
@@ -12,8 +13,11 @@ def environment_setting(spanish_name: str, legacy_name: str, default: str) -> st
     return os.getenv(spanish_name) or os.getenv(legacy_name) or default
 
 
-def provider_from_environment():
-    provider_name = environment_setting("LLM_PROVEEDOR", "LLM_PROVIDER", "simulado").strip().lower()
+def provider_from_environment(provider_override: str | None = None):
+    provider_name = (
+        provider_override
+        or environment_setting("LLM_PROVEEDOR", "LLM_PROVIDER", "simulado")
+    ).strip().lower()
     if provider_name == "simulado":
         return SimulatedProvider()
     if provider_name == "gemini":
@@ -21,4 +25,9 @@ def provider_from_environment():
         model = environment_setting("LLM_MODELO", "LLM_MODEL", "gemini-3.5-flash-lite")
         timeout_seconds = float(os.getenv("LLM_PROVIDER_TIMEOUT_SECONDS") or "30")
         return GeminiProvider(api_key=api_key, model=model, timeout_seconds=timeout_seconds)
+    if provider_name == "claude":
+        api_key = os.getenv("ANTHROPIC_API_KEY") or os.getenv("LLM_API_KEY", "")
+        model = environment_setting("LLM_MODELO", "LLM_MODEL", "claude-haiku-4-5-20251001")
+        timeout_seconds = float(os.getenv("LLM_PROVIDER_TIMEOUT_SECONDS") or "30")
+        return ClaudeProvider(api_key=api_key, model=model, timeout_seconds=timeout_seconds)
     raise ProviderUnavailableError(f"Proveedor de IA no soportado: {provider_name}")

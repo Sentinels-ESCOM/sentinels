@@ -12,7 +12,7 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from anyio import to_thread
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
@@ -78,9 +78,12 @@ def candado_de_la_sesion(
     return CandadoConsultas(repositorio, cuota_diaria=cuota_diaria_desde_entorno())
 
 
-def proveedor_de_ia() -> LlmProvider:
-    """Obtiene el proveedor configurado en el entorno; si falla su inicialización devuelve 503."""
+def proveedor_de_ia(override: str | None = None) -> LlmProvider:
+    """Obtiene el proveedor configurado en el entorno o el solicitado por cabecera autorizada."""
     try:
+        prov = override.strip().lower() if override else None
+        if prov in ("claude", "gemini", "simulado"):
+            return provider_from_environment(provider_override=prov)
         return provider_from_environment()
     except (ProviderUnavailableError, ValueError) as error:
         raise HTTPException(503, MENSAJE_PROVEEDOR_CAIDO) from error
@@ -154,6 +157,7 @@ async def explicar_hallazgo(
     supabase: Annotated[ClienteSupabase, Depends(get_supabase)],
     candado: Annotated[CandadoConsultas, Depends(candado_de_la_sesion)],
     hallazgo_in: HallazgoEntrada | None = None,
+    x_modelo_preferido: Annotated[str | None, Header(alias="X-Modelo-Preferido")] = None,
 ) -> ExplicacionRespuesta:
     proyecto_id = _validar_id(id)
 
@@ -241,7 +245,7 @@ async def explicar_hallazgo(
     )
 
     # 5. Invocar servicio mediante CandadoConsultas y capa de proveedor
-    proveedor = proveedor_de_ia()
+    proveedor = proveedor_de_ia(override=x_modelo_preferido)
     max_tokens_raw = environment_setting(
         "LLM_MAX_TOKENS_POR_ANALISIS", "LLM_MAX_TOKENS_PER_ANALYSIS", "5120"
     )
@@ -262,7 +266,7 @@ async def explicar_hallazgo(
             sesion.usuario_id,
             proyecto_id,
             lambda: servicio.explain(request),
-            proveedor=proveedor_configurado(),
+            proveedor=proveedor.name,
             modelo=proveedor.model,
             medir_consumo=_medir_consumo_explicacion,
         )
