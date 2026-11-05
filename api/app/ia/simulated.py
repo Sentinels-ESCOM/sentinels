@@ -6,7 +6,13 @@ import unicodedata
 from collections.abc import Mapping
 from typing import Any
 
-from .contracts import AgentStepRequest, CorrectionRequest, ExplanationRequest, RuleCheckRequest
+from .contracts import (
+    AgentStepRequest,
+    CorrectionRequest,
+    ExplanationRequest,
+    RuleCheckRequest,
+    TestGenerationRequest,
+)
 
 
 # SP6-A06: comportamientos del agente simulado para las pruebas (el de uso normal es «bueno»).
@@ -38,6 +44,7 @@ class SimulatedProvider:
         correction_response: Mapping[str, Any] | None = None,
         agent_mode: str = "bueno",
         rule_mode: str = "palabras",
+        test_response: Mapping[str, Any] | None = None,
     ) -> None:
         if agent_mode not in MODOS_AGENTE:
             raise ValueError(f"Modo de agente simulado desconocido: {agent_mode}")
@@ -48,6 +55,7 @@ class SimulatedProvider:
         self.response = dict(response) if response is not None else None
         self.context_response = dict(context_response) if context_response is not None else None
         self.correction_response = dict(correction_response) if correction_response is not None else None
+        self.test_response = dict(test_response) if test_response is not None else None
         self.delay_seconds = delay_seconds
         self.calls = 0
         # Lo que llegó al proveedor, tal cual (para probar que los secretos no salen, SP5-A07.1).
@@ -56,6 +64,7 @@ class SimulatedProvider:
         self.recibidos_contexto: list[str] = []
         self.agent_mode = agent_mode
         self.recibidos_agente: list[AgentStepRequest] = []
+        self.recibidos_pruebas: list[TestGenerationRequest] = []
 
     async def generate_explanation(
         self, request: ExplanationRequest, max_output_tokens: int
@@ -275,3 +284,35 @@ class SimulatedProvider:
                 {"archivo": ARCHIVO_INVENTADO, "linea": 1, "razon": "Archivo que no se envió."}
             )
         return {"coincidencias": coincidencias}
+
+    async def generate_tests(
+        self, request: TestGenerationRequest, max_output_tokens: int
+    ) -> Mapping[str, Any]:
+        """SP7-A06 (RF-22): genera archivo de pytest determinista para la función."""
+        import posixpath
+        from pathlib import Path
+
+        self.calls += 1
+        self.recibidos_pruebas.append(request)
+        if self.test_response is not None:
+            return dict(self.test_response)
+
+        fn_name = request.function_name or "funcion"
+        modulo = Path(request.file_path).stem if request.file_path else "modulo"
+
+        test_code = (
+            f"import pytest\n"
+            f"from {modulo} import {fn_name}\n\n"
+            f"def test_{fn_name}_caso_tipico():\n"
+            f"    assert {fn_name}(1) is not None\n\n"
+            f"def test_{fn_name}_caso_limite():\n"
+            f"    assert {fn_name}(0) is not None\n"
+        )
+        return {
+            "archivo_pruebas": test_code,
+            "casos": [
+                {"nombre": f"test_{fn_name}_caso_tipico", "descripcion": "Caso típico con entero positivo."},
+                {"nombre": f"test_{fn_name}_caso_limite", "descripcion": "Caso límite en frontera cero."},
+            ],
+            "advertencias": [],
+        }
