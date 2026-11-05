@@ -27,7 +27,13 @@ def provider_from_environment(provider_override: str | None = None):
         return GeminiProvider(api_key=api_key, model=model, timeout_seconds=timeout_seconds)
     if provider_name == "claude":
         api_key = os.getenv("ANTHROPIC_API_KEY") or os.getenv("LLM_API_KEY", "")
-        model = environment_setting("LLM_MODELO", "LLM_MODEL", "claude-haiku-4-5-20251001")
+        # Si LLM_MODELO está fijado a un modelo de Gemini (ej. gemini-3.5-flash-lite),
+        # usamos el modelo por defecto de Claude (claude-haiku-4-5-20251001) para no causar conflicto.
+        modelo_env = os.getenv("LLM_MODELO") or os.getenv("LLM_MODEL")
+        if modelo_env and modelo_env.startswith("claude-"):
+            model = modelo_env
+        else:
+            model = "claude-haiku-4-5-20251001"
         timeout_seconds = float(os.getenv("LLM_PROVIDER_TIMEOUT_SECONDS") or "30")
         return ClaudeProvider(api_key=api_key, model=model, timeout_seconds=timeout_seconds)
     raise ProviderUnavailableError(f"Proveedor de IA no soportado: {provider_name}")

@@ -49,7 +49,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=origenes_permitidos(),
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "X-Modelo-Preferido"],
 )
 app.include_router(proyectos_router)
 app.include_router(carga_router)
