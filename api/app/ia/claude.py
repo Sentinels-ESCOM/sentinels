@@ -24,7 +24,7 @@ from .provider import ProviderUnavailableError
 
 Transport = Callable[[Request, float], Mapping[str, Any]]
 
-DEFAULT_CLAUDE_MODEL = "claude-haiku-4-5-20251001"
+DEFAULT_CLAUDE_MODEL = "claude-haiku-5-5"
 
 
 class ClaudeProvider:
@@ -125,8 +125,7 @@ class ClaudeProvider:
     ) -> Request:
         body: dict[str, Any] = {
             "model": self.model,
-            "max_tokens": max_output_tokens,
-            "temperature": 0,
+            "max_tokens": max(max_output_tokens, 1024),
             "system": system_instruction,
             "messages": [
                 {
