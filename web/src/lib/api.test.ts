@@ -1,8 +1,48 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, beforeEach, afterEach } from "vitest";
 import { ErrorApi, leerRespuesta, prepararCabeceras } from "@/lib/api";
+
+function crearStorageMock(): Storage {
+  let store: Record<string, string> = {};
+  return {
+    getItem: (key: string) => store[key] ?? null,
+    setItem: (key: string, value: string) => {
+      store[key] = String(value);
+    },
+    removeItem: (key: string) => {
+      delete store[key];
+    },
+    clear: () => {
+      store = {};
+    },
+    key: (index: number) => Object.keys(store)[index] ?? null,
+    get length() {
+      return Object.keys(store).length;
+    },
+  };
+}
 
 // S016: crear proyecto daba 422 «Datos no válidos: cuerpo» porque el JSON viajaba sin su tipo.
 describe("prepararCabeceras", () => {
+  const originalStorage = (globalThis as unknown as { localStorage?: Storage }).localStorage;
+  let mockStorage: Storage;
+
+  beforeEach(() => {
+    mockStorage = crearStorageMock();
+    Object.defineProperty(globalThis, "localStorage", {
+      value: mockStorage,
+      writable: true,
+      configurable: true,
+    });
+  });
+
+  afterEach(() => {
+    Object.defineProperty(globalThis, "localStorage", {
+      value: originalStorage,
+      writable: true,
+      configurable: true,
+    });
+  });
+
   it("manda como JSON un cuerpo de texto", () => {
     const h = prepararCabeceras({ method: "POST", body: JSON.stringify({ nombre: "x" }) }, "t");
     expect(h.get("Content-Type")).toBe("application/json");
@@ -20,6 +60,21 @@ describe("prepararCabeceras", () => {
       "t",
     );
     expect(h.get("Content-Type")).toBe("text/plain");
+  });
+
+  it("agrega X-Modelo-Preferido si está configurado en localStorage", () => {
+    mockStorage.setItem("sentinels-modelo-ia", "claude");
+    const h = prepararCabeceras({ method: "GET" }, "t");
+    expect(h.get("X-Modelo-Preferido")).toBe("claude");
+  });
+
+  it("respeta X-Modelo-Preferido si ya venía en init.headers", () => {
+    mockStorage.setItem("sentinels-modelo-ia", "claude");
+    const h = prepararCabeceras(
+      { method: "GET", headers: { "X-Modelo-Preferido": "gemini" } },
+      "t",
+    );
+    expect(h.get("X-Modelo-Preferido")).toBe("gemini");
   });
 });
 
