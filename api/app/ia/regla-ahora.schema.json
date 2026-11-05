@@ -49,7 +49,7 @@
     "archivos_omitidos": {
       "type": "integer",
       "minimum": 0,
-      "description": "Número de archivos analizables que se saltaron por exceder el presupuesto de tokens de entrada."
+      "description": "Número de archivos analizables que se saltaron por exceder el presupuesto de tokens de entrada o numeración."
     },
     "modelo": {
       "type": "string",
