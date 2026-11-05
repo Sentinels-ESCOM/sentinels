@@ -14,6 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { BadgeIa } from "@/components/sentinels/badge-ia";
+import { SelectorModeloIa } from "@/components/sentinels/selector-modelo-ia";
 import { enlaceParaResolver, solicitarExplicacion } from "@/lib/explicaciones";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 
@@ -49,8 +50,9 @@ export function ExplicacionHallazgo({
 
   return (
     <Card data-estado-explicacion={estado.tipo}>
-      <CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle>Explicación</CardTitle>
+        <SelectorModeloIa />
       </CardHeader>
       <CardContent className="grid justify-items-start gap-4">
         <Button
