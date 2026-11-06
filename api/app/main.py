@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO
+from app.guarda_esquemas import GuardaEsquemasMiddleware
 from app.ia.candado import cuota_diaria_desde_entorno
 from app.rutas.aceptacion_ia import router as aceptacion_ia_router
 from app.rutas.alternativas import router as alternativas_router
@@ -52,6 +53,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
+app.add_middleware(GuardaEsquemasMiddleware)
 app.include_router(proyectos_router)
 app.include_router(carga_router)
 app.include_router(contexto_router)
