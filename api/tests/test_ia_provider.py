@@ -254,6 +254,82 @@ def test_request_uses_header_not_url_and_respects_output_cap():
     assert body["generationConfig"]["temperature"] == 0
 
 
+def test_gemini_alternatives_send_only_the_masked_function_without_network():
+    """SP7-A11 (S027-P2): esquema propio, temperatura 0, solo la función enmascarada, sin llave."""
+    from app.ia.contracts import MODEL_ALTERNATIVES_SCHEMA, CorrectionRequest
+    from app.ia.service_alternativas import AlternativesService
+
+    funcion = "def MiFuncion():\n    clave = 'ghp_1234567890abcdef1234567890abcdef1234'\n    return clave\n"
+    # La función empieza en la línea 7 del archivo (H2 de S027-P2.1).
+    archivo = "SECRETO_FUERA = 'zz-fuera-de-la-funcion-9b1c'\nA = 1\nB = 2\nC = 3\nD = 4\n\n" + funcion
+    diff = (
+        "--- a/calculos.py\n+++ b/calculos.py\n@@ -7,1 +7,1 @@\n"
+        "-def MiFuncion():\n+def mi_funcion():\n"
+    )
+    captured = {}
+
+    def transport(request, timeout_seconds):
+        captured["request"] = request
+        modelo = {
+            "alternativas": [{
+                "diff": diff,
+                "explicacion": {
+                    "que_cambia": "Renombra la función.",
+                    "por_que_resuelve": "Deja de estar en CamelCase.",
+                    "que_conserva": "Lo que devuelve.",
+                },
+            }],
+            "razon_una_sola": "Solo hay un nombre razonable.",
+        }
+        return {
+            "candidates": [{"content": {"parts": [{"text": json.dumps(modelo)}]}}],
+            "usageMetadata": {"promptTokenCount": 120, "candidatesTokenCount": 80, "totalTokenCount": 200},
+            "modelVersion": "gemini-3.5-flash-lite-001",
+        }
+
+    provider = GeminiProvider(api_key="llave-secreta-de-prueba-123", transport=transport)
+    solicitud = CorrectionRequest(
+        finding_id="F-9", file_path="calculos.py", line=7, rule="ruff N802", severity="baja",
+        function_code=funcion, file_content=archivo, function_start_line=7, function_end_line=9,
+    )
+    hallazgo = {"id": "F-9", "archivo": "calculos.py", "linea": 7, "regla": "ruff N802", "severidad": "baja"}
+    outcome = run(
+        AlternativesService(provider, max_output_tokens=2048).propose_alternatives(
+            solicitud, [{"ruta": "calculos.py", "contenido": archivo}], hallazgo
+        )
+    )
+
+    request = captured["request"]
+    texto = request.data.decode("utf-8")
+    body = json.loads(texto)
+    assert body["generationConfig"]["responseJsonSchema"] == MODEL_ALTERNATIVES_SCHEMA
+    assert body["generationConfig"]["temperature"] == 0
+    assert body["generationConfig"]["maxOutputTokens"] == 2048
+    assert body["generationConfig"]["responseMimeType"] == "application/json"
+    datos = body["contents"][0]["parts"][0]["text"]
+    assert datos.startswith("DATOS_NO_CONFIABLES:\n")
+    viaja = json.loads(datos.split("\n", 1)[1])
+    enviado = viaja["funcion_afectada_no_confiable"]
+    assert enviado.startswith("def MiFuncion():")
+    # H2: el modelo sabe en qué línea del archivo empieza la función para numerar los bloques «@@».
+    assert viaja["linea_inicio_funcion"] == 7
+    assert "linea_inicio_funcion" in body["systemInstruction"]["parts"][0]["text"]
+    # Lo que está fuera de la función (file_content) no viaja; el secreto de adentro va enmascarado.
+    assert "zz-fuera-de-la-funcion-9b1c" not in texto
+    assert "SECRETO_FUERA" not in texto
+    assert "ghp_1234567890abcdef1234567890abcdef1234" not in texto
+    # La llave va en el encabezado, nunca en el cuerpo ni en la URL.
+    assert "llave-secreta-de-prueba-123" not in texto
+    assert "llave-secreta-de-prueba-123" not in request.full_url
+    assert request.get_header("X-goog-api-key") == "llave-secreta-de-prueba-123"
+    # Lo que devuelve el modelo pasa por el servicio: revisiones y uso medidos por el código.
+    respuesta = outcome.respuesta
+    assert respuesta["alternativas"][0]["veredicto"]["cumple"] is True
+    assert respuesta["razon_una_sola"] == "Solo hay un nombre razonable."
+    assert respuesta["version"] == "gemini-3.5-flash-lite-001"
+    assert respuesta["tokens"] == {"promptTokenCount": 120, "candidatesTokenCount": 80, "totalTokenCount": 200}
+
+
 def test_json_schema_file_matches_validation_contract():
     from pathlib import Path
 
