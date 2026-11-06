@@ -270,11 +270,38 @@ class GeneradorPruebasService:
             )
 
         # Ejecutar runner aislado
-        res_runner = self.runner(
-            archivos=archivos_dict,
-            archivo_pruebas=codigo_pruebas,
-            tiempo_max=self.tiempo_max,
-        )
+        # Si runner es app.aislado.ejecutar_pruebas, requiere rutas en disco.
+        # Creamos archivos temporales si se le pasan mappings en memoria.
+        import tempfile
+        import os
+
+        # Verificar si runner espera rutas o acepta dict
+        # Adaptador robusto para compatibilidad con SP7-A03.1 (Sergio):
+        try:
+            res_runner = self.runner(
+                archivos=archivos_dict,
+                archivo_pruebas=codigo_pruebas,
+                tiempo_max=self.tiempo_max,
+            )
+        except (TypeError, AttributeError):
+            # Sergio's ejecutar_pruebas espera rutas de archivos en disco (list[str], str, int)
+            with tempfile.TemporaryDirectory() as temp_dir:
+                temp_path = Path(temp_dir)
+                rutas_archivos = []
+                for rel_path, cont in archivos_dict.items():
+                    fpath = temp_path / rel_path
+                    fpath.parent.mkdir(parents=True, exist_ok=True)
+                    fpath.write_text(cont, encoding="utf-8")
+                    rutas_archivos.append(str(fpath))
+                
+                f_test = temp_path / "test_generado.py"
+                f_test.write_text(codigo_pruebas, encoding="utf-8")
+                
+                res_runner = self.runner(
+                    archivos=rutas_archivos,
+                    archivo_pruebas=str(f_test),
+                    tiempo_max=self.tiempo_max,
+                )
 
         estado_runner = res_runner.get("estado", "error")
 
@@ -312,12 +339,28 @@ class GeneradorPruebasService:
             )
 
         # Analizar pruebas que pasaron y que fallaron sobre el original
-        pasan = set(res_runner.get("pasan", []))
-        fallan = set(res_runner.get("fallan", []))
+        pasan_raw = res_runner.get("pasan", [])
+        fallan_raw = res_runner.get("fallan", [])
+        nombres_fallidos = res_runner.get("nombres_fallidos", [])
+
+        # Si vienen como enteros (SP7-A03.1 Sergio) vs listas
+        if isinstance(pasan_raw, int) or isinstance(fallan_raw, int):
+            fallan_set = set()
+            for nf in nombres_fallidos:
+                # n puede venir como 'test_archivo.py::test_nombre' o 'test_nombre'
+                fn_clean = nf.split("::")[-1].strip()
+                fallan_set.add(fn_clean)
+            pasan_set = {fn for fn in test_functions if fn not in fallan_set}
+            pasan = pasan_set
+            fallan = fallan_set
+        else:
+            pasan = set(pasan_raw)
+            fallan = set(fallan_raw)
 
         # Si el runner no devolvió nombres específicos pero salió con error total
         if not pasan and not fallan:
-            if res_runner.get("codigo_salida", 0) == 0:
+            cod = res_runner.get("codigo_salida", res_runner.get("codigo", 0))
+            if cod == 0 or estado_runner == "pasan":
                 pasan = set(test_functions)
             else:
                 fallan = set(test_functions)

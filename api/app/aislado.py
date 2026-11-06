@@ -5,6 +5,7 @@ SANDBOX_ENABLED vale exactamente "true"; si falta o tiene cualquier otro valor,
 responde sin llamar a Docker (instrucciones §5.1.2, ADR-0003).
 """
 import os
+import re
 import subprocess
 import tempfile
 import uuid
@@ -42,108 +43,73 @@ def ejecutar_aislado(archivo, tiempo_max):
         finally:
             subprocess.run(["docker", "rm", "-f", nombre], capture_output=True)
 
+IMAGEN_PRUEBAS = "sentinels-pytest"
 
-def ejecutar_pruebas(archivos, archivo_pruebas, tiempo_max=10):
-    """Ejecuta pruebas en contenedor aislado (SP7-A03.1, SP7-A06.2).
 
-    Retorna diccionario con:
-      - 'estado': 'ok', 'error', 'tiempo agotado' o 'entorno aislado apagado'
-      - 'pasan': lista con nombres de pruebas que pasaron
-      - 'fallan': lista con nombres de pruebas que fallaron
-      - 'codigo_salida': exit code de pytest (0=ok, 1=fallos, etc.)
+def _contar(salida, palabra):
+    m = re.search(rf"(\d+) {palabra}", salida)
+    return int(m.group(1)) if m else 0
+
+
+def ejecutar_pruebas(archivos, archivo_pruebas, tiempo_max):
+    """Corre pytest sobre el código en un contenedor sin red (SP7-A03.1).
+
+    archivos: rutas de los archivos del proyecto a probar.
+    archivo_pruebas: ruta del archivo de pytest que los prueba.
+    Nunca reporta «pasan» si el contenedor no arrancó.
     """
     if os.environ.get("SANDBOX_ENABLED", "false").strip().lower() != "true":
         return {"estado": "entorno aislado apagado"}
 
-    nombre = f"sentinels-pytest-{uuid.uuid4().hex[:12]}"
+    nombre = f"sentinels-pruebas-{uuid.uuid4().hex[:12]}"
     with tempfile.TemporaryDirectory() as carpeta:
-        directorio = Path(carpeta)
+        proyecto = Path(carpeta) / "proyecto"
+        proyecto.mkdir()
+        for ruta in archivos:
+            origen = Path(ruta).resolve()
+            (proyecto / origen.name).write_bytes(origen.read_bytes())
+        prueba = Path(archivo_pruebas).resolve()
+        (proyecto / prueba.name).write_bytes(prueba.read_bytes())
+        proyecto.chmod(0o755)
+        for f in proyecto.iterdir():
+            f.chmod(0o644)
 
-        # Copiar archivos del proyecto
-        if isinstance(archivos, dict):
-            for rel_path, contenido in archivos.items():
-                dest = directorio / rel_path
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                if isinstance(contenido, str):
-                    dest.write_text(contenido, encoding="utf-8")
-                else:
-                    dest.write_bytes(contenido)
-        elif isinstance(archivos, (str, Path)) and Path(archivos).is_dir():
-            for p in Path(archivos).rglob("*"):
-                if p.is_file():
-                    dest = directorio / p.relative_to(archivos)
-                    dest.parent.mkdir(parents=True, exist_ok=True)
-                    dest.write_bytes(p.read_bytes())
-
-        # Escribir archivo de pruebas
-        test_file = directorio / "test_generado.py"
-        if isinstance(archivo_pruebas, (str, Path)) and Path(archivo_pruebas).is_file():
-            test_file.write_bytes(Path(archivo_pruebas).read_bytes())
-        else:
-            test_file.write_text(str(archivo_pruebas), encoding="utf-8")
-
+        cmd = [
+            "docker", "run", "--rm", "--name", nombre,
+            "--network", "none", "--cpus", "0.5", "--memory", "256m",
+            "--pids-limit", "64", "--read-only", "--tmpfs", "/tmp",
+            "--user", "65534:65534",
+            "-e", "PYTHONDONTWRITEBYTECODE=1",
+            "-v", f"{proyecto}:/app:ro",
+            IMAGEN_PRUEBAS, "timeout", str(tiempo_max),
+            "python", "-m", "pytest", "-q", "-rfE", "-p", "no:cacheprovider",
+            f"/app/{prueba.name}",
+        ]
         try:
-            r = subprocess.run(
-                ["docker", "run", "--rm", "--name", nombre,
-                 "--network", "none", "--cpus", "0.5", "--memory", "128m",
-                 "--pids-limit", "64", "--read-only", "--tmpfs", "/tmp",
-                 "--user", "65534:65534",
-                 "-v", f"{directorio}:/app:ro",
-                 "-w", "/app",
-                 IMAGEN, "timeout", str(tiempo_max), "python", "-m", "pytest", "-v", "--tb=short", "test_generado.py"],
-                capture_output=True, text=True, timeout=tiempo_max + 10,
-            )
-
-            if r.returncode == 124:
-                return {
-                    "estado": "tiempo agotado",
-                    "pasan": [],
-                    "fallan": [],
-                    "codigo_salida": 124,
-                }
-
-            salida_combinada = f"{r.stdout}\n{r.stderr}"
-            pasan: list[str] = []
-            fallan: list[str] = []
-
-            for linea in salida_combinada.splitlines():
-                linea_clean = linea.strip()
-                if " PASSED" in linea_clean:
-                    partes = linea_clean.split("::")
-                    if len(partes) >= 2:
-                        test_nombre = partes[-1].replace(" PASSED", "").strip().split()[0]
-                        pasan.append(test_nombre)
-                elif " FAILED" in linea_clean or " ERROR" in linea_clean:
-                    partes = linea_clean.split("::")
-                    if len(partes) >= 2:
-                        test_nombre = partes[-1].replace(" FAILED", "").replace(" ERROR", "").strip().split()[0]
-                        fallan.append(test_nombre)
-
-            estado = "ok" if r.returncode == 0 else "error"
-            return {
-                "estado": estado,
-                "pasan": pasan,
-                "fallan": fallan,
-                "codigo_salida": r.returncode,
-                "salida": r.stdout[-2000:],
-                "error": r.stderr[-2000:],
-            }
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=tiempo_max + 15)
         except subprocess.TimeoutExpired:
             subprocess.run(["docker", "rm", "-f", nombre], capture_output=True)
-            return {
-                "estado": "tiempo agotado",
-                "pasan": [],
-                "fallan": [],
-                "codigo_salida": 124,
-            }
-        except Exception as exc:
-            subprocess.run(["docker", "rm", "-f", nombre], capture_output=True)
-            return {
-                "estado": "error",
-                "pasan": [],
-                "fallan": [],
-                "codigo_salida": -1,
-                "error": str(exc),
-            }
+            return {"estado": "tiempo agotado", "pasan": 0, "fallan": 0,
+                    "nombres_fallidos": [], "codigo": None}
         finally:
             subprocess.run(["docker", "rm", "-f", nombre], capture_output=True)
+
+    salida = (r.stdout or "") + (r.stderr or "")
+    pasan = _contar(salida, "passed")
+    fallan = _contar(salida, "failed")
+    nombres = re.findall(r"^FAILED (\S+)", salida, re.M)
+
+    if r.returncode == 124:
+        estado = "tiempo agotado"
+    elif r.returncode in (125, 126, 127):
+        estado = "no se pudo validar: el contenedor no arrancó"
+    elif r.returncode == 0 and pasan > 0 and fallan == 0:
+        estado = "pasan"
+    elif r.returncode == 1 and fallan > 0:
+        estado = "fallan"
+    elif r.returncode == 5:
+        estado = "sin pruebas"
+    else:
+        estado = "error"
+    return {"estado": estado, "pasan": pasan, "fallan": fallan,
+            "nombres_fallidos": nombres, "codigo": r.returncode}
