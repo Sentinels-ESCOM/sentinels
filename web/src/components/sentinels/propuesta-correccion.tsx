@@ -2,89 +2,289 @@
 
 import { useState } from "react";
 import { BadgeIa } from "@/components/sentinels/badge-ia";
+import { BloqueCodigo } from "@/components/sentinels/bloque-codigo";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
-  etiquetaVeredicto,
-  solicitarCorreccion,
-  type CorreccionPropuesta,
-} from "@/lib/correccion";
+  Dialog,
+  DialogContent,
+  DialogClose,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  solicitarAlternativas,
+  type Alternativa,
+  type RespuestaAlternativas,
+} from "@/lib/alternativas";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
-
-// Cambiar esta única línea a false si Luis decide posponer la ruta hasta integrar A06/A36.
-const CORRECCION_DISPONIBLE = true;
 
 type EstadoPanel =
   | { tipo: "inactivo" }
   | { tipo: "cargando" }
-  | { tipo: "exito"; correccion: CorreccionPropuesta }
-  | { tipo: "error"; mensaje: string }
-  | { tipo: "no-disponible" };
+  | { tipo: "exito"; respuesta: RespuestaAlternativas }
+  | { tipo: "error"; mensaje: string };
 
-function colorDeLinea(linea: string): string {
-  if (linea.startsWith("---") || linea.startsWith("+++")) return "text-codigo-numero";
-  if (linea.startsWith("-")) return "text-codigo-borrado";
-  if (linea.startsWith("+")) return "text-codigo-agregado";
-  return "text-codigo-texto";
+function lineasDiff(diff: string) {
+  return diff.split("\n").map((linea) => {
+    const esBorrada = linea.startsWith("-") && !linea.startsWith("---");
+    const esAgregada = linea.startsWith("+") && !linea.startsWith("+++");
+    return {
+      tipo: esBorrada ? "-" : esAgregada ? "+" : " ",
+      texto: esBorrada || esAgregada || linea.startsWith(" ") ? linea.slice(1) : linea,
+    };
+  }) as Array<{ tipo: "-" | "+" | " "; texto: string }>;
 }
 
-function Propuesta({ correccion }: { correccion: CorreccionPropuesta }) {
-  const estadoVeredicto = etiquetaVeredicto(correccion);
-  const estadoIa =
-    estadoVeredicto === "sin validar" || correccion.diff === null
-      ? "sin-validar"
-      : "validada";
+function nombreAlternativa(alternativa: Alternativa, indice: number) {
+  return alternativa.id.trim() || `Alternativa ${indice + 1}`;
+}
+
+function resumenRevision(alternativa: Alternativa) {
+  if (alternativa.veredicto.resumen) return alternativa.veredicto.resumen;
+  const criterios = alternativa.veredicto.criterios;
+  const cumplidos = criterios?.filter((criterio) => criterio.cumple).length ??
+    (alternativa.veredicto.cumple ? 3 : 0);
+  return `Cumple ${cumplidos} de 3`;
+}
+
+function resumenValidacion(alternativa: Alternativa) {
+  const { validacion } = alternativa;
+  if (validacion.estado === "conserva") {
+    return `Conserva · ${validacion.pasan_corregido} de ${validacion.total} pasan`;
+  }
+  if (validacion.estado === "rompe") return `Rompe ${validacion.rotas.length} pruebas`;
+  return "No se pudo validar";
+}
+
+function ExplicacionIa({
+  alternativa,
+  respuesta,
+}: {
+  alternativa: Alternativa;
+  respuesta: RespuestaAlternativas;
+}) {
+  return (
+    <section className="grid gap-3 border border-dashed border-aviso bg-superficie p-4" aria-label="Explicación de la IA">
+      <div className="flex flex-wrap items-center gap-3">
+        <BadgeIa estado="sin-validar" modelo={respuesta.modelo} />
+        <span className="text-meta text-texto-secundario">Versión: {respuesta.version}</span>
+      </div>
+      <h3 className="text-h3 font-semibold text-texto">Por qué la propone el modelo</h3>
+      <dl className="grid gap-3 text-cuerpo">
+        <div>
+          <dt className="font-semibold text-texto">Qué cambia</dt>
+          <dd className="text-texto-secundario">{alternativa.explicacion.que_cambia}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold text-texto">Por qué resuelve</dt>
+          <dd className="text-texto-secundario">{alternativa.explicacion.por_que_resuelve}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold text-texto">Qué conserva</dt>
+          <dd className="text-texto-secundario">{alternativa.explicacion.que_conserva}</dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
+function Comparacion({
+  respuesta,
+  activa,
+  seleccionar,
+}: {
+  respuesta: RespuestaAlternativas;
+  activa: string;
+  seleccionar: (id: string) => void;
+}) {
+  if (respuesta.alternativas.length === 1) return null;
 
   return (
-    <div className="grid gap-3" aria-live="polite">
-      <div className="flex flex-wrap items-center gap-3">
-        <BadgeIa
-          estado={estadoIa}
-          modelo={correccion.modelo}
-          textoEstado={estadoVeredicto}
-        />
-        <span className="text-meta text-texto-secundario">
-          Versión: {correccion.version}
-        </span>
-        <span className="text-meta text-texto-secundario">
-          Estado: {estadoVeredicto}
-        </span>
-      </div>
-      <p className="text-cuerpo">{correccion.veredicto.resumen}</p>
-      {correccion.veredicto.criterios.length > 0 ? (
-        <ul className="grid gap-2 text-meta">
-          {correccion.veredicto.criterios.map((criterio) => (
-            <li key={criterio.nombre} className="grid gap-1">
-              <span className={criterio.cumple ? "text-exito" : "text-critica"}>
-                {criterio.nombre}: {criterio.cumple ? "Cumple" : "No cumple"}
-              </span>
-              <span className="text-texto-secundario">{criterio.detalle}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {correccion.diff === null ? (
-        <Alert estado="aviso">
-          <AlertDescription>No se pudo proponer una corrección aplicable.</AlertDescription>
-        </Alert>
-      ) : (
-        <pre
-          aria-label="Diff de la corrección propuesta; no se aplica al proyecto"
-          className="max-w-full overflow-x-auto rounded-md bg-codigo-fondo p-3 font-mono text-codigo ring-1 ring-codigo-borde"
-        >
-          <code>
-            {correccion.diff.split("\n").map((linea, indice) => (
-              <span className={`block whitespace-pre ${colorDeLinea(linea)}`} key={indice}>
-                {linea || " "}
-              </span>
+    <div className="grid gap-3">
+      <div className="hidden overflow-x-auto rounded-md border border-borde sm:block">
+        <table className="w-full min-w-[720px] table-fixed text-left text-cuerpo">
+          <caption className="sr-only">Comparación de alternativas de corrección</caption>
+          <thead className="bg-superficie-suave text-meta text-texto-secundario">
+            <tr>
+              <th className="w-[22%] px-3 py-2 font-medium">Alternativa</th>
+              <th className="w-[22%] px-3 py-2 font-medium">Revisión sin ejecutar</th>
+              <th className="w-[28%] px-3 py-2 font-medium">Pruebas ejecutadas</th>
+              <th className="w-[12%] px-3 py-2 font-medium">Líneas</th>
+              <th className="w-[16%] px-3 py-2 font-medium" aria-label="Recomendación" />
+            </tr>
+          </thead>
+          <tbody>
+            {respuesta.alternativas.map((alternativa, indice) => (
+              <tr
+                key={alternativa.id}
+                className={`border-t border-borde ${activa === alternativa.id ? "bg-superficie-suave" : ""}`}
+              >
+                <td className="px-3 py-3">
+                  <button
+                    type="button"
+                    className="text-left font-medium text-marca underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
+                    onClick={() => seleccionar(alternativa.id)}
+                  >
+                    {nombreAlternativa(alternativa, indice)}
+                  </button>
+                </td>
+                <td className="px-3 py-3 text-texto-secundario">{resumenRevision(alternativa)}</td>
+                <td className="px-3 py-3 text-texto-secundario">{resumenValidacion(alternativa)}</td>
+                <td className="px-3 py-3 tabular-nums text-texto-secundario">{alternativa.lineas_cambiadas}</td>
+                <td className="px-3 py-3">
+                  {alternativa.recomendada ? (
+                    <span className="whitespace-nowrap text-meta font-semibold text-marca">★ Recomendada</span>
+                  ) : null}
+                </td>
+              </tr>
             ))}
-          </code>
-        </pre>
-      )}
+          </tbody>
+        </table>
+      </div>
+      <div className="grid gap-2 sm:hidden">
+        {respuesta.alternativas.map((alternativa, indice) => (
+          <button
+            key={alternativa.id}
+            type="button"
+            onClick={() => seleccionar(alternativa.id)}
+            className={`grid gap-2 rounded-lg border p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco ${activa === alternativa.id ? "border-2 border-marca" : "border-borde"}`}
+          >
+            <span className="flex items-center justify-between gap-2 font-semibold text-texto">
+              {nombreAlternativa(alternativa, indice)}
+              {alternativa.recomendada ? <span className="text-meta text-marca">★ Recomendada</span> : null}
+            </span>
+            <span className="flex flex-wrap gap-2 text-meta text-texto-secundario">
+              <span>{resumenRevision(alternativa)}</span>
+              <span>{resumenValidacion(alternativa)}</span>
+              <span>{alternativa.lineas_cambiadas} {alternativa.lineas_cambiadas === 1 ? "línea" : "líneas"}</span>
+            </span>
+          </button>
+        ))}
+      </div>
       <p className="text-meta text-texto-secundario">
-        La propuesta solo se muestra; no se aplica al proyecto.
+        La recomendada es la que cumple la revisión y conserva el comportamiento; si varias lo hacen, la que cambia menos líneas. No la elige el modelo.
       </p>
     </div>
+  );
+}
+
+function AlternativaContenido({
+  alternativa,
+  respuesta,
+}: {
+  alternativa: Alternativa;
+  respuesta: RespuestaAlternativas;
+}) {
+  return (
+    <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <section className="grid min-w-0 gap-3" aria-labelledby={`cambio-${alternativa.id}`}>
+        <h3 id={`cambio-${alternativa.id}`} className="text-h3 font-semibold text-texto">El cambio</h3>
+        <BloqueCodigo
+          diff={lineasDiff(alternativa.diff)}
+          etiqueta={`Diff de ${alternativa.id}; no se aplica al proyecto`}
+          className="max-h-72 max-w-full"
+        />
+        <ExplicacionIa alternativa={alternativa} respuesta={respuesta} />
+      </section>
+      <p className="self-end text-meta text-texto-secundario md:col-start-2">
+        Las propuestas solo se muestran; no se aplican a tu proyecto.
+      </p>
+    </div>
+  );
+}
+
+function AlternativasDialog({
+  proyectoId,
+  hallazgo,
+  estado,
+  setEstado,
+}: {
+  proyectoId: string;
+  hallazgo: Hallazgo;
+  estado: EstadoPanel;
+  setEstado: (estado: EstadoPanel) => void;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const [activa, setActiva] = useState<string | null>(null);
+
+  async function proponer() {
+    setAbierto(true);
+    setEstado({ tipo: "cargando" });
+    const resultado = await solicitarAlternativas(proyectoId, hallazgo);
+    if (resultado.ok) {
+      setActiva(resultado.alternativas.alternativas[0]?.id ?? null);
+      setEstado({ tipo: "exito", respuesta: resultado.alternativas });
+    } else {
+      setEstado({ tipo: "error", mensaje: resultado.detail });
+    }
+  }
+
+  const alternativaActiva = estado.tipo === "exito"
+    ? estado.respuesta.alternativas.find((alternativa) => alternativa.id === activa) ?? estado.respuesta.alternativas[0]
+    : null;
+
+  return (
+    <Dialog open={abierto} onOpenChange={setAbierto}>
+      <DialogTrigger asChild>
+        <Button type="button" variant="secundario" onClick={proponer} disabled={estado.tipo === "cargando"} aria-busy={estado.tipo === "cargando"}>
+          {estado.tipo === "cargando" ? "Proponiendo alternativas…" : "Proponer alternativas"}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="w-[min(1040px,calc(100%-2rem))] max-h-[calc(100dvh-2rem)] overflow-y-auto max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:p-4">
+        <DialogHeader>
+          <DialogClose asChild>
+            <Button type="button" variant="fantasma" className="hidden self-start px-0 max-sm:inline-flex">← Volver</Button>
+          </DialogClose>
+          <DialogTitle>Correcciones propuestas</DialogTitle>
+          <DialogDescription>
+            {estado.tipo === "exito"
+              ? `${estado.respuesta.alternativas.length === 1 ? "La IA propuso 1 alternativa" : `La IA propuso ${estado.respuesta.alternativas.length} alternativas`}; Sentinels revisó y probó cada una.`
+              : `Corrección propuesta para ${hallazgo.archivo}:${hallazgo.linea}.`}
+          </DialogDescription>
+        </DialogHeader>
+        {estado.tipo === "cargando" ? (
+          <p className="py-8 text-center text-cuerpo text-texto-secundario" role="status" aria-live="polite">
+            Proponiendo y probando alternativas… puede tardar hasta un minuto
+          </p>
+        ) : null}
+        {estado.tipo === "error" ? (
+          <Alert estado="error">
+            <AlertDescription>{estado.mensaje}</AlertDescription>
+          </Alert>
+        ) : null}
+        {estado.tipo === "exito" && alternativaActiva ? (
+          <div className="grid gap-4">
+            <div className="flex flex-wrap items-center gap-3 text-meta text-texto-secundario">
+              <span className="font-mono">{hallazgo.regla}</span>
+              <span>{hallazgo.mensaje}</span>
+            </div>
+            <Comparacion respuesta={estado.respuesta} activa={alternativaActiva.id} seleccionar={setActiva} />
+            <Tabs value={alternativaActiva.id} onValueChange={setActiva}>
+              <TabsList className="overflow-x-auto">
+                {estado.respuesta.alternativas.map((alternativa, indice) => (
+                  <TabsTrigger key={alternativa.id} value={alternativa.id}>
+                    {nombreAlternativa(alternativa, indice)}
+                    {alternativa.recomendada ? <span className="text-meta">★ Recomendada</span> : null}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+              {estado.respuesta.alternativas.map((alternativa) => (
+                <TabsContent key={alternativa.id} value={alternativa.id}>
+                  <AlternativaContenido alternativa={alternativa} respuesta={estado.respuesta} />
+                </TabsContent>
+              ))}
+            </Tabs>
+            <p className="text-meta text-texto-secundario">
+              Modelo: <span className="font-mono">{estado.respuesta.modelo}</span> · Versión: <span className="font-mono">{estado.respuesta.version}</span>
+            </p>
+          </div>
+        ) : null}
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -97,55 +297,10 @@ export function PropuestaCorreccion({
 }) {
   const [estado, setEstado] = useState<EstadoPanel>({ tipo: "inactivo" });
 
-  async function proponer() {
-    if (!CORRECCION_DISPONIBLE) {
-      setEstado({ tipo: "no-disponible" });
-      return;
-    }
-
-    setEstado({ tipo: "cargando" });
-    const resultado = await solicitarCorreccion(proyectoId, hallazgo);
-    if (resultado.ok) {
-      setEstado({ tipo: "exito", correccion: resultado.correccion });
-    } else if (resultado.status === 404) {
-      setEstado({ tipo: "no-disponible" });
-    } else {
-      setEstado({ tipo: "error", mensaje: resultado.detail });
-    }
-  }
-
   return (
     <section className="grid gap-3 border-t border-borde pt-4" aria-labelledby="titulo-correccion">
-      <h3 id="titulo-correccion" className="text-h3 font-semibold text-marca">
-        Propuesta de corrección
-      </h3>
-      <Button
-        type="button"
-        variant="secundario"
-        onClick={proponer}
-        disabled={estado.tipo === "cargando"}
-        aria-busy={estado.tipo === "cargando"}
-      >
-        {estado.tipo === "cargando" ? "Proponiendo corrección…" : "Proponer corrección"}
-      </Button>
-      {estado.tipo === "cargando" ? (
-        <p className="text-cuerpo text-texto-secundario" role="status" aria-live="polite">
-          Solicitando una propuesta de corrección…
-        </p>
-      ) : null}
-      {estado.tipo === "error" ? (
-        <Alert estado="error" aria-live="assertive">
-          <AlertDescription>{estado.mensaje}</AlertDescription>
-        </Alert>
-      ) : null}
-      {estado.tipo === "no-disponible" ? (
-        <Alert estado="info" aria-live="polite">
-          <AlertDescription>
-            La propuesta de corrección aún no está disponible
-          </AlertDescription>
-        </Alert>
-      ) : null}
-      {estado.tipo === "exito" ? <Propuesta correccion={estado.correccion} /> : null}
+      <h3 id="titulo-correccion" className="text-h3 font-semibold text-marca">Proponer alternativas</h3>
+      <AlternativasDialog proyectoId={proyectoId} hallazgo={hallazgo} estado={estado} setEstado={setEstado} />
     </section>
   );
 }
