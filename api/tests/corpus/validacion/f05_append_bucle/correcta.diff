@@ -1,0 +1,10 @@
+--- a/original.py
++++ b/original.py
+@@ -5,6 +5,2 @@
+     """Calcula cuadrados de los números no negativos."""
+-    resultado = []
+-    for entero in enteros:
+-        if entero >= 0:
+-            resultado.append(entero * entero)
+-    return resultado
++    return [entero * entero for entero in enteros if entero >= 0]
