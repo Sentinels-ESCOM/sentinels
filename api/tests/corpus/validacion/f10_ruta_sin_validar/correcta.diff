@@ -1,0 +1,15 @@
+--- a/original.py
++++ b/original.py
+@@ -1,6 +1,11 @@
+ """Construcción de ruta sin contener el directorio base."""
++from pathlib import Path
+ 
+ 
+ def ruta_de_adjunto(base, nombre):
+     """Devuelve la ruta solicitada dentro de adjuntos."""
+-    return base / "adjuntos" / nombre
++    adjuntos = (base / "adjuntos").resolve()
++    destino = (adjuntos / nombre).resolve()
++    if not destino.is_relative_to(adjuntos):
++        raise ValueError("adjunto fuera de la carpeta permitida")
++    return destino

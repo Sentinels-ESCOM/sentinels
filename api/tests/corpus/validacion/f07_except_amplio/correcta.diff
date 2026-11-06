@@ -1,0 +1,9 @@
+--- a/original.py
++++ b/original.py
+@@ -6,5 +6,5 @@
+     try:
+         valor = int(texto)
+-    except Exception:
++    except ValueError:
+         return 0
+     return min(max(valor, 0), 100)

@@ -1,0 +1,9 @@
+--- a/original.py
++++ b/original.py
+@@ -6,5 +6 @@
+-    resultado = ""
+-    for etiqueta in etiquetas:
+-        if etiqueta:
+-            resultado += etiqueta + ","
+-    return resultado.rstrip(",")
++    return ",".join(etiqueta for etiqueta in etiquetas if etiqueta)[::-1]
