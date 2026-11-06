@@ -69,21 +69,30 @@ def _sandbox_encendido() -> bool:
 def validar_alternativa(
     archivos: list[dict], hallazgo: Mapping[str, Any], diff: str
 ) -> dict[str, Any]:
-    """Validación de comportamiento de una alternativa (A11.3, RF-23). Hoy es un enchufe.
+    """Validación de comportamiento de una alternativa (A11.3, RF-23, SP7-A12 Mau).
 
-    Aquí se conectará SP7-A12 (Mau): con el entorno aislado encendido, correr las pruebas generadas
-    (SP7-A06) sobre el original y sobre el corregido con `app.aislado.ejecutar_pruebas` y responder
-    «conserva» o «rompe». Mientras no exista, siempre es «no se pudo validar» con su razón: sin
-    pruebas nunca es «conserva» (A12.2), así que hoy ninguna alternativa sale recomendada.
+    Con el entorno aislado encendido, corre las pruebas generadas o existentes sobre el original
+    y sobre el corregido con `ValidadorAlternativaService` y responde «conserva» o «rompe».
+    Si no hay entorno aislado o faltan pruebas, responde «no se pudo validar».
+    Sin pruebas nunca es «conserva» (A12.2).
     """
-    return {
-        "estado": "no se pudo validar",
-        "pasan_original": 0,
-        "pasan_corregido": 0,
-        "total": 0,
-        "rotas": [],
-        "motivo": MOTIVO_SIN_PRUEBAS if _sandbox_encendido() else MOTIVO_ENTORNO_APAGADO,
-    }
+    from .validador_alternativa import ValidadorAlternativaService
+
+    validador = ValidadorAlternativaService()
+    # Extraer contenido de pruebas si vienen en los archivos del proyecto
+    archivo_pruebas = None
+    for a in archivos:
+        r = a.get("ruta", "")
+        if r.startswith("test_") or r.endswith("_test.py") or "tests/" in r:
+            archivo_pruebas = a.get("contenido")
+            break
+
+    return validador.validar_alternativa_sync(
+        archivos_proyecto=archivos,
+        hallazgo=hallazgo,
+        diff=diff,
+        archivo_pruebas_contenido=archivo_pruebas,
+    )
 
 
 def elegir_recomendada(alternativas: list[dict[str, Any]]) -> int | None:

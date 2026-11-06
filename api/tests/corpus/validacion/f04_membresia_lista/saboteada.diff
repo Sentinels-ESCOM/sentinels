@@ -1,6 +1,6 @@
 --- a/original.py
 +++ b/original.py
-@@ -4,6 +4,3 @@
+@@ -4,7 +4,4 @@
  def filtrar_permitidos(candidatos, permitidos):
      """Conserva candidatos presentes en la lista permitida."""
 -    resultado = []
