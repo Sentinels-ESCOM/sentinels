@@ -13,6 +13,12 @@ por WhatsApp y él lo sube (se anota quién y por qué).
 > renumeran nunca (R11): SP7-A01…A10 conservan lo que decía la planeación del documento del Sprint 6, con los cambios que
 > se dicen abajo; lo nuevo empieza en SP7-A11. **La profesora revisa el Sprint 6 el miércoles 4-nov**: si pide algo que cambie
 > este documento, sale la versión 1.1 ese mismo día y el grupo recibe qué cambió y para quién.
+>
+> **Versión 1.1 · jueves 5-nov (S027).** Qué cambió: la profesora pidió en clase la **encuesta de usabilidad** y el **guion
+> de pruebas de aceptación** para el cierre del curso (se revisan en la sesión en línea del viernes 6-nov; se aplican en el
+> Sprint 11). Entran como **A10.4 (Hannia)** y **A25.4 (Francisco)**, a partir de las bases que dejó Luis en esta carpeta.
+> Nadie más cambia; los puntos por persona no cambian. La observación de la profesora de que el usuario debe saber qué está
+> pasando (cargando, procesando, errores) va al Sprint 8.
 
 ## Fechas
 
@@ -109,6 +115,9 @@ orden de sacrificio · pruebas de estrés y carga (la profesora dijo que no son 
 11. **Una captura cuenta si muestra la barra de direcciones y no está editada** (sin recortes ni texto agregado).
 12. **Los esperados se escriben a mano antes de correr el modelo** (conjuntos de Mariana y escenarios de Francisco). Un
     esperado escrito después de ver la respuesta no cuenta.
+13. **(v1.1) Pruebas del cierre del curso** (profesora, 4-nov): la usabilidad se mide con personas de fuera que programan en
+    Python (mínimo 2 por integrante, en el Sprint 11, sobre lo desplegado) y la funcionalidad con un guion de pruebas
+    controladas que hacemos nosotros. En este sprint solo se preparan: A10.4 y A25.4.
 
 ## Orden de integración
 
@@ -290,6 +299,7 @@ orden de sacrificio · pruebas de estrés y carga (la profesora dijo que no son 
 | A25.1 | Escenarios de RF-35 con su criterio citado: varias alternativas, una sola con su razón, ninguna recomendable, una saboteada que debe salir «rompe», sin entorno aislado («no se pudo validar») |
 | A25.2 | Escenarios de RF-18 con el corpus de A24: cada patrón y el archivo limpio |
 | A25.3 | Columna «resultado» vacía, lista para A26 |
+| A25.4 | **(v1.1)** El guion de pruebas de aceptación del cierre del curso, a partir de `base-guion-aceptacion.md` y de lo que diga la profesora en la sesión en línea del viernes 6-nov: una prueba por caso de uso con pasos «Sí / No», datos de prueba fijos y calificación por prueba; P-03 y P-14 completas y la lista de las demás con quién la escribe. Se ejecuta en el Sprint 11 |
 **No incluye:** escenarios del resumen.
 
 **SP7-A26 · Ejecutar las pruebas de aceptación y repetir las que fallaron** — Francisco · M · **domingo 8-nov 16:00** · `santiago-illoldi-ejecucion-s7.md`
@@ -334,6 +344,7 @@ orden de sacrificio · pruebas de estrés y carga (la profesora dijo que no son 
 | A10.1 | El instrumento de SP6-A32 con los ajustes de SP6-A33.2 (criterios de éxito de T1 a T5 precisados y el espacio para tiempos de espera), como versión 2 |
 | A10.2 | Aplicado a **al menos 3 personas** que no son del equipo sobre lo desplegado después del sábado: resultados por tarea, tiempo, errores y SUS de cada una (sin nombres) |
 | A10.3 | Comparación con el piloto: qué problema de uso ya no aparece (A20 a A22 de Diego) y cuál sigue |
+| A10.4 | **(v1.1)** La encuesta de usabilidad para el cierre del curso, a partir de `base-encuesta-usabilidad.md` y de lo que diga la profesora en la sesión en línea del viernes 6-nov: unas 20 preguntas por módulo (subir código, hallazgos, alternativas, resumen y la confianza en lo que dice el sistema), para personas que programan en Python y usan GitHub, 2 o 3 por integrante. Se aplica en el Sprint 11 |
 **No incluye:** la medición de funcionalidad (A28, María Fernanda).
 
 **SP7-A31 · Casos de uso CU-14 y CU-16 actualizados para RF-35** — Hannia · M · `ortiz-casos-uso-s7.md`
