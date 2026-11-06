@@ -3,7 +3,13 @@
 from collections.abc import Mapping
 from typing import Any, Protocol
 
-from .contracts import AgentStepRequest, CorrectionRequest, ExplanationRequest, RuleCheckRequest
+from .contracts import (
+    AgentStepRequest,
+    CorrectionRequest,
+    ExplanationRequest,
+    RuleCheckRequest,
+    TestGenerationRequest,
+)
 
 
 class ProviderUnavailableError(RuntimeError):
@@ -53,4 +59,10 @@ class LlmProvider(Protocol):
         self, request: RuleCheckRequest, max_output_tokens: int
     ) -> Mapping[str, Any]:
         """SP6-A25: líneas del proyecto que coinciden con una regla escrita por el usuario."""
+        ...
+
+    async def generate_tests(
+        self, request: TestGenerationRequest, max_output_tokens: int
+    ) -> Mapping[str, Any]:
+        """SP7-A06 (RF-22): genera archivo pytest con pruebas unitarias para la función recibida."""
         ...
