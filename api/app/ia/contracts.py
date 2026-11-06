@@ -209,6 +209,47 @@ MODEL_CORRECTION_SCHEMA: dict[str, Any] = {
 }
 
 
+# SP7-A11 (RF-35): lo único que propone el modelo por alternativa. Revisiones, validación, líneas
+# cambiadas y «recomendada» las calcula el servicio (ADR-0011); por eso no están aquí.
+MODEL_ALTERNATIVES_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["alternativas"],
+    "properties": {
+        "alternativas": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["diff", "explicacion"],
+                "properties": {
+                    "diff": {
+                        "type": "string",
+                        "description": "Diff unificado estándar de un solo archivo (inicia con '--- a/' y '+++ b/').",
+                    },
+                    "explicacion": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "required": ["que_cambia", "por_que_resuelve", "que_conserva"],
+                        "properties": {
+                            "que_cambia": {"type": "string", "description": "Español."},
+                            "por_que_resuelve": {"type": "string", "description": "Español."},
+                            "que_conserva": {"type": "string", "description": "Español."},
+                        },
+                    },
+                },
+            },
+        },
+        "razon_una_sola": {
+            "type": "string",
+            "description": "Español; solo si propones una sola alternativa: por qué no hay otra razonable.",
+        },
+    },
+}
+
+
 @dataclass(frozen=True)
 class CorrectionRequest:
     """Solicitud de corrección como diff (SP5-A06, RF-33). Solo envía la función afectada."""
