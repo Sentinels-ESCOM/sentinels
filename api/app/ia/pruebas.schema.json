@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PruebasGeneradasRespuesta",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["archivo_pruebas"],
+  "properties": {
+    "archivo_pruebas": {
+      "type": "string",
+      "description": "Contenido completo del archivo pytest en Python."
+    },
+    "casos": {
+      "type": "array",
+      "description": "Lista de casos de prueba incluidos.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["nombre"],
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "description": "Nombre de la función de prueba (ej: test_calculo_tipico)."
+          },
+          "descripcion": {
+            "type": "string",
+            "description": "Breve explicación de la entrada y salida esperada."
+          }
+        }
+      }
+    },
+    "advertencias": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
