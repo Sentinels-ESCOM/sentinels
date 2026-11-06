@@ -26,6 +26,57 @@ def _sin_acentos(texto: str) -> str:
     )
 
 
+def _diff_simulado(request: CorrectionRequest) -> str:
+    """Diff determinista de una línea sobre la línea del hallazgo (SP5-A06; también lo usa SP7-A11)."""
+    import difflib
+
+    # Si el hallazgo pide explícitamente un diff inválido para probar A06.3
+    if "DIFF_INVALIDO" in (request.rule, request.finding_id) or "invalido" in request.finding_id.lower():
+        diff_invalido = (
+            f"--- a/{request.file_path}\n"
+            f"+++ b/{request.file_path}\n"
+            "@@ -999,3 +999,3 @@\n"
+            "-linea_inexistente_que_no_aplica\n"
+            "+linea_inventada\n"
+        )
+        return diff_invalido
+
+    original_lines = request.file_content.splitlines(keepends=True)
+    modified_lines = list(original_lines)
+    idx = max(0, min(request.line - 1, len(modified_lines) - 1)) if modified_lines else 0
+    if modified_lines:
+        target = modified_lines[idx]
+        if "eval(" in target:
+            modified_lines[idx] = target.replace("eval(", "ast.literal_eval(")
+        elif 'f"' in target and "execute(" in target:
+            modified_lines[idx] = target.replace('f"', '"')
+        elif "def " in target:
+            modified_lines[idx] = re.sub(
+                r"def ([A-Z][a-zA-Z0-9_]*)",
+                lambda m: "def " + m.group(1).lower(),
+                target,
+            )
+        else:
+            modified_lines[idx] = target.rstrip("\r\n") + "  # correccion simulada\n"
+
+    diff_iter = difflib.unified_diff(
+        original_lines,
+        modified_lines,
+        fromfile=f"a/{request.file_path}",
+        tofile=f"b/{request.file_path}",
+    )
+    diff_str = "".join(diff_iter)
+    if not diff_str:
+        diff_str = (
+            f"--- a/{request.file_path}\n"
+            f"+++ b/{request.file_path}\n"
+            f"@@ -{request.line},1 +{request.line},1 @@\n"
+            f"-{original_lines[idx] if original_lines else ''}"
+            f"+{modified_lines[idx] if modified_lines else ''}"
+        )
+    return diff_str
+
+
 class SimulatedProvider:
     name = "simulado"
     model = "determinista-v1"
@@ -36,6 +87,7 @@ class SimulatedProvider:
         delay_seconds: float | None = 0.0,
         context_response: Mapping[str, Any] | None = None,
         correction_response: Mapping[str, Any] | None = None,
+        alternatives_response: Mapping[str, Any] | None = None,
         agent_mode: str = "bueno",
         rule_mode: str = "palabras",
     ) -> None:
@@ -48,11 +100,15 @@ class SimulatedProvider:
         self.response = dict(response) if response is not None else None
         self.context_response = dict(context_response) if context_response is not None else None
         self.correction_response = dict(correction_response) if correction_response is not None else None
+        self.alternatives_response = (
+            dict(alternatives_response) if alternatives_response is not None else None
+        )
         self.delay_seconds = delay_seconds
         self.calls = 0
         # Lo que llegó al proveedor, tal cual (para probar que los secretos no salen, SP5-A07.1).
         self.recibidos: list[ExplanationRequest] = []
         self.recibidos_correccion: list[CorrectionRequest] = []
+        self.recibidos_alternativas: list[CorrectionRequest] = []
         self.recibidos_contexto: list[str] = []
         self.agent_mode = agent_mode
         self.recibidos_agente: list[AgentStepRequest] = []
@@ -124,8 +180,6 @@ class SimulatedProvider:
         self, request: CorrectionRequest, max_output_tokens: int
     ) -> Mapping[str, Any]:
         """SP5-A06: propone corrección mínima como diff unificado de la función afectada."""
-        import difflib
-
         self.calls += 1
         self.recibidos_correccion.append(request)
         if self.delay_seconds is None:
@@ -136,51 +190,43 @@ class SimulatedProvider:
         if self.correction_response is not None:
             return dict(self.correction_response)
 
-        # Si el hallazgo pide explícitamente un diff inválido para probar A06.3
-        if "DIFF_INVALIDO" in (request.rule, request.finding_id) or "invalido" in request.finding_id.lower():
-            diff_invalido = (
-                f"--- a/{request.file_path}\n"
-                f"+++ b/{request.file_path}\n"
-                "@@ -999,3 +999,3 @@\n"
-                "-linea_inexistente_que_no_aplica\n"
-                "+linea_inventada\n"
-            )
-            return {"diff": diff_invalido}
+        return {"diff": _diff_simulado(request)}
 
-        original_lines = request.file_content.splitlines(keepends=True)
-        modified_lines = list(original_lines)
-        idx = max(0, min(request.line - 1, len(modified_lines) - 1)) if modified_lines else 0
-        if modified_lines:
-            target = modified_lines[idx]
-            if "eval(" in target:
-                modified_lines[idx] = target.replace("eval(", "ast.literal_eval(")
-            elif 'f"' in target and "execute(" in target:
-                modified_lines[idx] = target.replace('f"', '"')
-            elif "def " in target:
-                modified_lines[idx] = re.sub(
-                    r"def ([A-Z][a-zA-Z0-9_]*)",
-                    lambda m: "def " + m.group(1).lower(),
-                    target,
-                )
-            else:
-                modified_lines[idx] = target.rstrip("\r\n") + "  # correccion simulada\n"
+    async def generate_alternatives(
+        self, request: CorrectionRequest, max_output_tokens: int
+    ) -> Mapping[str, Any]:
+        """SP7-A11.1: una alternativa fija y bien formada (P2 la vuelve de 1 a 3).
 
-        diff_iter = difflib.unified_diff(
-            original_lines,
-            modified_lines,
-            fromfile=f"a/{request.file_path}",
-            tofile=f"b/{request.file_path}",
-        )
-        diff_str = "".join(diff_iter)
-        if not diff_str:
-            diff_str = (
-                f"--- a/{request.file_path}\n"
-                f"+++ b/{request.file_path}\n"
-                f"@@ -{request.line},1 +{request.line},1 @@\n"
-                f"-{original_lines[idx] if original_lines else ''}"
-                f"+{modified_lines[idx] if modified_lines else ''}"
-            )
-        return {"diff": diff_str}
+        Devuelve solo lo que propone el modelo (diff y explicación en tres partes); revisiones,
+        validación, «recomendada» y líneas cambiadas las calcula el servicio, no el proveedor.
+        """
+        self.calls += 1
+        self.recibidos_alternativas.append(request)
+        if self.delay_seconds is None:
+            await asyncio.Event().wait()
+        elif self.delay_seconds > 0:
+            await asyncio.sleep(self.delay_seconds)
+
+        if self.alternatives_response is not None:
+            return dict(self.alternatives_response)
+        return {
+            "alternativas": [
+                {
+                    "diff": _diff_simulado(request),
+                    "explicacion": {
+                        "que_cambia": (
+                            f"Cambia la línea {request.line} de {request.file_path} "
+                            "(alternativa simulada)."
+                        ),
+                        "por_que_resuelve": (
+                            f"Quita lo que hace saltar la regla {request.rule} en esa línea."
+                        ),
+                        "que_conserva": "El resto de la función queda igual.",
+                    },
+                }
+            ],
+            "razon_una_sola": "El proveedor simulado propone una sola alternativa.",
+        }
 
     async def generate_agent_step(
         self, request: AgentStepRequest, max_output_tokens: int
