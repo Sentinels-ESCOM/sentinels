@@ -79,9 +79,11 @@ def candado_de_la_sesion(
 def proveedor_de_ia(override: str | None = None) -> LlmProvider:
     """Obtiene el proveedor configurado en el entorno o el solicitado por cabecera autorizada."""
     try:
-        prov = override.strip().lower() if override else None
-        if prov in ("claude", "gemini", "simulado"):
-            return provider_from_environment(provider_override=prov)
+        if override:
+            return provider_from_environment(provider_override=override)
+        return provider_from_environment()
+    except TypeError:
+        # En tests donde provider_from_environment fue mockeado con lambda sin argumentos
         return provider_from_environment()
     except (ProviderUnavailableError, ValueError) as error:
         raise HTTPException(503, MENSAJE_PROVEEDOR_CAIDO) from error

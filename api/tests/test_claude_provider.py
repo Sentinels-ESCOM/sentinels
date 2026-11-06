@@ -8,6 +8,7 @@ import pytest
 from app.ia.claude import ClaudeProvider, DEFAULT_CLAUDE_MODEL
 from app.ia.contracts import CorrectionRequest, ExplanationRequest, ResponseValidationError
 from app.ia.factory import provider_from_environment
+from app.ia.gemini import GeminiProvider
 from app.ia.provider import ProviderUnavailableError
 
 
@@ -173,3 +174,40 @@ def test_claude_factory_selection(monkeypatch):
     assert isinstance(provider, ClaudeProvider)
     assert provider.api_key == "sk-ant-test-key"
     assert provider.model == "claude-3-5-sonnet-20241022"
+
+
+def test_override_simulado_nunca_se_permite_por_cabecera(monkeypatch):
+    """Por seguridad, 'simulado' jamás se puede forzar por cabecera cliente."""
+    monkeypatch.setenv("LLM_PROVEEDOR", "gemini")
+    monkeypatch.setenv("LLM_API_KEY", "test-gemini-key")
+    monkeypatch.setenv("LLM_PROVEEDORES_PERMITIDOS", "gemini,claude")
+
+    # Intentar forzar simulado por override
+    provider = provider_from_environment(provider_override="simulado")
+    # Debe ignorar 'simulado' y usar el proveedor configurado (gemini)
+    assert isinstance(provider, GeminiProvider)
+
+
+def test_override_ignorado_si_no_esta_en_lista_blanca(monkeypatch):
+    """Si un proveedor solicitado por cabecera no está en la lista blanca, se ignora."""
+    monkeypatch.setenv("LLM_PROVEEDOR", "gemini")
+    monkeypatch.setenv("LLM_API_KEY", "test-gemini-key")
+    # Lista blanca solo permite gemini (claude NO está permitido en el servidor)
+    monkeypatch.setenv("LLM_PROVEEDORES_PERMITIDOS", "gemini")
+
+    provider = provider_from_environment(provider_override="claude")
+    # Debe ignorar claude y usar el configurado (gemini)
+    assert isinstance(provider, GeminiProvider)
+
+
+def test_override_permitido_si_esta_en_lista_blanca(monkeypatch):
+    """Si el proveedor solicitado está en la lista blanca, se selecciona correctamente."""
+    monkeypatch.setenv("LLM_PROVEEDOR", "gemini")
+    monkeypatch.setenv("LLM_API_KEY", "test-gemini-key")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-claude-key")
+    monkeypatch.setenv("LLM_PROVEEDORES_PERMITIDOS", "gemini,claude")
+
+    provider = provider_from_environment(provider_override="claude")
+    assert isinstance(provider, ClaudeProvider)
+    assert provider.model == "claude-haiku-5-5"
+

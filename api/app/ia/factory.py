@@ -13,11 +13,42 @@ def environment_setting(spanish_name: str, legacy_name: str, default: str) -> st
     return os.getenv(spanish_name) or os.getenv(legacy_name) or default
 
 
+def proveedores_permitidos_por_cabecera() -> set[str]:
+    """Retorna el conjunto de proveedores permitidos a ser elegidos por cabecera cliente.
+
+    Por seguridad (SP7-A08 feedback Luis):
+    - 'simulado' NUNCA se permite elegir por cabecera de cliente (evita forzar modo sin IA).
+    - Solo se permiten los proveedores listados explícitamente en la variable de entorno
+      LLM_PROVEEDORES_PERMITIDOS (ej: 'gemini,claude').
+    - Si la variable no está definida o está vacía, solo se permite el proveedor configurado
+      por defecto en LLM_PROVEEDOR (siempre que no sea 'simulado').
+    """
+    env_permitidos = os.getenv("LLM_PROVEEDORES_PERMITIDOS")
+    if env_permitidos is not None:
+        permitidos = {p.strip().lower() for p in env_permitidos.split(",") if p.strip()}
+    else:
+        configurado = environment_setting("LLM_PROVEEDOR", "LLM_PROVIDER", "simulado").strip().lower()
+        permitidos = {configurado}
+
+    # 'simulado' jamás se permite elegir por cabecera cliente
+    permitidos.discard("simulado")
+    return permitidos
+
+
 def provider_from_environment(provider_override: str | None = None):
-    provider_name = (
-        provider_override
-        or environment_setting("LLM_PROVEEDOR", "LLM_PROVIDER", "simulado")
-    ).strip().lower()
+    configurado = environment_setting("LLM_PROVEEDOR", "LLM_PROVIDER", "simulado").strip().lower()
+
+    if provider_override:
+        prov_candidato = provider_override.strip().lower()
+        permitidos = proveedores_permitidos_por_cabecera()
+        if prov_candidato in permitidos:
+            provider_name = prov_candidato
+        else:
+            # Si el override no está en la lista blanca (o intentó pedir 'simulado'), se ignora y se usa el configurado
+            provider_name = configurado
+    else:
+        provider_name = configurado
+
     if provider_name == "simulado":
         return SimulatedProvider()
     if provider_name == "gemini":
