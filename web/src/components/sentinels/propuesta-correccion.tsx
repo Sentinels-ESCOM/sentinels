@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { BadgeIa } from "@/components/sentinels/badge-ia";
 import { BloqueCodigo } from "@/components/sentinels/bloque-codigo";
@@ -19,14 +20,16 @@ import {
   solicitarAlternativas,
   type Alternativa,
   type RespuestaAlternativas,
+  type ResultadoAlternativas,
 } from "@/lib/alternativas";
+import { enlaceParaResolver } from "@/lib/explicaciones";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 
 type EstadoPanel =
   | { tipo: "inactivo" }
   | { tipo: "cargando" }
   | { tipo: "exito"; respuesta: RespuestaAlternativas }
-  | { tipo: "error"; mensaje: string };
+  | { tipo: "error"; error: Extract<ResultadoAlternativas, { ok: false }> };
 
 function lineasDiff(diff: string) {
   return diff.split("\n").map((linea) => {
@@ -73,22 +76,68 @@ function ExplicacionIa({
         <BadgeIa estado="sin-validar" modelo={respuesta.modelo} />
         <span className="text-meta text-texto-secundario">Versión: {respuesta.version}</span>
       </div>
-      <h3 className="text-h3 font-semibold text-texto">Por qué la propone el modelo</h3>
-      <dl className="grid gap-3 text-cuerpo">
-        <div>
-          <dt className="font-semibold text-texto">Qué cambia</dt>
-          <dd className="text-texto-secundario">{alternativa.explicacion.que_cambia}</dd>
-        </div>
-        <div>
-          <dt className="font-semibold text-texto">Por qué resuelve</dt>
-          <dd className="text-texto-secundario">{alternativa.explicacion.por_que_resuelve}</dd>
-        </div>
-        <div>
-          <dt className="font-semibold text-texto">Qué conserva</dt>
-          <dd className="text-texto-secundario">{alternativa.explicacion.que_conserva}</dd>
-        </div>
-      </dl>
+      <h3 className="text-h3 font-semibold text-texto">
+        {respuesta.alternativas.length === 1 ? "Por qué hay una sola" : "Por qué la propone el modelo"}
+      </h3>
+      {respuesta.alternativas.length === 1 ? (
+        respuesta.razon_una_sola ? <p className="text-cuerpo text-texto-secundario">{respuesta.razon_una_sola}</p> : null
+      ) : (
+        <dl className="grid gap-3 text-cuerpo">
+          <div>
+            <dt className="font-semibold text-texto">Qué cambia</dt>
+            <dd className="text-texto-secundario">{alternativa.explicacion.que_cambia}</dd>
+          </div>
+          <div>
+            <dt className="font-semibold text-texto">Por qué resuelve</dt>
+            <dd className="text-texto-secundario">{alternativa.explicacion.por_que_resuelve}</dd>
+          </div>
+          <div>
+            <dt className="font-semibold text-texto">Qué conserva</dt>
+            <dd className="text-texto-secundario">{alternativa.explicacion.que_conserva}</dd>
+          </div>
+        </dl>
+      )}
     </section>
+  );
+}
+
+function ErrorAlternativas({
+  error,
+  proyectoId,
+  hallazgo,
+  reintentar,
+}: {
+  error: Extract<ResultadoAlternativas, { ok: false }>;
+  proyectoId: string;
+  hallazgo: Hallazgo;
+  reintentar: () => void;
+}) {
+  const enlaceAceptacion = enlaceParaResolver(
+    error.status,
+    proyectoId,
+    `/proyectos/${proyectoId}/analisis#hallazgo-${hallazgo.id}`,
+  );
+
+  return (
+    <Alert estado="error" aria-live="assertive">
+      <AlertDescription>
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-meta text-texto-terciario">{error.codigo}</span>
+          <strong>{error.titulo}</strong>
+        </div>
+        <p>{error.texto}</p>
+        {error.tipo === "sin-aceptacion" && enlaceAceptacion ? (
+          <Button asChild variant="secundario" size="sm">
+            <Link href={enlaceAceptacion.href}>{error.boton || "Revisar y aceptar"}</Link>
+          </Button>
+        ) : null}
+        {error.tipo !== "sin-aceptacion" && error.boton ? (
+          <Button type="button" variant="secundario" size="sm" onClick={reintentar}>
+            {error.boton}
+          </Button>
+        ) : null}
+      </AlertDescription>
+    </Alert>
   );
 }
 
@@ -219,13 +268,15 @@ function AlternativasDialog({
       setActiva(resultado.alternativas.alternativas[0]?.id ?? null);
       setEstado({ tipo: "exito", respuesta: resultado.alternativas });
     } else {
-      setEstado({ tipo: "error", mensaje: resultado.detail });
+      setEstado({ tipo: "error", error: resultado });
     }
   }
 
   const alternativaActiva = estado.tipo === "exito"
     ? estado.respuesta.alternativas.find((alternativa) => alternativa.id === activa) ?? estado.respuesta.alternativas[0]
     : null;
+  const ningunaRecomendada = estado.tipo === "exito" &&
+    !estado.respuesta.alternativas.some((alternativa) => alternativa.recomendada);
 
   return (
     <Dialog open={abierto} onOpenChange={setAbierto}>
@@ -252,9 +303,12 @@ function AlternativasDialog({
           </p>
         ) : null}
         {estado.tipo === "error" ? (
-          <Alert estado="error">
-            <AlertDescription>{estado.mensaje}</AlertDescription>
-          </Alert>
+          <ErrorAlternativas
+            error={estado.error}
+            proyectoId={proyectoId}
+            hallazgo={hallazgo}
+            reintentar={proponer}
+          />
         ) : null}
         {estado.tipo === "exito" && alternativaActiva ? (
           <div className="grid gap-4">
@@ -262,6 +316,16 @@ function AlternativasDialog({
               <span className="font-mono">{hallazgo.regla}</span>
               <span>{hallazgo.mensaje}</span>
             </div>
+            {ningunaRecomendada ? (
+              <Alert estado="aviso">
+                <AlertDescription>
+                  <strong>Ninguna alternativa conserva el comportamiento</strong>
+                  <p>
+                    Las {estado.respuesta.alternativas.length} alternativas rompen al menos una prueba. Revisa los cambios con cuidado o corrige el hallazgo a mano.
+                  </p>
+                </AlertDescription>
+              </Alert>
+            ) : null}
             <Comparacion respuesta={estado.respuesta} activa={alternativaActiva.id} seleccionar={setActiva} />
             <Tabs value={alternativaActiva.id} onValueChange={setActiva}>
               <TabsList className="overflow-x-auto">
