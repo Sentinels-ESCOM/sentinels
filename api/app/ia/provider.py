@@ -43,6 +43,12 @@ class LlmProvider(Protocol):
         """SP5-A06: propone corrección mínima como diff unificado de la función afectada."""
         ...
 
+    async def generate_alternatives(
+        self, request: CorrectionRequest, max_output_tokens: int
+    ) -> Mapping[str, Any]:
+        """SP7-A11: hasta 3 alternativas {diff, explicacion}; el servicio calcula lo demás."""
+        ...
+
     async def generate_agent_step(
         self, request: AgentStepRequest, max_output_tokens: int
     ) -> Mapping[str, Any]:

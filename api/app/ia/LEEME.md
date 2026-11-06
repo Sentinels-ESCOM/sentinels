@@ -304,3 +304,18 @@ dice cuántas.
 
 Pruebas: `pytest -q tests/test_regla_ahora_ruta.py` (simulado con modos `palabras`, `invalidas`,
 `esquema_roto`). `GeminiProvider.generate_rule_matches` **no se ha probado contra el modelo real**.
+
+## Alternativas (RF-35)
+
+`POST /proyectos/{id}/hallazgos/{hid}/alternativas` (`rutas/alternativas.py`, `service_alternativas.py`)
+responde hasta 3 alternativas en el formato del contrato v0.7 (`alternativas.schema.json`); una sola
+consulta de la cuota. El modelo solo propone `{diff, explicacion}`; repetidas (mismo diff sin CRLF,
+espacios al final ni líneas vacías) cuentan como una y la que no se lee o no aplica se descarta.
+
+**Recomendada (ADR-0011):** cumple las tres revisiones de `verificar_correccion` **y** su validación
+dice «conserva»; entre varias, la de menos `lineas_cambiadas` (empate: la primera); a lo más una; lo
+que diga el modelo se ignora. Hoy `validar_alternativa` es un enchufe para SP7-A12 que siempre dice
+«no se pudo validar», así que **ninguna sale recomendada** hasta que se conecte.
+
+Instrucción al modelo: `GeminiProvider._build_alternatives_payload` (`gemini.py`), con el esquema
+`MODEL_ALTERNATIVES_SCHEMA` (`contracts.py`). **No se ha probado contra el modelo real** (A11.5).
