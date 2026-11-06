@@ -202,14 +202,15 @@ class AlternativesService:
             if llave in vistas:
                 repetidas += 1  # dos con el mismo diff normalizado cuentan como una (A11.2)
                 continue
-            vistas.add(llave)
             if len(alternativas) == MAX_ALTERNATIVAS:
                 continue  # el modelo mandó más de 3 distintas: se quedan las primeras 3
             veredicto = verificar_correccion(project_files, hallazgo_motor, diff)
             if not veredicto.criterios:
                 # Sin criterios = el diff no se pudo aplicar sobre el archivo: no es alternativa.
+                # Su llave no se registra: una copia igual que sí aplique (H1) no es «repetida» de ella.
                 descartadas += 1
                 continue
+            vistas.add(llave)
             alternativas.append(
                 {
                     "id": f"alt-{len(alternativas) + 1}",
