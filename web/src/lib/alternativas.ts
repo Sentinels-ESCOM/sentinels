@@ -1,4 +1,5 @@
 import { apiJson, ErrorApi } from "@/lib/api";
+import { ESTADOS_DISEÑO } from "@/lib/reglas-probar";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 
 export type CriterioAlternativa = {
@@ -54,7 +55,15 @@ export type RespuestaAlternativas = {
 
 export type ResultadoAlternativas =
   | { ok: true; alternativas: RespuestaAlternativas }
-  | { ok: false; status: number | null; detail: string };
+  | {
+      ok: false;
+      status: number | null;
+      tipo: "sin-aceptacion" | "cuota-agotada" | "servicio-ia" | "red" | "desconocido";
+      codigo: string;
+      titulo: string;
+      texto: string;
+      boton?: string;
+    };
 
 function esObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === "object" && valor !== null && !Array.isArray(valor);
@@ -189,12 +198,73 @@ export function parsearAlternativas(valor: unknown): RespuestaAlternativas | nul
   };
 }
 
+function textoError(error: ErrorApi, predeterminado: string): string {
+  return error.message.startsWith("La API respondió con el estado ") ? predeterminado : error.message;
+}
+
 export function resultadoErrorAlternativas(error: unknown): Extract<ResultadoAlternativas, { ok: false }> {
-  if (error instanceof ErrorApi) return { ok: false, status: error.status, detail: error.message };
+  if (error instanceof ErrorApi) {
+    if (error.status === 403) {
+      return {
+        ok: false,
+        status: 403,
+        tipo: "sin-aceptacion",
+        codigo: ESTADOS_DISEÑO["403"].codigo,
+        titulo: ESTADOS_DISEÑO["403"].titulo,
+        texto: textoError(error, ESTADOS_DISEÑO["403"].texto),
+        boton: ESTADOS_DISEÑO["403"].boton,
+      };
+    }
+    if (error.status === 429) {
+      return {
+        ok: false,
+        status: 429,
+        tipo: "cuota-agotada",
+        codigo: ESTADOS_DISEÑO["429"].codigo,
+        titulo: ESTADOS_DISEÑO["429"].titulo,
+        texto: textoError(error, ESTADOS_DISEÑO["429"].texto),
+      };
+    }
+    if (error.status === 503) {
+      return {
+        ok: false,
+        status: 503,
+        tipo: "servicio-ia",
+        codigo: ESTADOS_DISEÑO["503"].codigo,
+        titulo: ESTADOS_DISEÑO["503"].titulo,
+        texto: textoError(error, ESTADOS_DISEÑO["503"].texto),
+        boton: ESTADOS_DISEÑO["503"].boton,
+      };
+    }
+    if (error.status === null) {
+      return {
+        ok: false,
+        status: null,
+        tipo: "red",
+        codigo: ESTADOS_DISEÑO.red.codigo,
+        titulo: ESTADOS_DISEÑO.red.titulo,
+        texto: ESTADOS_DISEÑO.red.texto,
+        boton: ESTADOS_DISEÑO.red.boton,
+      };
+    }
+    return {
+      ok: false,
+      status: error.status,
+      tipo: "desconocido",
+      codigo: String(error.status),
+      titulo: "Error al proponer alternativas",
+      texto: error.message,
+    };
+  }
+
   return {
     ok: false,
     status: null,
-    detail: error instanceof Error ? error.message : "No se pudieron proponer alternativas.",
+    tipo: "red",
+    codigo: ESTADOS_DISEÑO.red.codigo,
+    titulo: ESTADOS_DISEÑO.red.titulo,
+    texto: error instanceof Error ? error.message : ESTADOS_DISEÑO.red.texto,
+    boton: ESTADOS_DISEÑO.red.boton,
   };
 }
 
@@ -221,7 +291,10 @@ export async function solicitarAlternativas(
       return {
         ok: false,
         status: null,
-        detail: "La API devolvió una respuesta de alternativas no válida.",
+        tipo: "desconocido",
+        codigo: "respuesta",
+        titulo: "Respuesta no válida",
+        texto: "La API devolvió una respuesta de alternativas no válida.",
       };
     }
     return { ok: true, alternativas };
