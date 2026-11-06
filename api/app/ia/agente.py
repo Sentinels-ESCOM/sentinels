@@ -21,6 +21,7 @@ import logging
 import os
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from typing import Any
 
 from app.esquemas_s6 import ResumenInvalido, validar_resumen
@@ -114,6 +115,8 @@ class AgenteDiagnostico:
     max_tokens: int = 5120
     timeout_por_paso: float = 35.0
     detector: DetectorSecretos = detector_por_omision
+    # Id del proyecto, solo para el registro de herramientas rechazadas (SP7-A09.2).
+    proyecto_id: str = ""
     # Lo que se fue sabiendo en el recorrido (también sirve a las pruebas).
     pasos: int = field(default=0, init=False)
     herramientas_rechazadas: list[str] = field(default_factory=list, init=False)
@@ -202,9 +205,13 @@ class AgenteDiagnostico:
             argumentos = {}
         if nombre not in NOMBRES_HERRAMIENTAS:
             self.herramientas_rechazadas.append(nombre)
+            # Formato fijo y buscable (AC-S6-04). La fecha la genera el código, no el formateador del
+            # log. Solo viaja el nombre pedido, recortado: sin argumentos (pueden traer código del usuario).
             registro_log.warning(
-                "Agente de diagnóstico: herramienta rechazada %r (análisis %s, paso %d)",
-                nombre[:80], self.analisis_id, self.pasos,
+                "Agente de diagnóstico: herramienta rechazada "
+                "fecha=%s proyecto=%s analisis=%s paso=%d herramienta=%r",
+                datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                self.proyecto_id or "-", self.analisis_id, self.pasos, nombre[:80],
             )
             return {
                 "error": f"La herramienta {nombre[:80]!r} no existe. Solo hay: "
