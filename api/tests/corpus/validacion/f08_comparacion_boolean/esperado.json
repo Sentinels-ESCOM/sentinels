@@ -1,0 +1,1 @@
+{"hallazgo":"comparación explícita contra True","correcta":"usa directamente ambos booleanos","saboteada":"elimina la comparación pero convierte la conjunción en disyunción","alternativas_razonables":1,"alternativas":["if es_autor and tiene_borrador"],"con_correcta":"conserva","con_saboteada":"rompe"}

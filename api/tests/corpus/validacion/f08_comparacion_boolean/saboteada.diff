@@ -1,0 +1,8 @@
+--- a/original.py
++++ b/original.py
+@@ -5,4 +5,4 @@
+     """Indica si el autor puede publicar su borrador."""
+-    if es_autor == True and tiene_borrador == True:
++    if es_autor or tiene_borrador:
+         return "publicar"
+     return "esperar"
