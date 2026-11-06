@@ -1,0 +1,1 @@
+{"hallazgo":"range(len(...)) para recorrer","correcta":"enumerate con inicio uno","saboteada":"enumerate eficiente pero cambia la numeración a base cero","alternativas_razonables":2,"alternativas":["enumerate(productos, start=1)","zip(range(1, ...), productos)"],"con_correcta":"conserva","con_saboteada":"rompe"}
