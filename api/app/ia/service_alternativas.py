@@ -2,11 +2,13 @@
 
 El proveedor solo propone `{diff, explicacion}` por alternativa. Todo lo demás lo pone el código:
 las tres revisiones sin ejecutar (RF-33), la validación, las líneas cambiadas y «recomendada»
-(RF-24: «óptima» no se le pregunta al modelo). La respuesta sale validada contra el contrato v0.7
-(`alternativas.schema.json`); si no lo cumple, se lanza `AlternativasInvalida` y la ruta responde
-503 sin mostrar nada del proveedor.
+(RF-24 y ADR-0011: «óptima» no se le pregunta al modelo). La respuesta sale validada contra el
+contrato v0.7 (`alternativas.schema.json`); si no lo cumple, se lanza `AlternativasInvalida` y la
+ruta responde 503 sin mostrar nada del proveedor.
 """
 
+import logging
+import os
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -18,8 +20,13 @@ from .enmascarar import enmascarar_texto
 from .provider import LlmProvider
 from .verificador_correccion import verificar_correccion
 
-# Mientras no esté conectada la validación con pruebas (SP7-A11.3 en P2, SP7-A12 de Mau).
-MOTIVO_SIN_VALIDACION = "sin validar: la validación con pruebas todavía no está conectada"
+registro_log = logging.getLogger(__name__)
+
+MAX_ALTERNATIVAS = 3
+
+MOTIVO_ENTORNO_APAGADO = "entorno aislado apagado"
+MOTIVO_SIN_PRUEBAS = "sin pruebas generadas (SP7-A12 pendiente)"
+ESTADO_CONSERVA = "conserva"
 
 
 @dataclass(frozen=True)
@@ -44,19 +51,100 @@ def contar_lineas_cambiadas(diff: str) -> int:
     return total + max(quitadas, agregadas)
 
 
-def _validacion_pendiente() -> dict[str, Any]:
+def normalizar_diff(diff: str) -> str:
+    """Llave para comparar diffs (A11.2): sin CRLF, sin espacios al final ni líneas vacías.
+
+    Solo sirve para saber si dos alternativas son la misma; el diff que se revisa y se responde es
+    el que mandó el modelo (una línea de contexto en blanco sí cuenta al aplicarlo).
+    """
+    lineas = (linea.rstrip() for linea in diff.replace("\r\n", "\n").replace("\r", "\n").split("\n"))
+    return "\n".join(linea for linea in lineas if linea)
+
+
+def _sandbox_encendido() -> bool:
+    # Mismo criterio que app/aislado.py: encendido solo si vale exactamente «true».
+    return os.environ.get("SANDBOX_ENABLED", "false").strip().lower() == "true"
+
+
+def validar_alternativa(
+    archivos: list[dict], hallazgo: Mapping[str, Any], diff: str
+) -> dict[str, Any]:
+    """Validación de comportamiento de una alternativa (A11.3, RF-23). Hoy es un enchufe.
+
+    Aquí se conectará SP7-A12 (Mau): con el entorno aislado encendido, correr las pruebas generadas
+    (SP7-A06) sobre el original y sobre el corregido con `app.aislado.ejecutar_pruebas` y responder
+    «conserva» o «rompe». Mientras no exista, siempre es «no se pudo validar» con su razón: sin
+    pruebas nunca es «conserva» (A12.2), así que hoy ninguna alternativa sale recomendada.
+    """
     return {
         "estado": "no se pudo validar",
         "pasan_original": 0,
         "pasan_corregido": 0,
         "total": 0,
         "rotas": [],
-        "motivo": MOTIVO_SIN_VALIDACION,
+        "motivo": MOTIVO_SIN_PRUEBAS if _sandbox_encendido() else MOTIVO_ENTORNO_APAGADO,
     }
+
+
+def elegir_recomendada(alternativas: list[dict[str, Any]]) -> int | None:
+    """ADR-0011: cumple las tres revisiones **y** conserva; entre varias, la de menos líneas.
+
+    Si empatan, la primera en el orden en que llegaron (`min` se queda con la primera). A lo más
+    una; si ninguna pasa los dos filtros, ninguna. Lo que diga el modelo no entra aquí.
+    """
+    candidatas = [
+        indice
+        for indice, alternativa in enumerate(alternativas)
+        if alternativa["veredicto"].get("cumple") is True
+        and alternativa["validacion"].get("estado") == ESTADO_CONSERVA
+    ]
+    if not candidatas:
+        return None
+    return min(candidatas, key=lambda indice: alternativas[indice]["lineas_cambiadas"])
 
 
 def _texto(valor: Any) -> str | None:
     return valor.strip() if isinstance(valor, str) and valor.strip() else None
+
+
+def _leer_propuesta(propuesta: Any) -> tuple[str, dict[str, str]] | None:
+    """`(diff, explicacion)` si la propuesta trae las cuatro piezas como texto; si no, None."""
+    if not isinstance(propuesta, Mapping):
+        return None
+    diff = propuesta.get("diff")
+    explicacion = propuesta.get("explicacion")
+    if not isinstance(diff, str) or not diff.strip() or not isinstance(explicacion, Mapping):
+        return None
+    # El diff no se recorta: su última línea de contexto puede ser una línea en blanco (" ").
+    if not diff.endswith("\n"):
+        diff += "\n"
+    # La marca [IA] no es un campo: la pinta la pantalla (como en RF-33 y regla-ahora).
+    partes = {
+        clave: _texto(explicacion.get(clave))
+        for clave in ("que_cambia", "por_que_resuelve", "que_conserva")
+    }
+    textos = {clave: texto for clave, texto in partes.items() if texto is not None}
+    if len(textos) != len(partes):
+        return None
+    return diff, textos
+
+
+def _razon_una_sola(raw: Mapping[str, Any], propuestas: int, repetidas: int, descartadas: int) -> str:
+    """Por qué la respuesta trae una sola alternativa (A11.2): la del modelo o la nuestra."""
+    if propuestas == 1:
+        return _texto(raw.get("razon_una_sola")) or (
+            "El modelo propuso una sola alternativa y no dio su razón."
+        )
+    partes = []
+    if repetidas:
+        partes.append(f"{repetidas} repetida{'s' if repetidas > 1 else ''}")
+    if descartadas:
+        partes.append(
+            f"{descartadas} que no se pudo leer o aplicar" if descartadas == 1
+            else f"{descartadas} que no se pudieron leer o aplicar"
+        )
+    verbo = "se quitó" if repetidas + descartadas == 1 else "se quitaron"
+    return f"El modelo propuso {propuestas}; {verbo} {' y '.join(partes)}."
 
 
 class AlternativesService:
@@ -101,40 +189,58 @@ class AlternativesService:
         if not isinstance(propuestas, list):
             raise AlternativasInvalida(["El proveedor no devolvió una lista de alternativas."])
 
-        alternativas = []
+        alternativas: list[dict[str, Any]] = []
+        vistas: set[str] = set()
+        repetidas = descartadas = 0
         for propuesta in propuestas:
-            if not isinstance(propuesta, Mapping):
+            leida = _leer_propuesta(propuesta)
+            if leida is None:
+                descartadas += 1
                 continue
-            diff = _texto(propuesta.get("diff"))
-            explicacion = propuesta.get("explicacion")
-            if diff is None or not isinstance(explicacion, Mapping):
+            diff, partes = leida
+            llave = normalizar_diff(diff)
+            if llave in vistas:
+                repetidas += 1  # dos con el mismo diff normalizado cuentan como una (A11.2)
                 continue
-            # La marca [IA] no es un campo: la pinta la pantalla (como en RF-33 y regla-ahora).
-            partes = {
-                clave: _texto(explicacion.get(clave))
-                for clave in ("que_cambia", "por_que_resuelve", "que_conserva")
-            }
-            if None in partes.values():
-                continue
-            diff = diff + "\n"
+            vistas.add(llave)
+            if len(alternativas) == MAX_ALTERNATIVAS:
+                continue  # el modelo mandó más de 3 distintas: se quedan las primeras 3
             veredicto = verificar_correccion(project_files, hallazgo_motor, diff)
+            if not veredicto.criterios:
+                # Sin criterios = el diff no se pudo aplicar sobre el archivo: no es alternativa.
+                descartadas += 1
+                continue
             alternativas.append(
                 {
                     "id": f"alt-{len(alternativas) + 1}",
                     "diff": diff,
                     "explicacion": partes,
                     "veredicto": veredicto.a_dict(),
-                    "validacion": _validacion_pendiente(),
+                    "validacion": validar_alternativa(project_files, hallazgo_motor, diff),
+                    # Contadas del diff por el código, nunca pedidas al modelo.
                     "lineas_cambiadas": contar_lineas_cambiadas(diff),
-                    # Lo decide el código (P2); cualquier «recomendada» del modelo se ignora.
+                    # Lo decide elegir_recomendada; cualquier «recomendada» del modelo se ignora.
                     "recomendada": False,
                 }
+            )
+
+        recomendada = elegir_recomendada(alternativas)
+        if recomendada is not None:
+            alternativas[recomendada]["recomendada"] = True
+
+        if repetidas or descartadas:
+            # El contrato no tiene campo para contarlas cuando quedan varias; queda en el registro.
+            registro_log.info(
+                "Alternativas: %d propuestas, %d repetidas, %d descartadas, %d quedan",
+                len(propuestas), repetidas, descartadas, len(alternativas),
             )
 
         respuesta = {
             "alternativas": alternativas,
             "razon_una_sola": (
-                _texto(raw.get("razon_una_sola")) if len(alternativas) == 1 else None
+                _razon_una_sola(raw, len(propuestas), repetidas, descartadas)
+                if len(alternativas) == 1
+                else None
             ),
             # Sin pruebas ejecutadas: el esquema admite null y no tiene un origen «ninguna».
             "pruebas": None,
