@@ -226,6 +226,101 @@ def test_proveedor_sin_alternativas_503_sin_gastar_cuota(cliente, falso, monkeyp
     assert len(falso.consultas) == 0
 
 
+# --- SP7-A11.2 a A11.4 (S027-P2): el simulado con 1, 2, 3 o repetidas -----------------------------
+
+
+def _con_simulado(monkeypatch, modo: str) -> SimulatedProvider:
+    proveedor = SimulatedProvider(alternatives_mode=modo)
+    monkeypatch.setattr("app.rutas.alternativas.proveedor_de_ia", lambda: proveedor)
+    return proveedor
+
+
+def test_tres_alternativas_por_la_ruta_en_una_sola_consulta(cliente, falso, monkeypatch):
+    _guardar_hallazgo(falso)
+    _aceptar(falso)
+    proveedor = _con_simulado(monkeypatch, "tres")
+
+    r = cliente.post(ruta(), headers=ANA)
+
+    assert r.status_code == 200
+    datos = validar_alternativas(r.json())
+    assert [a["id"] for a in datos["alternativas"]] == ["alt-1", "alt-2", "alt-3"]
+    assert [a["lineas_cambiadas"] for a in datos["alternativas"]] == [1, 2, 3]
+    assert all(a["veredicto"]["cumple"] is True for a in datos["alternativas"])
+    assert datos["razon_una_sola"] is None
+    assert proveedor.calls == 1
+    assert len(falso.consultas) == 1
+
+
+def test_repetidas_por_la_ruta_cuentan_como_una(cliente, falso, monkeypatch):
+    _guardar_hallazgo(falso)
+    _aceptar(falso)
+    _con_simulado(monkeypatch, "repetidas")
+
+    r = cliente.post(ruta(), headers=ANA)
+
+    assert r.status_code == 200
+    assert [a["lineas_cambiadas"] for a in r.json()["alternativas"]] == [1, 2]
+
+
+def test_entorno_apagado_por_la_ruta_ninguna_recomendada(cliente, falso, monkeypatch):
+    monkeypatch.delenv("SANDBOX_ENABLED", raising=False)
+    _guardar_hallazgo(falso)
+    _aceptar(falso)
+    _con_simulado(monkeypatch, "tres")
+
+    r = cliente.post(ruta(), headers=ANA)
+
+    assert r.status_code == 200
+    for alternativa in r.json()["alternativas"]:
+        assert alternativa["validacion"]["estado"] == "no se pudo validar"
+        assert alternativa["validacion"]["motivo"] == "entorno aislado apagado"
+        assert alternativa["recomendada"] is False
+
+
+def test_i_por_la_ruta_recomienda_solo_la_de_menos_lineas(cliente, falso, monkeypatch):
+    _guardar_hallazgo(falso)
+    _aceptar(falso)
+    _con_simulado(monkeypatch, "tres")
+    conserva = {
+        "estado": "conserva", "pasan_original": 1, "pasan_corregido": 1, "total": 1,
+        "rotas": [], "motivo": None,
+    }
+    monkeypatch.setattr(
+        "app.ia.service_alternativas.validar_alternativa", lambda *args: dict(conserva)
+    )
+
+    r = cliente.post(ruta(), headers=ANA)
+
+    assert r.status_code == 200
+    assert [a["recomendada"] for a in r.json()["alternativas"]] == [True, False, False]
+
+
+def test_j_un_hallazgo_de_optimizacion_produce_alternativas(cliente, falso, espia):
+    """RF-18/RF-19: mismo mecanismo, sin rama especial (la regla la detectará SP7-A01)."""
+    codigo = (
+        "def unir(partes):\n"
+        "    texto = ''\n"
+        "    for parte in partes:\n"
+        "        texto += parte\n"
+        "    return texto\n"
+    )
+    _guardar_hallazgo(falso, contenido=codigo)
+    hallazgo = falso.analisis[-1]["hallazgos"][0]
+    hallazgo.update({"linea": 4, "regla": "regla propia concatenacion-en-bucle", "severidad": "baja"})
+    _aceptar(falso)
+
+    r = cliente.post(ruta(), headers=ANA)
+
+    assert r.status_code == 200
+    datos = validar_alternativas(r.json())
+    assert len(datos["alternativas"]) == 1
+    assert "+        texto += parte  # correccion simulada" in datos["alternativas"][0]["diff"]
+    assert "cumple" in datos["alternativas"][0]["veredicto"]
+    assert espia.recibidos_alternativas[0].rule == "regla propia concatenacion-en-bucle"
+    assert len(falso.consultas) == 1
+
+
 def test_al_proveedor_solo_va_la_funcion_afectada_con_secretos_enmascarados(cliente, falso, espia):
     codigo = (
         "VAR_GLOBAL = 'hola'\n\n"

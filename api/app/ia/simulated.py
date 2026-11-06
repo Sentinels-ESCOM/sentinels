@@ -26,8 +26,17 @@ def _sin_acentos(texto: str) -> str:
     )
 
 
-def _diff_simulado(request: CorrectionRequest) -> str:
-    """Diff determinista de una línea sobre la línea del hallazgo (SP5-A06; también lo usa SP7-A11)."""
+# SP7-A11: cuántas alternativas da el simulado; «repetidas» manda la primera dos veces (la segunda
+# con CRLF y espacios al final, el mismo diff normalizado) y una segunda distinta.
+MODOS_ALTERNATIVAS = ("una", "dos", "tres", "repetidas")
+
+
+def _diff_simulado(request: CorrectionRequest, extra: int = 0) -> str:
+    """Diff determinista sobre la línea del hallazgo (SP5-A06; también lo usa SP7-A11).
+
+    `extra` (solo SP7-A11) agrega comentarios junto a esa línea para tener alternativas distintas:
+    1 = uno después (2 líneas cambiadas), 2 = uno antes y otro después (3 líneas cambiadas).
+    """
     import difflib
 
     # Si el hallazgo pide explícitamente un diff inválido para probar A06.3
@@ -58,6 +67,14 @@ def _diff_simulado(request: CorrectionRequest) -> str:
             )
         else:
             modified_lines[idx] = target.rstrip("\r\n") + "  # correccion simulada\n"
+        if extra:
+            sangria = target[: len(target) - len(target.lstrip())]
+            nota = f"{sangria}# alternativa simulada {extra + 1}\n"
+            if not modified_lines[idx].endswith("\n"):
+                modified_lines[idx] += "\n"
+            modified_lines.insert(idx + 1, nota)
+            if extra >= 2:
+                modified_lines.insert(idx, nota)
 
     diff_iter = difflib.unified_diff(
         original_lines,
@@ -90,12 +107,16 @@ class SimulatedProvider:
         alternatives_response: Mapping[str, Any] | None = None,
         agent_mode: str = "bueno",
         rule_mode: str = "palabras",
+        alternatives_mode: str = "una",
     ) -> None:
         if agent_mode not in MODOS_AGENTE:
             raise ValueError(f"Modo de agente simulado desconocido: {agent_mode}")
         if rule_mode not in MODOS_REGLA:
             raise ValueError(f"Modo de regla simulado desconocido: {rule_mode}")
+        if alternatives_mode not in MODOS_ALTERNATIVAS:
+            raise ValueError(f"Modo de alternativas simulado desconocido: {alternatives_mode}")
         self.rule_mode = rule_mode
+        self.alternatives_mode = alternatives_mode
         self.recibidos_regla: list[RuleCheckRequest] = []
         self.response = dict(response) if response is not None else None
         self.context_response = dict(context_response) if context_response is not None else None
@@ -195,7 +216,7 @@ class SimulatedProvider:
     async def generate_alternatives(
         self, request: CorrectionRequest, max_output_tokens: int
     ) -> Mapping[str, Any]:
-        """SP7-A11.1: una alternativa fija y bien formada (P2 la vuelve de 1 a 3).
+        """SP7-A11: 1, 2 o 3 alternativas distintas, o repetidas, según `alternatives_mode`.
 
         Devuelve solo lo que propone el modelo (diff y explicación en tres partes); revisiones,
         validación, «recomendada» y líneas cambiadas las calcula el servicio, no el proveedor.
@@ -209,24 +230,41 @@ class SimulatedProvider:
 
         if self.alternatives_response is not None:
             return dict(self.alternatives_response)
-        return {
-            "alternativas": [
-                {
-                    "diff": _diff_simulado(request),
-                    "explicacion": {
-                        "que_cambia": (
-                            f"Cambia la línea {request.line} de {request.file_path} "
-                            "(alternativa simulada)."
-                        ),
-                        "por_que_resuelve": (
-                            f"Quita lo que hace saltar la regla {request.rule} en esa línea."
-                        ),
-                        "que_conserva": "El resto de la función queda igual.",
-                    },
-                }
-            ],
-            "razon_una_sola": "El proveedor simulado propone una sola alternativa.",
-        }
+
+        def alternativa(extra: int) -> dict[str, Any]:
+            return {
+                "diff": _diff_simulado(request, extra),
+                "explicacion": {
+                    "que_cambia": (
+                        f"Cambia la línea {request.line} de {request.file_path} "
+                        f"(alternativa simulada {extra + 1})."
+                    ),
+                    "por_que_resuelve": (
+                        f"Quita lo que hace saltar la regla {request.rule} en esa línea."
+                    ),
+                    "que_conserva": "El resto de la función queda igual.",
+                },
+            }
+
+        modo = self.alternatives_mode
+        if modo == "una":
+            return {
+                "alternativas": [alternativa(0)],
+                "razon_una_sola": "El proveedor simulado propone una sola alternativa.",
+            }
+        if modo == "repetidas":
+            primera = alternativa(0)
+            copia = dict(primera)
+            # CRLF en todo y espacios al final solo en las cabeceras: la copia aplica por sí sola.
+            copia["diff"] = "".join(
+                linea.rstrip("\n")
+                + ("  " if linea.startswith(("---", "+++", "@@")) else "")
+                + "\r\n"
+                for linea in primera["diff"].splitlines(keepends=True)
+            )
+            return {"alternativas": [primera, copia, alternativa(1)]}
+        cuantas = 2 if modo == "dos" else 3
+        return {"alternativas": [alternativa(extra) for extra in range(cuantas)]}
 
     async def generate_agent_step(
         self, request: AgentStepRequest, max_output_tokens: int
