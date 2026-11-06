@@ -198,6 +198,39 @@ def test_repetidas_con_el_mismo_diff_normalizado_cuentan_como_una():
     assert datos["razon_una_sola"] is None
 
 
+# Misma llave normalizada que DIFF_1_LINEA, pero con espacios al final en la línea «-»: esa línea ya
+# no coincide con el archivo, así que por sí sola NO aplica (H1 de la auditoría de S027-P2).
+DIFF_1_LINEA_SUCIA = (
+    "--- a/calculos.py\n"
+    "+++ b/calculos.py\n"
+    "@@ -1,2 +1,2 @@\n"
+    "-def MiFuncion():   \n"
+    "+def mi_funcion():\n"
+    "     return 1\n"
+)
+
+
+def test_repetida_cuya_primera_copia_no_aplica_no_tapa_a_la_buena():
+    """H1: el orden de llegada no cambia el resultado; la repetida cuenta como tal solo si la anterior aplicó."""
+    assert normalizar_diff(DIFF_1_LINEA_SUCIA) == normalizar_diff(DIFF_1_LINEA)
+    with pytest.raises(AlternativasInvalida):  # la sucia sola no aplica: no hay ninguna utilizable
+        _proponer({"alternativas": [_alt(DIFF_1_LINEA_SUCIA)]})
+
+    sucia_primero = _proponer({"alternativas": [_alt(DIFF_1_LINEA_SUCIA), _alt(DIFF_1_LINEA)]})
+    buena_primero = _proponer({"alternativas": [_alt(DIFF_1_LINEA), _alt(DIFF_1_LINEA_SUCIA)]})
+
+    for datos in (sucia_primero, buena_primero):
+        assert [a["diff"] for a in datos["alternativas"]] == [DIFF_1_LINEA]
+        assert datos["alternativas"][0]["id"] == "alt-1"
+        assert datos["alternativas"][0]["lineas_cambiadas"] == 1
+        assert datos["alternativas"][0]["veredicto"]["resumen"] == "cumple los 3 criterios"
+    # La copia que no aplica es «descartada»; solo es «repetida» si ya hubo otra igual que aplicó.
+    assert sucia_primero["razon_una_sola"] == (
+        "El modelo propuso 2; se quitó 1 que no se pudo leer o aplicar."
+    )
+    assert buena_primero["razon_una_sola"] == "El modelo propuso 2; se quitó 1 repetida."
+
+
 def test_repetidas_con_lineas_vacias_y_espacios_tambien_son_la_misma():
     sucia = DIFF_1_LINEA.replace("\n", "  \r\n").replace("     return 1", "\n     return 1")
     assert normalizar_diff(sucia) == normalizar_diff(DIFF_1_LINEA)

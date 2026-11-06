@@ -260,9 +260,10 @@ def test_gemini_alternatives_send_only_the_masked_function_without_network():
     from app.ia.service_alternativas import AlternativesService
 
     funcion = "def MiFuncion():\n    clave = 'ghp_1234567890abcdef1234567890abcdef1234'\n    return clave\n"
-    archivo = "SECRETO_FUERA = 'zz-fuera-de-la-funcion-9b1c'\n\n" + funcion
+    # La función empieza en la línea 7 del archivo (H2 de S027-P2.1).
+    archivo = "SECRETO_FUERA = 'zz-fuera-de-la-funcion-9b1c'\nA = 1\nB = 2\nC = 3\nD = 4\n\n" + funcion
     diff = (
-        "--- a/calculos.py\n+++ b/calculos.py\n@@ -3,1 +3,1 @@\n"
+        "--- a/calculos.py\n+++ b/calculos.py\n@@ -7,1 +7,1 @@\n"
         "-def MiFuncion():\n+def mi_funcion():\n"
     )
     captured = {}
@@ -288,10 +289,10 @@ def test_gemini_alternatives_send_only_the_masked_function_without_network():
 
     provider = GeminiProvider(api_key="llave-secreta-de-prueba-123", transport=transport)
     solicitud = CorrectionRequest(
-        finding_id="F-9", file_path="calculos.py", line=3, rule="ruff N802", severity="baja",
-        function_code=funcion, file_content=archivo, function_start_line=3, function_end_line=5,
+        finding_id="F-9", file_path="calculos.py", line=7, rule="ruff N802", severity="baja",
+        function_code=funcion, file_content=archivo, function_start_line=7, function_end_line=9,
     )
-    hallazgo = {"id": "F-9", "archivo": "calculos.py", "linea": 3, "regla": "ruff N802", "severidad": "baja"}
+    hallazgo = {"id": "F-9", "archivo": "calculos.py", "linea": 7, "regla": "ruff N802", "severidad": "baja"}
     outcome = run(
         AlternativesService(provider, max_output_tokens=2048).propose_alternatives(
             solicitud, [{"ruta": "calculos.py", "contenido": archivo}], hallazgo
@@ -307,8 +308,12 @@ def test_gemini_alternatives_send_only_the_masked_function_without_network():
     assert body["generationConfig"]["responseMimeType"] == "application/json"
     datos = body["contents"][0]["parts"][0]["text"]
     assert datos.startswith("DATOS_NO_CONFIABLES:\n")
-    enviado = json.loads(datos.split("\n", 1)[1])["funcion_afectada_no_confiable"]
+    viaja = json.loads(datos.split("\n", 1)[1])
+    enviado = viaja["funcion_afectada_no_confiable"]
     assert enviado.startswith("def MiFuncion():")
+    # H2: el modelo sabe en qué línea del archivo empieza la función para numerar los bloques «@@».
+    assert viaja["linea_inicio_funcion"] == 7
+    assert "linea_inicio_funcion" in body["systemInstruction"]["parts"][0]["text"]
     # Lo que está fuera de la función (file_content) no viaja; el secreto de adentro va enmascarado.
     assert "zz-fuera-de-la-funcion-9b1c" not in texto
     assert "SECRETO_FUERA" not in texto
