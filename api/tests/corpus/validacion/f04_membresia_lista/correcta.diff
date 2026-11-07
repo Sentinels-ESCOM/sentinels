@@ -1,0 +1,12 @@
+--- a/original.py
++++ b/original.py
+@@ -4,7 +4,4 @@
+ def filtrar_permitidos(candidatos, permitidos):
+     """Conserva candidatos presentes en la lista permitida."""
+-    resultado = []
+-    for candidato in candidatos:
+-        if candidato in permitidos:
+-            resultado.append(candidato)
+-    return resultado
++    permitidos = set(permitidos)
++    return [candidato for candidato in candidatos if candidato in permitidos]

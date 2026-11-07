@@ -1,0 +1,9 @@
+--- a/original.py
++++ b/original.py
+@@ -5,4 +5,4 @@
+     """Devuelve usuarios activos del rol solicitado."""
+-    consulta = f"SELECT nombre FROM usuarios WHERE rol = '{rol}' ORDER BY nombre"
+-    cursor.execute(consulta)
++    consulta = "SELECT nombre FROM usuarios WHERE rol = %s ORDER BY nombre"
++    cursor.execute(consulta, (rol,))
+     return cursor.fetchall()

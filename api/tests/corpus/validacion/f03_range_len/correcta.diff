@@ -1,0 +1,10 @@
+--- a/original.py
++++ b/original.py
+@@ -4,6 +4,3 @@
+ def con_indices(productos):
+     """Etiqueta cada producto con su posición visible."""
+-    salida = []
+-    for indice in range(len(productos)):
+-        salida.append(f"{indice + 1}: {productos[indice]}")
+-    return salida
++    return [f"{indice}: {producto}" for indice, producto in enumerate(productos, start=1)]

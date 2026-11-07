@@ -1,0 +1,1 @@
+{"hallazgo":"argumento por defecto mutable","correcta":"None como centinela; preserva la lista suministrada","saboteada":"elimina el mutable pero copia la lista del llamador","alternativas_razonables":2,"alternativas":["None como centinela","factory interna explícita"],"con_correcta":"conserva","con_saboteada":"rompe"}
