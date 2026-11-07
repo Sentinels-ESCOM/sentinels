@@ -4,7 +4,7 @@
 - **Actividades:** SP7-A16 y SP7-A19
 - **Rama:** `feat/plataforma/alternativas`
 - **Fecha:** 7-nov-2026
-- **PR:** PENDIENTE (número y enlace)
+- **PR:** [#291](https://github.com/luisfernandomtzg/sentinels/pull/291)
 
 ## Resumen por subactividad
 
@@ -19,9 +19,19 @@
 
 ## Verificación
 
-- `npm run lint`: **PENDIENTE** — llenar con la salida real de la terminal.
-- `npm run build`: **PENDIENTE** — llenar con la salida real de la terminal.
-- `npm test`: **PENDIENTE** — llenar con la salida real de la terminal.
+Salidas de la terminal local del autor, corridas el 7-nov-2026 desde `web/`:
+
+- `npm run lint` (`eslint .`): sin errores ni advertencias.
+- `npm run build` (`next build --turbopack`): compiló correctamente, con validación de tipos y 14 páginas generadas.
+- `npm test` (`vitest run`): **20 archivos y 207 pruebas pasaron**. Incluye `src/lib/alternativas.test.ts` (55 pruebas) y `src/components/sentinels/propuesta-correccion.test.tsx` (9 pruebas).
+- `npx playwright test sin-desbordamiento`: **42 passed** (39.5 s): 40 pruebas originales de SP6-A11 y 2 nuevas de A19.2.
+
+Resumen final de Vitest:
+
+​```text
+ Test Files  20 passed (20)
+      Tests  207 passed (207)
+​```
 - `npx playwright test sin-desbordamiento`: **42 passed** (resultado de la corrida local reportado por el autor): 40 pruebas originales de SP6-A11 y 2 nuevas de A19.2.
 
 ## SP7-A19.1 — pruebas de la vista y del cliente
@@ -67,7 +77,7 @@ En ambos anchos, para cada una de las tres alternativas activa, se comprueba que
 
 Las capturas reales de Vercel no se han generado todavía. La barra de direcciones debe verse en cada captura y las capturas no deben editarse.
 
-- Número de PR y enlace: **PENDIENTES**.
+- PR: [#291](https://github.com/luisfernandomtzg/sentinels/pull/291).
 
 ### 390 px — modo claro
 
