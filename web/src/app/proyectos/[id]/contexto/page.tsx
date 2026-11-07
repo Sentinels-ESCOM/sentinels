@@ -2,10 +2,12 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, CircleCheck, Info, Loader2 } from "lucide-react";
 
 import { apiFetch } from "@/lib/api";
+import { avisarConsultaIa, textoConsumoIa } from "@/lib/cuota-ia";
+import { TEXTO_ACEPTACION_POR_PROYECTO } from "@/lib/explicaciones";
 import { cn } from "@/lib/utils";
 import { sanitizarRutaRetorno, obtenerTextoRetorno } from "@/lib/navegacion";
 import { Button } from "@/components/ui/button";
@@ -67,6 +69,7 @@ const TYPE_LABELS: Record<ElementType, string> = {
 
 function ContextReviewContent() {
   const { id: projectId } = useParams<{ id: string }>();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const volverParam = searchParams.get("volver");
   const fallbackRetorno = projectId ? `/proyectos/${projectId}` : "/proyectos";
@@ -128,6 +131,11 @@ function ContextReviewContent() {
       if (res.ok) {
         const data: AiConsent = await res.json();
         setConsent(data);
+        // Se llegó desde un hallazgo o el tablero (SP7-A20.1): la persona ya aceptó, se regresa allá.
+        if (volverParam) {
+          router.push(rutaRetorno);
+          return;
+        }
         setNotice({
           mensaje: "Aceptación registrada. Ya puedes volver al proyecto o procesar el contexto con IA.",
           tipo: "exito",
@@ -194,6 +202,7 @@ function ContextReviewContent() {
       const res = await apiFetch(`/proyectos/${projectId}/contexto/procesar`, {
         method: "POST",
       });
+      avisarConsultaIa();
 
       if (res.ok) {
         const data = await res.json();
@@ -217,7 +226,7 @@ function ContextReviewContent() {
         const err = await res.json().catch(() => ({}));
         if (res.status === 403) {
           setNotice({
-            mensaje: "Para usar la IA primero acepta el envío al proveedor.",
+            mensaje: `Para usar la IA primero acepta el envío al proveedor. ${TEXTO_ACEPTACION_POR_PROYECTO}`,
             tipo: "aviso",
           });
         } else if (res.status === 429) {
@@ -375,6 +384,7 @@ function ContextReviewContent() {
             </CardAction>
           </CardHeader>
           <CardContent className="space-y-4">
+            <p className="text-cuerpo text-texto">{TEXTO_ACEPTACION_POR_PROYECTO}</p>
             <dl className="grid gap-2 text-cuerpo">
               <div className="flex gap-2">
                 <dt className="text-texto-secundario">Proveedor:</dt>
@@ -438,6 +448,7 @@ function ContextReviewContent() {
             {isProcessing && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
             {isProcessing ? "Procesando con IA..." : "Procesar con IA"}
           </Button>
+          <p className="text-meta text-texto-secundario">{textoConsumoIa()}</p>
 
           {notice && (
             <Alert

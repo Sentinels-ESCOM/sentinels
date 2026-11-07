@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { BadgeIa } from "@/components/sentinels/badge-ia";
+import { ErrorIa } from "@/components/sentinels/error-ia";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,6 +10,8 @@ import {
   solicitarCorreccion,
   type CorreccionPropuesta,
 } from "@/lib/correccion";
+import { avisarConsultaIa, textoConsumoIa } from "@/lib/cuota-ia";
+import { rutaHallazgo } from "@/lib/navegacion";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 
 // Cambiar esta única línea a false si Luis decide posponer la ruta hasta integrar A06/A36.
@@ -18,7 +21,7 @@ type EstadoPanel =
   | { tipo: "inactivo" }
   | { tipo: "cargando" }
   | { tipo: "exito"; correccion: CorreccionPropuesta }
-  | { tipo: "error"; mensaje: string }
+  | { tipo: "error"; mensaje: string; status: number | null }
   | { tipo: "no-disponible" };
 
 function colorDeLinea(linea: string): string {
@@ -105,12 +108,13 @@ export function PropuestaCorreccion({
 
     setEstado({ tipo: "cargando" });
     const resultado = await solicitarCorreccion(proyectoId, hallazgo);
+    avisarConsultaIa();
     if (resultado.ok) {
       setEstado({ tipo: "exito", correccion: resultado.correccion });
     } else if (resultado.status === 404) {
       setEstado({ tipo: "no-disponible" });
     } else {
-      setEstado({ tipo: "error", mensaje: resultado.detail });
+      setEstado({ tipo: "error", mensaje: resultado.detail, status: resultado.status });
     }
   }
 
@@ -128,15 +132,19 @@ export function PropuestaCorreccion({
       >
         {estado.tipo === "cargando" ? "Proponiendo corrección…" : "Proponer corrección"}
       </Button>
+      <p className="text-meta text-texto-secundario">{textoConsumoIa()}</p>
       {estado.tipo === "cargando" ? (
         <p className="text-cuerpo text-texto-secundario" role="status" aria-live="polite">
           Solicitando una propuesta de corrección…
         </p>
       ) : null}
       {estado.tipo === "error" ? (
-        <Alert estado="error" aria-live="assertive">
-          <AlertDescription>{estado.mensaje}</AlertDescription>
-        </Alert>
+        <ErrorIa
+          status={estado.status}
+          mensaje={estado.mensaje}
+          proyectoId={proyectoId}
+          volver={rutaHallazgo(proyectoId, hallazgo.id)}
+        />
       ) : null}
       {estado.tipo === "no-disponible" ? (
         <Alert estado="info" aria-live="polite">
