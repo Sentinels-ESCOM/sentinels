@@ -378,9 +378,12 @@ class AgentStepRequest:
     max_steps: int
     tools: tuple[tuple[str, str], ...]
     history: tuple[Mapping[str, Any], ...] = ()
+    # SP7-A09.1: solo los identificadores del contexto aceptado; su texto sigue viajando únicamente
+    # por la herramienta `leer_contexto`. Vacío = el proyecto no tiene contexto.
+    context_ids: tuple[str, ...] = ()
 
     def to_prompt_data(self) -> dict[str, Any]:
-        return {
+        datos: dict[str, Any] = {
             "analisis_id": self.analysis_id,
             "paso": self.step,
             "pasos_maximos": self.max_steps,
@@ -389,6 +392,18 @@ class AgentStepRequest:
             ],
             "historial_no_confiable": [dict(entrada) for entrada in self.history],
         }
+        if self.context_ids:
+            datos["contexto_identificadores"] = list(self.context_ids)
+        return datos
+
+
+# SP7-A09.1 (RF-34): se agrega a las instrucciones del agente solo cuando hay contexto.
+INSTRUCCION_CITAR_CONTEXTO = (
+    "El proyecto tiene contexto aceptado; sus identificadores están en contexto_identificadores "
+    "y su texto se lee con leer_contexto. Cuando una razón se relacione con una regla, "
+    "requerimiento o caso de uso del contexto, nómbralo en la razón por su identificador. "
+    "No inventes identificadores que no estén en el contexto."
+)
 
 
 # --- SP6-A25: probar una regla de negocio ahora ----------------------------------------------

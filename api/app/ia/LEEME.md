@@ -244,6 +244,8 @@ cuota. Nada se guarda en la base. `aid` tiene que ser un análisis **de ese proy
 | `leer_fragmento(archivo, linea)` | ±3 líneas, con los secretos enmascarados. Un archivo que no es del proyecto o una línea que no existe es un error **para el modelo**, no una excepción. |
 | `leer_contexto` | Los elementos de contexto aceptados, enmascarados, como dato (`contexto_no_confiable`). |
 
+**Citar el contexto (SP7-A09.1):** una regla escrita como `RN-T01: …` (también en viñeta y aunque siga en la línea de abajo) conserva su identificador y su texto completo; cuando el proyecto tiene contexto, cada paso lleva **solo** `contexto_identificadores` (el texto sigue llegando únicamente con `leer_contexto`) y la instrucción `INSTRUCCION_CITAR_CONTEXTO` de `contracts.py` pide nombrar en la razón la regla relacionada por su identificador, sin inventar ninguno. Sin contexto, no va ninguno de los dos (`tests/test_agente_contexto_citable.py`).
+
 **Por qué no ejecuta nada:** ninguna herramienta escribe, importa ni ejecuta; leen datos que la
 ruta ya cargó con el token del usuario. Cualquier otro nombre (`ejecutar`, `exec`, `run`, `shell`…)
 se rechaza: no se ejecuta, cuenta como paso, se le contesta al modelo que no existe y queda en el
