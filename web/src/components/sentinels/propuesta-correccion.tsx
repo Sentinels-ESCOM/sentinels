@@ -25,7 +25,7 @@ import {
 import { enlaceParaResolver } from "@/lib/explicaciones";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 
-type EstadoPanel =
+export type EstadoPanel =
   | { tipo: "inactivo" }
   | { tipo: "cargando" }
   | { tipo: "exito"; respuesta: RespuestaAlternativas }
@@ -246,17 +246,90 @@ function AlternativaContenido({
   );
 }
 
-function AlternativasDialog({
+export function AlternativasPanel({
   proyectoId,
   hallazgo,
   estado,
-  setEstado,
+  activa,
+  onActivaChange,
+  reintentar,
 }: {
   proyectoId: string;
   hallazgo: Hallazgo;
   estado: EstadoPanel;
-  setEstado: (estado: EstadoPanel) => void;
+  activa: string | null;
+  onActivaChange: (id: string) => void;
+  reintentar: () => void;
 }) {
+  const alternativaActiva = estado.tipo === "exito"
+    ? estado.respuesta.alternativas.find((alternativa) => alternativa.id === activa) ?? estado.respuesta.alternativas[0]
+    : null;
+  const ningunaRecomendada = estado.tipo === "exito" &&
+    !estado.respuesta.alternativas.some((alternativa) => alternativa.recomendada);
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>Correcciones propuestas</DialogTitle>
+        <DialogDescription>
+          {estado.tipo === "exito"
+            ? `${estado.respuesta.alternativas.length === 1 ? "La IA propuso 1 alternativa" : `La IA propuso ${estado.respuesta.alternativas.length} alternativas`}; Sentinels revisó y probó cada una.`
+            : `Corrección propuesta para ${hallazgo.archivo}:${hallazgo.linea}.`}
+        </DialogDescription>
+      </DialogHeader>
+      {estado.tipo === "cargando" ? (
+        <p className="py-8 text-center text-cuerpo text-texto-secundario" role="status" aria-live="polite">
+          Proponiendo y probando alternativas… puede tardar hasta un minuto
+        </p>
+      ) : null}
+      {estado.tipo === "error" ? (
+        <ErrorAlternativas error={estado.error} proyectoId={proyectoId} hallazgo={hallazgo} reintentar={reintentar} />
+      ) : null}
+      {estado.tipo === "exito" && alternativaActiva ? (
+        <div className="grid gap-4">
+          <div className="flex flex-wrap items-center gap-3 text-meta text-texto-secundario">
+            <span className="font-mono">{hallazgo.regla}</span>
+            <span>{hallazgo.mensaje}</span>
+          </div>
+          {ningunaRecomendada ? (
+            <Alert estado="aviso">
+              <AlertDescription>
+                <strong>Ninguna alternativa conserva el comportamiento</strong>
+                <p>Las {estado.respuesta.alternativas.length} alternativas rompen al menos una prueba. Revisa los cambios con cuidado o corrige el hallazgo a mano.</p>
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          <Comparacion respuesta={estado.respuesta} activa={alternativaActiva.id} seleccionar={onActivaChange} />
+          <Tabs value={alternativaActiva.id} onValueChange={onActivaChange}>
+            <TabsList className="overflow-x-auto">
+              {estado.respuesta.alternativas.map((alternativa, indice) => (
+                <TabsTrigger key={alternativa.id} value={alternativa.id}>
+                  {nombreAlternativa(alternativa, indice)}
+                  {alternativa.recomendada ? <span className="text-meta">★ Recomendada</span> : null}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            {estado.respuesta.alternativas.map((alternativa) => (
+              <TabsContent key={alternativa.id} value={alternativa.id}>
+                <AlternativaContenido alternativa={alternativa} respuesta={estado.respuesta} />
+              </TabsContent>
+            ))}
+          </Tabs>
+          <p className="text-meta text-texto-secundario">Modelo: <span className="font-mono">{estado.respuesta.modelo}</span> · Versión: <span className="font-mono">{estado.respuesta.version}</span></p>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+export function AlternativasDialog({
+  proyectoId,
+  hallazgo,
+}: {
+  proyectoId: string;
+  hallazgo: Hallazgo;
+}) {
+  const [estado, setEstado] = useState<EstadoPanel>({ tipo: "inactivo" });
   const [abierto, setAbierto] = useState(false);
   const [activa, setActiva] = useState<string | null>(null);
 
@@ -272,12 +345,6 @@ function AlternativasDialog({
     }
   }
 
-  const alternativaActiva = estado.tipo === "exito"
-    ? estado.respuesta.alternativas.find((alternativa) => alternativa.id === activa) ?? estado.respuesta.alternativas[0]
-    : null;
-  const ningunaRecomendada = estado.tipo === "exito" &&
-    !estado.respuesta.alternativas.some((alternativa) => alternativa.recomendada);
-
   return (
     <Dialog open={abierto} onOpenChange={setAbierto}>
       <DialogTrigger asChild>
@@ -286,67 +353,17 @@ function AlternativasDialog({
         </Button>
       </DialogTrigger>
       <DialogContent className="w-[min(1040px,calc(100%-2rem))] max-h-[calc(100dvh-2rem)] overflow-y-auto max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:p-4">
-        <DialogHeader>
-          <DialogClose asChild>
-            <Button type="button" variant="fantasma" className="hidden self-start px-0 max-sm:inline-flex">← Volver</Button>
-          </DialogClose>
-          <DialogTitle>Correcciones propuestas</DialogTitle>
-          <DialogDescription>
-            {estado.tipo === "exito"
-              ? `${estado.respuesta.alternativas.length === 1 ? "La IA propuso 1 alternativa" : `La IA propuso ${estado.respuesta.alternativas.length} alternativas`}; Sentinels revisó y probó cada una.`
-              : `Corrección propuesta para ${hallazgo.archivo}:${hallazgo.linea}.`}
-          </DialogDescription>
-        </DialogHeader>
-        {estado.tipo === "cargando" ? (
-          <p className="py-8 text-center text-cuerpo text-texto-secundario" role="status" aria-live="polite">
-            Proponiendo y probando alternativas… puede tardar hasta un minuto
-          </p>
-        ) : null}
-        {estado.tipo === "error" ? (
-          <ErrorAlternativas
-            error={estado.error}
-            proyectoId={proyectoId}
-            hallazgo={hallazgo}
-            reintentar={proponer}
-          />
-        ) : null}
-        {estado.tipo === "exito" && alternativaActiva ? (
-          <div className="grid gap-4">
-            <div className="flex flex-wrap items-center gap-3 text-meta text-texto-secundario">
-              <span className="font-mono">{hallazgo.regla}</span>
-              <span>{hallazgo.mensaje}</span>
-            </div>
-            {ningunaRecomendada ? (
-              <Alert estado="aviso">
-                <AlertDescription>
-                  <strong>Ninguna alternativa conserva el comportamiento</strong>
-                  <p>
-                    Las {estado.respuesta.alternativas.length} alternativas rompen al menos una prueba. Revisa los cambios con cuidado o corrige el hallazgo a mano.
-                  </p>
-                </AlertDescription>
-              </Alert>
-            ) : null}
-            <Comparacion respuesta={estado.respuesta} activa={alternativaActiva.id} seleccionar={setActiva} />
-            <Tabs value={alternativaActiva.id} onValueChange={setActiva}>
-              <TabsList className="overflow-x-auto">
-                {estado.respuesta.alternativas.map((alternativa, indice) => (
-                  <TabsTrigger key={alternativa.id} value={alternativa.id}>
-                    {nombreAlternativa(alternativa, indice)}
-                    {alternativa.recomendada ? <span className="text-meta">★ Recomendada</span> : null}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-              {estado.respuesta.alternativas.map((alternativa) => (
-                <TabsContent key={alternativa.id} value={alternativa.id}>
-                  <AlternativaContenido alternativa={alternativa} respuesta={estado.respuesta} />
-                </TabsContent>
-              ))}
-            </Tabs>
-            <p className="text-meta text-texto-secundario">
-              Modelo: <span className="font-mono">{estado.respuesta.modelo}</span> · Versión: <span className="font-mono">{estado.respuesta.version}</span>
-            </p>
-          </div>
-        ) : null}
+        <DialogClose asChild>
+          <Button type="button" variant="fantasma" className="hidden self-start px-0 max-sm:inline-flex">← Volver</Button>
+        </DialogClose>
+        <AlternativasPanel
+          proyectoId={proyectoId}
+          hallazgo={hallazgo}
+          estado={estado}
+          activa={activa}
+          onActivaChange={setActiva}
+          reintentar={proponer}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -359,12 +376,10 @@ export function PropuestaCorreccion({
   proyectoId: string;
   hallazgo: Hallazgo;
 }) {
-  const [estado, setEstado] = useState<EstadoPanel>({ tipo: "inactivo" });
-
   return (
     <section className="grid gap-3 border-t border-borde pt-4" aria-labelledby="titulo-correccion">
       <h3 id="titulo-correccion" className="text-h3 font-semibold text-marca">Proponer alternativas</h3>
-      <AlternativasDialog proyectoId={proyectoId} hallazgo={hallazgo} estado={estado} setEstado={setEstado} />
+      <AlternativasDialog proyectoId={proyectoId} hallazgo={hallazgo} />
     </section>
   );
 }
