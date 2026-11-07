@@ -5,7 +5,8 @@ import type { Hallazgo } from '@/lib/tipos-hallazgo';
 import { prioridadesExistentes, solicitarResumen, type ResumenDiagnostico } from '@/lib/resumen';
 import { BadgeIa } from '@/components/sentinels/badge-ia';
 import { BadgeSeveridad, type Severidad } from '@/components/sentinels/badge-severidad';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { ErrorIa } from '@/components/sentinels/error-ia';
+import { avisarConsultaIa, textoConsumoIa } from '@/lib/cuota-ia';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 
@@ -36,17 +37,18 @@ export function ResumenDiagnostico({
   const [resumen, setResumen] = useState<ResumenDiagnostico | null>(null);
   const [visible, setVisible] = useState(false);
   const [cargando, setCargando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ mensaje: string; status: number | null } | null>(null);
 
   const pedirResumen = async () => {
     setCargando(true);
     setError(null);
     const resultado = await solicitarResumen(proyectoId, analisisId);
+    avisarConsultaIa();
     if (resultado.ok) {
       setResumen(resultado.resumen);
       setVisible(true);
     } else {
-      setError(resultado.detail);
+      setError({ mensaje: resultado.detail, status: resultado.status });
     }
     setCargando(false);
   };
@@ -57,10 +59,14 @@ export function ResumenDiagnostico({
         <Button type="button" variant="secundario" onClick={pedirResumen} disabled={cargando} aria-busy={cargando}>
           {cargando ? 'Resumiendo…' : 'Resumir con IA'}
         </Button>
+        <p className="text-meta text-texto-secundario">{textoConsumoIa()}</p>
         {error ? (
-          <Alert estado="error">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
+          <ErrorIa
+            status={error.status}
+            mensaje={error.mensaje}
+            proyectoId={proyectoId}
+            volver={`/proyectos/${encodeURIComponent(proyectoId)}/analisis`}
+          />
         ) : null}
       </div>
     );
@@ -82,6 +88,7 @@ export function ResumenDiagnostico({
           <Button type="button" variant="secundario" size="sm" onClick={pedirResumen} disabled={cargando} aria-busy={cargando}>
             {cargando ? 'Resumiendo…' : 'Analizar de nuevo'}
           </Button>
+          <p className="basis-full text-meta text-texto-secundario sm:text-right">{textoConsumoIa()}</p>
         </div>
       </div>
 

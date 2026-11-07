@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { BadgeIa } from "@/components/sentinels/badge-ia";
-import { consultarCuotaIa } from "@/lib/cuota-ia";
+import { avisarConsultaIa, consultarCuotaIa, textoConsumoIa } from "@/lib/cuota-ia";
 import {
   probarReglaEnProyecto,
   formatearTokens,
@@ -85,6 +85,7 @@ export function ProbarReglaAhora({
     setEstado({ tipo: "cargando" });
 
     const res = await probarReglaEnProyecto(proyectoId, regla);
+    avisarConsultaIa();
 
     if (res.ok) {
       if (typeof consultasDisponibles === "number" && consultasDisponibles > 0) {
@@ -124,9 +125,7 @@ export function ProbarReglaAhora({
   }
 
   const textoConsultas =
-    typeof consultasDisponibles === "number"
-      ? `Usa 1 de tus ${consultasDisponibles} consultas de hoy.`
-      : "Usa 1 de tus consultas de IA de hoy.";
+    textoConsumoIa(consultasDisponibles, cuotaLimiteInicial);
 
   return (
     <section
