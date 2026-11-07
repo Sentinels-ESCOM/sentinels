@@ -12,7 +12,7 @@ export default defineConfig({
     channel: process.env.CI ? undefined : "chrome",
   },
   webServer: {
-    command: "npm run start",
+    command: "npm run build && npm run start",
     port: 3000,
     reuseExistingServer: !process.env.CI,
     timeout: 120000,

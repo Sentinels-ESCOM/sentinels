@@ -1,5 +1,6 @@
 import http from "node:http";
 import { test, expect } from "@playwright/test";
+import { tresAlternativasLargas } from "../../src/lib/__fixtures__/alternativas";
 import { crearMocksLocales } from "./mock-servers";
 
 const ANCHOS = [390, 768, 1366, 1600] as const;
@@ -20,6 +21,30 @@ const RUTAS = [
 // Rutas que exigen sesión: si la cookie simulada no es válida, el middleware manda a /entrar y la
 // prueba mediría la pantalla de inicio de sesión (verde gratis, hallazgo H5 de la S025).
 const PUBLICAS = new Set(["/", "/entrar", "/registro", "/diseno"]);
+
+const ANALISIS_ALTERNATIVAS = {
+  analisis_id: "aid-alternativas-largas",
+  total: 1,
+  por_severidad: { crítica: 0, alta: 0, media: 1, baja: 0 },
+  por_regla: { "ruff E501": 1 },
+  reglas_evaluadas: ["ruff E501"],
+  version_motor: "0.1.0",
+  creado_en: "2026-11-07T12:00:00.000Z",
+  hallazgos: [
+    {
+      id: "hallazgo-alternativas-largas",
+      archivo: "api/tests/corpus/ejemplo.py",
+      linea: 3,
+      regla: "ruff E501",
+      rf: "RF-09",
+      severidad: "media",
+      mensaje: "La línea supera la longitud recomendada.",
+      instrumento: { nombre: "ruff", version: "0.15.1" },
+      estado: "detectado por regla",
+      version_motor: "0.1.0",
+    },
+  ],
+};
 
 // @supabase/ssr guarda la sesión completa en base64url con el prefijo «base64-».
 function cookieDeSesion(): string {
@@ -85,5 +110,132 @@ test.describe("Prueba automática: ninguna pantalla se sale de la ventana (SP6-A
         ).toBeLessThanOrEqual(medidas.clientWidth);
       });
     }
+  }
+
+  for (const ancho of [390, 1366] as const) {
+    test(`Alternativas largas a ${ancho}px no desbordan el documento`, async ({ page, context }) => {
+      await page.setViewportSize({ width: ancho, height: 900 });
+
+      await context.addCookies([
+        {
+          name: "sb-localhost-auth-token",
+          value: cookieDeSesion(),
+          domain: "localhost",
+          path: "/",
+        },
+      ]);
+
+      await page.route(
+        "http://localhost:8000/proyectos/mock-proj-1234/analisis/ultimo",
+        async (route) => {
+          await route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify(ANALISIS_ALTERNATIVAS),
+          });
+        },
+      );
+
+      await page.route(
+        /^http:\/\/localhost:8000\/proyectos\/mock-proj-1234\/hallazgos\/[^/]+\/alternativas$/,
+        async (route) => {
+          if (route.request().method() !== "POST") {
+            await route.continue();
+            return;
+          }
+          await route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify(tresAlternativasLargas),
+          });
+        },
+      );
+
+      await page.goto("/proyectos/mock-proj-1234/analisis", { waitUntil: "domcontentloaded" });
+      const hallazgo = page.getByRole("region", { name: "Hallazgos" }).getByRole("button").first();
+      await expect(hallazgo).toBeVisible();
+      await hallazgo.click();
+      await expect(page.getByText("Detalle del hallazgo", { exact: true })).toBeVisible();
+
+      await page.getByRole("button", { name: "Proponer alternativas", exact: true }).click();
+      const dialogo = page.getByRole("dialog");
+      await expect(dialogo.getByRole("heading", { name: "Correcciones propuestas" })).toBeVisible();
+      await expect(dialogo.getByText("La IA propuso 3 alternativas")).toBeVisible();
+
+      const medidas = await page.evaluate(() => ({
+        documento: {
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth,
+        },
+        cuerpo: {
+          scrollWidth: document.body.scrollWidth,
+          clientWidth: document.body.clientWidth,
+        },
+      }));
+
+      expect(
+        medidas.documento.scrollWidth,
+        `Desbordamiento de document en alternativas a ${ancho}px: scrollWidth (${medidas.documento.scrollWidth}px) > clientWidth (${medidas.documento.clientWidth}px)`,
+      ).toBeLessThanOrEqual(medidas.documento.clientWidth);
+      expect(
+        medidas.cuerpo.scrollWidth,
+        `Desbordamiento de body en alternativas a ${ancho}px: scrollWidth (${medidas.cuerpo.scrollWidth}px) > clientWidth (${medidas.cuerpo.clientWidth}px)`,
+      ).toBeLessThanOrEqual(medidas.cuerpo.clientWidth);
+
+      const idsAlternativas = ["alt-larga-1", "alt-larga-2", "alt-larga-3"] as const;
+      const pestañas = idsAlternativas.map((id) =>
+        dialogo.getByRole("tab", { name: new RegExp(`^${id}`) }),
+      );
+
+      if (ancho === 390) {
+        const tarjetas = dialogo.locator('[class~="sm:hidden"]');
+        await expect(tarjetas).toBeVisible();
+        await expect(dialogo.locator("table")).toBeHidden();
+        const botonesTarjeta = tarjetas.getByRole("button");
+        await expect(botonesTarjeta).toHaveCount(idsAlternativas.length);
+        for (let indice = 0; indice < idsAlternativas.length; indice += 1) {
+          await expect(botonesTarjeta.nth(indice)).toBeVisible();
+        }
+      } else {
+        const contenedorTabla = dialogo.locator("table").locator("..");
+        await expect(contenedorTabla).toBeVisible();
+        await expect(contenedorTabla).toHaveCSS("overflow-x", "auto");
+      }
+
+      for (let indice = 0; indice < idsAlternativas.length; indice += 1) {
+        const pestaña = pestañas[indice];
+        if (ancho === 390) {
+          await dialogo.locator('[class~="sm:hidden"]').getByRole("button").nth(indice).click();
+        } else {
+          await pestaña.click();
+        }
+        await expect(pestaña).toHaveAttribute("aria-selected", "true");
+
+        const bloqueDiff = dialogo.locator('pre[aria-label^="Diff de "]');
+        await expect(bloqueDiff).toHaveCount(1);
+        await expect(bloqueDiff).toBeVisible();
+        await expect(bloqueDiff).toHaveCSS("overflow-x", "auto");
+
+        const medidasAlternativa = await page.evaluate(() => ({
+          documento: {
+            scrollWidth: document.documentElement.scrollWidth,
+            clientWidth: document.documentElement.clientWidth,
+          },
+          cuerpo: {
+            scrollWidth: document.body.scrollWidth,
+            clientWidth: document.body.clientWidth,
+          },
+        }));
+
+        expect(
+          medidasAlternativa.documento.scrollWidth,
+          `Desbordamiento de document en ${idsAlternativas[indice]} a ${ancho}px: scrollWidth (${medidasAlternativa.documento.scrollWidth}px) > clientWidth (${medidasAlternativa.documento.clientWidth}px)`,
+        ).toBeLessThanOrEqual(medidasAlternativa.documento.clientWidth);
+        expect(
+          medidasAlternativa.cuerpo.scrollWidth,
+          `Desbordamiento de body en ${idsAlternativas[indice]} a ${ancho}px: scrollWidth (${medidasAlternativa.cuerpo.scrollWidth}px) > clientWidth (${medidasAlternativa.cuerpo.clientWidth}px)`,
+        ).toBeLessThanOrEqual(medidasAlternativa.cuerpo.clientWidth);
+      }
+    });
   }
 });
