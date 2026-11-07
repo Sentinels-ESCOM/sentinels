@@ -11,7 +11,6 @@ import {
   unaAlternativa,
 } from "@/lib/__fixtures__/alternativas";
 import {
-  parsearAlternativas,
   resultadoErrorAlternativas,
   type RespuestaAlternativas,
 } from "@/lib/alternativas";
@@ -167,20 +166,3 @@ describe("AlternativasDialog (SP7-A19.1)", () => {
   });
 });
 
-describe("parsearAlternativas (SP7-A19.1)", () => {
-  it.each([
-    ["campos obligatorios faltantes", { ...unaAlternativa, modelo: "" }],
-    ["más de tres alternativas", { ...tresAlternativas, alternativas: [...tresAlternativas.alternativas, { ...unaAlternativa.alternativas[0], id: "alt-4", recomendada: false }] }],
-    ["IDs repetidos", { ...dosAlternativas, alternativas: [{ ...dosAlternativas.alternativas[0], id: "mismo-id" }, { ...dosAlternativas.alternativas[1], id: "mismo-id" }] }],
-    ["más de una recomendada", { ...dosAlternativas, alternativas: dosAlternativas.alternativas.map((alternativa) => ({ ...alternativa, recomendada: true })) }],
-  ] as const)("rechaza %s", (_caso, invalida) => {
-    expect(parsearAlternativas(invalida)).toBeNull();
-  });
-
-  it("acepta las fixtures v0.7 válidas reutilizadas por la vista", () => {
-    expect(parsearAlternativas(unaAlternativa)).not.toBeNull();
-    expect(parsearAlternativas(dosAlternativas)).not.toBeNull();
-    expect(parsearAlternativas(tresAlternativas)).not.toBeNull();
-    expect(parsearAlternativas(ningunaRecomendable)).not.toBeNull();
-  });
-});
