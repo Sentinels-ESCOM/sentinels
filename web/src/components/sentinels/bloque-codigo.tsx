@@ -6,7 +6,7 @@ import { SEVERIDADES, type Severidad } from "@/components/sentinels/badge-severi
 // el lienzo con anillo de 1 px `codigo-borde`. El diff siempre lleva `−`/`+` al
 // inicio: el color no es lo único que dice qué se borró y qué se agregó.
 export type LineaCodigo = { numero: number; texto: string; resaltada?: boolean };
-export type LineaDiff = { tipo: "-" | "+"; texto: string };
+export type LineaDiff = { tipo: "-" | "+" | " "; texto: string };
 
 const marcaSeveridad: Record<Severidad, string> = {
   critica: "border-critica",
@@ -16,13 +16,13 @@ const marcaSeveridad: Record<Severidad, string> = {
 };
 
 export function BloqueCodigo({
-  lineas,
+  lineas = [],
   diff = [],
   severidad,
   etiqueta,
   className,
 }: {
-  lineas: LineaCodigo[];
+  lineas?: LineaCodigo[];
   diff?: LineaDiff[];
   /** Severidad del hallazgo: colorea la marca izquierda de 2 px de las líneas resaltadas. */
   severidad?: Severidad;
@@ -53,9 +53,15 @@ export function BloqueCodigo({
         {diff.map((d, i) => (
           <Fila
             key={`d${i}`}
-            margen={d.tipo === "-" ? "−" : "+"}
+            margen={d.tipo === "-" ? "−" : d.tipo === "+" ? "+" : " "}
             texto={`${d.tipo} ${d.texto}`}
-            claseTexto={d.tipo === "-" ? "text-codigo-borrado" : "text-codigo-agregado"}
+            claseTexto={
+              d.tipo === "-"
+                ? "text-codigo-borrado"
+                : d.tipo === "+"
+                  ? "text-codigo-agregado"
+                  : "text-codigo-texto"
+            }
           />
         ))}
       </code>
