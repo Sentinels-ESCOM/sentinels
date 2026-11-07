@@ -10,6 +10,7 @@
 - `web/src/lib/tipos-problema.test.ts` (pruebas del tipo nuevo)
 - `web/src/lib/tablero.test.ts` (pruebas del filtro y de los conteos con optimización)
 - `docs/insumos/sprint-07/valois-tablero-s7.md` (este informe)
+- `docs/insumos/sprint-07/A-18.1.2.jpg` (captura de la suite de vitest)
 
 ---
 
@@ -49,6 +50,10 @@ Esperados escritos a mano a partir de listas fijas.
 | `npm run lint` | sin errores | sin errores |
 | `npx tsc --noEmit` | sin errores | sin errores |
 | `npm run build` | — | **No se pudo completar en la computadora del autor**: falla al descargar IBM Plex Sans y IBM Plex Mono de Google Fonts (problema de red de Node en esa máquina; el cambio no toca fuentes). Se confirma con la CI del PR. |
+
+Salida de `npm test -- --run` en la computadora del autor:
+
+![vitest: 18 archivos y 146 pruebas en verde](A-18.1.2.jpg)
 
 ### 1.4 Prueba manual
 
