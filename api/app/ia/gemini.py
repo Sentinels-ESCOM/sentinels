@@ -12,6 +12,7 @@ from .contexto import delimitar_contexto, esquema_contexto, instrucciones_contex
 from .contracts import (
     AGENT_STEP_SCHEMA,
     EXPLANATION_SCHEMA,
+    INSTRUCCION_CITAR_CONTEXTO,
     RULE_MATCHES_SCHEMA,
     TEST_GENERATION_SCHEMA,
     AgentStepRequest,
@@ -292,6 +293,8 @@ class GeminiProvider:
             "elementos, sin repetidos, y cada hallazgo_id se copia exacto de listar_hallazgos. "
             "Termina antes de agotar pasos_maximos. No afirmes haber ejecutado el código."
         )
+        if request.context_ids:
+            instructions += " " + INSTRUCCION_CITAR_CONTEXTO
         body: dict[str, Any] = {
             "systemInstruction": {"parts": [{"text": instructions}]},
             "contents": [
