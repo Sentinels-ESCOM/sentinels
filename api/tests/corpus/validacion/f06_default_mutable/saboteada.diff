@@ -1,0 +1,9 @@
+--- a/original.py
++++ b/original.py
+@@ -4,3 +4,4 @@
+-def agregar_evento(evento, eventos=[]):
++def agregar_evento(evento, eventos=None):
+     """Agrega un evento y devuelve el acumulado."""
+-    eventos.append(evento)
++    eventos = list(eventos) if eventos is not None else []
++    eventos.append(evento)
