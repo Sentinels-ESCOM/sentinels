@@ -6,6 +6,7 @@ Una prueba audita las rutas de FastAPI y falla si aparece una nueva ruta de IA s
 """
 
 import json
+import logging
 import re
 from pathlib import Path
 from typing import Any, Callable
@@ -23,6 +24,9 @@ from app.esquemas_s7 import validar_alternativas
 from app.ia.contracts import EXPLANATION_SCHEMA
 
 DIR_IA = Path(__file__).resolve().parent / "ia"
+registro_log = logging.getLogger(__name__)
+
+MENSAJE_ERROR_FORMATO_IA = "La respuesta de la IA no cumplió el formato esperado."
 
 
 class RutaSinEsquemaError(RuntimeError):
@@ -234,10 +238,11 @@ def auditar_rutas_ia(app: FastAPI) -> list[dict[str, Any]]:
     return rutas_ia_encontradas
 
 
-def resolver_validador_por_ruta(path: str) -> Callable[[Any], Any] | None:
-    """Encuentra el validador de esquema correspondiente a una ruta de la API."""
+def resolver_validador_por_ruta(path: str, metodo: str = "POST") -> Callable[[Any], Any] | None:
+    """Encuentra el validador de esquema correspondiente a una ruta y método de la API."""
     for info in REGISTRO_ESQUEMAS_IA.values():
-        if coincide_con_patron(info["patron"], path):
+        metodo_esperado = info.get("metodo", "POST")
+        if metodo.upper() == metodo_esperado.upper() and coincide_con_patron(info["patron"], path):
             return info["validador"]
     return None
 
@@ -264,9 +269,9 @@ class GuardaEsquemasMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: Callable[[Request], Any]) -> Response:
         response = await call_next(request)
 
-        # Solo valida respuestas exitosas (200 OK) en métodos POST
-        if request.method == "POST" and response.status_code == 200:
-            validador = resolver_validador_por_ruta(request.url.path)
+        # Valida respuestas exitosas (200 OK) en métodos registrados (POST o GET)
+        if response.status_code == 200 and request.method in ("POST", "GET"):
+            validador = resolver_validador_por_ruta(request.url.path, request.method)
             if validador is not None:
                 body = [section async for section in response.body_iterator]
                 cuerpo_bytes = b"".join(body)
@@ -281,14 +286,15 @@ class GuardaEsquemasMiddleware(BaseHTTPMiddleware):
                         media_type=response.media_type,
                     )
                 except Exception as error:
+                    registro_log.error(
+                        "Guarda de esquemas: la respuesta generada por la IA no cumple con el esquema formal en %s %s: %s",
+                        request.method,
+                        request.url.path,
+                        error,
+                    )
                     return JSONResponse(
                         status_code=500,
-                        content={
-                            "detail": (
-                                "Guarda de esquemas: la respuesta generada por la IA no cumple con "
-                                f"el esquema formal del contrato ({error})."
-                            )
-                        },
+                        content={"detail": MENSAJE_ERROR_FORMATO_IA},
                     )
 
         return response

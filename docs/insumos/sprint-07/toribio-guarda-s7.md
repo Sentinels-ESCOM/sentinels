@@ -31,8 +31,15 @@ El registro centralizado `REGISTRO_ESQUEMAS_IA` vincula de manera determinista c
 ### 1.2 Auditoría automática contra rutas nuevas sin esquema
 La función `auditar_rutas_ia(app)` inspecciona recursivamente la lista completa de rutas registradas en la aplicación de FastAPI (`app.routes`). Si un desarrollador añade un nuevo endpoint con etiquetas de IA (`"ia"`, `"correccion"`, etc.) o con rutas de análisis de IA y no registra formalmente su esquema en `REGISTRO_ESQUEMAS_IA`, la función levanta de inmediato `RutaSinEsquemaError`, deteniendo la ejecución y asegurando la integridad del sistema.
 
-### 1.3 Intercepción y validación antes de responder
-Se implementó `GuardaEsquemasMiddleware` en `api/app/guarda_esquemas.py` e integrado en `api/app/main.py`. Este middleware intercepta las respuestas HTTP 200 de cualquier ruta de IA, parsea su cuerpo JSON y ejecuta el validador correspondiente. Si la IA produjo un resultado corrupto o incompleto que no cumpla con su esquema Draft 2020-12, el middleware bloquea la fuga del dato y devuelve un error 500 controlado con el detalle del incumplimiento.
+### 1.3 Intercepción, validación y respuesta fija (Ajuste de revisión)
+Se implementó `GuardaEsquemasMiddleware` en `api/app/guarda_esquemas.py` e integrado en `api/app/main.py`. Este middleware intercepta las respuestas HTTP 200 de cualquier ruta de IA (soportando tanto métodos `POST` como `GET`), parsea su cuerpo JSON y ejecuta el validador correspondiente.
+
+Ante una respuesta que no cumpla con su esquema Draft 2020-12:
+1. **Registro interno:** El detalle técnico y el error crudo del validador se escriben en el log del servidor mediante `registro_log.error(...)` para fines de depuración interna.
+2. **Respuesta fija y segura al cliente:** La API devuelve un error `500 Internal Server Error` con el texto fijo oficial:
+   > `{"detail": "La respuesta de la IA no cumplió el formato esperado."}`
+   impidiendo que trazas de error, nombres de propiedades faltantes o excepciones internas de Python se fuguen al cliente.
+3. **Cobertura amplia:** Vigila tanto métodos `POST` como `GET` si alguna ruta de IA fuese configurada como lectura.
 
 ---
 
@@ -90,26 +97,28 @@ Se cumplió con el criterio **A15.3 (H1 de SP6-A20)**:
 platform win32 -- Python 3.12.10, pytest-8.4.2, pluggy-1.6.0
 rootdir: C:\Users\Jessica Toribio\Documents\GitHub\sentinels\api
 configfile: pyproject.toml
-collected 16 items
+collected 18 items
 
-tests/test_guarda_esquemas.py::test_auditoria_encuentra_las_cinco_rutas_de_ia PASSED [  6%]
-tests/test_guarda_esquemas.py::test_falla_si_aparece_una_nueva_ruta_de_ia_sin_esquema PASSED [ 12%]
-tests/test_guarda_esquemas.py::test_todos_los_esquemas_registrados_existen_en_disco_y_son_draft202012 PASSED [ 18%]
-tests/test_guarda_esquemas.py::test_la_guarda_acepta_respuestas_completas[explicacion] PASSED [ 25%]
-tests/test_guarda_esquemas.py::test_la_guarda_acepta_respuestas_completas[correccion] PASSED [ 31%]
-tests/test_guarda_esquemas.py::test_la_guarda_acepta_respuestas_completas[alternativas] PASSED [ 37%]
-tests/test_guarda_esquemas.py::test_la_guarda_acepta_respuestas_completas[resumen] PASSED [ 43%]
-tests/test_guarda_esquemas.py::test_la_guarda_acepta_respuestas_completas[regla] PASSED [ 50%]
-tests/test_guarda_esquemas.py::test_la_guarda_rechaza_respuestas_incompletas[explicacion] PASSED [ 56%]
-tests/test_guarda_esquemas.py::test_la_guarda_rechaza_respuestas_incompletas[correccion] PASSED [ 62%]
-tests/test_guarda_esquemas.py::test_la_guarda_rechaza_respuestas_incompletas[alternativas] PASSED [ 68%]
-tests/test_guarda_esquemas.py::test_la_guarda_rechaza_respuestas_incompletas[resumen] PASSED [ 75%]
-tests/test_guarda_esquemas.py::test_la_guarda_rechaza_respuestas_incompletas[regla] PASSED [ 81%]
-tests/test_guarda_esquemas.py::test_la_guarda_rechaza_tipos_desconocidos PASSED [ 87%]
-tests/test_guarda_esquemas.py::test_middleware_intercepta_respuesta_invalida_y_retorna_500 PASSED [ 93%]
+tests/test_guarda_esquemas.py::test_auditoria_encuentra_las_cinco_rutas_de_ia PASSED [  5%]
+tests/test_guarda_esquemas.py::test_falla_si_aparece_una_nueva_ruta_de_ia_sin_esquema PASSED [ 11%]
+tests/test_guarda_esquemas.py::test_todos_los_esquemas_registrados_existen_en_disco_y_son_draft202012 PASSED [ 16%]
+tests/test_guarda_esquemas.py::test_la_guarda_acepta_respuestas_completas[explicacion] PASSED [ 22%]
+tests/test_guarda_esquemas.py::test_la_guarda_acepta_respuestas_completas[correccion] PASSED [ 27%]
+tests/test_guarda_esquemas.py::test_la_guarda_acepta_respuestas_completas[alternativas] PASSED [ 33%]
+tests/test_guarda_esquemas.py::test_la_guarda_acepta_respuestas_completas[resumen] PASSED [ 38%]
+tests/test_guarda_esquemas.py::test_la_guarda_acepta_respuestas_completas[regla] PASSED [ 44%]
+tests/test_guarda_esquemas.py::test_la_guarda_rechaza_respuestas_incompletas[explicacion] PASSED [ 50%]
+tests/test_guarda_esquemas.py::test_la_guarda_rechaza_respuestas_incompletas[correccion] PASSED [ 55%]
+tests/test_guarda_esquemas.py::test_la_guarda_rechaza_respuestas_incompletas[alternativas] PASSED [ 61%]
+tests/test_guarda_esquemas.py::test_la_guarda_rechaza_respuestas_incompletas[resumen] PASSED [ 66%]
+tests/test_guarda_esquemas.py::test_la_guarda_rechaza_respuestas_incompletas[regla] PASSED [ 72%]
+tests/test_guarda_esquemas.py::test_la_guarda_rechaza_tipos_desconocidos PASSED [ 77%]
+tests/test_guarda_esquemas.py::test_middleware_intercepta_respuesta_invalida_y_retorna_500 PASSED [ 83%]
+tests/test_guarda_esquemas.py::test_el_error_crudo_del_validador_no_se_fuga_al_cliente PASSED [ 88%]
+tests/test_guarda_esquemas.py::test_middleware_cubre_rutas_get_si_se_registran PASSED [ 94%]
 tests/test_guarda_esquemas.py::test_control_rojo_falla_si_se_quita_la_validacion_de_una_ruta PASSED [100%]
 
-======================== 16 passed, 1 warning in 0.12s ========================
+======================== 18 passed, 1 warning in 0.25s ========================
 ```
 
 ### 4.2 Verificación de no-regresión con todas las rutas de la API
@@ -131,4 +140,6 @@ Se corrieron todas las pruebas de rutas de IA (`correccion`, `agente`/`resumen`,
 - [x] Prueba de control rojo documentada (A15.2).
 - [x] Actualización de `archivos_omitidos` con «o numeración» (A15.3).
 - [x] Sin modificaciones a esquemas existentes.
-- [x] 100% pruebas en verde.
+- [x] Error 500 con texto fijo seguro («La respuesta de la IA no cumplió el formato esperado.») y registro del detalle en log.
+- [x] Cobertura de métodos GET y POST en el middleware.
+- [x] 100% pruebas en verde (18 pruebas en `test_guarda_esquemas.py`).
