@@ -1,16 +1,18 @@
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 
-// Tipo de problema de un hallazgo (SP5-A05, RF-25): buenas prácticas (RF-07 a RF-12) o seguridad
-// (RF-13 a RF-16). La API todavía no devuelve `eje` en GET …/analisis/ultimo, así que se deduce del
-// `rf`; si `eje` llega, manda él. El esquema admite «buenas prácticas» y «buenas_prácticas».
+// Tipo de problema de un hallazgo (SP5-A05, RF-25): buenas prácticas (RF-07 a RF-12), seguridad
+// (RF-13 a RF-16) u optimización (RF-18, SP7-A18). La API todavía no devuelve `eje` en
+// GET …/analisis/ultimo, así que se deduce del `rf`; si `eje` llega, manda él. El esquema admite
+// «buenas prácticas» y «buenas_prácticas», y «optimización», «optimizacion» y «Optimización» (v0.7).
 
-export type TipoProblema = "buenas-practicas" | "seguridad";
+export type TipoProblema = "buenas-practicas" | "seguridad" | "optimizacion";
 
-export const TIPOS_PROBLEMA: TipoProblema[] = ["buenas-practicas", "seguridad"];
+export const TIPOS_PROBLEMA: TipoProblema[] = ["buenas-practicas", "seguridad", "optimizacion"];
 
 export const ETIQUETA_TIPO: Record<TipoProblema, string> = {
   "buenas-practicas": "Buenas prácticas",
   seguridad: "Seguridad",
+  optimizacion: "Optimización",
 };
 
 /** Nombre corto de cada RF (requerimientos del Sprint 1); lo comparte el catálogo de SP5-A33.2. */
@@ -25,6 +27,7 @@ export const NOMBRE_RF: Record<string, string> = {
   "RF-14": "Inyección SQL",
   "RF-15": "Secretos en el código",
   "RF-16": "Deserialización y funciones inseguras",
+  "RF-18": "Patrones ineficientes",
 };
 
 function numeroRf(rf: string): number | null {
@@ -36,8 +39,13 @@ function numeroRf(rf: string): number | null {
 export function tipoDe(h: Pick<Hallazgo, "rf" | "eje">): TipoProblema {
   if (h.eje === "seguridad") return "seguridad";
   if (h.eje === "buenas prácticas" || h.eje === "buenas_prácticas") return "buenas-practicas";
+  if (h.eje === "optimización" || h.eje === "optimizacion" || h.eje === "Optimización") {
+    return "optimizacion";
+  }
   const n = numeroRf(h.rf);
-  return n !== null && n >= 13 && n <= 16 ? "seguridad" : "buenas-practicas";
+  if (n !== null && n >= 13 && n <= 16) return "seguridad";
+  if (n === 18) return "optimizacion";
+  return "buenas-practicas";
 }
 
 /** «RF-14 Inyección SQL»; si el RF no está en la tabla, solo su id. */
@@ -53,7 +61,7 @@ export type ConteoTipo = {
 
 /**
  * Conteo por tipo y por RF calculado sobre la misma lista que se muestra: así los números
- * siempre coinciden con los renglones (RF-25). Los dos tipos aparecen aunque tengan 0.
+ * siempre coinciden con los renglones (RF-25). Los tres tipos aparecen aunque tengan 0.
  */
 export function contarPorTipo(hallazgos: Pick<Hallazgo, "rf" | "eje">[]): ConteoTipo[] {
   return TIPOS_PROBLEMA.map((tipo) => {
