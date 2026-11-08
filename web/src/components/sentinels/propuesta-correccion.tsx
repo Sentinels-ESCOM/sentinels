@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { CircleHelp } from "lucide-react";
 import { BadgeIa } from "@/components/sentinels/badge-ia";
 import { BloqueCodigo } from "@/components/sentinels/bloque-codigo";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { PorQueFunciona } from "@/components/sentinels/por-que-funciona";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -229,17 +229,24 @@ function AlternativaContenido({
   alternativa: Alternativa;
   respuesta: RespuestaAlternativas;
 }) {
+  // En teléfono el orden es el cambio, la evidencia y al final la explicación del modelo (diseño
+  // sp07 § Teléfono); en laptop la evidencia ocupa la columna derecha (SP7-A17).
   return (
     <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <section className="grid min-w-0 gap-3" aria-labelledby={`cambio-${alternativa.id}`}>
+      <section className="grid min-w-0 content-start gap-3" aria-labelledby={`cambio-${alternativa.id}`}>
         <h3 id={`cambio-${alternativa.id}`} className="text-h3 font-semibold text-texto">El cambio</h3>
         <BloqueCodigo
           diff={lineasDiff(alternativa.diff)}
           etiqueta={`Diff de ${alternativa.id}; no se aplica al proyecto`}
           className="max-h-72 max-w-full"
         />
-        <ExplicacionIa alternativa={alternativa} respuesta={respuesta} />
       </section>
+      <div className="min-w-0 md:col-start-2 md:row-span-2 md:row-start-1">
+        <PorQueFunciona alternativa={alternativa} pruebas={respuesta.pruebas} />
+      </div>
+      <div className="min-w-0 self-start md:col-start-1 md:row-start-2">
+        <ExplicacionIa alternativa={alternativa} respuesta={respuesta} />
+      </div>
       <p className="self-end text-meta text-texto-secundario md:col-start-2">
         Las propuestas solo se muestran; no se aplican a tu proyecto.
       </p>
@@ -265,12 +272,14 @@ export function AlternativasPanel({
   const alternativaActiva = estado.tipo === "exito"
     ? estado.respuesta.alternativas.find((alternativa) => alternativa.id === activa) ?? estado.respuesta.alternativas[0]
     : null;
-  const todasRompen = estado.tipo === "exito" &&
-    estado.respuesta.alternativas.length > 0 &&
+  // N3 (S029-P4.1): el aviso solo cuando hay 2 o más y TODAS rompen; con «no se pudo validar»
+  // queda la franja gris de la evidencia activa, y con una sola, «Por qué hay una sola».
+  const cuantas = estado.tipo === "exito" ? estado.respuesta.alternativas.length : 0;
+  const todasRompen = estado.tipo === "exito" && cuantas >= 2 &&
     estado.respuesta.alternativas.every((alternativa) => alternativa.validacion.estado === "rompe");
-  const noValidadas = estado.tipo === "exito"
-    ? estado.respuesta.alternativas.filter((alternativa) => alternativa.validacion.estado === "no se pudo validar")
-    : [];
+  const textoRompen = cuantas === 1
+    ? "La alternativa rompe al menos una prueba."
+    : `Las ${cuantas} alternativas rompen al menos una prueba.`;
 
   return (
     <>
@@ -300,24 +309,10 @@ export function AlternativasPanel({
             <Alert estado="aviso">
               <AlertDescription>
                 <strong>Ninguna alternativa conserva el comportamiento</strong>
-                <p>Las {estado.respuesta.alternativas.length} alternativas rompen al menos una prueba. Revisa los cambios con cuidado o corrige el hallazgo a mano.</p>
+                <p>{textoRompen} Revisa los cambios con cuidado o corrige el hallazgo a mano.</p>
               </AlertDescription>
             </Alert>
           ) : null}
-          {noValidadas.map((alternativa, indice) => (
-            <Alert
-              key={alternativa.id}
-              estado="info"
-              aria-label={`Validación no disponible: ${nombreAlternativa(alternativa, indice)}`}
-              className="border-borde bg-superficie-suave [&>svg]:text-texto-terciario"
-            >
-              <CircleHelp aria-hidden="true" />
-              <AlertTitle>No se pudo validar</AlertTitle>
-              {alternativa.validacion.motivo !== null ? (
-                <AlertDescription>{alternativa.validacion.motivo}</AlertDescription>
-              ) : null}
-            </Alert>
-          ))}
           <Comparacion respuesta={estado.respuesta} activa={alternativaActiva.id} seleccionar={onActivaChange} />
           <Tabs value={alternativaActiva.id} onValueChange={onActivaChange}>
             <TabsList className="overflow-x-auto">

@@ -1,0 +1,1 @@
+{"hallazgo":"append en bucle convertible a comprensión","correcta":"comprensión con la misma condición","saboteada":"comprensión eficiente pero elimina el cero","alternativas_razonables":2,"alternativas":["comprensión de lista","map/filter si se prioriza composición"],"con_correcta":"conserva","con_saboteada":"rompe"}

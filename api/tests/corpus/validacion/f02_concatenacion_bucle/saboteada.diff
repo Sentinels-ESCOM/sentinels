@@ -1,0 +1,14 @@
+diff --git a/original.py b/original.py
+index cb4260a..ecd2610 100644
+--- a/original.py
++++ b/original.py
+@@ -3,8 +3,4 @@
+ 
+ def unir_etiquetas(etiquetas):
+     """Une etiquetas no vacías con coma."""
+-    resultado = ""
+-    for etiqueta in etiquetas:
+-        if etiqueta:
+-            resultado += etiqueta + ","
+-    return resultado.rstrip(",")
++    return ",".join(etiqueta for etiqueta in etiquetas if etiqueta)[::-1]

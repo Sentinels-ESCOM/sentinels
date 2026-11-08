@@ -12,6 +12,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BotonBorrarProyecto } from '@/components/boton-borrar-proyecto';
 import { PaginaApp } from '@/components/sentinels/pagina-app';
+import { esperarServidor, TEXTO_DESPERTANDO } from '@/lib/servidor-dormido';
 
 interface Proyecto {
   id: string;
@@ -68,6 +69,8 @@ export default function ProyectosPage() {
   const [busqueda, setBusqueda] = useState('');
   const [ultimos, setUltimos] = useState<Record<string, UltimoAnalisis>>({});
   const [cargando, setCargando] = useState<boolean>(true);
+  // SP7-A21: pasaron 5 s sin respuesta; el servidor de Render probablemente está dormido
+  const [despertando, setDespertando] = useState<boolean>(false);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [guardando, setGuardando] = useState<boolean>(false);
@@ -87,9 +90,13 @@ export default function ProyectosPage() {
 
   const cargarProyectos = useCallback(async () => {
     setCargando(true);
+    setDespertando(false);
     setErrorCarga(null);
     try {
-      const data = (await apiJson('/proyectos')) as RespuestaProyectos | Proyecto[];
+      // A los 5 s avisa que el servidor despierta; a los 90 s se rinde con «Reintentar»
+      const data = (await esperarServidor((signal) => apiJson('/proyectos', { signal }), {
+        alTardar: () => setDespertando(true),
+      })) as RespuestaProyectos | Proyecto[];
       let lista: Proyecto[] = [];
       if (Array.isArray(data)) {
         lista = data;
@@ -104,6 +111,7 @@ export default function ProyectosPage() {
       setErrorCarga(err instanceof Error ? err.message : 'No se pudieron cargar los proyectos');
     } finally {
       setCargando(false);
+      setDespertando(false);
     }
   }, [cargarUltimos]);
 
@@ -182,7 +190,12 @@ export default function ProyectosPage() {
 
         {/* Listado de proyectos */}
         {cargando ? (
-          <div className="grid gap-4" role="status" aria-label="Cargando proyectos">
+          <div className="grid gap-4" role="status" aria-label="Cargando proyectos" aria-live="polite">
+            {despertando ? (
+              <Alert estado="info">
+                <AlertDescription>{TEXTO_DESPERTANDO}</AlertDescription>
+              </Alert>
+            ) : null}
             {[1, 2, 3].map((i) => (
               <Card
                 key={i}

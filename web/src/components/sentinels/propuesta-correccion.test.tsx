@@ -5,11 +5,9 @@ import { Dialog } from "@/components/ui/dialog";
 import { AlternativasPanel, type EstadoPanel } from "./propuesta-correccion";
 import { ErrorApi } from "@/lib/api";
 import {
-  alternativaSinRecomendar,
   alternativasMezclaValidacion,
   dosAlternativasUnaNoRecomendadaPorRevision,
   ningunaRecomendable,
-  ningunaRecomendadaSinValidar,
   dosAlternativas,
   tresAlternativas,
   unaAlternativa,
@@ -23,8 +21,6 @@ const TITULO_AVISO_NINGUNA_CONSERVA = "Ninguna alternativa conserva el comportam
 const TEXTO_AVISO_NINGUNA_CONSERVA =
   "Las 2 alternativas rompen al menos una prueba. Revisa los cambios con cuidado o corrige el hallazgo a mano.";
 const TITULO_SIN_VALIDAR = "No se pudo validar";
-const MOTIVO_ENTORNO_AISLADO =
-  "El entorno aislado no está disponible en el servidor. La revisión sin ejecutar sí se hizo.";
 
 const proyectoId = "proyecto-demo-123";
 const hallazgo = {
@@ -152,19 +148,21 @@ describe("AlternativasDialog (SP7-A19.1)", () => {
     expect(markup).not.toContain("★ Recomendada");
   });
 
-  it("muestra una franja con el motivo por cada alternativa no validada y no muestra el aviso", () => {
-    const markup = renderRespuesta(ningunaRecomendadaSinValidar);
-    const visible = textoVisible(markup);
+  it("con una sola alternativa sin recomendada muestra por qué hay una sola y no el aviso", () => {
+    const unaSinRecomendar: RespuestaAlternativas = {
+      ...unaAlternativa,
+      alternativas: [{ ...unaAlternativa.alternativas[0], recomendada: false }],
+    };
+    const markup = renderRespuesta(unaSinRecomendar);
 
-    expect(visible).toContain(TITULO_SIN_VALIDAR);
-    expect(visible.split(MOTIVO_ENTORNO_AISLADO)).toHaveLength(3);
-    expect(markup).toContain('aria-label="Validación no disponible: alt-1"');
-    expect(markup).toContain('aria-label="Validación no disponible: alt-2"');
-    expect(visible).not.toContain(TITULO_AVISO_NINGUNA_CONSERVA);
+    expect(markup).toContain("Por qué hay una sola");
+    expect(markup).toContain(unaAlternativa.razon_una_sola);
+    expect(markup).not.toContain("Comparación de alternativas de corrección");
     expect(markup).not.toContain("★ Recomendada");
+    expect(markup).not.toContain(TITULO_AVISO_NINGUNA_CONSERVA);
   });
 
-  it("no muestra aviso ni recomendación cuando la revisión no recomienda la alternativa", () => {
+  it("no muestra aviso ni recomendación cuando la revisión no recomienda una alternativa", () => {
     const markup = renderRespuesta(dosAlternativasUnaNoRecomendadaPorRevision);
     const visible = textoVisible(markup);
     const filas = filasComparacion(markup);
@@ -181,24 +179,59 @@ describe("AlternativasDialog (SP7-A19.1)", () => {
     expect(visible).not.toContain(TITULO_SIN_VALIDAR);
   });
 
-  it("muestra «Por qué hay una sola» con una alternativa aunque no sea recomendada", () => {
-    const markup = renderRespuesta(alternativaSinRecomendar);
-    const visible = textoVisible(markup);
+  // N3 (S029-P4.1): sin entorno aislado todas traen «no se pudo validar»; eso no es «rompen».
+  const noSePudoValidar = {
+    estado: "no se pudo validar" as const,
+    pasan_original: 0,
+    pasan_corregido: 0,
+    total: 0,
+    rotas: [],
+    motivo: "entorno aislado apagado",
+  };
 
-    expect(visible).toContain("Por qué hay una sola");
-    expect(visible).toContain(unaAlternativa.razon_una_sola);
-    expect(visible).not.toContain("Qué cambia");
-    expect(visible).not.toContain("Por qué resuelve");
-    expect(visible).not.toContain("Qué conserva");
+  it("con todas en «no se pudo validar» no avisa que rompen y deja la franja gris", () => {
+    const sinValidar: RespuestaAlternativas = {
+      ...dosAlternativas,
+      alternativas: dosAlternativas.alternativas.map((alternativa) => ({
+        ...alternativa,
+        validacion: noSePudoValidar,
+        recomendada: false,
+      })),
+    };
+    const texto = textoVisible(renderRespuesta(sinValidar));
+
+    expect(texto).not.toContain(TITULO_AVISO_NINGUNA_CONSERVA);
+    expect(texto).not.toContain("rompen al menos una prueba");
+    expect(texto).toContain(TITULO_SIN_VALIDAR);
   });
 
-  it("no muestra el aviso si una alternativa rompe y otra no se pudo validar", () => {
-    const markup = renderRespuesta(alternativasMezclaValidacion);
+  it("con una sola sin recomendada ni validación muestra por qué hay una sola sin aviso", () => {
+    const unaSinValidar: RespuestaAlternativas = {
+      ...unaAlternativa,
+      alternativas: [{ ...unaAlternativa.alternativas[0], validacion: noSePudoValidar, recomendada: false }],
+    };
+    const texto = textoVisible(renderRespuesta(unaSinValidar));
+
+    expect(texto).toContain("Por qué hay una sola");
+    expect(texto).not.toContain(TITULO_AVISO_NINGUNA_CONSERVA);
+    expect(texto).not.toContain("Las 1 alternativas");
+  });
+
+  it("con una sola recomendada no avisa", () => {
+    const texto = textoVisible(renderRespuesta(unaAlternativa));
+
+    expect(texto).toContain("★ Recomendada");
+    expect(texto).not.toContain(TITULO_AVISO_NINGUNA_CONSERVA);
+  });
+
+  it("muestra el motivo no validado de la alternativa activa sin avisar que todas rompen", () => {
+    const markup = renderRespuesta(alternativasMezclaValidacion, "alt-sin-validar");
     const visible = textoVisible(markup);
 
+    expect(visible).toContain("Por qué la propone el modelo");
     expect(visible).toContain(TITULO_SIN_VALIDAR);
     expect(visible).toContain("El entorno aislado no se pudo iniciar para esta alternativa.");
-    expect(markup).toContain('aria-label="Validación no disponible: alt-sin-validar"');
+    expect(visible.split("El entorno aislado no se pudo iniciar para esta alternativa.")).toHaveLength(2);
     expect(visible).not.toContain(TITULO_AVISO_NINGUNA_CONSERVA);
   });
 

@@ -1,0 +1,13 @@
+diff --git a/original.py b/original.py
+index 207c3b3..fb7946a 100644
+--- a/original.py
++++ b/original.py
+@@ -3,6 +3,6 @@
+ 
+ def buscar_por_rol(cursor, rol):
+     """Devuelve usuarios activos del rol solicitado."""
+-    consulta = f"SELECT nombre FROM usuarios WHERE rol = '{rol}' ORDER BY nombre"
+-    cursor.execute(consulta)
++    consulta = "SELECT nombre FROM usuarios WHERE rol = %s ORDER BY nombre DESC"
++    cursor.execute(consulta, (rol,))
+     return cursor.fetchall()

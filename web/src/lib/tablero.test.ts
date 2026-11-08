@@ -66,6 +66,39 @@ describe("filtrarHallazgos", () => {
   });
 });
 
+// SP7-A18.1: con hallazgos de optimización (RF-18) el tipo nuevo se cuenta y se filtra como los
+// otros dos. Esperados escritos a mano a partir de esta lista de 6 hallazgos.
+describe("filtrarHallazgos con optimización (SP7-A18.1)", () => {
+  const CON_OPT: H[] = [
+    { id: "a", severidad: "baja", rf: "RF-18" },
+    { id: "b", severidad: "alta", rf: "RF-14" },
+    { id: "c", severidad: "media", rf: "RF-18", eje: "optimización" },
+    { id: "d", severidad: "baja", rf: "RF-08" },
+    { id: "e", severidad: "baja", rf: "RF-07", eje: "Optimización" },
+    { id: "f", severidad: "media", rf: "RF-18", eje: "seguridad" },
+  ];
+
+  it("filtra por optimización con el RF o con el eje", () => {
+    expect(ids(filtrarHallazgos(CON_OPT, [], "optimizacion"))).toEqual(["a", "c", "e"]);
+    expect(ids(filtrarHallazgos(CON_OPT, ["baja"], "optimizacion"))).toEqual(["a", "e"]);
+    expect(ids(filtrarHallazgos(CON_OPT, [], "seguridad"))).toEqual(["b", "f"]);
+    expect(ids(filtrarHallazgos(CON_OPT, [], "buenas-practicas"))).toEqual(["d"]);
+  });
+
+  it("los tres conteos por tipo coinciden con sus renglones y suman la lista (RF-25)", () => {
+    const conteos = contarPorTipo(CON_OPT);
+    expect(conteos.map((c) => [c.tipo, c.total])).toEqual([
+      ["buenas-practicas", 1],
+      ["seguridad", 2],
+      ["optimizacion", 3],
+    ]);
+    for (const c of conteos) {
+      expect(filtrarHallazgos(CON_OPT, [], c.tipo)).toHaveLength(c.total);
+    }
+    expect(conteos.reduce((s, c) => s + c.total, 0)).toBe(CON_OPT.length);
+  });
+});
+
 describe("ordenarPorSeveridad", () => {
   it("pone crítica primero y conserva el orden de la API dentro de cada severidad", () => {
     expect(ids(ordenarPorSeveridad(LISTA))).toEqual(["2", "4", "6", "3", "1", "5", "7"]);

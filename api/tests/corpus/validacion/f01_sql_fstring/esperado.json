@@ -1,0 +1,1 @@
+{"hallazgo":"SQL construido con f-string","correcta":"consulta parametrizada; conserva el orden ascendente","saboteada":"consulta parametrizada pero invierte el orden","alternativas_razonables":2,"alternativas":["marcador %s del controlador","marcador nombrado del controlador"],"con_correcta":"conserva","con_saboteada":"rompe"}
