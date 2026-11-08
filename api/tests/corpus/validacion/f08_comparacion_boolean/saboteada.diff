@@ -1,6 +1,10 @@
+diff --git a/original.py b/original.py
+index 68b7a01..27a23bf 100644
 --- a/original.py
 +++ b/original.py
-@@ -5,4 +5,4 @@
+@@ -3,6 +3,6 @@
+ 
+ def puede_publicar(es_autor, tiene_borrador):
      """Indica si el autor puede publicar su borrador."""
 -    if es_autor == True and tiene_borrador == True:
 +    if es_autor or tiene_borrador:
