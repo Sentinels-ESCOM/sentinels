@@ -157,6 +157,7 @@ async def resumir_analisis(
         agente = AgenteDiagnostico(
             proveedor=proveedor,
             analisis_id=analisis_id,
+            proyecto_id=proyecto_id,
             hallazgos=hallazgos,
             contexto=contexto,
             leer_archivo=leer_archivo,
