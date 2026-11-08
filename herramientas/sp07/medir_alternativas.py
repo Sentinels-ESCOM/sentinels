@@ -106,8 +106,12 @@ def limpiar(texto: str) -> str:
     return _PATRON_LLAVE.sub("[llave]", texto)[:200]
 
 
+class TopeDeLlamadas(RuntimeError):
+    """Se pidió una llamada más allá de MAX_LLAMADAS en la corrida."""
+
+
 class ProveedorContado:
-    """Envuelve al proveedor: cuenta llamadas, mide el tiempo y corta en MAX_LLAMADAS."""
+    """Envuelve al proveedor: cuenta las llamadas de toda la corrida y corta en MAX_LLAMADAS."""
 
     def __init__(self, proveedor: Any) -> None:
         self._proveedor = proveedor
@@ -119,7 +123,7 @@ class ProveedorContado:
 
     async def generate_alternatives(self, request: Any, max_output_tokens: int) -> Any:
         if self.llamadas >= MAX_LLAMADAS:
-            raise RuntimeError(f"tope de {MAX_LLAMADAS} llamadas alcanzado; no se llama otra vez")
+            raise TopeDeLlamadas(f"tope de {MAX_LLAMADAS} llamadas alcanzado; no se llama otra vez")
         self.llamadas += 1
         inicio = time.perf_counter()
         try:
@@ -183,8 +187,13 @@ def preparar_casos() -> list[dict[str, Any]]:
 
 async def correr(proveedor: ProveedorContado, casos: list[dict[str, Any]]) -> None:
     from app.ia.contracts import CorrectionRequest
+    from app.ia.provider import ProviderUnavailableError
     from app.ia.service_alternativas import AlternativesService
 
+    # Solo una falla del proveedor (HTTP 429, 5xx, 401/403, red) o el tope detienen la corrida;
+    # una respuesta fuera de contrato (AlternativasInvalida, ResponseValidationError) se anota y
+    # se sigue con el caso siguiente (S030-P2).
+    fallas_que_detienen = (ProviderUnavailableError, TimeoutError, TopeDeLlamadas)
     servicio = AlternativesService(proveedor)
     detenido = False
     for caso in casos:
@@ -204,9 +213,11 @@ async def correr(proveedor: ProveedorContado, casos: list[dict[str, Any]]) -> No
         antes = len(proveedor.segundos)
         try:
             resultado = await servicio.propose_alternatives(solicitud, caso["archivos"], hallazgo)
-        except Exception as error:  # se anota y se para: sin reintentos
+        except fallas_que_detienen as error:  # se anota y se para: sin reintentos
             caso["error"] = f"{type(error).__name__}: {limpiar(str(error))}"
             detenido = True
+        except Exception as error:  # fuera de contrato: se anota y se sigue
+            caso["error"] = f"sin respuesta válida: {type(error).__name__}: {limpiar(str(error))}"
         else:
             caso["respuesta"] = resultado.respuesta
         caso["segundos"] = sum(proveedor.segundos[antes:])
