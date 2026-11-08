@@ -14,12 +14,21 @@ describe("tipoDe", () => {
     expect(tipoDe({ rf: "RF-14", eje: "buenas prácticas" })).toBe("buenas-practicas");
     expect(tipoDe({ rf: "RF-14", eje: "buenas_prácticas" })).toBe("buenas-practicas");
   });
+
+  it("RF-18 es optimización, por su RF y por el eje en sus tres grafías (SP7-A18)", () => {
+    expect(tipoDe({ rf: "RF-18" })).toBe("optimizacion");
+    expect(tipoDe({ rf: "RF-07", eje: "optimización" })).toBe("optimizacion");
+    expect(tipoDe({ rf: "RF-07", eje: "optimizacion" })).toBe("optimizacion");
+    expect(tipoDe({ rf: "RF-07", eje: "Optimización" })).toBe("optimizacion");
+    expect(tipoDe({ rf: "RF-18", eje: "seguridad" })).toBe("seguridad");
+  });
 });
 
 describe("nombreRf", () => {
   it("antepone el id al nombre corto", () => {
     expect(nombreRf("RF-14")).toBe("RF-14 Inyección SQL");
     expect(nombreRf("RF-15")).toBe("RF-15 Secretos en el código");
+    expect(nombreRf("RF-18")).toBe("RF-18 Patrones ineficientes");
   });
 
   it("deja solo el id si el RF no tiene nombre", () => {
@@ -35,10 +44,12 @@ describe("contarPorTipo", () => {
     { rf: "RF-14" },
     { rf: "RF-15" },
     { rf: "RF-14" },
+    { rf: "RF-18" },
+    { rf: "RF-09", eje: "optimización" as const },
   ];
 
   it("cuenta por tipo y por RF, y los totales suman los renglones de la lista", () => {
-    const [bp, seg] = contarPorTipo(lista);
+    const [bp, seg, opt] = contarPorTipo(lista);
     expect(bp).toEqual({
       tipo: "buenas-practicas",
       total: 3,
@@ -55,13 +66,22 @@ describe("contarPorTipo", () => {
         { rf: "RF-15", total: 1 },
       ],
     });
-    expect(bp.total + seg.total).toBe(6);
+    expect(opt).toEqual({
+      tipo: "optimizacion",
+      total: 2,
+      porRf: [
+        { rf: "RF-09", total: 1 },
+        { rf: "RF-18", total: 1 },
+      ],
+    });
+    expect(bp.total + seg.total + opt.total).toBe(8);
   });
 
-  it("muestra los dos tipos aunque no haya hallazgos", () => {
+  it("muestra los tres tipos aunque no haya hallazgos", () => {
     expect(contarPorTipo([])).toEqual([
       { tipo: "buenas-practicas", total: 0, porRf: [] },
       { tipo: "seguridad", total: 0, porRf: [] },
+      { tipo: "optimizacion", total: 0, porRf: [] },
     ]);
   });
 });
