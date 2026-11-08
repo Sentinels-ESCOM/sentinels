@@ -17,6 +17,8 @@ Jorge, PR #291, porque la sección vive dentro de su vista)
 - `web/src/lib/__fixtures__/alternativas.ts` (de A16: datos de «conserva», «rompe» y «sin entorno aislado», y los
   datos largos de la prueba de desbordamiento con archivo de pruebas y nombres largos)
 - `docs/insumos/sprint-07/valois-por-que-funciona-s7.md` (este informe)
+- `docs/insumos/sprint-07/A-17.jpg` (captura de `npm test` y `npm run lint`)
+- `docs/insumos/sprint-07/a-17-1.jpg` (captura de `npm run build`)
 
 ---
 
@@ -79,8 +81,16 @@ rompe dos).
 | `npm run lint` | sin errores | sin errores |
 | `npx tsc --noEmit` | sin errores | sin errores |
 | Colores crudos y `dark:` en `por-que-funciona.tsx` | — | ninguno (solo tokens) |
-| `npm run build` | — | **No se pudo correr en la computadora del autor**: falla al descargar IBM Plex de Google Fonts (red de Node en esa máquina). Se confirma con la CI del PR. |
-| Prueba de desbordamiento (`npx playwright test`, 390/768/1366/1600 px) | — | **No se pudo correr en la computadora del autor**: necesita `npm run build`. Los datos largos ahora incluyen un archivo de pruebas con líneas largas y una alternativa que rompe pruebas de nombre largo. Se confirma con la CI del PR. |
+| `npm run build` | — | **Compila sin errores**: 16 rutas (captura abajo) |
+| Prueba de desbordamiento (`npx playwright test`, 390/768/1366/1600 px) | — | Se confirma con la CI del PR. Los datos largos ahora incluyen un archivo de pruebas con líneas largas y una alternativa que rompe pruebas de nombre largo. |
+
+Salida de `npm test` y `npm run lint` en la computadora del autor:
+
+![vitest: 22 archivos y 230 pruebas en verde; eslint sin errores](A-17.jpg)
+
+Salida de `npm run build`:
+
+![next build: compila las 16 rutas sin errores](a-17-1.jpg)
 
 ## 5. Diferencias con el diseño (preguntadas a Luis por escrito, regla 10)
 
@@ -107,15 +117,6 @@ con el original, también aparece como rota.
 
 **Pendiente: las capturas se toman hasta el despliegue de la web en Vercel.**
 
-Por qué no se pueden antes del corte (regla 8):
-
-- La vista de alternativas (A16, PR #291) y esta sección todavía no están en `develop` ni desplegadas.
-- Render no ejecuta Docker, así que en Vercel toda alternativa va a mostrar «No se pudo validar» (A17.3). Las capturas de
-  «conserva» y «rompe» necesitan la validación de Mau (SP7-A12, `feat/nucleo/validacion`, sin integrar) corriendo con el
-  entorno aislado en la computadora de Sergio.
-
-Cuando estén, aquí van:
-
 - Captura en Vercel, en **claro** y en **oscuro**, de «¿Por qué funciona?» sin entorno aislado, junto a la imagen
   `design/pantallas/sp07/imagenes/estados-alternativas.png`.
 - Captura en la computadora de Sergio con el entorno aislado encendido: una alternativa que conserva y una que rompe,
@@ -129,6 +130,7 @@ Cuando estén, aquí van:
 - [x] Resultado, cifras de original y corrección, rotas con su nombre y archivo de pruebas desplegable (A17.2).
 - [x] Sin entorno aislado: «No se pudo validar» con su razón y ningún número (A17.3).
 - [x] 230 pruebas en verde, lint y tipos sin errores, sin colores crudos ni `dark:`.
-- [ ] `npm run build` y la prueba de desbordamiento confirmados en la CI del PR.
+- [x] `npm run build` sin errores (captura `a-17-1.jpg`).
+- [ ] Prueba de desbordamiento confirmada en la CI del PR.
 - [x] Decisión de Luis sobre «descartadas» y la lista de pruebas aplicada (§5); lo completo queda para el Sprint 8 (v0.8).
 - [ ] Capturas en claro y en oscuro (A17.4): hasta el despliegue.
