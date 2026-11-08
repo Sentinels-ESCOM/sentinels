@@ -273,7 +273,7 @@ export function AlternativasPanel({
     ? estado.respuesta.alternativas.find((alternativa) => alternativa.id === activa) ?? estado.respuesta.alternativas[0]
     : null;
   // N3 (S029-P4.1): el aviso solo cuando hay 2 o más y TODAS rompen; con «no se pudo validar»
-  // queda la franja gris de cada una, y con una sola, «Por qué hay una sola».
+  // queda la franja gris de la evidencia activa, y con una sola, «Por qué hay una sola».
   const cuantas = estado.tipo === "exito" ? estado.respuesta.alternativas.length : 0;
   const todasRompen = estado.tipo === "exito" && cuantas >= 2 &&
     estado.respuesta.alternativas.every((alternativa) => alternativa.validacion.estado === "rompe");
