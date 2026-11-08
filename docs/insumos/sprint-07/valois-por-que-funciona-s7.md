@@ -19,6 +19,7 @@ Jorge, PR #291, porque la sección vive dentro de su vista)
 - `docs/insumos/sprint-07/valois-por-que-funciona-s7.md` (este informe)
 - `docs/insumos/sprint-07/A-17.jpg` (captura de `npm test` y `npm run lint`)
 - `docs/insumos/sprint-07/a-17-1.jpg` (captura de `npm run build`)
+- `docs/insumos/sprint-07/a-17-2.jpg` (captura de la prueba de desbordamiento)
 
 ---
 
@@ -82,7 +83,7 @@ rompe dos).
 | `npx tsc --noEmit` | sin errores | sin errores |
 | Colores crudos y `dark:` en `por-que-funciona.tsx` | — | ninguno (solo tokens) |
 | `npm run build` | — | **Compila sin errores**: 16 rutas (captura abajo) |
-| Prueba de desbordamiento (`npx playwright test`, 390/768/1366/1600 px) | — | Se confirma con la CI del PR. Los datos largos ahora incluyen un archivo de pruebas con líneas largas y una alternativa que rompe pruebas de nombre largo. |
+| Prueba de desbordamiento (`npx playwright test`, 390/768/1366/1600 px) | — | **42 pruebas en verde**, incluidas «Alternativas largas» a 390 y 1366 px (captura abajo). Los datos largos ahora incluyen un archivo de pruebas con líneas largas y una alternativa que rompe pruebas de nombre largo. |
 
 Salida de `npm test` y `npm run lint` en la computadora del autor:
 
@@ -91,6 +92,10 @@ Salida de `npm test` y `npm run lint` en la computadora del autor:
 Salida de `npm run build`:
 
 ![next build: compila las 16 rutas sin errores](a-17-1.jpg)
+
+Salida de `npx playwright test` (prueba de desbordamiento):
+
+![playwright: 42 pruebas sin desbordamiento en verde](a-17-2.jpg)
 
 ## 5. Diferencias con el diseño (preguntadas a Luis por escrito, regla 10)
 
@@ -131,6 +136,6 @@ con el original, también aparece como rota.
 - [x] Sin entorno aislado: «No se pudo validar» con su razón y ningún número (A17.3).
 - [x] 230 pruebas en verde, lint y tipos sin errores, sin colores crudos ni `dark:`.
 - [x] `npm run build` sin errores (captura `a-17-1.jpg`).
-- [ ] Prueba de desbordamiento confirmada en la CI del PR.
+- [x] Prueba de desbordamiento: 42 en verde (captura `a-17-2.jpg`).
 - [x] Decisión de Luis sobre «descartadas» y la lista de pruebas aplicada (§5); lo completo queda para el Sprint 8 (v0.8).
 - [ ] Capturas en claro y en oscuro (A17.4): hasta el despliegue.
