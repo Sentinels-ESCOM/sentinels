@@ -2,7 +2,7 @@
 
 ## Estado al cierre del sábado 7-nov
 
-- A01.1 parcial: concatenación en bucle ✓. range(len(x)) pendiente: el corpus de Mariana marca la línea 6 de rf18_range_len.py, pero la guía dice que se marca solo si el índice se usa como x[i]. Pregunta enviada a Mariana y Luis Fernando; el caso queda como xfail hasta que respondan.
+- A01.1 ✓ concatenación en bucle y range(len(x)) cuando el índice se usa como x[i]. El caso de Mariana (rf18_range_len.py, línea 6, sin x[i]) queda xfail porque su esperado contradice la guía; se pidió corregir el corpus.
 - A01.2 ✓ in sobre una lista creada en el archivo dentro de un bucle. El caso de parámetro de Mariana (rf18_in_lista_bucle.py) queda xfail hasta decisión de Mariana y Luis Fernando.
 - A01.3 parcial: caso negativo como prueba propia (test_optimizacion_in.py); el archivo del corpus lo pedimos a Mariana.
 
