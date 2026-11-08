@@ -5,4 +5,4 @@
 - A01.4: no hecha. Sin corpus no hay tabla de detección antes ni después.
 - A01.5 y el resto: no hechas.
 
-Causa: el corpus no llegó antes de las 21:30 del sábado 7. Pendiente desde el jueves 5.
+Estado al 7-nov 18:30: el corpus de Mariana no ha llegado. Pendiente desde el jueves 5.
