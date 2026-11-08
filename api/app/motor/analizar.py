@@ -594,6 +594,12 @@ def _analizar_optimizacion(ruta, contenido, arboles):
                 agregar(sub.lineno, "concatenacion-en-bucle",
                         f"'{sub.target.id}' crece con += dentro de un bucle; "
                         f"junta una lista con ''.join")
+            if (isinstance(sub, ast.Compare) and len(sub.ops) == 1
+                    and isinstance(sub.ops[0], ast.In)
+                    and isinstance(sub.comparators[0], ast.Name)
+                    and tipos.get(sub.comparators[0].id) in ("lista", "lista_vacia")):
+                agregar(sub.lineno, "in-lista-en-bucle",
+                        f"'{sub.comparators[0].id}' es una lista: in la recorre entera en cada vuelta; usa un set")
         if isinstance(bucle, ast.For) and len(bucle.body) == 1:
             st = bucle.body[0]
             if (isinstance(st, ast.Expr) and isinstance(st.value, ast.Call)
