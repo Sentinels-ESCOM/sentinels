@@ -119,6 +119,128 @@ export const ningunaRecomendable = {
   ],
 } satisfies RespuestaAlternativas;
 
+export const ningunaRecomendadaSinValidar = {
+  ...METADATOS,
+  razon_una_sola: null,
+  alternativas: [
+    {
+      ...unaAlternativa.alternativas[0],
+      id: "alt-1",
+      validacion: {
+        estado: "no se pudo validar",
+        pasan_original: 0,
+        pasan_corregido: 0,
+        total: 0,
+        rotas: [],
+        motivo: "El entorno aislado no está disponible en el servidor. La revisión sin ejecutar sí se hizo.",
+      },
+      recomendada: false,
+    },
+    {
+      ...dosAlternativas.alternativas[1],
+      id: "alt-2",
+      validacion: {
+        estado: "no se pudo validar",
+        pasan_original: 0,
+        pasan_corregido: 0,
+        total: 0,
+        rotas: [],
+        motivo: "El entorno aislado no está disponible en el servidor. La revisión sin ejecutar sí se hizo.",
+      },
+      recomendada: false,
+    },
+  ],
+} satisfies RespuestaAlternativas;
+
+export const alternativaSinRecomendar = {
+  ...unaAlternativa,
+  alternativas: [
+    {
+      ...unaAlternativa.alternativas[0],
+      veredicto: {
+        ...unaAlternativa.alternativas[0].veredicto,
+        cumple: false,
+        resumen: "No cumple 2 de 3",
+        criterios: [
+          unaAlternativa.alternativas[0].veredicto.criterios[0],
+          {
+            ...unaAlternativa.alternativas[0].veredicto.criterios[1],
+            cumple: false,
+            detalle: "La regla todavía se activa.",
+          },
+          {
+            ...unaAlternativa.alternativas[0].veredicto.criterios[2],
+            cumple: false,
+            detalle: "La propuesta introduce un hallazgo nuevo.",
+          },
+        ],
+      },
+      recomendada: false,
+    },
+  ],
+} satisfies RespuestaAlternativas;
+
+export const dosAlternativasUnaNoRecomendadaPorRevision = {
+  ...dosAlternativas,
+  alternativas: [
+    dosAlternativas.alternativas[0],
+    {
+      ...dosAlternativas.alternativas[1],
+      veredicto: {
+        ...dosAlternativas.alternativas[1].veredicto,
+        cumple: false,
+        resumen: "No cumple 2 de 3",
+        criterios: [
+          unaAlternativa.alternativas[0].veredicto.criterios[0],
+          {
+            ...unaAlternativa.alternativas[0].veredicto.criterios[1],
+            cumple: false,
+            detalle: "La regla todavía se activa.",
+          },
+          {
+            ...unaAlternativa.alternativas[0].veredicto.criterios[2],
+            cumple: false,
+            detalle: "La propuesta introduce un hallazgo nuevo.",
+          },
+        ],
+      },
+    },
+  ],
+} satisfies RespuestaAlternativas;
+
+export const alternativasMezclaValidacion = {
+  ...METADATOS,
+  razon_una_sola: null,
+  alternativas: [
+    {
+      ...unaAlternativa.alternativas[0],
+      id: "alt-rompe",
+      validacion: {
+        estado: "rompe",
+        pasan_original: 2,
+        pasan_corregido: 1,
+        total: 2,
+        rotas: ["test_conserva_orden"],
+        motivo: null,
+      },
+      recomendada: false,
+    },
+    {
+      ...dosAlternativas.alternativas[1],
+      id: "alt-sin-validar",
+      validacion: {
+        estado: "no se pudo validar",
+        pasan_original: 0,
+        pasan_corregido: 0,
+        total: 0,
+        rotas: [],
+        motivo: "El entorno aislado no se pudo iniciar para esta alternativa.",
+      },
+      recomendada: false,
+    },
+  ],
+} satisfies RespuestaAlternativas;
+
 const diffLargo = [
   "--- modulo-ejemplo.py",
   "+++ modulo-ejemplo.py",
