@@ -1,0 +1,14 @@
+diff --git a/original.py b/original.py
+index 4ee8f06..db40101 100644
+--- a/original.py
++++ b/original.py
+@@ -1,7 +1,8 @@
+ """Acumulador con valor por defecto mutable."""
+ 
+ 
+-def agregar_evento(evento, eventos=[]):
++def agregar_evento(evento, eventos=None):
+     """Agrega un evento y devuelve el acumulado."""
++    eventos = list(eventos) if eventos is not None else []
+     eventos.append(evento)
+     return eventos

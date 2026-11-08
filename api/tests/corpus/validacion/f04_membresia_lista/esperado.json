@@ -1,0 +1,1 @@
+{"hallazgo":"membresía en lista dentro de bucle","correcta":"convierte permitidos a conjunto y conserva el recorrido","saboteada":"usa conjunto pero pierde el orden y repetidos","alternativas_razonables":2,"alternativas":["set local y comprensión","set local y bucle con append"],"con_correcta":"conserva","con_saboteada":"rompe"}

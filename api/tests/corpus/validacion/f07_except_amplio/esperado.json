@@ -1,0 +1,1 @@
+{"hallazgo":"except Exception demasiado amplio","correcta":"captura únicamente ValueError de int","saboteada":"captura el error correcto pero cambia el valor de reserva","alternativas_razonables":1,"alternativas":["except ValueError"],"con_correcta":"conserva","con_saboteada":"rompe"}

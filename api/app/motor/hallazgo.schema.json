@@ -43,16 +43,19 @@
     "rf": {
       "type": "string",
       "pattern": "^RF-[0-9]{2}$",
-      "description": "Requerimiento funcional que cubre la regla: RF-07 a RF-12 (buenas prácticas) o RF-13 a RF-16 (seguridad)."
+      "description": "Requerimiento funcional que cubre la regla: RF-07 a RF-12 (buenas prácticas), RF-13 a RF-16 (seguridad) o RF-18 (optimización)."
     },
     "eje": {
       "type": "string",
       "enum": [
         "buenas prácticas",
         "buenas_prácticas",
-        "seguridad"
+        "seguridad",
+        "optimización",
+        "optimizacion",
+        "Optimización"
       ],
-      "description": "Tipo de problema: «buenas prácticas» (RF-07 a RF-12) o «seguridad» (RF-13 a RF-16). Sprint 5."
+      "description": "Tipo de problema: «buenas prácticas» (RF-07 a RF-12), «seguridad» (RF-13 a RF-16) u «optimización» (RF-18). Sprint 7."
     },
     "severidad": {
       "type": "string",

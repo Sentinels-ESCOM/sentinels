@@ -244,6 +244,8 @@ cuota. Nada se guarda en la base. `aid` tiene que ser un análisis **de ese proy
 | `leer_fragmento(archivo, linea)` | ±3 líneas, con los secretos enmascarados. Un archivo que no es del proyecto o una línea que no existe es un error **para el modelo**, no una excepción. |
 | `leer_contexto` | Los elementos de contexto aceptados, enmascarados, como dato (`contexto_no_confiable`). |
 
+**Citar el contexto (SP7-A09.1):** una regla escrita como `RN-T01: …` (también en viñeta y aunque siga en la línea de abajo) conserva su identificador y su texto completo; cuando el proyecto tiene contexto, cada paso lleva **solo** `contexto_identificadores` (el texto sigue llegando únicamente con `leer_contexto`) y la instrucción `INSTRUCCION_CITAR_CONTEXTO` de `contracts.py` pide nombrar en la razón la regla relacionada por su identificador, sin inventar ninguno. Sin contexto, no va ninguno de los dos (`tests/test_agente_contexto_citable.py`).
+
 **Por qué no ejecuta nada:** ninguna herramienta escribe, importa ni ejecuta; leen datos que la
 ruta ya cargó con el token del usuario. Cualquier otro nombre (`ejecutar`, `exec`, `run`, `shell`…)
 se rechaza: no se ejecuta, cuenta como paso, se le contesta al modelo que no existe y queda en el
@@ -304,3 +306,18 @@ dice cuántas.
 
 Pruebas: `pytest -q tests/test_regla_ahora_ruta.py` (simulado con modos `palabras`, `invalidas`,
 `esquema_roto`). `GeminiProvider.generate_rule_matches` **no se ha probado contra el modelo real**.
+
+## Alternativas (RF-35)
+
+`POST /proyectos/{id}/hallazgos/{hid}/alternativas` (`rutas/alternativas.py`, `service_alternativas.py`)
+responde hasta 3 alternativas en el formato del contrato v0.7 (`alternativas.schema.json`); una sola
+consulta de la cuota. El modelo solo propone `{diff, explicacion}`; repetidas (mismo diff sin CRLF,
+espacios al final ni líneas vacías) cuentan como una y la que no se lee o no aplica se descarta.
+
+**Recomendada (ADR-0011):** cumple las tres revisiones de `verificar_correccion` **y** su validación
+dice «conserva»; entre varias, la de menos `lineas_cambiadas` (empate: la primera); a lo más una; lo
+que diga el modelo se ignora. Hoy `validar_alternativa` es un enchufe para SP7-A12 que siempre dice
+«no se pudo validar», así que **ninguna sale recomendada** hasta que se conecte.
+
+Instrucción al modelo: `GeminiProvider._build_alternatives_payload` (`gemini.py`), con el esquema
+`MODEL_ALTERNATIVES_SCHEMA` (`contracts.py`). **No se ha probado contra el modelo real** (A11.5).
