@@ -1,6 +1,9 @@
+diff --git a/original.py b/original.py
+index cab9f8e..e333d5b 100644
 --- a/original.py
 +++ b/original.py
-@@ -4,7 +4,4 @@
+@@ -3,8 +3,5 @@
+ 
  def filtrar_permitidos(candidatos, permitidos):
      """Conserva candidatos presentes en la lista permitida."""
 -    resultado = []
