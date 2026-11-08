@@ -34,6 +34,7 @@ REGLAS_EVALUADAS = (
     "regla propia anidamiento-excesivo",
     "regla propia codigo-muerto", "regla propia codigo-duplicado",
     "regla propia except-sin-tipo", "regla propia except-silencioso",
+    "regla propia concatenacion-en-bucle", "regla propia append-a-comprension",
 )
 
 # Umbrales en variables de entorno (A01.3)
@@ -91,6 +92,7 @@ def analizar(archivos: list[dict]) -> list[Hallazgo]:
         hallazgos.extend(_analizar_ast(ruta, contenido, arboles))
         hallazgos.extend(_analizar_secretos(ruta, contenido, arboles))
         hallazgos.extend(_analizar_seguridad(ruta, contenido, arboles))
+        hallazgos.extend(_analizar_optimizacion(ruta, contenido, arboles))
 
     return hallazgos
 
@@ -547,4 +549,85 @@ def _analizar_secretos(ruta: str, contenido: str, arboles: dict) -> list[Hallazg
                 ):
                     agregar(nodo.lineno, "cadena-al-azar",
                             f"cadena de alta entropía asignada a {objetivo.id}: {_enmascarar(valor)}")
+    return list(encontrados.values())
+
+
+# --- SP7-A01 · Detección de patrones ineficientes (RF-18) ---
+def _tipos_iniciales(tree):
+    tipos = {}
+    for nodo in ast.walk(tree):
+        if not isinstance(nodo, ast.Assign):
+            continue
+        for objetivo in nodo.targets:
+            if not isinstance(objetivo, ast.Name):
+                continue
+            v = nodo.value
+            if isinstance(v, ast.List):
+                tipos[objetivo.id] = "lista_vacia" if not v.elts else "lista"
+            elif isinstance(v, ast.Constant) and isinstance(v.value, str):
+                tipos[objetivo.id] = "texto"
+    return tipos
+
+
+def _analizar_optimizacion(ruta, contenido, arboles):
+    """RF-18: patrones que funcionan pero hacen trabajo de mas (sin ejecutar nada)."""
+    tree = arboles.get(ruta)
+    if tree is None:
+        return []
+    tipos = _tipos_iniciales(tree)
+    encontrados = {}
+
+    def agregar(linea, regla, mensaje):
+        clave = (linea, regla)
+        if clave not in encontrados:
+            h = _crear_hallazgo(ruta, linea, regla, "RF-18", "baja", mensaje)
+            h["eje"] = "optimizacion"
+            encontrados[clave] = h
+
+    for bucle in ast.walk(tree):
+        if not isinstance(bucle, (ast.For, ast.While)):
+            continue
+        for sub in ast.walk(bucle):
+            if (isinstance(sub, ast.AugAssign) and isinstance(sub.op, ast.Add)
+                    and isinstance(sub.target, ast.Name)
+                    and tipos.get(sub.target.id) == "texto"):
+                agregar(sub.lineno, "concatenacion-en-bucle",
+                        f"'{sub.target.id}' crece con += dentro de un bucle; "
+                        f"junta una lista con ''.join")
+            if (isinstance(sub, ast.Compare) and len(sub.ops) == 1
+                    and isinstance(sub.ops[0], ast.In)
+                    and isinstance(sub.comparators[0], ast.Name)
+                    and tipos.get(sub.comparators[0].id) in ("lista", "lista_vacia")):
+                agregar(sub.lineno, "in-lista-en-bucle",
+                        f"'{sub.comparators[0].id}' es una lista: in la recorre entera en cada vuelta; usa un set")
+        if (isinstance(bucle, ast.For) and isinstance(bucle.iter, ast.Call)
+                and isinstance(bucle.iter.func, ast.Name) and bucle.iter.func.id == "range"
+                and len(bucle.iter.args) == 1
+                and isinstance(bucle.iter.args[0], ast.Call)
+                and isinstance(bucle.iter.args[0].func, ast.Name)
+                and bucle.iter.args[0].func.id == "len"
+                and len(bucle.iter.args[0].args) == 1
+                and isinstance(bucle.iter.args[0].args[0], ast.Name)
+                and isinstance(bucle.target, ast.Name)):
+            seq = bucle.iter.args[0].args[0].id
+            indice = bucle.target.id
+            usa_como_indice = any(
+                isinstance(s, ast.Subscript) and isinstance(s.value, ast.Name)
+                and s.value.id == seq and isinstance(s.slice, ast.Name)
+                and s.slice.id == indice
+                for s in ast.walk(bucle))
+            if usa_como_indice:
+                agregar(bucle.lineno, "range-len",
+                        f"'{indice}' recorre range(len({seq})) solo para leer {seq}[{indice}]; recorre {seq} directamente")
+        if isinstance(bucle, ast.For) and len(bucle.body) == 1:
+            st = bucle.body[0]
+            if (isinstance(st, ast.Expr) and isinstance(st.value, ast.Call)
+                    and isinstance(st.value.func, ast.Attribute)
+                    and st.value.func.attr == "append"
+                    and isinstance(st.value.func.value, ast.Name)
+                    and tipos.get(st.value.func.value.id) == "lista_vacia"
+                    and len(st.value.args) == 1 and not st.value.keywords):
+                agregar(st.lineno, "append-a-comprension",
+                        f"llenar '{st.value.func.value.id}' con append en un bucle "
+                        f"simple; usa una comprension de listas")
     return list(encontrados.values())
