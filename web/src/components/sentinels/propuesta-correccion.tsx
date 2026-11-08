@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { CircleHelp } from "lucide-react";
 import { BadgeIa } from "@/components/sentinels/badge-ia";
 import { BloqueCodigo } from "@/components/sentinels/bloque-codigo";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -264,8 +265,12 @@ export function AlternativasPanel({
   const alternativaActiva = estado.tipo === "exito"
     ? estado.respuesta.alternativas.find((alternativa) => alternativa.id === activa) ?? estado.respuesta.alternativas[0]
     : null;
-  const ningunaRecomendada = estado.tipo === "exito" &&
-    !estado.respuesta.alternativas.some((alternativa) => alternativa.recomendada);
+  const todasRompen = estado.tipo === "exito" &&
+    estado.respuesta.alternativas.length > 0 &&
+    estado.respuesta.alternativas.every((alternativa) => alternativa.validacion.estado === "rompe");
+  const noValidadas = estado.tipo === "exito"
+    ? estado.respuesta.alternativas.filter((alternativa) => alternativa.validacion.estado === "no se pudo validar")
+    : [];
 
   return (
     <>
@@ -291,7 +296,7 @@ export function AlternativasPanel({
             <span className="font-mono">{hallazgo.regla}</span>
             <span>{hallazgo.mensaje}</span>
           </div>
-          {ningunaRecomendada ? (
+          {todasRompen ? (
             <Alert estado="aviso">
               <AlertDescription>
                 <strong>Ninguna alternativa conserva el comportamiento</strong>
@@ -299,6 +304,20 @@ export function AlternativasPanel({
               </AlertDescription>
             </Alert>
           ) : null}
+          {noValidadas.map((alternativa, indice) => (
+            <Alert
+              key={alternativa.id}
+              estado="info"
+              aria-label={`Validación no disponible: ${nombreAlternativa(alternativa, indice)}`}
+              className="border-borde bg-superficie-suave [&>svg]:text-texto-terciario"
+            >
+              <CircleHelp aria-hidden="true" />
+              <AlertTitle>No se pudo validar</AlertTitle>
+              {alternativa.validacion.motivo !== null ? (
+                <AlertDescription>{alternativa.validacion.motivo}</AlertDescription>
+              ) : null}
+            </Alert>
+          ))}
           <Comparacion respuesta={estado.respuesta} activa={alternativaActiva.id} seleccionar={onActivaChange} />
           <Tabs value={alternativaActiva.id} onValueChange={onActivaChange}>
             <TabsList className="overflow-x-auto">
