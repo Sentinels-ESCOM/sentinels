@@ -5,7 +5,11 @@ import { Dialog } from "@/components/ui/dialog";
 import { AlternativasPanel, type EstadoPanel } from "./propuesta-correccion";
 import { ErrorApi } from "@/lib/api";
 import {
+  alternativaSinRecomendar,
+  alternativasMezclaValidacion,
+  dosAlternativasUnaNoRecomendadaPorRevision,
   ningunaRecomendable,
+  ningunaRecomendadaSinValidar,
   dosAlternativas,
   tresAlternativas,
   unaAlternativa,
@@ -14,6 +18,13 @@ import {
   resultadoErrorAlternativas,
   type RespuestaAlternativas,
 } from "@/lib/alternativas";
+
+const TITULO_AVISO_NINGUNA_CONSERVA = "Ninguna alternativa conserva el comportamiento";
+const TEXTO_AVISO_NINGUNA_CONSERVA =
+  "Las 2 alternativas rompen al menos una prueba. Revisa los cambios con cuidado o corrige el hallazgo a mano.";
+const TITULO_SIN_VALIDAR = "No se pudo validar";
+const MOTIVO_ENTORNO_AISLADO =
+  "El entorno aislado no está disponible en el servidor. La revisión sin ejecutar sí se hizo.";
 
 const proyectoId = "proyecto-demo-123";
 const hallazgo = {
@@ -35,6 +46,10 @@ function estadoExitoso(respuesta: RespuestaAlternativas): EstadoPanel {
 
 function textoVisible(markup: string) {
   return markup.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function filasComparacion(markup: string) {
+  return [...markup.matchAll(/<tr\b[^>]*>[\s\S]*?<\/tr>/g)].map(([fila]) => fila);
 }
 
 function renderPanel(props: React.ComponentProps<typeof AlternativasPanel>) {
@@ -79,6 +94,11 @@ describe("AlternativasDialog (SP7-A19.1)", () => {
     expect(markup).toContain("[IA]");
     expect(markup).toContain("sin validar");
     const visible = textoVisible(markup);
+    expect(visible).toContain("Por qué hay una sola");
+    expect(visible).toContain(unaAlternativa.razon_una_sola);
+    expect(visible).not.toContain("Qué cambia");
+    expect(visible).not.toContain("Por qué resuelve");
+    expect(visible).not.toContain("Qué conserva");
     expect(visible).toContain("Modelo: proveedor-simulado");
     expect(visible).toContain("Versión: s7-fixture-1");
     expect(markup).not.toContain("Comparación de alternativas de corrección");
@@ -122,26 +142,64 @@ describe("AlternativasDialog (SP7-A19.1)", () => {
     expect(markupAlt3).toContain("Conserva la salida normalizada del flujo principal.");
   });
 
-  it("avisa cuando ninguna alternativa viene marcada como recomendable", () => {
+  it("muestra el aviso solo cuando todas las alternativas rompen pruebas", () => {
     const markup = renderRespuesta(ningunaRecomendable);
+    const visible = textoVisible(markup);
 
-    expect(markup).toContain("Ninguna alternativa conserva el comportamiento");
-    expect(markup).toContain("Las 2 alternativas rompen al menos una prueba. Revisa los cambios con cuidado o corrige el hallazgo a mano.");
+    expect(visible).toContain(TITULO_AVISO_NINGUNA_CONSERVA);
+    expect(visible).toContain(TEXTO_AVISO_NINGUNA_CONSERVA);
+    expect(visible).not.toContain(TITULO_SIN_VALIDAR);
     expect(markup).not.toContain("★ Recomendada");
   });
 
-  it("muestra una sola alternativa sin recomendada como lo hace hoy y deja visible el caso ambiguo", () => {
-    const unaSinRecomendar: RespuestaAlternativas = {
-      ...unaAlternativa,
-      alternativas: [{ ...unaAlternativa.alternativas[0], recomendada: false }],
-    };
-    const markup = renderRespuesta(unaSinRecomendar);
+  it("muestra una franja con el motivo por cada alternativa no validada y no muestra el aviso", () => {
+    const markup = renderRespuesta(ningunaRecomendadaSinValidar);
+    const visible = textoVisible(markup);
 
-    expect(markup).toContain("Por qué hay una sola");
-    expect(markup).toContain(unaAlternativa.razon_una_sola);
-    expect(markup).not.toContain("Comparación de alternativas de corrección");
+    expect(visible).toContain(TITULO_SIN_VALIDAR);
+    expect(visible.split(MOTIVO_ENTORNO_AISLADO)).toHaveLength(3);
+    expect(markup).toContain('aria-label="Validación no disponible: alt-1"');
+    expect(markup).toContain('aria-label="Validación no disponible: alt-2"');
+    expect(visible).not.toContain(TITULO_AVISO_NINGUNA_CONSERVA);
     expect(markup).not.toContain("★ Recomendada");
-    expect(markup).toContain("Ninguna alternativa conserva el comportamiento");
+  });
+
+  it("no muestra aviso ni recomendación cuando la revisión no recomienda la alternativa", () => {
+    const markup = renderRespuesta(dosAlternativasUnaNoRecomendadaPorRevision);
+    const visible = textoVisible(markup);
+    const filas = filasComparacion(markup);
+    const filaRecomendada = filas.find((fila) => textoVisible(fila).includes("alt-1"));
+    const filaNoRecomendada = filas.find((fila) => textoVisible(fila).includes("alt-2"));
+
+    expect(filaRecomendada).toBeDefined();
+    expect(filaNoRecomendada).toBeDefined();
+    expect(textoVisible(filaNoRecomendada ?? "")).toContain("No cumple 2 de 3");
+    expect(textoVisible(filaRecomendada ?? "")).toContain("★ Recomendada");
+    expect(textoVisible(filaNoRecomendada ?? "")).not.toContain("★ Recomendada");
+    expect(filas.filter((fila) => textoVisible(fila).includes("★ Recomendada"))).toHaveLength(1);
+    expect(visible).not.toContain(TITULO_AVISO_NINGUNA_CONSERVA);
+    expect(visible).not.toContain(TITULO_SIN_VALIDAR);
+  });
+
+  it("muestra «Por qué hay una sola» con una alternativa aunque no sea recomendada", () => {
+    const markup = renderRespuesta(alternativaSinRecomendar);
+    const visible = textoVisible(markup);
+
+    expect(visible).toContain("Por qué hay una sola");
+    expect(visible).toContain(unaAlternativa.razon_una_sola);
+    expect(visible).not.toContain("Qué cambia");
+    expect(visible).not.toContain("Por qué resuelve");
+    expect(visible).not.toContain("Qué conserva");
+  });
+
+  it("no muestra el aviso si una alternativa rompe y otra no se pudo validar", () => {
+    const markup = renderRespuesta(alternativasMezclaValidacion);
+    const visible = textoVisible(markup);
+
+    expect(visible).toContain(TITULO_SIN_VALIDAR);
+    expect(visible).toContain("El entorno aislado no se pudo iniciar para esta alternativa.");
+    expect(markup).toContain('aria-label="Validación no disponible: alt-sin-validar"');
+    expect(visible).not.toContain(TITULO_AVISO_NINGUNA_CONSERVA);
   });
 
   it.each([
@@ -165,4 +223,3 @@ describe("AlternativasDialog (SP7-A19.1)", () => {
     expect(markup).not.toContain("proveedor-simulado");
   });
 });
-
