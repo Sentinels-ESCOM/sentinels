@@ -135,8 +135,21 @@ const diffLargo = [
   " contexto seis",
 ].join("\n");
 
+// SP7-A17: el archivo de pruebas trae contenido con líneas largas y la segunda alternativa rompe
+// pruebas de nombre largo, para que la prueba de desbordamiento cubra también la evidencia.
+const archivoPruebasLargo = [
+  "from modulo_ejemplo import normalizar, transformar, registrar",
+  "",
+  "def test_la_transformacion_de_una_entrada_muy_larga_conserva_el_orden_de_los_elementos_procesados():",
+  "    assert transformar(normalizar(\"una entrada de ejemplo con muchos caracteres para ocupar todo el ancho\")) is not None",
+  "",
+  "def test_el_registro_del_resultado_final_no_cambia_el_valor_que_devuelve_la_funcion_principal():",
+  "    assert registrar(\"valor\") is None",
+].join("\n");
+
 export const tresAlternativasLargas = {
   ...METADATOS,
+  pruebas: { origen: "ia", archivo: archivoPruebasLargo },
   razon_una_sola: null,
   alternativas: [
     {
@@ -155,6 +168,17 @@ export const tresAlternativasLargas = {
       ...dosAlternativas.alternativas[1],
       id: "alt-larga-2",
       diff: `${diffLargo}\n+resultado = revisar(resultado)`,
+      validacion: {
+        estado: "rompe",
+        pasan_original: 2,
+        pasan_corregido: 0,
+        total: 2,
+        rotas: [
+          "test_la_transformacion_de_una_entrada_muy_larga_conserva_el_orden_de_los_elementos_procesados",
+          "test_el_registro_del_resultado_final_no_cambia_el_valor_que_devuelve_la_funcion_principal",
+        ],
+        motivo: "rompe 2 pruebas",
+      },
       explicacion: {
         que_cambia: "Añade una revisión posterior y conserva el procesamiento en pasos separados con nombres descriptivos.",
         por_que_resuelve: "La revisión posterior evita que el valor transformado vuelva a activar el patrón ineficiente detectado en el flujo de ejemplo.",
@@ -173,6 +197,90 @@ export const tresAlternativasLargas = {
         que_conserva: "Conserva la salida transformada y documenta el recorrido completo del ejemplo sin depender de datos de un proyecto real.",
       },
       lineas_cambiadas: 5,
+      recomendada: false,
+    },
+  ],
+} satisfies RespuestaAlternativas;
+
+// SP7-A17: «¿Por qué funciona?». El archivo de pruebas viene como contenido (el esquema admite
+// «nombre o contenido») para poder desplegarlo; trae 3 pruebas, las mismas que cuenta `total`.
+const archivoTresPruebas = [
+  "from ventas import buscar_clientes",
+  "",
+  "def test_encuentra_por_parte_del_nombre():",
+  "    assert buscar_clientes(\"ana\")",
+  "",
+  "def test_busqueda_sin_distinguir_mayusculas():",
+  "    assert buscar_clientes(\"ANA\") == buscar_clientes(\"ana\")",
+  "",
+  "def test_resultados_ordenados_por_nombre():",
+  "    nombres = [c[1] for c in buscar_clientes(\"a\")]",
+  "    assert nombres == sorted(nombres)",
+].join("\n");
+
+export const conservaYRompe = {
+  ...METADATOS,
+  pruebas: { origen: "ia", archivo: archivoTresPruebas },
+  razon_una_sola: null,
+  alternativas: [
+    {
+      ...unaAlternativa.alternativas[0],
+      id: "alt-1",
+      validacion: {
+        estado: "conserva",
+        pasan_original: 3,
+        pasan_corregido: 3,
+        total: 3,
+        rotas: [],
+        motivo: null,
+      },
+      recomendada: true,
+    },
+    {
+      ...dosAlternativas.alternativas[1],
+      id: "alt-2",
+      validacion: {
+        estado: "rompe",
+        pasan_original: 3,
+        pasan_corregido: 1,
+        total: 3,
+        rotas: ["test_busqueda_sin_distinguir_mayusculas", "test_resultados_ordenados_por_nombre"],
+        motivo: "rompe 2 pruebas",
+      },
+      recomendada: false,
+    },
+  ],
+} satisfies RespuestaAlternativas;
+
+export const sinEntornoAislado = {
+  ...METADATOS,
+  pruebas: null,
+  razon_una_sola: null,
+  alternativas: [
+    {
+      ...unaAlternativa.alternativas[0],
+      id: "alt-1",
+      validacion: {
+        estado: "no se pudo validar",
+        pasan_original: 0,
+        pasan_corregido: 0,
+        total: 0,
+        rotas: [],
+        motivo: "entorno aislado apagado",
+      },
+      recomendada: false,
+    },
+    {
+      ...dosAlternativas.alternativas[1],
+      id: "alt-2",
+      validacion: {
+        estado: "no se pudo validar",
+        pasan_original: 0,
+        pasan_corregido: 0,
+        total: 0,
+        rotas: [],
+        motivo: "entorno aislado apagado",
+      },
       recomendada: false,
     },
   ],
