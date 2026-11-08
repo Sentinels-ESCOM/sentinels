@@ -25,7 +25,7 @@ HALLAZGO = {
 CAMPOS = list(HALLAZGO)
 RAIZ = Path(__file__).resolve().parents[2]
 CONTRATO_V3 = RAIZ / "docs" / "insumos" / "sprint-04" / "toribio-api-v0-3.yaml"
-CONTRATO_V4 = RAIZ / "docs" / "insumos" / "sprint-05" / "toribio-api-v0-4.yaml"
+CONTRATO_V4 = RAIZ / "docs" / "insumos" / "sprint-07" / "toribio-api-v0-7.yaml"
 
 
 def con(**cambios):
