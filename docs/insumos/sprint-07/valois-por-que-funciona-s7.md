@@ -84,18 +84,21 @@ rompe dos).
 
 ## 5. Diferencias con el diseño (preguntadas a Luis por escrito, regla 10)
 
-El contrato v0.7 no trae todo lo que dibuja el diseño. Mientras Luis contesta, la sección muestra solo lo que la API sí
-dice:
+El contrato v0.7 no trae cuántas pruebas se descartaron ni los nombres de las que pasaron. **Luis decidió (7-nov), y así
+quedó implementado:**
 
-1. **La tercera cifra, «descartadas: fallaba ya con el original», no se muestra.** La API manda `pasan_original`,
-   `pasan_corregido`, `total` y `rotas`. En la validación de Mau (SP7-A12) `total` es igual a `pasan_original`, así que
-   no hay de dónde sacar las descartadas. Para mostrarla, la API tendría que agregar un campo `descartadas`.
-2. **La lista de pruebas con ✓ / ✕ / – está incompleta.** La API solo nombra las rotas. Las que pasan salen de leer los
-   `def test_…` del archivo, y se marcan con ✓ solo si el archivo trae exactamente las `total` pruebas (no hubo
-   descartadas). Si trae más, se listan solo las rotas, para no marcar con ✓ una descartada. La marca «–» de descartada
-   no se muestra.
-3. **`pruebas.archivo` es «nombre o contenido»** en el esquema. Si trae saltos de línea se toma como contenido y se puede
-   desplegar; si no, solo se muestra el nombre.
+1. **Dos cifras:** «pasan con el código original: n de total» y «pasan con la corrección: n de total». La tercera
+   («descartadas: fallaba ya con el original») **no se muestra en este sprint**. En la validación de Mau (SP7-A12) `total`
+   es igual a `pasan_original`, así que no hay de dónde sacarla.
+2. **La lista de pruebas** sale de leer los nombres `def test_…` del archivo de pruebas, solo como texto, sin ejecutar
+   nada. Se marcan con ✕ las que vienen en `rotas`. Las demás se marcan con ✓ **solo si** el número de nombres leídos es
+   igual a `total` (así se sabe que no hubo descartadas). Si no coincide, se muestran solo las ✕ y ninguna lleva ✓. La
+   marca «–» de descartada no se muestra.
+3. **Con «No se pudo validar»** no va ninguna cifra ni lista, solo el motivo (como el diseño).
+4. `pruebas.archivo` es «nombre o contenido» en el esquema. Si trae saltos de línea se toma como contenido y se puede
+   desplegar; si es solo el nombre, se muestra el nombre y las ✕ que nombra la API.
+
+**«Descartadas» y la lista completa de pruebas (✓ / ✕ / –) quedan para el Sprint 8, con el contrato v0.8 (Mau).**
 
 Para Mau (no es de A17): en «rompe», `rotas` toma todas las pruebas que fallan con la corrección. Si alguna ya fallaba
 con el original, también aparece como rota.
@@ -127,5 +130,5 @@ Cuando estén, aquí van:
 - [x] Sin entorno aislado: «No se pudo validar» con su razón y ningún número (A17.3).
 - [x] 230 pruebas en verde, lint y tipos sin errores, sin colores crudos ni `dark:`.
 - [ ] `npm run build` y la prueba de desbordamiento confirmados en la CI del PR.
-- [ ] Respuesta de Luis sobre «descartadas» y la lista completa de pruebas (§5).
+- [x] Decisión de Luis sobre «descartadas» y la lista de pruebas aplicada (§5); lo completo queda para el Sprint 8 (v0.8).
 - [ ] Capturas en claro y en oscuro (A17.4): hasta el despliegue.
