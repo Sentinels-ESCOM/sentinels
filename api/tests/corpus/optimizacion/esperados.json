@@ -1,0 +1,7 @@
+{
+  "rf18_concatenacion_bucle.py": [{"linea": 7, "patron": "concatenacion_en_bucle"}],
+  "rf18_range_len.py": [{"linea": 6, "patron": "range_len"}],
+  "rf18_in_lista_bucle.py": [{"linea": 7, "patron": "in_lista_en_bucle"}],
+  "rf18_append_bucle.py": [{"linea": 7, "patron": "append_en_bucle"}],
+  "limpio.py": []
+}
