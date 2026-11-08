@@ -1,0 +1,131 @@
+# Insumo SP7-A17 — Sección «¿Por qué funciona?»
+
+**Responsable:** Juan José Valois (Plataforma)
+**Fecha:** Sábado 7 de noviembre de 2026
+**Carga:** C
+**Rama:** `feat/plataforma/por-que-funciona` (sale de `feat/plataforma/alternativas` en `c4e8882`, la rama de A16 de
+Jorge, PR #291, porque la sección vive dentro de su vista)
+**Diseño:** `design/pantallas/sp07/` (pantallas 1 a 4, columna derecha)
+
+**Archivos entregados:**
+
+- `web/src/components/sentinels/por-que-funciona.tsx` (la tarjeta de evidencia)
+- `web/src/lib/por-que-funciona.ts` (textos, cifras y lista de pruebas; sin componentes)
+- `web/src/components/sentinels/por-que-funciona.test.tsx` (pruebas de la sección dentro y fuera del panel)
+- `web/src/lib/por-que-funciona.test.ts` (pruebas de la lógica)
+- `web/src/components/sentinels/propuesta-correccion.tsx` (de A16: se monta la sección y el orden en teléfono)
+- `web/src/lib/__fixtures__/alternativas.ts` (de A16: datos de «conserva», «rompe» y «sin entorno aislado», y los
+  datos largos de la prueba de desbordamiento con archivo de pruebas y nombres largos)
+- `docs/insumos/sprint-07/valois-por-que-funciona-s7.md` (este informe)
+
+---
+
+## 1. A17.1 — La evidencia separada de la explicación del modelo
+
+- En cada alternativa, la columna derecha es «¿Por qué funciona?»: una tarjeta **«Evidencia · lo comprobó Sentinels, no
+  el modelo»** con dos partes, «1 · Revisión sin ejecutar» y «2 · Pruebas ejecutadas en el entorno aislado».
+- Todo lo que muestra sale de `veredicto` y `validacion`. **Ningún texto del modelo entra en la tarjeta.** La explicación
+  del modelo sigue en la columna izquierda, en su recuadro discontinuo con `[IA]` y «sin validar» (A16).
+- En teléfono el orden es: el cambio, la evidencia y al final la explicación del modelo (diseño § Teléfono). En laptop la
+  evidencia ocupa la columna derecha en las dos filas.
+- Parte 1: los tres criterios de `veredicto.criterios`, con ícono de cumple / no cumple y su detalle. Si la API no manda
+  criterios, se muestra el resumen del veredicto.
+
+## 2. A17.2 — El resultado de la validación
+
+- **Franja del resultado:** `exito-suave` «Conserva el comportamiento», `error-suave` «Rompe N pruebas» («Rompe 1 prueba»
+  en singular) o neutra «No se pudo validar» con su razón.
+- **Cifras:** «X de N pasan con el código original» y «X de N pasan con la corrección». Esta última va en `text-error`
+  si es menor que N.
+- **Lista de pruebas:** las rotas en `text-error` con ✕. Las que pasan llevan ✓ solo cuando se puede saber (ver §5).
+- **Origen:** «Pruebas generadas por la IA: el proyecto no traía pruebas. Solo cuentan las que pasan con el código
+  original.» o «Pruebas del proyecto. Solo cuentan las que pasan con el código original.».
+- **Archivo de pruebas:** «Ver el archivo de pruebas (N pruebas)» en un `<details>` cerrado al inicio, que despliega el
+  contenido en un `BloqueCodigo` con números de línea. El archivo **solo se lee como texto** para sacar los nombres
+  `test_…`: nunca se importa ni se ejecuta (regla 4). Si la API manda solo el nombre del archivo, se muestra el nombre sin
+  bloque.
+
+## 3. A17.3 — Sin entorno aislado
+
+- Con `motivo: "entorno aislado apagado"` (lo que manda hoy la API cuando `SANDBOX_ENABLED` no es `true`), la franja dice
+  **«No se pudo validar — El entorno aislado no está disponible en el servidor. La revisión sin ejecutar sí se hizo.»**
+  (texto del diseño, pantalla 3).
+- Con «no se pudo validar» **no se muestra ningún número**, ni el archivo ni la lista, aunque la API mande cifras. Hay una
+  prueba que comprueba que la parte 2 no tiene ni un dígito.
+- Otro motivo (tiempo agotado, el diff no aplica, sin pruebas) se muestra tal cual, con mayúscula y punto.
+
+## 4. Pruebas y comandos
+
+Esperados escritos a mano a partir de los datos de `conservaYRompe` y `sinEntornoAislado` (3 pruebas; la alternativa 2
+rompe dos).
+
+| Prueba | Qué comprueba |
+|---|---|
+| Evidencia con sus dos partes | Título, «Evidencia · lo comprobó Sentinels, no el modelo», partes 1 y 2 |
+| Criterios | Los tres criterios con su detalle |
+| Sin texto del modelo | Ni `[IA]`, ni «sin validar», ni los tres textos de la explicación dentro de la tarjeta |
+| Orden en el panel | El cambio antes que la evidencia y la evidencia antes que el recuadro `[IA]`; nada de la evidencia dentro de él |
+| Conserva | Franja, «3 de 3» y «3 de 3», las tres pruebas en verde |
+| Rompe | «Rompe 2 pruebas», «1 de 3 pasan con la corrección», las dos rotas marcadas y la que pasa marcada |
+| Origen | La línea de las pruebas generadas por la IA |
+| Archivo | `<details>` cerrado, «(3 pruebas)», el bloque con el contenido; con solo el nombre, sin bloque |
+| Sin entorno aislado | El texto exacto de la franja y cero dígitos en la parte 2 |
+| Cifras con «no se pudo validar» | No se muestran aunque la API las mande |
+| Lógica (`por-que-funciona.test.ts`) | Títulos en singular y plural, motivos, nombre contra contenido, nombres `test_…` (incluidos métodos y `async`), la lista con y sin descartadas |
+
+| Comando (desde `web/`) | Antes (rama de Jorge) | Después |
+|---|---|---|
+| `npm test` (vitest) | 207 pruebas, 20 archivos | **230 pruebas, 22 archivos, todas en verde** |
+| `npm run lint` | sin errores | sin errores |
+| `npx tsc --noEmit` | sin errores | sin errores |
+| Colores crudos y `dark:` en `por-que-funciona.tsx` | — | ninguno (solo tokens) |
+| `npm run build` | — | **No se pudo correr en la computadora del autor**: falla al descargar IBM Plex de Google Fonts (red de Node en esa máquina). Se confirma con la CI del PR. |
+| Prueba de desbordamiento (`npx playwright test`, 390/768/1366/1600 px) | — | **No se pudo correr en la computadora del autor**: necesita `npm run build`. Los datos largos ahora incluyen un archivo de pruebas con líneas largas y una alternativa que rompe pruebas de nombre largo. Se confirma con la CI del PR. |
+
+## 5. Diferencias con el diseño (preguntadas a Luis por escrito, regla 10)
+
+El contrato v0.7 no trae todo lo que dibuja el diseño. Mientras Luis contesta, la sección muestra solo lo que la API sí
+dice:
+
+1. **La tercera cifra, «descartadas: fallaba ya con el original», no se muestra.** La API manda `pasan_original`,
+   `pasan_corregido`, `total` y `rotas`. En la validación de Mau (SP7-A12) `total` es igual a `pasan_original`, así que
+   no hay de dónde sacar las descartadas. Para mostrarla, la API tendría que agregar un campo `descartadas`.
+2. **La lista de pruebas con ✓ / ✕ / – está incompleta.** La API solo nombra las rotas. Las que pasan salen de leer los
+   `def test_…` del archivo, y se marcan con ✓ solo si el archivo trae exactamente las `total` pruebas (no hubo
+   descartadas). Si trae más, se listan solo las rotas, para no marcar con ✓ una descartada. La marca «–» de descartada
+   no se muestra.
+3. **`pruebas.archivo` es «nombre o contenido»** en el esquema. Si trae saltos de línea se toma como contenido y se puede
+   desplegar; si no, solo se muestra el nombre.
+
+Para Mau (no es de A17): en «rompe», `rotas` toma todas las pruebas que fallan con la corrección. Si alguna ya fallaba
+con el original, también aparece como rota.
+
+## 6. A17.4 — Capturas
+
+**Pendiente: las capturas se toman hasta el despliegue de la web en Vercel.**
+
+Por qué no se pueden antes del corte (regla 8):
+
+- La vista de alternativas (A16, PR #291) y esta sección todavía no están en `develop` ni desplegadas.
+- Render no ejecuta Docker, así que en Vercel toda alternativa va a mostrar «No se pudo validar» (A17.3). Las capturas de
+  «conserva» y «rompe» necesitan la validación de Mau (SP7-A12, `feat/nucleo/validacion`, sin integrar) corriendo con el
+  entorno aislado en la computadora de Sergio.
+
+Cuando estén, aquí van:
+
+- Captura en Vercel, en **claro** y en **oscuro**, de «¿Por qué funciona?» sin entorno aislado, junto a la imagen
+  `design/pantallas/sp07/imagenes/estados-alternativas.png`.
+- Captura en la computadora de Sergio con el entorno aislado encendido: una alternativa que conserva y una que rompe,
+  junto a `alternativas-laptop.png` y `alternativa-rompe.png`.
+
+---
+
+## 7. Estado de la entrega
+
+- [x] Evidencia separada de la explicación del modelo, en laptop y en teléfono (A17.1).
+- [x] Resultado, cifras de original y corrección, rotas con su nombre y archivo de pruebas desplegable (A17.2).
+- [x] Sin entorno aislado: «No se pudo validar» con su razón y ningún número (A17.3).
+- [x] 230 pruebas en verde, lint y tipos sin errores, sin colores crudos ni `dark:`.
+- [ ] `npm run build` y la prueba de desbordamiento confirmados en la CI del PR.
+- [ ] Respuesta de Luis sobre «descartadas» y la lista completa de pruebas (§5).
+- [ ] Capturas en claro y en oscuro (A17.4): hasta el despliegue.
