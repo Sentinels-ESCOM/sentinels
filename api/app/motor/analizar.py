@@ -600,6 +600,25 @@ def _analizar_optimizacion(ruta, contenido, arboles):
                     and tipos.get(sub.comparators[0].id) in ("lista", "lista_vacia")):
                 agregar(sub.lineno, "in-lista-en-bucle",
                         f"'{sub.comparators[0].id}' es una lista: in la recorre entera en cada vuelta; usa un set")
+        if (isinstance(bucle, ast.For) and isinstance(bucle.iter, ast.Call)
+                and isinstance(bucle.iter.func, ast.Name) and bucle.iter.func.id == "range"
+                and len(bucle.iter.args) == 1
+                and isinstance(bucle.iter.args[0], ast.Call)
+                and isinstance(bucle.iter.args[0].func, ast.Name)
+                and bucle.iter.args[0].func.id == "len"
+                and len(bucle.iter.args[0].args) == 1
+                and isinstance(bucle.iter.args[0].args[0], ast.Name)
+                and isinstance(bucle.target, ast.Name)):
+            seq = bucle.iter.args[0].args[0].id
+            indice = bucle.target.id
+            usa_como_indice = any(
+                isinstance(s, ast.Subscript) and isinstance(s.value, ast.Name)
+                and s.value.id == seq and isinstance(s.slice, ast.Name)
+                and s.slice.id == indice
+                for s in ast.walk(bucle))
+            if usa_como_indice:
+                agregar(bucle.lineno, "range-len",
+                        f"'{indice}' recorre range(len({seq})) solo para leer {seq}[{indice}]; recorre {seq} directamente")
         if isinstance(bucle, ast.For) and len(bucle.body) == 1:
             st = bucle.body[0]
             if (isinstance(st, ast.Expr) and isinstance(st.value, ast.Call)
