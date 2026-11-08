@@ -130,7 +130,7 @@ describe("AlternativasDialog (SP7-A19.1)", () => {
     expect(markup).not.toContain("★ Recomendada");
   });
 
-  it("muestra una sola alternativa sin recomendada como lo hace hoy y deja visible el caso ambiguo", () => {
+  it("con una sola alternativa sin recomendada muestra por qué hay una sola y no el aviso", () => {
     const unaSinRecomendar: RespuestaAlternativas = {
       ...unaAlternativa,
       alternativas: [{ ...unaAlternativa.alternativas[0], recomendada: false }],
@@ -141,7 +141,52 @@ describe("AlternativasDialog (SP7-A19.1)", () => {
     expect(markup).toContain(unaAlternativa.razon_una_sola);
     expect(markup).not.toContain("Comparación de alternativas de corrección");
     expect(markup).not.toContain("★ Recomendada");
-    expect(markup).toContain("Ninguna alternativa conserva el comportamiento");
+    expect(markup).not.toContain("Ninguna alternativa conserva el comportamiento");
+  });
+
+  // N3 (S029-P4.1): sin entorno aislado todas traen «no se pudo validar»; eso no es «rompen».
+  const noSePudoValidar = {
+    estado: "no se pudo validar" as const,
+    pasan_original: 0,
+    pasan_corregido: 0,
+    total: 0,
+    rotas: [],
+    motivo: "entorno aislado apagado",
+  };
+
+  it("con todas en «no se pudo validar» no avisa que rompen y deja la franja gris", () => {
+    const sinValidar: RespuestaAlternativas = {
+      ...dosAlternativas,
+      alternativas: dosAlternativas.alternativas.map((alternativa) => ({
+        ...alternativa,
+        validacion: noSePudoValidar,
+        recomendada: false,
+      })),
+    };
+    const texto = textoVisible(renderRespuesta(sinValidar));
+
+    expect(texto).not.toContain("Ninguna alternativa conserva el comportamiento");
+    expect(texto).not.toContain("rompen al menos una prueba");
+    expect(texto).toContain("No se pudo validar");
+  });
+
+  it("con una sola sin recomendada ni validación solo explica por qué hay una sola", () => {
+    const unaSinValidar: RespuestaAlternativas = {
+      ...unaAlternativa,
+      alternativas: [{ ...unaAlternativa.alternativas[0], validacion: noSePudoValidar, recomendada: false }],
+    };
+    const texto = textoVisible(renderRespuesta(unaSinValidar));
+
+    expect(texto).toContain("Por qué hay una sola");
+    expect(texto).not.toContain("Ninguna alternativa conserva el comportamiento");
+    expect(texto).not.toContain("Las 1 alternativas");
+  });
+
+  it("con una sola recomendada no avisa", () => {
+    const texto = textoVisible(renderRespuesta(unaAlternativa));
+
+    expect(texto).toContain("★ Recomendada");
+    expect(texto).not.toContain("Ninguna alternativa conserva el comportamiento");
   });
 
   it.each([
