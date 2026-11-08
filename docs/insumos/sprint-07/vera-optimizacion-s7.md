@@ -6,3 +6,10 @@
 - A01.5 y el resto: no hechas.
 
 Estado al 7-nov 18:30: el corpus de Mariana no ha llegado. Pendiente desde el jueves 5.
+
+## Estado al cierre del sábado 7-nov
+
+- A01.1 parcial: concatenación en bucle ✓. range(len(x)) pendiente: el corpus de Mariana marca la línea 6 de rf18_range_len.py, pero la guía dice que se marca solo si el índice se usa como x[i]. Pregunta enviada a Mariana y Luis Fernando; el caso queda como xfail hasta que respondan.
+- A01.2 pendiente: in sobre lista en bucle (xfail en rf18_in_lista_bucle.py).
+- A01.3 parcial: corpus de optimización presente en tests/corpus/optimizacion; falta el caso negativo.
+- A01.4 pendiente: tabla antes y después.
