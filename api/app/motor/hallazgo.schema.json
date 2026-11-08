@@ -50,7 +50,8 @@
       "enum": [
         "buenas prácticas",
         "buenas_prácticas",
-        "seguridad"
+        "seguridad",
+        "optimizacion"
       ],
       "description": "Tipo de problema: «buenas prácticas» (RF-07 a RF-12) o «seguridad» (RF-13 a RF-16). Sprint 5."
     },
