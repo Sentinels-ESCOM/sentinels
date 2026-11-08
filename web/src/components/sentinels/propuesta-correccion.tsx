@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { BadgeIa } from "@/components/sentinels/badge-ia";
 import { BloqueCodigo } from "@/components/sentinels/bloque-codigo";
+import { PorQueFunciona } from "@/components/sentinels/por-que-funciona";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -228,17 +229,24 @@ function AlternativaContenido({
   alternativa: Alternativa;
   respuesta: RespuestaAlternativas;
 }) {
+  // En teléfono el orden es el cambio, la evidencia y al final la explicación del modelo (diseño
+  // sp07 § Teléfono); en laptop la evidencia ocupa la columna derecha (SP7-A17).
   return (
     <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <section className="grid min-w-0 gap-3" aria-labelledby={`cambio-${alternativa.id}`}>
+      <section className="grid min-w-0 content-start gap-3" aria-labelledby={`cambio-${alternativa.id}`}>
         <h3 id={`cambio-${alternativa.id}`} className="text-h3 font-semibold text-texto">El cambio</h3>
         <BloqueCodigo
           diff={lineasDiff(alternativa.diff)}
           etiqueta={`Diff de ${alternativa.id}; no se aplica al proyecto`}
           className="max-h-72 max-w-full"
         />
-        <ExplicacionIa alternativa={alternativa} respuesta={respuesta} />
       </section>
+      <div className="min-w-0 md:col-start-2 md:row-span-2 md:row-start-1">
+        <PorQueFunciona alternativa={alternativa} pruebas={respuesta.pruebas} />
+      </div>
+      <div className="min-w-0 self-start md:col-start-1 md:row-start-2">
+        <ExplicacionIa alternativa={alternativa} respuesta={respuesta} />
+      </div>
       <p className="self-end text-meta text-texto-secundario md:col-start-2">
         Las propuestas solo se muestran; no se aplican a tu proyecto.
       </p>
