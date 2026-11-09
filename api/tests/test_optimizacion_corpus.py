@@ -15,7 +15,7 @@ def _optimizacion(nombre):
     return sorted(h["linea"] for h in hs if h.get("eje") == "optimizacion")
 
 
-PENDIENTES = {"rf18_range_len.py", "rf18_in_lista_bucle.py"}
+PENDIENTES = set()  # SP7-A01.3: range_len e in_lista_en_bucle ya se detectan
 @pytest.mark.parametrize("nombre, lineas", [
     pytest.param(n, l, marks=pytest.mark.xfail(
         reason="regla pendiente con Mariana y Luis Fernando", strict=True))
