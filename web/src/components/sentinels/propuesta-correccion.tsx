@@ -23,7 +23,9 @@ import {
   type RespuestaAlternativas,
   type ResultadoAlternativas,
 } from "@/lib/alternativas";
-import { enlaceParaResolver } from "@/lib/explicaciones";
+import { avisarConsultaIa, textoConsumoIa } from "@/lib/cuota-ia";
+import { enlaceParaResolver, TEXTO_ACEPTACION_POR_PROYECTO } from "@/lib/explicaciones";
+import { rutaHallazgo } from "@/lib/navegacion";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 
 export type EstadoPanel =
@@ -113,11 +115,8 @@ function ErrorAlternativas({
   hallazgo: Hallazgo;
   reintentar: () => void;
 }) {
-  const enlaceAceptacion = enlaceParaResolver(
-    error.status,
-    proyectoId,
-    `/proyectos/${proyectoId}/analisis#hallazgo-${hallazgo.id}`,
-  );
+  // SP7-A20.1: la aceptación regresa a este hallazgo abierto.
+  const enlaceAceptacion = enlaceParaResolver(error.status, proyectoId, rutaHallazgo(proyectoId, hallazgo.id));
 
   return (
     <Alert estado="error" aria-live="assertive">
@@ -127,6 +126,7 @@ function ErrorAlternativas({
           <strong>{error.titulo}</strong>
         </div>
         <p>{error.texto}</p>
+        {error.tipo === "sin-aceptacion" ? <p>{TEXTO_ACEPTACION_POR_PROYECTO}</p> : null}
         {error.tipo === "sin-aceptacion" && enlaceAceptacion ? (
           <Button asChild variant="secundario" size="sm">
             <Link href={enlaceAceptacion.href}>{error.boton || "Revisar y aceptar"}</Link>
@@ -351,6 +351,7 @@ export function AlternativasDialog({
     setAbierto(true);
     setEstado({ tipo: "cargando" });
     const resultado = await solicitarAlternativas(proyectoId, hallazgo);
+    avisarConsultaIa();
     if (resultado.ok) {
       setActiva(resultado.alternativas.alternativas[0]?.id ?? null);
       setEstado({ tipo: "exito", respuesta: resultado.alternativas });
@@ -394,6 +395,7 @@ export function PropuestaCorreccion({
     <section className="grid gap-3 border-t border-borde pt-4" aria-labelledby="titulo-correccion">
       <h3 id="titulo-correccion" className="text-h3 font-semibold text-marca">Proponer alternativas</h3>
       <AlternativasDialog proyectoId={proyectoId} hallazgo={hallazgo} />
+      <p className="text-meta text-texto-secundario">{textoConsumoIa()}</p>
     </section>
   );
 }

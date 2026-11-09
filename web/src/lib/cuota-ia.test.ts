@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiJson, ErrorApi } from "@/lib/api";
-import { consultarCuotaIa, textoCuotaIa } from "./cuota-ia";
+import {
+  avisarConsultaIa,
+  consultarCuotaIa,
+  EVENTO_CUOTA_IA,
+  textoConsumoIa,
+  textoCuotaIa,
+  textoGastoConsulta,
+} from "./cuota-ia";
 
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
@@ -84,5 +91,28 @@ describe("consultarCuotaIa", () => {
       tipo: "error",
       mensaje: "No se pudo leer la cuota de IA",
     });
+  });
+});
+
+describe("cuánto gasta cada consulta (SP7-A22.1)", () => {
+  it("junto a la cuota del encabezado", () => {
+    expect(textoGastoConsulta()).toBe("cada consulta usa 1");
+  });
+
+  it("bajo cada botón de IA, con y sin las restantes", () => {
+    expect(textoConsumoIa()).toBe("Usa 1 de las 20 consultas de IA del día.");
+    expect(textoConsumoIa(null)).toBe("Usa 1 de las 20 consultas de IA del día.");
+    expect(textoConsumoIa(8)).toBe("Usa 1 de las 20 consultas de IA del día · te quedan 8.");
+    expect(textoConsumoIa(0, 20)).toBe("Usa 1 de las 20 consultas de IA del día · te quedan 0.");
+  });
+
+  it("avisa al encabezado que vuelva a leer la cuota", () => {
+    const destino = new EventTarget();
+    vi.stubGlobal("window", destino);
+    const oyente = vi.fn();
+    destino.addEventListener(EVENTO_CUOTA_IA, oyente);
+    avisarConsultaIa();
+    expect(oyente).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
   });
 });
