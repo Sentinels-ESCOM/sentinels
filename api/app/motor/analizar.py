@@ -569,6 +569,56 @@ def _tipos_iniciales(tree):
     return tipos
 
 
+_ANOTACION_HASH = {"set", "frozenset", "dict", "Set", "FrozenSet", "Dict", "AbstractSet",
+                   "MutableSet", "Mapping", "MutableMapping", "Counter", "defaultdict", "OrderedDict"}
+
+
+def _anotacion_es_hash(anotacion):
+    """True si la anotación dice set, frozenset o dict (también typing.X, X[...], X | None, "X")."""
+    if anotacion is None:
+        return False
+    if isinstance(anotacion, ast.Constant) and isinstance(anotacion.value, str):
+        try:
+            anotacion = ast.parse(anotacion.value, mode="eval").body
+        except SyntaxError:
+            return False
+    if isinstance(anotacion, ast.BinOp) and isinstance(anotacion.op, ast.BitOr):
+        return _anotacion_es_hash(anotacion.left) or _anotacion_es_hash(anotacion.right)
+    if isinstance(anotacion, ast.Subscript):
+        base = anotacion.value
+        nombre = base.attr if isinstance(base, ast.Attribute) else getattr(base, "id", None)
+        if nombre in ("Optional", "Union"):
+            partes = anotacion.slice.elts if isinstance(anotacion.slice, ast.Tuple) else [anotacion.slice]
+            return any(_anotacion_es_hash(parte) for parte in partes)
+        return _anotacion_es_hash(base)
+    if isinstance(anotacion, ast.Attribute):
+        return anotacion.attr in _ANOTACION_HASH
+    return isinstance(anotacion, ast.Name) and anotacion.id in _ANOTACION_HASH
+
+
+def _nodos_de_la_funcion(funcion):
+    """Nodos del cuerpo de una función sin entrar a funciones, lambdas ni clases anidadas."""
+    pendientes = list(funcion.body)
+    while pendientes:
+        nodo = pendientes.pop()
+        yield nodo
+        if isinstance(nodo, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
+            continue
+        pendientes.extend(ast.iter_child_nodes(nodo))
+
+
+def _parametros_sin_hash(funcion):
+    """Parámetros que pueden ser una lista: sin anotación de set/frozenset/dict y sin reasignar."""
+    a = funcion.args
+    candidatos = {arg.arg for arg in (*a.posonlyargs, *a.args, *a.kwonlyargs)
+                  if not _anotacion_es_hash(arg.annotation)}
+    candidatos -= {"self", "cls"}
+    for nodo in _nodos_de_la_funcion(funcion):
+        if isinstance(nodo, ast.Name) and isinstance(nodo.ctx, ast.Store):
+            candidatos.discard(nodo.id)
+    return candidatos
+
+
 def _analizar_optimizacion(ruta, contenido, arboles):
     """RF-18: patrones que funcionan pero hacen trabajo de mas (sin ejecutar nada)."""
     tree = arboles.get(ruta)
@@ -619,6 +669,11 @@ def _analizar_optimizacion(ruta, contenido, arboles):
             if usa_como_indice:
                 agregar(bucle.lineno, "range-len",
                         f"'{indice}' recorre range(len({seq})) solo para leer {seq}[{indice}]; recorre {seq} directamente")
+            else:
+                # SP7-A01.3: también sin seq[indice]; la clave (línea, regla) deja uno solo.
+                agregar(bucle.lineno, "range-len",
+                        f"'{indice}' recorre range(len({seq})); recorre {seq} directamente "
+                        f"o usa enumerate({seq}) si necesitas la posición")
         if isinstance(bucle, ast.For) and len(bucle.body) == 1:
             st = bucle.body[0]
             if (isinstance(st, ast.Expr) and isinstance(st.value, ast.Call)
@@ -630,4 +685,23 @@ def _analizar_optimizacion(ruta, contenido, arboles):
                 agregar(st.lineno, "append-a-comprension",
                         f"llenar '{st.value.func.value.id}' con append en un bucle "
                         f"simple; usa una comprension de listas")
+    # SP7-A01.3: `x in <parámetro>` en un bucle, si el parámetro no está anotado como set/dict.
+    for funcion in ast.walk(tree):
+        if not isinstance(funcion, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        parametros = _parametros_sin_hash(funcion)
+        if not parametros:
+            continue
+        for bucle in _nodos_de_la_funcion(funcion):
+            if not isinstance(bucle, (ast.For, ast.While)):
+                continue
+            for sub in ast.walk(bucle):
+                if (isinstance(sub, ast.Compare) and len(sub.ops) == 1
+                        and isinstance(sub.ops[0], ast.In)
+                        and isinstance(sub.comparators[0], ast.Name)
+                        and sub.comparators[0].id in parametros):
+                    nombre = sub.comparators[0].id
+                    agregar(sub.lineno, "in-lista-en-bucle",
+                            f"'{nombre}' es un parámetro sin anotación de set: si es una lista, in la "
+                            f"recorre entera en cada vuelta; conviértela a set una vez antes del bucle")
     return list(encontrados.values())
