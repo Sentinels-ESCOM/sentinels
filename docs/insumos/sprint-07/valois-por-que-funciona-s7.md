@@ -120,12 +120,31 @@ con el original, también aparece como rota.
 
 ## 6. A17.4 — Capturas
 
-**Pendiente: las capturas se toman hasta el despliegue de la web en Vercel.**
+**No se pudo capturar la sección en Vercel (regla 8).** El 8-nov, en `sentinels-web-phi.vercel.app`, con los dos
+hallazgos RF-18 del proyecto del corpus de Mariana, «Proponer alternativas» respondió **503 «El servicio de IA no
+respondió — El servicio externo respondió algo que no pudimos usar; lo demás sigue funcionando.»** en todos los intentos
+(varios, con «Reintentar»). Sin una respuesta con alternativas no aparece «¿Por qué funciona?».
 
-- Captura en Vercel, en **claro** y en **oscuro**, de «¿Por qué funciona?» sin entorno aislado, junto a la imagen
-  `design/pantallas/sp07/imagenes/estados-alternativas.png`.
-- Captura en la computadora de Sergio con el entorno aislado encendido: una alternativa que conserva y una que rompe,
-  junto a `alternativas-laptop.png` y `alternativa-rompe.png`.
+![Proponer alternativas en Vercel, modo oscuro: 503 en lugar de las alternativas](a-17-4-alternativas-503.jpg)
+
+Lo que se ve sí es correcto: el error de la API dentro del diálogo, con «Reintentar», y el tablero sigue usable detrás
+(A16.3).
+
+**De dónde sale el 503 (para Luis, A11; no es de A17):** ese texto es `MENSAJE_RESPUESTA_INVALIDA` de
+`api/app/rutas/alternativas.py`. Se manda cuando la respuesta armada no cumple `alternativas.schema.json`. En
+`api/app/ia/service_alternativas.py` se descarta cada propuesta cuyo diff no se puede aplicar sobre el archivo
+(«sin criterios»). Si se descartan todas, la lista queda vacía, y el esquema exige al menos una (`minItems: 1`). Lo más
+probable es que el modelo esté mandando diffs que no aplican sobre estos archivos. El registro del servidor
+(«Alternativas: N propuestas, … descartadas») lo confirmaría.
+
+Falta, para cuando se corrija el 503:
+
+- Captura en Vercel, en **claro** y en **oscuro**, de «¿Por qué funciona?» con «No se pudo validar — El entorno aislado
+  no está disponible en el servidor…» y ninguna cifra, junto a `design/pantallas/sp07/imagenes/estados-alternativas.png`.
+- Captura en la computadora de Sergio con el entorno aislado encendido: una alternativa que conserva y una que rompe.
+
+Lo que sí está comprobado sin Vercel: las 230 pruebas (§4), entre ellas las de «no se pudo validar» sin ningún número,
+el build y la prueba de desbordamiento con alternativas largas.
 
 ---
 
@@ -138,4 +157,5 @@ con el original, también aparece como rota.
 - [x] `npm run build` sin errores (captura `a-17-1.jpg`).
 - [x] Prueba de desbordamiento: 42 en verde (captura `a-17-2.jpg`).
 - [x] Decisión de Luis sobre «descartadas» y la lista de pruebas aplicada (§5); lo completo queda para el Sprint 8 (v0.8).
-- [ ] Capturas en claro y en oscuro (A17.4): hasta el despliegue.
+- [ ] Capturas en claro y en oscuro de la sección (A17.4): **bloqueadas** por el 503 de alternativas en Vercel (§6);
+  queda la captura del error como evidencia.
