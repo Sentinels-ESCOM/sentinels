@@ -103,5 +103,7 @@ Esfuerzo: pedido <nivel> · en uso <el que declara tu sesión | no visible para 
   (`estatico` | `herramienta:<nombre>` | `ia`), `severidad` y `mensaje` — formato en
   ADR-0004 cuando exista.
 - Toda pantalla nueva o modificada de `web/` usa `design/sistema.md`, los tokens de `globals.css` (generado desde `design/tokens/`, no se edita a mano) y `components/ui` + `components/sentinels`; cero colores crudos y cero `dark:`.
-- Secretos solo en `.env` (ignorado); `.env.example` con nombres y sin valores. Si encuentras un
-  secreto en el árbol, repórtalo por ruta **sin pegarlo** en el reporte.
+- Secretos y credenciales (regla estricta para humanos y agentes):
+  - Secretos (API keys de Gemini/Claude, JWTs, contraseñas, tokens, URLs con credenciales) van **únicamente** en variables de entorno locales (.env, ignorado por git); .env.example solo con nombres y sin valores.
+  - Prohibido en documentos y reportes: jamás incluir un token o API key real en archivos Markdown, issues, commits, ejemplos o salidas de consola, ni siquiera como «evidencia» o «reporte de incidentes». Usar siempre [REDACTED], [llave revocada] o valores simulados (AIzaSy_FAKE..., AQ.Ab8_FAKE...).
+  - Verificación obligatoria previa a commit: antes de commitear o subir un PR, inspeccionar los cambios con git diff --staged y comprobar que no contengan patrones de credenciales (AIza, AQ., sk-ant, eyJ, Bearer, ghp_, postgres://). Si encuentras un secreto en el árbol, repórtalo por ruta **sin pegarlo** en el reporte.
