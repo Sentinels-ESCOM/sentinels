@@ -70,21 +70,36 @@ hallazgos con los conteos correctos. El chip de optimización queda en 0 porque 
 
 ## 2. A18.2 — Captura en Vercel con hallazgos de optimización
 
-**Pendiente: las capturas se toman hasta el despliegue de la web en Vercel.**
+Tomadas el 8-nov en `sentinels-web-phi.vercel.app`, con el proyecto hecho del corpus de Mariana
+(`api/tests/corpus/optimizacion/corpus-rf18-vercel.zip`, SP7-A24), analizado con el motor `0.1.0` que incluye RF-18
+(SP7-A01).
 
-Por qué no se puede antes del corte (regla 8):
+**Qué se ve:** 12 hallazgos: 10 de Buenas prácticas, 0 de Seguridad y **2 de Optimización**
+(`rf18_append_bucle.py:7`, regla `append-a-comprension`, y `rf18_concatenacion_bucle.py:7`, regla
+`concatenacion-en-bucle`), los dos RF-18 «Patrones ineficientes». Con el filtro «Optimización» activo, la lista muestra
+exactamente esos 2 («Mostrando 2 de 12»). La tarjeta «Por tipo de problema» dice lo mismo (RF-25).
 
-- La captura necesita que la API devuelva hallazgos de optimización. Eso lo hace el motor de RF-18 (SP7-A01), que al
-  7-nov todavía no está en `develop` ni existe como rama en el repositorio. Sin él, el tipo «Optimización» aparece en
-  el tablero, pero en 0.
-- El corpus de Mariana (SP7-A24) está en `feat/documentacion/optimizacion` y todavía no se integra a `develop`.
-- La web con este cambio todavía no está desplegada en Vercel.
+**Por qué son 2 y no 4:** `rf18_range_len.py` y `rf18_in_lista_bucle.py` no salen porque el motor solo los marca en
+casos más estrechos que los del corpus. `range(len(x))` cuenta solo si el índice se usa como `x[i]` (A01.1), e `in` solo
+cuenta sobre una lista creada en el mismo archivo (A01.2). La prueba `api/tests/test_optimizacion_corpus.py` ya marca
+esos dos casos como `xfail`, «regla pendiente con Mariana y Luis Fernando». No es un error del tablero: muestra lo que
+devuelve la API. `limpio.py` no tiene hallazgos de optimización, como se esperaba.
 
-Cuando estén el motor (A01), el corpus (A24) y el despliegue, aquí van:
+Tablero con «Todos», modo claro:
 
-- Captura en Vercel, **modo claro**, del tablero de un proyecto del corpus de Mariana con el filtro «Optimización»
-  activo, con la barra de direcciones.
-- La misma captura en **modo oscuro**.
+![Tablero en Vercel, modo claro: 12 hallazgos, 2 de Optimización](a-18-2-todos-claro.jpg)
+
+Filtro «Optimización» activo, modo claro:
+
+![Filtro Optimización en Vercel, modo claro: 2 de 12](a-18-2-filtro-claro.jpg)
+
+Tablero con «Todos», modo oscuro (con la tarjeta «Por tipo de problema»):
+
+![Tablero en Vercel, modo oscuro: 12 hallazgos, 2 de Optimización](a-18-2-todos-oscuro.jpg)
+
+Filtro «Optimización» activo, modo oscuro:
+
+![Filtro Optimización en Vercel, modo oscuro: 2 de 12](a-18-2-filtro-oscuro.jpg)
 
 ---
 
@@ -94,4 +109,5 @@ Cuando estén el motor (A01), el corpus (A24) y el despliegue, aquí van:
 - [x] Los conteos por tipo coinciden con la lista (RF-25), con su prueba (A18.1).
 - [x] 146 pruebas en verde, lint y tipos sin errores.
 - [ ] `npm run build` confirmado en la CI del PR.
-- [ ] Capturas en Vercel en claro y en oscuro (A18.2): hasta el despliegue, depende de A01 y A24.
+- [x] Capturas en Vercel en claro y en oscuro con el corpus de Mariana (A18.2): 2 de los 4 patrones, por la regla
+  pendiente de A01.1 y A01.2.
