@@ -163,7 +163,7 @@ async def proponer_alternativas(
             sesion.usuario_id,
             proyecto_id,
             lambda: servicio.propose_alternatives(solicitud, archivos_proyecto, hallazgo_motor),
-            proveedor=proveedor_configurado(),
+            proveedor=getattr(proveedor, "name", None) or proveedor_configurado(),
             modelo=proveedor.model,
             medir_consumo=_medir_consumo,
         )

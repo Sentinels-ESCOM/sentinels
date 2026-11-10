@@ -175,8 +175,34 @@ def elegir_recomendada(alternativas: list[dict[str, Any]]) -> int | None:
     return min(candidatas, key=lambda indice: alternativas[indice]["lineas_cambiadas"])
 
 
+_HEX_MOJIBAKE = re.compile(r"<([0-9A-Fa-f]{2})>")
+
+
+def _limpiar_mojibake(cadena: str) -> str:
+    """Convierte escapes '<FE>', '<FA>', '<E1>', etc. (Latin-1/CP1252 de modelos ligeros) a UTF-8."""
+    if "<" not in cadena:
+        return cadena
+
+    def _reemplazar(m: re.Match[str]) -> str:
+        codigo = int(m.group(1), 16)
+        # Mapeo frecuente donde el modelo ligero emite <FE> para 'ó' en palabras como funci<FE>n
+        if codigo == 0xFE:
+            return "ó"
+        if codigo == 0xFA:
+            return "ó"
+        if 0xA0 <= codigo <= 0xFF:
+            return chr(codigo)
+        return m.group(0)
+
+    # Casos contextuales en español donde el modelo usa <FA> para 'í' (vac<FA>a) vs 'ó' (c<FA>digo)
+    limpio = re.sub(r"(?i)(vac)<FA>(a)", r"\1í\2", cadena)
+    return _HEX_MOJIBAKE.sub(_reemplazar, limpio)
+
+
 def _texto(valor: Any) -> str | None:
-    return valor.strip() if isinstance(valor, str) and valor.strip() else None
+    if not isinstance(valor, str) or not valor.strip():
+        return None
+    return _limpiar_mojibake(valor.strip())
 
 
 def _leer_propuesta(propuesta: Any) -> tuple[str, dict[str, str]] | None:

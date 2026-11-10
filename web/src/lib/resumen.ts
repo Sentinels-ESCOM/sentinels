@@ -1,4 +1,5 @@
 import { apiJson, ErrorApi } from '@/lib/api';
+import { limpiarMojibake } from '@/lib/alternativas';
 import type { Hallazgo } from '@/lib/tipos-hallazgo';
 
 export type PrioridadResumen = {
@@ -51,8 +52,11 @@ export function parsearResumen(valor: unknown): ResumenDiagnostico | null {
 
   if (elementos.length !== prioridad.length) return null;
   return {
-    resumen: objeto.resumen,
-    prioridad: elementos,
+    resumen: limpiarMojibake(objeto.resumen),
+    prioridad: elementos.map((e) => ({
+      hallazgo_id: e.hallazgo_id,
+      razon: limpiarMojibake(e.razon),
+    })),
     modelo: objeto.modelo,
     version: objeto.version,
     tokens: tokens as Record<string, unknown> | number,

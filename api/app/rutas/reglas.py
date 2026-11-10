@@ -12,7 +12,7 @@ from functools import partial
 from typing import Annotated, Any
 
 from anyio import to_thread
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
@@ -101,6 +101,7 @@ async def probar_regla_ahora(
     sesion: Annotated[Sesion, Depends(sesion_actual)],
     supabase: Annotated[ClienteSupabase, Depends(get_supabase)],
     candado: Annotated[CandadoConsultas, Depends(candado_de_la_sesion)],
+    x_modelo_preferido: Annotated[str | None, Header(alias="X-Modelo-Preferido")] = None,
 ) -> ReglaRespuesta:
     proyecto_id = _validar_id(id)
 
@@ -149,7 +150,10 @@ async def probar_regla_ahora(
     if motivo_archivos is not None:
         raise HTTPException(422, motivo_archivos)
 
-    proveedor = proveedor_de_ia()
+    try:
+        proveedor = proveedor_de_ia(override=x_modelo_preferido)
+    except TypeError:
+        proveedor = proveedor_de_ia()
 
     # 4. Una sola consulta del candado.
     try:
@@ -157,7 +161,7 @@ async def probar_regla_ahora(
             sesion.usuario_id,
             proyecto_id,
             lambda: probar_regla(proveedor, preparada),
-            proveedor=proveedor_configurado(),
+            proveedor=getattr(proveedor, "name", None) or proveedor_configurado(),
             modelo=proveedor.model,
             medir_consumo=_medir_consumo,
         )

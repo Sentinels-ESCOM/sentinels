@@ -69,6 +69,19 @@ function esObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === "object" && valor !== null && !Array.isArray(valor);
 }
 
+const PATRON_HEX_MOJIBAKE = /<([0-9A-Fa-f]{2})>/g;
+
+export function limpiarMojibake(cadena: string): string {
+  if (!cadena.includes("<")) return cadena;
+  const conVacia = cadena.replace(/(vac)<FA>(a)/gi, "$1í$2");
+  return conVacia.replace(PATRON_HEX_MOJIBAKE, (coincidencia, hex: string) => {
+    const codigo = Number.parseInt(hex, 16);
+    if (codigo === 0xfe || codigo === 0xfa) return "ó";
+    if (codigo >= 0xa0 && codigo <= 0xff) return String.fromCharCode(codigo);
+    return coincidencia;
+  });
+}
+
 function textoNoVacio(valor: unknown): valor is string {
   return typeof valor === "string" && valor.trim().length > 0;
 }
@@ -131,9 +144,9 @@ function parsearAlternativa(valor: unknown): Alternativa | null {
     id: valor.id,
     diff: valor.diff,
     explicacion: {
-      que_cambia: explicacion.que_cambia,
-      por_que_resuelve: explicacion.por_que_resuelve,
-      que_conserva: explicacion.que_conserva,
+      que_cambia: limpiarMojibake(explicacion.que_cambia),
+      por_que_resuelve: limpiarMojibake(explicacion.por_que_resuelve),
+      que_conserva: limpiarMojibake(explicacion.que_conserva),
     },
     veredicto: {
       cumple: veredicto.cumple,
@@ -190,7 +203,7 @@ export function parsearAlternativas(valor: unknown): RespuestaAlternativas | nul
 
   return {
     alternativas: alternativasValidas,
-    razon_una_sola: valor.razon_una_sola,
+    razon_una_sola: valor.razon_una_sola === null ? null : limpiarMojibake(valor.razon_una_sola),
     pruebas,
     modelo: valor.modelo,
     version: valor.version,

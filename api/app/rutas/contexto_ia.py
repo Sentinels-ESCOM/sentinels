@@ -16,7 +16,7 @@ from typing import Annotated
 from uuid import UUID
 
 from anyio import to_thread
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
@@ -71,9 +71,15 @@ def _validar_id(proyecto_id: str) -> str:
         raise HTTPException(404, MENSAJE_NO_ENCONTRADO) from None
 
 
-def proveedor_de_ia() -> LlmProvider:
-    """El proveedor configurado en el servidor (LLM_PROVEEDOR). Sin llave o inválido → 503."""
+def proveedor_de_ia(
+    x_modelo_preferido: Annotated[str | None, Header(alias="X-Modelo-Preferido")] = None,
+) -> LlmProvider:
+    """El proveedor configurado en el servidor (LLM_PROVEEDOR) o el solicitado por cabecera. Sin llave o inválido → 503."""
     try:
+        if x_modelo_preferido:
+            return provider_from_environment(provider_override=x_modelo_preferido)
+        return provider_from_environment()
+    except TypeError:
         return provider_from_environment()
     except (ProviderUnavailableError, ValueError) as error:
         raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error

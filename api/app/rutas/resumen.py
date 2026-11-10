@@ -177,7 +177,7 @@ async def resumir_analisis(
             sesion.usuario_id,
             proyecto_id,
             agente.ejecutar,
-            proveedor=proveedor_configurado(),
+            proveedor=getattr(proveedor, "name", None) or proveedor_configurado(),
             modelo=proveedor.model,
             medir_consumo=_medir_consumo,
         )
