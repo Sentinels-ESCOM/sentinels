@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/card";
 import { BadgeIa } from "@/components/sentinels/badge-ia";
 import { ErrorIa } from "@/components/sentinels/error-ia";
+import { SelectorModeloIa } from "@/components/sentinels/selector-modelo-ia";
 import { avisarConsultaIa, textoConsumoIa } from "@/lib/cuota-ia";
 import { solicitarExplicacion } from "@/lib/explicaciones";
 import { rutaHallazgo } from "@/lib/navegacion";
@@ -48,8 +49,9 @@ export function ExplicacionHallazgo({
 
   return (
     <Card data-estado-explicacion={estado.tipo}>
-      <CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle>Explicación</CardTitle>
+        <SelectorModeloIa />
       </CardHeader>
       <CardContent className="grid justify-items-start gap-4">
         <Button

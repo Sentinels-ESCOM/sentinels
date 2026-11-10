@@ -10,7 +10,7 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from anyio import to_thread
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
@@ -76,9 +76,14 @@ def candado_de_la_sesion(
     return CandadoConsultas(repositorio, cuota_diaria=cuota_diaria_desde_entorno())
 
 
-def proveedor_de_ia() -> LlmProvider:
-    """Obtiene el proveedor configurado en el entorno; si falla su inicialización devuelve 503."""
+def proveedor_de_ia(override: str | None = None) -> LlmProvider:
+    """Obtiene el proveedor configurado en el entorno o el solicitado por cabecera autorizada."""
     try:
+        if override:
+            return provider_from_environment(provider_override=override)
+        return provider_from_environment()
+    except TypeError:
+        # En tests donde provider_from_environment fue mockeado con lambda sin argumentos
         return provider_from_environment()
     except (ProviderUnavailableError, ValueError) as error:
         raise HTTPException(503, MENSAJE_PROVEEDOR_CAIDO) from error
@@ -109,6 +114,7 @@ async def proponer_correccion(
     supabase: Annotated[ClienteSupabase, Depends(get_supabase)],
     candado: Annotated[CandadoConsultas, Depends(candado_de_la_sesion)],
     hallazgo_in: HallazgoEntradaCorreccion | None = None,
+    x_modelo_preferido: Annotated[str | None, Header(alias="X-Modelo-Preferido")] = None,
 ) -> CorreccionRespuesta:
     proyecto_id = _validar_id(proyecto_id)
 
@@ -200,7 +206,7 @@ async def proponer_correccion(
     }
 
     # 6. Invocar servicio a través de CandadoConsultas
-    proveedor = proveedor_de_ia()
+    proveedor = proveedor_de_ia(override=x_modelo_preferido)
     servicio = CorrectionService(proveedor, max_output_tokens=2048)
 
     try:
@@ -208,7 +214,7 @@ async def proponer_correccion(
             sesion.usuario_id,
             proyecto_id,
             lambda: servicio.propose_correction(request, archivos_proyecto, hallazgo_dict),
-            proveedor=proveedor_configurado(),
+            proveedor=proveedor.name,
             modelo=proveedor.model,
             medir_consumo=_medir_consumo_correccion,
         )

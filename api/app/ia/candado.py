@@ -44,6 +44,11 @@ USO_DE_DATOS_POR_PROVEEDOR = {
         "contenido enviado puede usarse para mejorar sus productos y puede ser revisado por personas. "
         "No envíes datos personales ni secretos."
     ),
+    "claude": (
+        "Anthropic Claude, capa comercial: según los términos de uso de la API comercial de Anthropic, "
+        "los datos de entrada y salida no se utilizan para entrenar modelos. "
+        "No envíes datos personales ni secretos."
+    ),
 }
 
 T = TypeVar("T")
