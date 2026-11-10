@@ -29,8 +29,8 @@ export const OPCIONES_MODELO_IA: {
     valor: "claude",
     etiqueta: "Anthropic Claude (Premium)",
     descripcion: "Modelo Haiku 5.5 ultrarrápido y económico, con alta precisión analítica.",
-    badge: "Laboratorio Pro (Haiku 5.5)",
-    modeloApi: "claude-haiku-5-5",
+    badge: "Laboratorio Pro (Haiku 3.5)",
+    modeloApi: "claude-3-5-haiku-20241022",
   },
 ];
 

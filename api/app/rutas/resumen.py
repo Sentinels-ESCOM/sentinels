@@ -12,7 +12,7 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from anyio import to_thread
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
@@ -95,6 +95,7 @@ async def resumir_analisis(
     sesion: Annotated[Sesion, Depends(sesion_actual)],
     supabase: Annotated[ClienteSupabase, Depends(get_supabase)],
     candado: Annotated[CandadoConsultas, Depends(candado_de_la_sesion)],
+    x_modelo_preferido: Annotated[str | None, Header(alias="X-Modelo-Preferido")] = None,
 ) -> ResumenRespuesta:
     proyecto_id = _validar_id(id)
     try:
@@ -145,7 +146,10 @@ async def resumir_analisis(
         contenido = fila.get("contenido") if fila else None
         return contenido if isinstance(contenido, str) else None
 
-    proveedor = proveedor_de_ia()
+    try:
+        proveedor = proveedor_de_ia(override=x_modelo_preferido)
+    except TypeError:
+        proveedor = proveedor_de_ia()
     try:
         max_tokens = int(
             environment_setting("LLM_MAX_TOKENS_POR_ANALISIS", "LLM_MAX_TOKENS_PER_ANALYSIS", "5120")

@@ -59,12 +59,12 @@ def provider_from_environment(provider_override: str | None = None):
     if provider_name == "claude":
         api_key = os.getenv("ANTHROPIC_API_KEY") or os.getenv("LLM_API_KEY", "")
         # Si LLM_MODELO está fijado a un modelo de Gemini (ej. gemini-3.5-flash-lite),
-        # usamos el modelo por defecto de Claude (claude-haiku-5-5) para no causar conflicto.
+        # usamos el modelo por defecto de Claude (claude-3-5-haiku-20241022) para no causar conflicto.
         modelo_env = os.getenv("LLM_MODELO") or os.getenv("LLM_MODEL")
         if modelo_env and modelo_env.startswith("claude-"):
             model = modelo_env
         else:
-            model = "claude-haiku-5-5"
+            model = "claude-3-5-haiku-20241022"
         timeout_seconds = float(os.getenv("LLM_PROVIDER_TIMEOUT_SECONDS") or "30")
         return ClaudeProvider(api_key=api_key, model=model, timeout_seconds=timeout_seconds)
     raise ProviderUnavailableError(f"Proveedor de IA no soportado: {provider_name}")

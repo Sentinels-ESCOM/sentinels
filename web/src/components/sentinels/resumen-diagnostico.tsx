@@ -53,11 +53,26 @@ export function ResumenDiagnostico({
     setCargando(false);
   };
 
+  const manejarClicBoton = () => {
+    // Si ya tenemos el resumen en memoria, solo mostramos u ocultamos sin gastar cuota extra
+    if (resumen) {
+      setVisible(true);
+      return;
+    }
+    pedirResumen();
+  };
+
   if (!visible || !resumen) {
     return (
       <div className="space-y-3">
-        <Button type="button" variant="secundario" onClick={pedirResumen} disabled={cargando} aria-busy={cargando}>
-          {cargando ? 'Resumiendo…' : 'Resumir con IA'}
+        <Button
+          type="button"
+          variant="secundario"
+          onClick={manejarClicBoton}
+          disabled={cargando}
+          aria-busy={cargando}
+        >
+          {cargando ? 'Resumiendo…' : resumen ? 'Mostrar resumen' : 'Resumir con IA'}
         </Button>
         <p className="text-meta text-texto-secundario">{textoConsumoIa()}</p>
         {error ? (
