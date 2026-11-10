@@ -209,5 +209,5 @@ def test_override_permitido_si_esta_en_lista_blanca(monkeypatch):
 
     provider = provider_from_environment(provider_override="claude")
     assert isinstance(provider, ClaudeProvider)
-    assert provider.model == "claude-3-5-haiku-20241022"
+    assert provider.model == "claude-haiku-5-5"
 

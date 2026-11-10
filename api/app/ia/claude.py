@@ -24,7 +24,7 @@ from .provider import ProviderUnavailableError
 
 Transport = Callable[[Request, float], Mapping[str, Any]]
 
-DEFAULT_CLAUDE_MODEL = "claude-3-5-haiku-20241022"
+DEFAULT_CLAUDE_MODEL = "claude-haiku-5-5"
 
 
 class ClaudeProvider:

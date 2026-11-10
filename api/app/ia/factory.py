@@ -64,7 +64,7 @@ def provider_from_environment(provider_override: str | None = None):
         if modelo_env and modelo_env.startswith("claude-"):
             model = modelo_env
         else:
-            model = "claude-3-5-haiku-20241022"
+            model = "claude-haiku-5-5"
         timeout_seconds = float(os.getenv("LLM_PROVIDER_TIMEOUT_SECONDS") or "30")
         return ClaudeProvider(api_key=api_key, model=model, timeout_seconds=timeout_seconds)
     raise ProviderUnavailableError(f"Proveedor de IA no soportado: {provider_name}")

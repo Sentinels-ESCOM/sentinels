@@ -252,7 +252,7 @@ export default function AjustesPage() {
                     Motor seleccionado:{' '}
                     <strong className="text-texto">
                       {modeloPreferido === 'claude'
-                        ? 'Anthropic Claude (claude-3-5-haiku-20241022)'
+                        ? 'Anthropic Claude (claude-haiku-5-5)'
                         : 'Google Gemini (gemini-1.5-flash)'}
                     </strong>
                   </p>
