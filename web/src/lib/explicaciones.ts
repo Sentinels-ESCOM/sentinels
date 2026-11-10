@@ -1,4 +1,5 @@
 import { apiFetch } from "@/lib/api";
+import { limpiarMojibake } from "@/lib/alternativas";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 
 export type ResultadoExplicacion =
@@ -110,7 +111,7 @@ export async function solicitarExplicacion(
     return {
       ok: true,
       explicacion: {
-        texto: payload.explicacion,
+        texto: limpiarMojibake(payload.explicacion),
         modelo: payload.modelo,
         version: payload.version,
       },
