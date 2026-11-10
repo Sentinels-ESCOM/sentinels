@@ -1,4 +1,5 @@
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { CLAVE_LOCAL_STORAGE_MODELO } from "@/lib/modelo-preferido";
 
 const MENSAJE_SIN_CONEXION =
   "No se pudo conectar con la API. Verifica que esté disponible e inténtalo de nuevo.";
@@ -7,12 +8,30 @@ const MENSAJE_SIN_CONEXION =
  * Cabeceras de una petición a la API. Si el cuerpo es texto (JSON.stringify) y nadie dijo el
  * tipo, se manda como JSON: sin esto FastAPI responde 422 «Datos no válidos: cuerpo» (S016).
  * Un FormData (zip) lleva su propio tipo y no se toca.
+ * Si el usuario activó un modelo preferido (p. ej. Claude en modo experimental), se inyecta
+ * la cabecera X-Modelo-Preferido.
  */
 export function prepararCabeceras(init: RequestInit, token: string): Headers {
   const headers = new Headers(init.headers);
   headers.set("Authorization", `Bearer ${token}`);
   if (typeof init.body === "string" && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
+  }
+  if (!headers.has("X-Modelo-Preferido")) {
+    try {
+      const storage =
+        typeof window !== "undefined" && window.localStorage
+          ? window.localStorage
+          : typeof globalThis !== "undefined"
+            ? (globalThis as unknown as { localStorage?: Storage }).localStorage
+            : null;
+      const modelo = storage?.getItem(CLAVE_LOCAL_STORAGE_MODELO);
+      if (modelo && (modelo === "claude" || modelo === "gemini")) {
+        headers.set("X-Modelo-Preferido", modelo);
+      }
+    } catch {
+      // Ignora fallo de acceso a localStorage
+    }
   }
   return headers;
 }

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { BadgeIa } from "@/components/sentinels/badge-ia";
 import { BloqueCodigo } from "@/components/sentinels/bloque-codigo";
 import { PorQueFunciona } from "@/components/sentinels/por-que-funciona";
+import { SelectorModeloIa } from "@/components/sentinels/selector-modelo-ia";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -393,7 +394,10 @@ export function PropuestaCorreccion({
 }) {
   return (
     <section className="grid gap-3 border-t border-borde pt-4" aria-labelledby="titulo-correccion">
-      <h3 id="titulo-correccion" className="text-h3 font-semibold text-marca">Proponer alternativas</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="titulo-correccion" className="text-h3 font-semibold text-marca">Proponer alternativas</h3>
+        <SelectorModeloIa />
+      </div>
       <AlternativasDialog proyectoId={proyectoId} hallazgo={hallazgo} />
       <p className="text-meta text-texto-secundario">{textoConsumoIa()}</p>
     </section>

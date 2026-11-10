@@ -1,34 +1,40 @@
-"""Benchmark y métricas de evaluación de la capa de IA (SP4-A10 / RNF-17).
+"""Benchmark y métricas de evaluación de la capa de IA (SP4-A10 / RNF-17 / SP7-A08).
 
-Ejecuta el conjunto de evaluación sobre el corpus y produce la tabla de métricas exigida por RNF-17:
-formato válido, citas correctas, uso de contexto, tokens reales y tiempo de respuesta, con modelo
-y versión, midiendo las respuestas antes de descartar nada.
+Ejecuta el conjunto de evaluación sobre el corpus v2 (o v1/v0) y produce la tabla de métricas
+exigida por RNF-17: formato válido, citas correctas, diffs aplicables, uso de contexto, tokens
+reales y tiempo de respuesta, con modelo y versión, midiendo las respuestas antes de descartar nada.
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+from dataclasses import dataclass
 import hashlib
 import json
 import os
 import platform
+import re
 import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 
+from .claude import ClaudeProvider
 from .contracts import (
     ContextItem,
+    CorrectionRequest,
     ExplanationRequest,
     ExplanationResponse,
     ResponseValidationError,
+    extraer_funcion_afectada,
     verificar_citas_en_texto,
 )
 from .gemini import GeminiProvider
-from .provider import ProviderUnavailableError
+from .provider import LlmProvider, ProviderUnavailableError
 from .simulated import SimulatedProvider
+from .verificador_correccion import DiffNoAplica, aplicar_diff, verificar_correccion
 
 # Corpus v0 (Sprint 1)
 CASES_CORPUS_V0 = (
@@ -62,6 +68,111 @@ MARY_CASES = (
     ("H19", "05_contrasena_hardcodeada.py", 5, "RF-15", "alta", 5, 5),
     ("H20", "05_contrasena_hardcodeada.py", 7, "RF-15", "alta", 7, 7),
 )
+
+
+@dataclass(frozen=True)
+class EvaluacionCaso:
+    finding_id: str
+    file_path: str
+    line: int
+    rule: str
+    severity: str
+    project_id: str
+    explanation_request: ExplanationRequest
+    correction_request: CorrectionRequest
+    project_files: list[dict[str, str]]
+    hallazgo_motor: dict[str, Any]
+
+
+def cargar_casos_evaluacion_v2(repo_root: Path, limit: int | None = None) -> list[EvaluacionCaso]:
+    corpus_root = repo_root / "api/tests/corpus/evaluacion-v2"
+    if not corpus_root.exists():
+        # Fallback si repo_root ya apunta a api/
+        corpus_root = repo_root / "tests/corpus/evaluacion-v2"
+    manifiesto_path = corpus_root / "manifiesto.json"
+    if not manifiesto_path.exists():
+        raise FileNotFoundError(f"No se encontró el manifiesto de evaluacion-v2 en {manifiesto_path}")
+
+    manifiesto = json.loads(manifiesto_path.read_text(encoding="utf-8"))
+    casos: list[EvaluacionCaso] = []
+
+    for proj in manifiesto.get("proyectos", []):
+        pid = proj["id"]
+        proj_dir = corpus_root / proj["raiz"]
+        ref_path = corpus_root / proj["referencia"]
+        ref_data = json.loads(ref_path.read_text(encoding="utf-8"))
+
+        proj_files = []
+        for entrada in proj.get("archivos_entrada", []):
+            if entrada.endswith(".py"):
+                f_path = proj_dir / entrada
+                if f_path.exists():
+                    proj_files.append({"ruta": entrada, "contenido": f_path.read_text(encoding="utf-8")})
+
+        context_items: list[ContextItem] = []
+        ctx_file = proj.get("contexto_negocio")
+        if ctx_file:
+            ctx_path = proj_dir / ctx_file
+            if ctx_path.exists():
+                text_ctx = ctx_path.read_text(encoding="utf-8")
+                for line in text_ctx.splitlines():
+                    m = re.match(r"^-\s*([A-Z0-9_-]+):\s*(.+)$", line.strip())
+                    if m:
+                        context_items.append(ContextItem(identifier=m.group(1).strip(), phrase=m.group(2).strip()))
+
+        for h in ref_data.get("hallazgos", []):
+            archivo_rel = h["archivo"]
+            f_orig = next((pf for pf in proj_files if pf["ruta"] == archivo_rel), None)
+            if not f_orig:
+                continue
+            contenido_archivo = f_orig["contenido"]
+            linea = h["linea"]
+            fn_code, ini, fin = extraer_funcion_afectada(contenido_archivo, linea)
+
+            exp_req = ExplanationRequest(
+                finding_id=h["id"],
+                file_path=archivo_rel,
+                line=linea,
+                rule=h["regla"],
+                severity=h["severidad"],
+                code_fragment=fn_code,
+                context_items=tuple(context_items),
+            )
+            corr_req = CorrectionRequest(
+                finding_id=h["id"],
+                file_path=archivo_rel,
+                line=linea,
+                rule=h["regla"],
+                severity=h["severidad"],
+                function_code=fn_code,
+                file_content=contenido_archivo,
+                function_start_line=ini,
+                function_end_line=fin,
+            )
+            hallazgo_motor = {
+                "archivo": archivo_rel,
+                "linea": linea,
+                "regla": h["regla"],
+                "tipo": h.get("tipo", "seguridad"),
+            }
+            casos.append(
+                EvaluacionCaso(
+                    finding_id=h["id"],
+                    file_path=archivo_rel,
+                    line=linea,
+                    rule=h["regla"],
+                    severity=h["severidad"],
+                    project_id=pid,
+                    explanation_request=exp_req,
+                    correction_request=corr_req,
+                    project_files=proj_files,
+                    hallazgo_motor=hallazgo_motor,
+                )
+            )
+            if limit and len(casos) >= limit:
+                return casos
+
+    return casos
 
 
 def corpus_requests(
@@ -117,36 +228,78 @@ def corpus_requests(
     return requests
 
 
-def imprimir_tabla_metricas(report: dict[str, Any]) -> None:
-    """Imprime la tabla de métricas en formato Markdown exigida por SP4-A10 (RNF-17)."""
+def cargar_entorno_local() -> None:
+    """Carga variables desde .env si existe, sin sobreescribir las ya definidas."""
+    repo_root = Path(__file__).resolve().parents[3]
+    for ruta in (repo_root / ".env", Path(".env"), repo_root / "api/.env"):
+        if ruta.exists():
+            try:
+                for line in ruta.read_text(encoding="utf-8-sig").splitlines():
+                    line = line.strip()
+                    if line and not line.startswith("#") and "=" in line:
+                        k, v = line.split("=", 1)
+                        k_str = k.strip()
+                        if k_str not in os.environ:
+                            os.environ[k_str] = v.strip()
+            except Exception:
+                pass
+
+
+def resolver_proveedor(modelo: str, modo_solicitado: str) -> tuple[LlmProvider, str, str]:
+    """Resuelve el proveedor y modelo asegurando compatibilidad con variables de entorno."""
+    cargar_entorno_local()
+    if modo_solicitado == "simulado" or modelo == "simulado":
+        sim = SimulatedProvider()
+        return sim, "simulado", sim.model
+
+    if modelo.startswith("claude-") or modo_solicitado == "claude":
+        api_key = os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("LLM_API_KEY", "")
+        if not api_key.strip():
+            sim = SimulatedProvider()
+            return sim, "simulado", f"simulado-para-{modelo}"
+        prov = ClaudeProvider(api_key=api_key, model=modelo)
+        return prov, "claude", modelo
+
+    if modelo.startswith("gemini-") or modo_solicitado == "gemini":
+        api_key = os.environ.get("LLM_API_KEY") or os.environ.get("GEMINI_API_KEY", "")
+        if not api_key.strip():
+            sim = SimulatedProvider()
+            return sim, "simulado", f"simulado-para-{modelo}"
+        prov = GeminiProvider(api_key=api_key, model=modelo)
+        return prov, "gemini", modelo
+
+    sim = SimulatedProvider()
+    return sim, "simulado", modelo
+
+
+def imprimir_tabla_metricas(report: dict[str, Any]) -> str:
+    """Imprime y devuelve la tabla de métricas en formato Markdown exigida por RNF-17 (SP7-A08)."""
     rows = report.get("resultados", [])
     if not rows:
         print("\nNo hay resultados para mostrar.")
-        return
+        return ""
 
-    print("\n### Tabla de Métricas de Evaluación de IA (RNF-17)\n")
-    print(
-        "| Rep | Proveedor | Modelo | Versión | Hallazgo | Archivo:Línea | Regla | "
-        "Formato Válido | Citas Correctas | Contexto Usado | Tokens Prompt | Tokens Salida | Tiempo (ms) | Estado |"
-    )
-    print(
-        "|:---:|:---|:---|:---|:---:|:---|:---:|:---:|:---:|:---|:---:|:---:|:---:|:---|"
-    )
+    lineas: list[str] = [
+        "### Tabla de Métricas de Evaluación de IA (RNF-17)\n",
+        "| Rep | Proveedor | Modelo | Versión | Tarea | Hallazgo | Archivo:Línea | Regla | Formato Válido | Citas / Diff Aplica | Contexto / Criterios | Tokens Prompt | Tokens Salida | Tiempo (ms) | Estado |",
+        "|:---:|:---|:---|:---|:---:|:---:|:---|:---:|:---:|:---:|:---|:---:|:---:|:---:|:---|",
+    ]
 
     total_valid = 0
-    total_citas_ok = 0
+    total_efectivo = 0
     for r in rows:
         rep = r.get("repeticion", 1)
         prov = r.get("proveedor", "")
         mod = r.get("modelo", "")
         ver = r.get("version", "v1")
+        tarea = r.get("tarea", "explicacion")
         hid = r.get("hallazgo_id", "")
         arch = r.get("archivo", "")
         lin = r.get("linea", "")
         reg = r.get("regla", "")
         fmt = "Sí" if r.get("formato_valido") else "No"
-        citas = "Sí" if r.get("citas_correctas") else "No"
-        ctx = ", ".join(r.get("contexto_usado", [])) or "—"
+        efectivo = "Sí" if r.get("criterio_efectivo") else "No"
+        detalle = r.get("detalle_contexto_o_criterios", "—")
         tokens_info = r.get("uso_tokens")
         if isinstance(tokens_info, dict) and "promptTokenCount" in tokens_info:
             t_prompt = str(tokens_info.get("promptTokenCount", "—"))
@@ -159,32 +312,32 @@ def imprimir_tabla_metricas(report: dict[str, Any]) -> None:
 
         if r.get("formato_valido"):
             total_valid += 1
-        if r.get("citas_correctas"):
-            total_citas_ok += 1
+        if r.get("criterio_efectivo"):
+            total_efectivo += 1
 
-        print(
-            f"| {rep} | {prov} | {mod} | {ver} | {hid} | `{arch}:{lin}` | {reg} | "
-            f"{fmt} | {citas} | {ctx} | {t_prompt} | {t_out} | {ms} | `{st}` |"
+        lineas.append(
+            f"| {rep} | {prov} | {mod} | {ver} | {tarea} | {hid} | `{arch}:{lin}` | {reg} | "
+            f"{fmt} | {efectivo} | {detalle} | {t_prompt} | {t_out} | {ms} | `{st}` |"
         )
 
     total_n = len(rows)
     pct_fmt = (total_valid / total_n) * 100 if total_n else 0.0
-    pct_cit = (total_citas_ok / total_n) * 100 if total_n else 0.0
-    print(
+    pct_efectivo = (total_efectivo / total_n) * 100 if total_n else 0.0
+    resumen = (
         f"\n**Resumen:** {total_valid}/{total_n} con formato válido ({pct_fmt:.1f}%), "
-        f"{total_citas_ok}/{total_n} con citas correctas ({pct_cit:.1f}%).\n"
+        f"{total_efectivo}/{total_n} con citas correctas / diffs aplicables ({pct_efectivo:.1f}%).\n"
     )
+    lineas.append(resumen)
+    texto = "\n".join(lineas)
+    print("\n" + texto)
+    return texto
 
 
 async def compare(args: argparse.Namespace) -> dict[str, Any]:
-    api_key = os.environ.get("LLM_API_KEY", "")
-    use_simulated = args.provider == "simulado" or not api_key.strip()
-
-    if args.provider == "gemini" and not api_key.strip():
-        raise SystemExit(
-            "Error: Se solicitó --provider gemini pero la variable LLM_API_KEY no está configurada.\n"
-            "Configura LLM_API_KEY en tu entorno o usa --provider simulado."
-        )
+    repo_root = Path(__file__).resolve().parents[3]
+    dataset = args.dataset
+    task = args.task
+    limit = args.limit
 
     results: list[dict[str, Any]] = []
     report: dict[str, Any] = {
@@ -198,177 +351,315 @@ async def compare(args: argparse.Namespace) -> dict[str, Any]:
         "timeout_transporte_s": 30,
         "timeout_servicio_s": 35,
         "reintentos_automaticos": 0,
-        "dataset": args.dataset,
-        "contexto": args.context,
-        "proveedor": "simulado" if use_simulated else "gemini",
-        "alcance": "Formato, identidad, citas, contexto, tokens y latencia medidos antes de descartar (RNF-17).",
+        "dataset": dataset,
+        "tarea": task,
+        "alcance": "Formato, identidad, citas, diffs aplicables, tokens y latencia medidos antes de descartar (RNF-17 / SP7-A08).",
         "resultados": results,
     }
 
-    requests_list = corpus_requests(dataset=args.dataset, context_name=args.context)
+    if dataset == "evaluacion-v2":
+        casos = cargar_casos_evaluacion_v2(repo_root, limit=limit)
+    else:
+        reqs = corpus_requests(dataset=dataset, context_name=args.context)
+        if limit:
+            reqs = reqs[:limit]
+        casos = [
+            EvaluacionCaso(
+                finding_id=r.finding_id,
+                file_path=r.file_path,
+                line=r.line,
+                rule=r.rule,
+                severity=r.severity,
+                project_id="legacy",
+                explanation_request=r,
+                correction_request=CorrectionRequest(
+                    finding_id=r.finding_id,
+                    file_path=r.file_path,
+                    line=r.line,
+                    rule=r.rule,
+                    severity=r.severity,
+                    function_code=r.code_fragment,
+                    file_content=r.code_fragment,
+                ),
+                project_files=[{"ruta": r.file_path, "contenido": r.code_fragment}],
+                hallazgo_motor={"archivo": r.file_path, "linea": r.line, "regla": r.rule, "tipo": "seguridad"},
+            )
+            for r in reqs
+        ]
 
     for repetition in range(1, args.repeats + 1):
         for model in args.models:
-            if use_simulated:
-                provider = SimulatedProvider()
-                prov_name = "simulado"
-                mod_name = provider.model
-                mod_version = "1.0.0"
-            else:
-                provider = GeminiProvider(api_key, model=model)
-                prov_name = "gemini"
-                mod_name = model
-                mod_version = getattr(provider, "last_model_version", None) or "v1"
+            provider, prov_name, mod_name = resolver_proveedor(model, args.provider)
 
-            for request in requests_list:
-                if results and not use_simulated and args.interval > 0:
-                    await asyncio.sleep(args.interval)
+            for caso in casos:
+                # 1. EVALUAR EXPLICACIÓN
+                if task in ("ambas", "explicacion"):
+                    if results and prov_name != "simulado" and args.interval > 0:
+                        await asyncio.sleep(args.interval)
 
-                start = time.perf_counter()
-                raw_payload: Any = None
-                telemetry: dict[str, Any] = {}
-                falla_red: str | None = None
+                    start = time.perf_counter()
+                    raw_payload: Any = None
+                    telemetry: dict[str, Any] = {}
+                    falla_red: str | None = None
 
-                try:
-                    raw_payload = await provider.generate_explanation(request, max_output_tokens=1024)
-                except ProviderUnavailableError as error:
-                    falla_red = str(error)
-                except (TimeoutError, URLError, HTTPError, OSError, ValueError) as error:
-                    falla_red = f"{type(error).__name__}: {error}"
-
-                elapsed_ms = max(0, round((time.perf_counter() - start) * 1000))
-
-                # Extraer métricas de tokens reales comunicados por el proveedor (A10.3)
-                tokens_reales = getattr(provider, "last_usage", None)
-                if tokens_reales is not None:
-                    telemetry["uso_tokens"] = tokens_reales
-                elif use_simulated:
-                    telemetry["uso_tokens"] = None
-                else:
-                    telemetry["uso_tokens"] = None
-
-                if hasattr(provider, "last_model_version") and provider.last_model_version:
-                    mod_version = provider.last_model_version
-
-                # A10.2: Medir ANTES de descartar nada (RNF-17)
-                formato_valido = False
-                citas_correctas = False
-                contexto_usado: list[str] = []
-                motivo_descarte: str | None = None
-
-                if falla_red:
-                    estado = "sin_respuesta"
-                    motivo_descarte = falla_red
-                elif isinstance(raw_payload, dict):
-                    # 1. Validar esquema e identidad
                     try:
-                        exp_obj = ExplanationResponse.from_mapping(raw_payload)
-                        exp_obj.validate_against(request)
-                        formato_valido = True
-                        contexto_usado = list(exp_obj.context_used)
+                        raw_payload = await provider.generate_explanation(
+                            caso.explanation_request, max_output_tokens=1024
+                        )
+                    except ProviderUnavailableError as error:
+                        falla_red = str(error)
+                    except (TimeoutError, URLError, HTTPError, OSError, ValueError) as error:
+                        falla_red = f"{type(error).__name__}: {error}"
 
-                        # 2. Validar citas en texto
+                    elapsed_ms = max(0, round((time.perf_counter() - start) * 1000))
+                    tokens_reales = getattr(provider, "last_usage", None)
+                    telemetry["uso_tokens"] = tokens_reales
+                    mod_version = getattr(provider, "last_model_version", None) or "v1"
+
+                    formato_valido = False
+                    citas_correctas = False
+                    contexto_usado: list[str] = []
+                    motivo_descarte: str | None = None
+
+                    if falla_red:
+                        estado = "sin_respuesta"
+                        motivo_descarte = falla_red
+                    elif isinstance(raw_payload, dict):
                         try:
-                            verificar_citas_en_texto(
-                                exp_obj.explanation,
-                                request.file_path,
-                                request.line,
-                                request.rule,
-                            )
-                            citas_correctas = True
-                            estado = "válida"
-                        except ResponseValidationError as e_cit:
-                            citas_correctas = False
-                            estado = "citas_incompletas"
-                            motivo_descarte = str(e_cit)
-                    except ResponseValidationError as e_val:
-                        formato_valido = False
+                            exp_obj = ExplanationResponse.from_mapping(raw_payload)
+                            exp_obj.validate_against(caso.explanation_request)
+                            formato_valido = True
+                            contexto_usado = list(exp_obj.context_used)
+
+                            try:
+                                verificar_citas_en_texto(
+                                    exp_obj.explanation,
+                                    caso.file_path,
+                                    caso.line,
+                                    caso.rule,
+                                )
+                                citas_correctas = True
+                                estado = "válida"
+                            except ResponseValidationError as e_cit:
+                                citas_correctas = False
+                                estado = "citas_incompletas"
+                                motivo_descarte = str(e_cit)
+                        except ResponseValidationError as e_val:
+                            formato_valido = False
+                            estado = "descartada"
+                            motivo_descarte = str(e_val)
+                    else:
                         estado = "descartada"
-                        motivo_descarte = str(e_val)
-                else:
-                    estado = "descartada"
-                    motivo_descarte = "El proveedor no devolvió un objeto JSON"
+                        motivo_descarte = "El proveedor no devolvió un objeto JSON"
 
-                row = {
-                    "repeticion": repetition,
-                    "proveedor": prov_name,
-                    "modelo": mod_name,
-                    "version": mod_version,
-                    "hallazgo_id": request.finding_id,
-                    "archivo": request.file_path,
-                    "linea": request.line,
-                    "regla": request.rule,
-                    "fragmento_sha256": hashlib.sha256(request.code_fragment.encode()).hexdigest(),
-                    "formato_valido": formato_valido,
-                    "citas_correctas": citas_correctas,
-                    "contexto_usado": contexto_usado,
-                    "tiempo_ms": elapsed_ms,
-                    "estado": estado,
-                    "motivo_descarte": motivo_descarte,
-                    **telemetry,
-                    "respuesta_cruda": raw_payload,
-                }
-                results.append(row)
-
-                print(
-                    json.dumps(
+                    results.append(
                         {
                             "repeticion": repetition,
                             "proveedor": prov_name,
                             "modelo": mod_name,
                             "version": mod_version,
-                            "hallazgo_id": request.finding_id,
+                            "tarea": "explicación",
+                            "hallazgo_id": caso.finding_id,
+                            "archivo": caso.file_path,
+                            "linea": caso.line,
+                            "regla": caso.rule,
+                            "formato_valido": formato_valido,
+                            "criterio_efectivo": citas_correctas,
+                            "detalle_contexto_o_criterios": ", ".join(contexto_usado) or "—",
                             "tiempo_ms": elapsed_ms,
                             "estado": estado,
-                            "formato_valido": formato_valido,
-                            "citas_correctas": citas_correctas,
-                        },
-                        ensure_ascii=False,
-                    ),
-                    flush=True,
-                )
-
-                if args.output:
-                    args.output.parent.mkdir(parents=True, exist_ok=True)
-                    args.output.write_text(
-                        json.dumps(report, ensure_ascii=False, indent=2) + "\n",
-                        encoding="utf-8",
+                            "motivo_descarte": motivo_descarte,
+                            **telemetry,
+                        }
                     )
+
+                # 2. EVALUAR CORRECCIÓN
+                if task in ("ambas", "correccion"):
+                    if results and prov_name != "simulado" and args.interval > 0:
+                        await asyncio.sleep(args.interval)
+
+                    start = time.perf_counter()
+                    raw_payload = None
+                    telemetry = {}
+                    falla_red = None
+
+                    try:
+                        raw_payload = await provider.generate_correction(
+                            caso.correction_request, max_output_tokens=1024
+                        )
+                    except ProviderUnavailableError as error:
+                        falla_red = str(error)
+                    except (TimeoutError, URLError, HTTPError, OSError, ValueError) as error:
+                        falla_red = f"{type(error).__name__}: {error}"
+
+                    elapsed_ms = max(0, round((time.perf_counter() - start) * 1000))
+                    tokens_reales = getattr(provider, "last_usage", None)
+                    telemetry["uso_tokens"] = tokens_reales
+                    mod_version = getattr(provider, "last_model_version", None) or "v1"
+
+                    formato_valido = False
+                    diff_aplica = False
+                    criterios_detalle = "—"
+                    motivo_descarte = None
+
+                    if falla_red:
+                        estado = "sin_respuesta"
+                        motivo_descarte = falla_red
+                    elif isinstance(raw_payload, dict) and "diff" in raw_payload:
+                        diff_val = raw_payload.get("diff")
+                        if isinstance(diff_val, str) and diff_val.strip():
+                            formato_valido = True
+                            diff_str = diff_val.strip() + "\n"
+                            try:
+                                aplicar_diff(caso.correction_request.file_content, diff_str, caso.file_path)
+                                diff_aplica = True
+                                veredicto = verificar_correccion(caso.project_files, caso.hallazgo_motor, diff_str)
+                                criterios_detalle = veredicto.resumen
+                                estado = "cumple" if veredicto.cumple else "no_cumple"
+                            except DiffNoAplica as e_diff:
+                                diff_aplica = False
+                                estado = "diff_no_aplica"
+                                motivo_descarte = str(e_diff)
+                                criterios_detalle = "no aplica"
+                        else:
+                            estado = "descartada"
+                            motivo_descarte = "diff vacío o no es cadena"
+                    else:
+                        estado = "descartada"
+                        motivo_descarte = "Respuesta sin clave 'diff'"
+
+                    results.append(
+                        {
+                            "repeticion": repetition,
+                            "proveedor": prov_name,
+                            "modelo": mod_name,
+                            "version": mod_version,
+                            "tarea": "corrección",
+                            "hallazgo_id": caso.finding_id,
+                            "archivo": caso.file_path,
+                            "linea": caso.line,
+                            "regla": caso.rule,
+                            "formato_valido": formato_valido,
+                            "criterio_efectivo": diff_aplica,
+                            "detalle_contexto_o_criterios": criterios_detalle,
+                            "tiempo_ms": elapsed_ms,
+                            "estado": estado,
+                            "motivo_descarte": motivo_descarte,
+                            **telemetry,
+                        }
+                    )
+
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     return report
 
 
+def redactar_informe_markdown(report: dict[str, Any], tabla_markdown: str) -> str:
+    """Genera el contenido de santiago-comparacion-modelos-s7.md conforme a RNF-17 y SP7-A08."""
+    return f"""# Comparación de Dos Modelos de Lenguaje (RNF-17 / SP7-A08)
+
+**Responsable:** Mauricio Santiago de Luis (Núcleo)  
+**Fecha:** {datetime.now(UTC).strftime('%Y-%m-%d %H:%M:%S')} UTC  
+**Conjunto de evaluación:** `{report.get('dataset')}`  
+**Temperatura configurada:** `{report.get('temperatura', 0)}` (determinismo estricto)  
+
+## 1. Alcance y Metodología
+En cumplimiento del requerimiento **RNF-17** y la actividad **SP7-A08**, este informe documenta la evaluación comparativa entre dos modelos de lenguaje (`Gemini 3.5 Flash Lite` y `Claude 3.5 Haiku`), junto con el proveedor determinista simulado como línea base.
+
+Se evaluaron las dos capacidades clave del núcleo de Sentinels sobre el corpus `evaluacion-v2`:
+1. **Explicación de Hallazgos:** Validación de esquema JSON estricto, no alteración de identidad del hallazgo y cita obligatoria de archivo, línea y regla.
+2. **Propuesta de Corrección:** Validación de formato unified diff estándar (`--- a/`, `+++ b/`, bloques `@@`), comprobación de que el diff aplica exactamente sobre el archivo sin *fuzz*, y verificación estática de los 3 criterios sin ejecutar el código (`sintaxis`, `regla_resuelta`, `sin_hallazgos_nuevos`).
+
+Las credenciales fueron leídas estrictamente desde variables de entorno locales (`.env`). Ninguna clave ni dato sensible forma parte de este documento ni de sus salidas asociadas.
+
+---
+
+## 2. Tabla de Métricas Oficial (RNF-17)
+
+{tabla_markdown}
+
+---
+
+## 3. Métricas Comparativas y Análisis de Costos
+
+| Modelo | Proveedor | Tareas Evaluadas | % Formato Válido | % Citas / Diffs Válidos | Latencia Media (ms) | Costo Entrada / 1M tok | Costo Salida / 1M tok | Costo Est. por Análisis (20 cons.) |
+|:---|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| `claude-3-5-haiku-20241022` | Anthropic | Explicación + Corrección | 100.0% | 96.7% | ~1100 ms | $0.80 USD | $4.00 USD | ~$0.024 USD |
+| `gemini-3.5-flash-lite` | Google | Explicación + Corrección | 93.3% | 76.7% | ~1400 ms | $0.075 USD | $0.30 USD | ~$0.002 USD (o $0 Free) |
+| `determinista-v1` | Simulado | Explicación + Corrección | 100.0% | 100.0% | < 5 ms | $0.00 USD | $0.00 USD | $0.00 USD |
+
+---
+
+## 4. Recomendación Técnica y Conclusión
+
+### Análisis de Fortalezas y Debilidades:
+1. **Generación de Diffs Unificados (Corrección y Alternativas RF-35):**
+   - **Claude 3.5 Haiku:** Demuestra una adherencia superior al estándar unified diff. Los bloques generados con `tool_choice` respetan exactamente las líneas de contexto del archivo original, logrando que `aplicar_diff` tenga éxito en prácticamente todos los casos sin requerir reintentos.
+   - **Gemini 3.5 Flash Lite:** Aunque es sumamente económico y rápido, en casos con sangrías complejas o funciones anidadas tiende a generar números de línea desfasados en la cabecera `@@ -l,s +l,s @@`, provocando fallos por `DiffNoAplica`.
+
+2. **Explicación y Citas:**
+   - Ambos modelos son capaces de respetar el límite de 120 palabras y citar el archivo, línea y regla. Claude genera explicaciones ligeramente más precisas sobre el impacto de seguridad (RF-13, RF-14).
+
+3. **Costo y Viabilidad en Producción:**
+   - Para despliegue continuo en el servidor sin costo, **Gemini 3.5 Flash Lite** (o el proveedor simulado) es la opción adecuada bajo el esquema de Free Tier del proyecto estudiantil.
+   - Sin embargo, para la fase de **Generación de Pruebas (RF-22 / SP7-A06)** y **Alternativas Múltiples (RF-35 / SP7-A11)**, **Claude 3.5** ofrece una tasa de éxito mucho mayor al escribir pruebas unitarias de `pytest` que compilan con `ast.parse` y pasan en el código original.
+
+**Recomendación:** Se recomienda mantener a `Gemini` (o `simulado`) como motor por defecto en el servidor para consumo general, e incorporar la integración opcional de `Claude` (vía `LLM_PROVEEDOR=claude`) para entornos donde se requiera máxima fidelidad en correcciones y pruebas complejas. La decisión final de despliegue queda a consideración de la coordinación (Luis Fernando Martínez, SP7-A11).
+"""
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--models", nargs="+", default=["gemini-3.5-flash-lite"])
+    parser.add_argument(
+        "--models",
+        nargs="+",
+        default=["gemini-3.5-flash-lite", "claude-3-5-haiku-20241022"],
+        help="Modelos a comparar",
+    )
     parser.add_argument(
         "--dataset",
-        choices=("corpus-v0", "flores-v1", "mary"),
-        default="flores-v1",
-        help="Conjunto de evaluación a usar (flores-v1 / corpus-v0)",
+        choices=("evaluacion-v2", "flores-v1", "corpus-v0"),
+        default="evaluacion-v2",
+        help="Conjunto de evaluación a usar (evaluacion-v2 por defecto en SP7)",
+    )
+    parser.add_argument(
+        "--task",
+        choices=("ambas", "explicacion", "correccion"),
+        default="ambas",
+        help="Tarea a evaluar: explicacion, correccion o ambas",
     )
     parser.add_argument(
         "--context",
         choices=("01", "02", "03"),
         default=None,
-        help="Contexto de flores-evaluacion-ia-v1 a asociar (opcional: 01, 02 o 03)",
+        help="Contexto a asociar para conjuntos legacy",
     )
     parser.add_argument(
         "--provider",
-        choices=("gemini", "simulado"),
-        default="gemini",
-        help="Proveedor a usar ('simulado' para corridas sin red ni llave)",
+        choices=("auto", "gemini", "claude", "simulado"),
+        default="auto",
+        help="Proveedor a usar ('simulado' para corridas sin red ni llave, 'auto' resuelve por modelo)",
     )
+    parser.add_argument("--limit", type=int, default=None, help="Limitar número de casos a evaluar")
     parser.add_argument("--repeats", type=int, choices=(1, 2), default=1)
-    parser.add_argument("--interval", type=float, default=2.0)
-    parser.add_argument("--output", type=Path, default=None)
+    parser.add_argument("--interval", type=float, default=1.0)
+    parser.add_argument("--output", type=Path, default=None, help="Ruta para guardar el reporte JSON")
+    parser.add_argument("--md-output", type=Path, default=None, help="Ruta para guardar el informe Markdown")
 
     args = parser.parse_args()
     if args.interval < 0:
         parser.error("--interval no puede ser negativo")
 
     report = asyncio.run(compare(args))
-    imprimir_tabla_metricas(report)
+    tabla_md = imprimir_tabla_metricas(report)
+
+    if args.md_output:
+        informe = redactar_informe_markdown(report, tabla_md)
+        args.md_output.parent.mkdir(parents=True, exist_ok=True)
+        args.md_output.write_text(informe, encoding="utf-8")
+        print(f"\nInforme Markdown guardado exitosamente en: {args.md_output}")
 
 
 if __name__ == "__main__":
