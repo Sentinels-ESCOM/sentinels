@@ -31,6 +31,10 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: anon-key-mock-para-prueba-sin-desbordamiento
+          NEXT_PUBLIC_API_URL: http://localhost:8000
       - run: npm test
       - name: Instalar Playwright y navegadores
         run: |
