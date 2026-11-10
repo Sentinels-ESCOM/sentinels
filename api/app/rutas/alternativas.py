@@ -12,7 +12,7 @@ from functools import partial
 from typing import Annotated, Any
 
 from anyio import to_thread
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
 from app.esquemas_s7 import AlternativasInvalida
@@ -64,6 +64,7 @@ async def proponer_alternativas(
     sesion: Annotated[Sesion, Depends(sesion_actual)],
     supabase: Annotated[ClienteSupabase, Depends(get_supabase)],
     candado: Annotated[CandadoConsultas, Depends(candado_de_la_sesion)],
+    x_modelo_preferido: Annotated[str | None, Header(alias="X-Modelo-Preferido")] = None,
 ) -> dict[str, Any]:
     proyecto_id = _validar_id(proyecto_id)
 
@@ -105,8 +106,19 @@ async def proponer_alternativas(
         codigo = previa.codigo_http
         raise HTTPException(codigo, MENSAJES_DEL_CANDADO.get(codigo, previa.mensaje))
 
-    # Un proveedor que todavía no sabe proponer alternativas no gasta una consulta.
-    proveedor: LlmProvider = proveedor_de_ia()
+    # Si el cliente solicita Claude pero Claude aún no implementa alternativas (SP7-A11 de Mariana/Luis),
+    # hacemos fallback transparente al proveedor soportado (Gemini) en lugar de abortar con 503.
+    try:
+        proveedor_candidato: LlmProvider = proveedor_de_ia(override=x_modelo_preferido)
+    except TypeError:
+        proveedor_candidato = proveedor_de_ia()
+    if callable(getattr(proveedor_candidato, "generate_alternatives", None)):
+        proveedor = proveedor_candidato
+    else:
+        try:
+            proveedor = proveedor_de_ia()
+        except TypeError:
+            proveedor = proveedor_candidato
     if not callable(getattr(proveedor, "generate_alternatives", None)):
         raise HTTPException(503, MENSAJE_PROVEEDOR_CAIDO)
 
