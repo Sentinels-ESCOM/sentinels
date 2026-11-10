@@ -129,6 +129,10 @@ export async function solicitarExplicacion(
   }
 }
 
+/** RN-09: la aceptación vale para un proyecto; en otro se vuelve a pedir (SP7-A20.2). */
+export const TEXTO_ACEPTACION_POR_PROYECTO =
+  "La aceptación es por proyecto: la das una vez en este proyecto y en cada proyecto nuevo se vuelve a pedir.";
+
 /**
  * Cuando la API niega la explicación porque falta la aceptación (RN-09, HTTP 403),
  * el usuario necesita un camino a la pantalla donde se acepta; para los demás
@@ -143,6 +147,6 @@ export function enlaceParaResolver(
   const param = origen ? `?volver=${encodeURIComponent(origen)}` : "";
   return {
     href: `/proyectos/${encodeURIComponent(proyectoId)}/contexto${param}`,
-    texto: "Ir a aceptar el uso de IA",
+    texto: "Ir a aceptar en este proyecto",
   };
 }

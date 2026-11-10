@@ -9,6 +9,7 @@ ruta responde 503 sin mostrar nada del proveedor.
 
 import logging
 import os
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -51,14 +52,76 @@ def contar_lineas_cambiadas(diff: str) -> int:
     return total + max(quitadas, agregadas)
 
 
+_CABECERA_BLOQUE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$")
+_SIN_CUENTAS = re.compile(r"^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@")
+
+
+def recontar_cabeceras(diff: str) -> str:
+    """Rehace las cuentas de cada cabecera `@@` con el cuerpo real, como `git apply --recount`.
+
+    S030-P7: el modelo cuenta mal las líneas de la cabecera y el aplicador del verificador (estricto,
+    sin fuzz) rechazaba el diff entero. Aquí solo cambian las dos cuentas: el inicio se conserva y el
+    verificador sigue exigiendo contexto y borrados exactos en su posición. Se cuenta igual que
+    `aplicar_diff`: contexto (o línea vacía) suma a viejas y nuevas, `-` a viejas, `+` a nuevas, y
+    `\\ No newline at end of file` no cuenta. Un bloque con una línea que no se puede leer, o cuyo
+    recuento pasaría de 0 líneas viejas a más (o al revés, que cambia dónde se inserta), queda como
+    llegó y lo decide el verificador.
+    """
+    lineas = diff.split("\n")
+    termina_en_salto = lineas[-1] == ""
+    if termina_en_salto:
+        lineas.pop()
+    i = 0
+    while i < len(lineas):
+        cabecera = _CABECERA_BLOQUE.match(lineas[i].rstrip("\r"))
+        if cabecera is None:
+            i += 1
+            continue
+        j = i + 1
+        viejas = nuevas = 0
+        legible = True
+        while j < len(lineas):
+            linea = lineas[j].rstrip("\r")
+            siguiente = lineas[j + 1] if j + 1 < len(lineas) else ""
+            if _CABECERA_BLOQUE.match(linea) or linea.startswith("diff --git ") or (
+                linea.startswith("--- ") and siguiente.startswith("+++ ")
+            ):
+                break  # otro bloque u otro archivo (eso lo rechaza el verificador)
+            if linea.startswith("\\"):
+                pass
+            elif linea == "" or linea[0] == " ":
+                viejas += 1
+                nuevas += 1
+            elif linea[0] == "-":
+                viejas += 1
+            elif linea[0] == "+":
+                nuevas += 1
+            else:
+                legible = False
+                break
+            j += 1
+        cuenta_vieja = int(cabecera.group(2)) if cabecera.group(2) is not None else 1
+        if legible and (viejas == 0) == (cuenta_vieja == 0):
+            fin = "\r" if lineas[i].endswith("\r") else ""
+            lineas[i] = (
+                f"@@ -{cabecera.group(1)},{viejas} +{cabecera.group(3)},{nuevas} @@"
+                f"{cabecera.group(5)}{fin}"
+            )
+        i = max(j, i + 1)
+    return "\n".join(lineas) + ("\n" if termina_en_salto else "")
+
+
 def normalizar_diff(diff: str) -> str:
     """Llave para comparar diffs (A11.2): sin CRLF, sin espacios al final ni líneas vacías.
 
     Solo sirve para saber si dos alternativas son la misma; el diff que se revisa y se responde es
-    el que mandó el modelo (una línea de contexto en blanco sí cuenta al aplicarlo).
+    el que mandó el modelo, con sus cabeceras recontadas (una línea de contexto en blanco sí cuenta
+    al aplicarlo).
     """
     lineas = (linea.rstrip() for linea in diff.replace("\r\n", "\n").replace("\r", "\n").split("\n"))
-    return "\n".join(linea for linea in lineas if linea)
+    # Las cuentas de la cabecera @@ no distinguen dos alternativas: el contenido sí (S030-P8; si no,
+    # una copia con una línea en blanco de más dejaría de contar como repetida tras el recuento).
+    return "\n".join(_SIN_CUENTAS.sub(r"@@ -\1 +\2 @@", linea) for linea in lineas if linea)
 
 
 def _sandbox_encendido() -> bool:
@@ -69,21 +132,30 @@ def _sandbox_encendido() -> bool:
 def validar_alternativa(
     archivos: list[dict], hallazgo: Mapping[str, Any], diff: str
 ) -> dict[str, Any]:
-    """Validación de comportamiento de una alternativa (A11.3, RF-23). Hoy es un enchufe.
+    """Validación de comportamiento de una alternativa (A11.3, RF-23, SP7-A12 Mau).
 
-    Aquí se conectará SP7-A12 (Mau): con el entorno aislado encendido, correr las pruebas generadas
-    (SP7-A06) sobre el original y sobre el corregido con `app.aislado.ejecutar_pruebas` y responder
-    «conserva» o «rompe». Mientras no exista, siempre es «no se pudo validar» con su razón: sin
-    pruebas nunca es «conserva» (A12.2), así que hoy ninguna alternativa sale recomendada.
+    Con el entorno aislado encendido, corre las pruebas generadas o existentes sobre el original
+    y sobre el corregido con `ValidadorAlternativaService` y responde «conserva» o «rompe».
+    Si no hay entorno aislado o faltan pruebas, responde «no se pudo validar».
+    Sin pruebas nunca es «conserva» (A12.2).
     """
-    return {
-        "estado": "no se pudo validar",
-        "pasan_original": 0,
-        "pasan_corregido": 0,
-        "total": 0,
-        "rotas": [],
-        "motivo": MOTIVO_SIN_PRUEBAS if _sandbox_encendido() else MOTIVO_ENTORNO_APAGADO,
-    }
+    from .validador_alternativa import ValidadorAlternativaService
+
+    validador = ValidadorAlternativaService()
+    # Extraer contenido de pruebas si vienen en los archivos del proyecto
+    archivo_pruebas = None
+    for a in archivos:
+        r = a.get("ruta", "")
+        if r.startswith("test_") or r.endswith("_test.py") or "tests/" in r:
+            archivo_pruebas = a.get("contenido")
+            break
+
+    return validador.validar_alternativa_sync(
+        archivos_proyecto=archivos,
+        hallazgo=hallazgo,
+        diff=diff,
+        archivo_pruebas_contenido=archivo_pruebas,
+    )
 
 
 def elegir_recomendada(alternativas: list[dict[str, Any]]) -> int | None:
@@ -118,6 +190,7 @@ def _leer_propuesta(propuesta: Any) -> tuple[str, dict[str, str]] | None:
     # El diff no se recorta: su última línea de contexto puede ser una línea en blanco (" ").
     if not diff.endswith("\n"):
         diff += "\n"
+    diff = recontar_cabeceras(diff)  # S030-P8: el modelo cuenta mal las líneas de la cabecera
     # La marca [IA] no es un campo: la pinta la pantalla (como en RF-33 y regla-ahora).
     partes = {
         clave: _texto(explicacion.get(clave))
@@ -127,6 +200,11 @@ def _leer_propuesta(propuesta: Any) -> tuple[str, dict[str, str]] | None:
     if len(textos) != len(partes):
         return None
     return diff, textos
+
+
+def _registrar_descarte(numero: int, motivo: str) -> None:
+    """S030-P8: por qué se quitó cada propuesta (INFO). Solo el motivo, recortado; nunca el diff."""
+    registro_log.info("Alternativas: propuesta %d descartada: %s", numero, motivo[:200])
 
 
 def _razon_una_sola(raw: Mapping[str, Any], propuestas: int, repetidas: int, descartadas: int) -> str:
@@ -192,15 +270,17 @@ class AlternativesService:
         alternativas: list[dict[str, Any]] = []
         vistas: set[str] = set()
         repetidas = descartadas = 0
-        for propuesta in propuestas:
+        for numero, propuesta in enumerate(propuestas, 1):
             leida = _leer_propuesta(propuesta)
             if leida is None:
                 descartadas += 1
+                _registrar_descarte(numero, "no trae diff o alguna de las tres partes de la explicación")
                 continue
             diff, partes = leida
             llave = normalizar_diff(diff)
             if llave in vistas:
                 repetidas += 1  # dos con el mismo diff normalizado cuentan como una (A11.2)
+                _registrar_descarte(numero, "repetida")
                 continue
             if len(alternativas) == MAX_ALTERNATIVAS:
                 continue  # el modelo mandó más de 3 distintas: se quedan las primeras 3
@@ -209,6 +289,7 @@ class AlternativesService:
                 # Sin criterios = el diff no se pudo aplicar sobre el archivo: no es alternativa.
                 # Su llave no se registra: una copia igual que sí aplique (H1) no es «repetida» de ella.
                 descartadas += 1
+                _registrar_descarte(numero, veredicto.resumen)
                 continue
             vistas.add(llave)
             alternativas.append(

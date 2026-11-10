@@ -15,7 +15,7 @@ describe("ProbarReglaAhora (SP6-A18)", () => {
     expect(markup).toContain("[IA]");
     expect(markup).toContain("Probar una regla ahora");
     expect(markup).toContain("Regla a comprobar");
-    expect(markup).toContain("Usa 1 de tus 15 consultas de hoy.");
+    expect(markup).toContain("Usa 1 de las 20 consultas de IA del día · te quedan 15.");
     expect(markup).toContain("0 / 300");
     expect(markup).toContain("Probar regla");
   });

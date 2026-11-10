@@ -69,7 +69,7 @@ Al probar la nueva clave de API generada contra los endpoints de Google (`v1beta
 
 1. **Generación de nueva clave de API:**
    - Proyecto: `Default Gemini Project` (`gen-lang-client-0495709973`) en Google AI Studio.
-   - Nueva clave generada con formato actual 2026: `AQ.Ab8RN6JPyUAmKBxyjzLRengSNb9VgYVqmxp0yIQIpCIJAFw9rA`.
+   - Nueva clave generada con formato actual 2026: `[llave revocada]`.
 2. **Actualización de variables de entorno en Render:**
    - Servicio: `sentinels` (`srv-db0s08navr4c7393b4h0`).
    - `LLM_API_KEY`: Se asignó la nueva clave de API.

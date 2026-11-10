@@ -164,6 +164,7 @@ class AgenteDiagnostico:
                 max_steps=self.max_pasos,
                 tools=HERRAMIENTAS,
                 history=tuple(historial),
+                context_ids=tuple(e["id"] for e in self._contexto),
             )
             pedido = await asyncio.wait_for(
                 self.proveedor.generate_agent_step(solicitud, reservados),

@@ -1,0 +1,12 @@
+diff --git a/original.py b/original.py
+index 2149899..ef0b84f 100644
+--- a/original.py
++++ b/original.py
+@@ -5,6 +5,6 @@ def descuento(texto):
+     """Convierte porcentaje y limita el valor aceptado."""
+     try:
+         valor = int(texto)
+-    except Exception:
++    except ValueError:
+         return 0
+     return min(max(valor, 0), 100)

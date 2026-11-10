@@ -18,6 +18,7 @@ from starlette.testclient import TestClient
 
 from app.guarda_esquemas import (
     DIR_IA,
+    MENSAJE_ERROR_FORMATO_IA,
     REGISTRO_ESQUEMAS_IA,
     GuardaEsquemasMiddleware,
     RespuestaIAInvalidaError,
@@ -198,7 +199,68 @@ def test_middleware_intercepta_respuesta_invalida_y_retorna_500():
 
     res = cliente.post("/proyectos/123/hallazgos/h1/correccion")
     assert res.status_code == 500
-    assert "Guarda de esquemas" in res.json()["detail"]
+    assert res.json()["detail"] == MENSAJE_ERROR_FORMATO_IA
+
+
+def test_el_error_crudo_del_validador_no_se_fuga_al_cliente():
+    """Ajuste de Luis: el error 500 devuelve un texto fijo y no fuga el mensaje crudo del validador."""
+    app_prueba = FastAPI()
+    app_prueba.add_middleware(GuardaEsquemasMiddleware)
+    router_prueba = APIRouter()
+
+    # Simulamos una respuesta que tiene un error detallado interno de validación
+    @router_prueba.post("/proyectos/{id}/hallazgos/{hid}/explicacion")
+    def explicacion_rota(id: str, hid: str):
+        return {"explicacion": "Texto", "clave_no_permitida_interna": "detalles_internos_sensibles"}
+
+    app_prueba.include_router(router_prueba)
+    cliente = TestClient(app_prueba, raise_server_exceptions=False)
+
+    res = cliente.post("/proyectos/123/hallazgos/h1/explicacion")
+    assert res.status_code == 500
+    detalle = res.json()["detail"]
+
+    # Texto fijo esperado
+    assert detalle == MENSAJE_ERROR_FORMATO_IA
+
+    # El texto crudo no sale
+    assert "detalles_internos_sensibles" not in detalle
+    assert "Draft202012Validator" not in detalle
+    assert "Traceback" not in detalle
+    assert "is a required property" not in detalle
+    assert "clave_no_permitida_interna" not in detalle
+
+
+def test_middleware_cubre_rutas_get_si_se_registran():
+    """Ajuste de Luis: el middleware también vigila métodos GET para rutas de IA si llegaran a registrarse."""
+    from app.esquemas_s6 import validar_resumen
+
+    app_prueba = FastAPI()
+    app_prueba.add_middleware(GuardaEsquemasMiddleware)
+    router_prueba = APIRouter()
+
+    REGISTRO_ESQUEMAS_IA["prueba_get"] = {
+        "nombre": "prueba_get",
+        "patron": "/proyectos/{id}/ia/resultado-get",
+        "metodo": "GET",
+        "archivo_esquema": DIR_IA / "resumen.schema.json",
+        "validador": validar_resumen,
+        "descripcion": "Prueba GET",
+    }
+
+    try:
+        @router_prueba.get("/proyectos/{id}/ia/resultado-get")
+        def endpoint_get_invalido(id: str):
+            return {"invalido": True}
+
+        app_prueba.include_router(router_prueba)
+        cliente = TestClient(app_prueba, raise_server_exceptions=False)
+
+        res = cliente.get("/proyectos/456/ia/resultado-get")
+        assert res.status_code == 500
+        assert res.json()["detail"] == MENSAJE_ERROR_FORMATO_IA
+    finally:
+        del REGISTRO_ESQUEMAS_IA["prueba_get"]
 
 
 def test_control_rojo_falla_si_se_quita_la_validacion_de_una_ruta():
