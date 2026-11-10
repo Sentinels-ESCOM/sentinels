@@ -378,9 +378,12 @@ class AgentStepRequest:
     max_steps: int
     tools: tuple[tuple[str, str], ...]
     history: tuple[Mapping[str, Any], ...] = ()
+    # SP7-A09.1: solo los identificadores del contexto aceptado; su texto sigue viajando únicamente
+    # por la herramienta `leer_contexto`. Vacío = el proyecto no tiene contexto.
+    context_ids: tuple[str, ...] = ()
 
     def to_prompt_data(self) -> dict[str, Any]:
-        return {
+        datos: dict[str, Any] = {
             "analisis_id": self.analysis_id,
             "paso": self.step,
             "pasos_maximos": self.max_steps,
@@ -389,6 +392,18 @@ class AgentStepRequest:
             ],
             "historial_no_confiable": [dict(entrada) for entrada in self.history],
         }
+        if self.context_ids:
+            datos["contexto_identificadores"] = list(self.context_ids)
+        return datos
+
+
+# SP7-A09.1 (RF-34): se agrega a las instrucciones del agente solo cuando hay contexto.
+INSTRUCCION_CITAR_CONTEXTO = (
+    "El proyecto tiene contexto aceptado; sus identificadores están en contexto_identificadores "
+    "y su texto se lee con leer_contexto. Cuando una razón se relacione con una regla, "
+    "requerimiento o caso de uso del contexto, nómbralo en la razón por su identificador. "
+    "No inventes identificadores que no estén en el contexto."
+)
 
 
 # --- SP6-A25: probar una regla de negocio ahora ----------------------------------------------
@@ -444,3 +459,176 @@ class RuleCheckRequest:
                 for archivo in self.files
             ],
         }
+
+
+# --- SP7-A06: generación de pruebas con el modelo de lenguaje (RF-22) ------------------------
+
+TEST_GENERATION_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["archivo_pruebas"],
+    "properties": {
+        "archivo_pruebas": {
+            "type": "string",
+            "description": "Contenido completo del archivo pytest en Python.",
+        },
+        "casos": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["nombre"],
+                "properties": {
+                    "nombre": {"type": "string"},
+                    "descripcion": {"type": "string"},
+                },
+            },
+        },
+        "advertencias": {
+            "type": "array",
+            "items": {"type": "string"},
+        },
+    },
+}
+
+
+@dataclass(frozen=True)
+class TestGenerationRequest:
+    """Solicitud de generación de pruebas unitarias para la función de un hallazgo (SP7-A06, RF-22)."""
+
+    __test__ = False
+    finding_id: str
+    file_path: str
+    function_name: str
+    function_code: str
+    line: int = 1
+    rule: str = ""
+    severity: str = "media"
+
+    def to_prompt_data(self) -> dict[str, Any]:
+        return {
+            "hallazgo_id": self.finding_id,
+            "archivo": self.file_path,
+            "linea": self.line,
+            "regla": self.rule,
+            "severidad": self.severity,
+            "nombre_funcion": self.function_name,
+            "codigo_funcion_no_confiable": self.function_code,
+        }
+
+
+@dataclass(frozen=True)
+class TestGenerationResponse:
+    """Respuesta validada de pruebas generadas por IA (SP7-A06, RF-22)."""
+
+    __test__ = False
+    test_code: str
+    cases: tuple[dict[str, str], ...]
+    warnings: tuple[str, ...]
+    test_functions: tuple[str, ...]
+
+    @classmethod
+    def from_mapping(cls, payload: Mapping[str, Any]) -> "TestGenerationResponse":
+        import ast
+
+        if not isinstance(payload, Mapping):
+            raise ResponseValidationError("La respuesta debe ser un objeto JSON")
+        if "archivo_pruebas" not in payload:
+            raise ResponseValidationError("Falta el campo requerido 'archivo_pruebas'")
+
+        test_code = payload["archivo_pruebas"]
+        if not isinstance(test_code, str) or not test_code.strip():
+            raise ResponseValidationError("archivo_pruebas debe ser texto no vacío")
+
+        # A06.1: Validación estricta con ast.parse sin ejecutar en la API
+        try:
+            tree = ast.parse(test_code)
+        except SyntaxError as error:
+            raise ResponseValidationError(
+                f"El archivo de pruebas generado no tiene sintaxis Python válida: {error}"
+            ) from error
+
+        test_fns: list[str] = []
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                if node.name.startswith("test_"):
+                    test_fns.append(node.name)
+
+        if not test_fns:
+            raise ResponseValidationError(
+                "El archivo de pruebas no define ninguna función de prueba (test_*)"
+            )
+
+        casos_raw = payload.get("casos") or []
+        casos = []
+        if isinstance(casos_raw, list):
+            for c in casos_raw:
+                if isinstance(c, dict) and "nombre" in c:
+                    casos.append(
+                        {
+                            "nombre": str(c["nombre"]),
+                            "descripcion": str(c.get("descripcion", "")),
+                        }
+                    )
+
+        advertencias_raw = payload.get("advertencias") or []
+        advertencias = (
+            tuple(str(a) for a in advertencias_raw)
+            if isinstance(advertencias_raw, list)
+            else ()
+        )
+
+        return cls(
+            test_code=test_code,
+            cases=tuple(casos),
+            warnings=advertencias,
+            test_functions=tuple(test_fns),
+        )
+
+
+def extraer_nombre_funcion_afectada(codigo: str, linea: int) -> str | None:
+    """Extrae el nombre de la función que contiene la línea del hallazgo."""
+    import ast
+
+    try:
+        arbol = ast.parse(codigo)
+    except SyntaxError:
+        return None
+
+    mejor_nodo = None
+    menor_tamano = float("inf")
+    for nodo in ast.walk(arbol):
+        if isinstance(nodo, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if hasattr(nodo, "lineno") and hasattr(nodo, "end_lineno"):
+                if nodo.lineno <= linea <= nodo.end_lineno:
+                    tamano = nodo.end_lineno - nodo.lineno
+                    if tamano < menor_tamano:
+                        menor_tamano = tamano
+                        mejor_nodo = nodo
+
+    return mejor_nodo.name if mejor_nodo is not None else None
+
+
+def filtrar_archivo_pruebas_por_funciones(
+    codigo_pruebas: str,
+    funciones_a_conservar: set[str],
+) -> str:
+    """Conserva solo las funciones de prueba indicadas, eliminando del archivo las descartadas (A06.2)."""
+    import ast
+
+    try:
+        tree = ast.parse(codigo_pruebas)
+    except SyntaxError:
+        return codigo_pruebas
+
+    lineas = codigo_pruebas.splitlines(keepends=True)
+    lineas_a_omitir: set[int] = set()
+
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if node.name.startswith("test_") and node.name not in funciones_a_conservar:
+                for ln in range(node.lineno, node.end_lineno + 1):
+                    lineas_a_omitir.add(ln)
+
+    resultado = [linea for i, linea in enumerate(lineas, 1) if i not in lineas_a_omitir]
+    return "".join(resultado)
+

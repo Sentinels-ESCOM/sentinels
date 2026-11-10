@@ -94,14 +94,14 @@ describe("enlaceParaResolver", () => {
   it("lleva a la pantalla de aceptación cuando la API responde 403", () => {
     expect(enlaceParaResolver(403, "p-1")).toEqual({
       href: "/proyectos/p-1/contexto",
-      texto: "Ir a aceptar el uso de IA",
+      texto: "Ir a aceptar en este proyecto",
     });
   });
 
   it("incluye el parámetro volver cuando se proporciona origen (SP5-A13.2)", () => {
     expect(enlaceParaResolver(403, "p-1", "/proyectos/p-1#H01")).toEqual({
       href: "/proyectos/p-1/contexto?volver=%2Fproyectos%2Fp-1%23H01",
-      texto: "Ir a aceptar el uso de IA",
+      texto: "Ir a aceptar en este proyecto",
     });
   });
 

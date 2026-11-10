@@ -91,6 +91,14 @@ def proveedor_de_ia(override: str | None = None) -> LlmProvider:
         raise HTTPException(503, MENSAJE_PROVEEDOR_CAIDO) from error
 
 
+_VINETA = re.compile(r"^(?:[-*•]|\d+[.)])\s+")
+# E<n>, los de antes (`\w+-\d+`) y los de reglas y requisitos con prefijo de letras: RN-T01, RF-34.
+_LINEA_CON_ID = re.compile(
+    r"^(?:Regla\s+)?(E\d+|\w+-\d+|[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*-[A-Za-z]*\d+)\s*:\s*(.+)$",
+    re.IGNORECASE,
+)
+
+
 def _extraer_elementos_de_texto(texto: str) -> list[ContextItem]:
     """Convierte el texto o JSON de contexto guardado en una lista de ContextItem delimitados."""
     texto_limpio = texto.strip()
@@ -114,17 +122,33 @@ def _extraer_elementos_de_texto(texto: str) -> list[ContextItem]:
         except json.JSONDecodeError:
             pass
 
+    # SP7-A09.1: una regla con identificador propio (`RN-T01: …`, también en viñeta `- RN-T01: …`)
+    # conserva su identificador y su texto completo, aunque siga en las líneas de abajo; así el
+    # modelo puede citarla. Las líneas sin identificador quedan como antes (`E<n>`, una por línea).
     elementos: list[ContextItem] = []
-    lineas = [ln.strip() for ln in texto_limpio.splitlines() if ln.strip()]
-    for idx, ln in enumerate(lineas, 1):
-        coincidencia = re.match(r"^(?:Regla\s+)?(E\d+|\w+-\d+)\s*:\s*(.+)$", ln, flags=re.IGNORECASE)
+    abierto = False  # el último elemento tiene identificador propio y puede continuar abajo
+    idx = 0
+    for crudo in texto_limpio.splitlines():
+        ln = crudo.strip()
+        if not ln:
+            abierto = False
+            continue
+        idx += 1
+        sin_vineta = _VINETA.sub("", ln, count=1)
+        coincidencia = _LINEA_CON_ID.match(sin_vineta)
         if coincidencia:
-            identificador = coincidencia.group(1).strip()
-            frase = coincidencia.group(2).strip()
+            elementos.append(ContextItem(
+                identifier=coincidencia.group(1).strip(), phrase=coincidencia.group(2).strip()
+            ))
+            abierto = True
+        elif abierto and sin_vineta == ln and not ln.startswith("#"):
+            previo = elementos[-1]
+            elementos[-1] = ContextItem(
+                identifier=previo.identifier, phrase=f"{previo.phrase} {ln}"
+            )
         else:
-            identificador = f"E{idx}"
-            frase = ln
-        elementos.append(ContextItem(identifier=identificador, phrase=frase))
+            elementos.append(ContextItem(identifier=f"E{idx}", phrase=ln))
+            abierto = False
     return elementos
 
 

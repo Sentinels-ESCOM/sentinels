@@ -72,3 +72,22 @@ export function obtenerTextoRetorno(rutaRetorno: string): string {
   }
   return "Volver al proyecto";
 }
+
+/**
+ * Tablero con un hallazgo abierto (SP7-A20): el detalle se abre desde `#hallazgo-<id>`. Es la ruta
+ * a la que regresa la aceptación de IA cuando se pidió desde un hallazgo.
+ */
+export function rutaHallazgo(proyectoId: string, hallazgoId: string): string {
+  return `/proyectos/${encodeURIComponent(proyectoId)}/analisis#hallazgo-${encodeURIComponent(hallazgoId)}`;
+}
+
+/** El id del hallazgo de un `#hallazgo-<id>`; cualquier otro hash da null. */
+export function hallazgoDesdeHash(hash: string): string | null {
+  const coincidencia = /^#hallazgo-(.+)$/.exec(hash);
+  if (!coincidencia) return null;
+  try {
+    return decodeURIComponent(coincidencia[1]);
+  } catch {
+    return null;
+  }
+}

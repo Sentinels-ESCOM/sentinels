@@ -1,0 +1,13 @@
+diff --git a/original.py b/original.py
+index a13cfd9..9840cab 100644
+--- a/original.py
++++ b/original.py
+@@ -3,7 +3,4 @@
+ 
+ def con_indices(productos):
+     """Etiqueta cada producto con su posición visible."""
+-    salida = []
+-    for indice in range(len(productos)):
+-        salida.append(f"{indice + 1}: {productos[indice]}")
+-    return salida
++    return [f"{indice}: {producto}" for indice, producto in enumerate(productos)]

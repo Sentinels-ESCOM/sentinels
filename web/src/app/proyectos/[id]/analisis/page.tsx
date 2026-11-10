@@ -9,6 +9,7 @@
 // SP6-A15: rediseño de Luis (design/pantallas/sp06, «Tablero de hallazgos · laptop» y
 // «· teléfono»): una sola barra de filtros, tabla con anchos fijos y paginada, detalle de 400 px
 // con ListaDetalle (A12); en teléfono tarjetas y el detalle a pantalla completa.
+// SP7-A20: `#hallazgo-<id>` abre ese hallazgo al cargar; es a donde regresa la aceptación de IA.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -23,6 +24,7 @@ import {
   filtrarHallazgos,
   ordenarPorSeveridad,
 } from '@/lib/tablero';
+import { hallazgoDesdeHash } from '@/lib/navegacion';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -74,6 +76,7 @@ export default function TableroAnalisisPage() {
   const [filtroTipo, setFiltroTipo] = useState<TipoProblema | null>(null);
   const [seleccionado, setSeleccionado] = useState<Hallazgo | null>(null);
   const scrollAntes = useRef(0);
+  const hashAtendido = useRef(false);
 
   const cargar = useCallback(async () => {
     try {
@@ -97,6 +100,15 @@ export default function TableroAnalisisPage() {
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  // Una sola vez, cuando ya llegó el análisis: si el hash nombra un hallazgo que existe, se abre.
+  useEffect(() => {
+    if (estado.tipo !== 'listo' || hashAtendido.current) return;
+    hashAtendido.current = true;
+    const id = hallazgoDesdeHash(window.location.hash);
+    const hallazgo = id ? estado.analisis.hallazgos.find((h) => h.id === id) : undefined;
+    if (hallazgo) setSeleccionado(hallazgo);
+  }, [estado]);
 
   // El nombre solo adorna el enlace de regreso; si no llega, el enlace dice «Volver al proyecto».
   useEffect(() => {

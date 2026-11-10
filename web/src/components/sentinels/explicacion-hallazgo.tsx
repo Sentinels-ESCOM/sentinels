@@ -1,11 +1,6 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import {
-  Alert,
-  AlertDescription,
-} from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -14,8 +9,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { BadgeIa } from "@/components/sentinels/badge-ia";
+import { ErrorIa } from "@/components/sentinels/error-ia";
 import { SelectorModeloIa } from "@/components/sentinels/selector-modelo-ia";
-import { enlaceParaResolver, solicitarExplicacion } from "@/lib/explicaciones";
+import { avisarConsultaIa, textoConsumoIa } from "@/lib/cuota-ia";
+import { solicitarExplicacion } from "@/lib/explicaciones";
+import { rutaHallazgo } from "@/lib/navegacion";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 
 type EstadoPanel =
@@ -41,6 +39,7 @@ export function ExplicacionHallazgo({
   async function explicar() {
     setEstado({ tipo: "cargando" });
     const resultado = await solicitarExplicacion(proyectoId, hallazgo);
+    avisarConsultaIa();
     if (resultado.ok) {
       setEstado({ tipo: "con-explicacion", ...resultado.explicacion });
     } else {
@@ -64,6 +63,7 @@ export function ExplicacionHallazgo({
         >
           {estado.tipo === "cargando" ? "Generando explicación…" : "Explicar con IA"}
         </Button>
+        <p className="text-meta text-texto-secundario">{textoConsumoIa()}</p>
         {estado.tipo === "con-explicacion" ? (
           <div className="grid gap-3" aria-live="polite">
             <div className="flex flex-wrap items-center gap-3">
@@ -76,26 +76,12 @@ export function ExplicacionHallazgo({
           </div>
         ) : null}
         {estado.tipo === "error" ? (
-          <Alert estado="error">
-            <AlertDescription>
-              {estado.mensaje}
-              {(() => {
-                const enlace = enlaceParaResolver(
-                  estado.status,
-                  proyectoId,
-                  `/proyectos/${proyectoId}#hallazgo-${hallazgo.id}`,
-                );
-                return enlace ? (
-                  <>
-                    {" "}
-                    <Link href={enlace.href} className="font-semibold underline">
-                      {enlace.texto}
-                    </Link>
-                  </>
-                ) : null;
-              })()}
-            </AlertDescription>
-          </Alert>
+          <ErrorIa
+            status={estado.status}
+            mensaje={estado.mensaje}
+            proyectoId={proyectoId}
+            volver={rutaHallazgo(proyectoId, hallazgo.id)}
+          />
         ) : null}
       </CardContent>
     </Card>

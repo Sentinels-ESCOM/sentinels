@@ -6,6 +6,8 @@ revisiones son las reales de `verificar_correccion` (motor estático sobre el te
 """
 
 import asyncio
+import logging
+from pathlib import Path
 
 import pytest
 
@@ -15,6 +17,7 @@ from app.ia.service_alternativas import (
     AlternativesService,
     contar_lineas_cambiadas,
     normalizar_diff,
+    recontar_cabeceras,
     validar_alternativa,
 )
 from app.ia.simulated import SimulatedProvider
@@ -401,3 +404,146 @@ def test_lineas_cambiadas_contadas_del_diff(diff, esperado):
 
 def test_normalizar_diff_quita_crlf_espacios_al_final_y_lineas_vacias():
     assert normalizar_diff("-a  \r\n\r\n+b\t\n\n") == "-a\n+b"
+
+
+# --- S030-P8: recuento de las cabeceras @@ y motivo de cada descarte ----------------------------
+# Diffs tal como los devolvió gemini-3.5-flash-lite el 8-nov (S030-P7), con su cabecera mal contada.
+
+CORPUS = Path(__file__).resolve().parent / "corpus"
+
+DIFF_P25_CABECERA_MALA = (
+    "--- a/pedidos.py\n"
+    "+++ b/pedidos.py\n"
+    "@@ -21,5 +21,5 @@\n"
+    " def record_payment(gateway, order_id):\n"
+    '     """Confirma el pago de un pedido mediante el adaptador de pagos."""\n'
+    "     try:\n"
+    "         gateway.confirm(order_id)\n"
+    "-    except Exception:\n"
+    "-        pass\n"
+    "+    except Exception as e:\n"
+    '+        raise RuntimeError(f"Error al confirmar el pago para el pedido {order_id}") from e\n'
+)
+DIFF_F02_SIN_DOCSTRING = (
+    "--- a/original.py\n"
+    "+++ b/original.py\n"
+    "@@ -4,6 +4,4 @@\n"
+    " def unir_etiquetas(etiquetas):\n"
+    '-    resultado = ""\n'
+    "-    for etiqueta in etiquetas:\n"
+    "-        if etiqueta:\n"
+    '-            resultado += etiqueta + ","\n'
+    '-    return resultado.rstrip(",")\n'
+    '+    return ",".join(etiqueta for etiqueta in etiquetas if etiqueta)\n'
+)
+
+
+def _proponer_en(archivos: list[dict], archivo: str, linea: int, regla: str, alternativas: list):
+    contenido = next(a["contenido"] for a in archivos if a["ruta"] == archivo)
+    solicitud = CorrectionRequest(
+        finding_id="h-p8", file_path=archivo, line=linea, rule=regla, severity="media",
+        function_code=contenido, file_content=contenido, function_start_line=1,
+        function_end_line=len(contenido.splitlines()),
+    )
+    hallazgo = {"id": "h-p8", "archivo": archivo, "linea": linea, "regla": regla, "severidad": "media"}
+    proveedor = SimulatedProvider(alternatives_response={"alternativas": alternativas})
+    return asyncio.run(
+        AlternativesService(proveedor).propose_alternatives(solicitud, archivos, hallazgo)
+    ).respuesta
+
+
+def _tienda() -> list[dict]:
+    raiz = CORPUS / "evaluacion-v2" / "proyectos" / "tienda"
+    return [
+        {"ruta": p.relative_to(raiz).as_posix(), "contenido": p.read_text(encoding="utf-8")}
+        for p in sorted(raiz.rglob("*.py"))
+    ]
+
+
+def _f02() -> list[dict]:
+    original = (CORPUS / "validacion" / "f02_concatenacion_bucle" / "original.py").read_text(
+        encoding="utf-8"
+    )
+    return [{"ruta": "original.py", "contenido": original}]
+
+
+def test_p8_a_cabecera_mal_contada_se_recuenta_y_cumple_los_tres_criterios():
+    datos = _proponer_en(
+        _tienda(), "pedidos.py", 25, "regla propia except-silencioso",
+        [_alt(DIFF_P25_CABECERA_MALA)],
+    )
+
+    assert len(datos["alternativas"]) == 1
+    alternativa = datos["alternativas"][0]
+    assert alternativa["veredicto"]["cumple"] is True
+    assert alternativa["veredicto"]["resumen"] == "cumple los 3 criterios"
+    # Lo que se guarda y se muestra es el diff con la cabecera ya recontada.
+    assert "@@ -21,6 +21,6 @@\n" in alternativa["diff"]
+    assert "@@ -21,5 +21,5 @@" not in alternativa["diff"]
+
+
+def test_p8_b_diff_con_contenido_equivocado_sigue_descartado():
+    with pytest.raises(AlternativasInvalida):
+        _proponer_en(
+            _f02(), "original.py", 9, "concatenación de cadenas en bucle",
+            [_alt(DIFF_F02_SIN_DOCSTRING)],
+        )
+
+
+def test_p8_c_dos_bloques_con_las_dos_cabeceras_malas_se_recuentan():
+    diff = (
+        "--- a/x.py\n"
+        "+++ b/x.py\n"
+        "@@ -1,1 +1,1 @@ def a():\n"
+        " uno\n"
+        "-dos\n"
+        "+DOS\n"
+        "@@ -10,9 +10,1 @@\n"
+        " diez\n"
+        "\n"
+        "-once\n"
+        "+ONCE\n"
+        "+ONCE_BIS\n"
+        "\\ No newline at end of file\n"
+    )
+    esperado = (
+        "--- a/x.py\n"
+        "+++ b/x.py\n"
+        "@@ -1,2 +1,2 @@ def a():\n"
+        " uno\n"
+        "-dos\n"
+        "+DOS\n"
+        "@@ -10,3 +10,4 @@\n"
+        " diez\n"
+        "\n"
+        "-once\n"
+        "+ONCE\n"
+        "+ONCE_BIS\n"
+        "\\ No newline at end of file\n"
+    )
+    assert recontar_cabeceras(diff) == esperado
+    # Bien contado queda igual, y un cuerpo que no se puede leer no se toca.
+    assert recontar_cabeceras(esperado) == esperado
+    ilegible = "--- a/x.py\n+++ b/x.py\n@@ -1,9 +1,9 @@\n uno\n?raro\n"
+    assert recontar_cabeceras(ilegible) == ilegible
+
+
+def test_p8_d_el_registro_trae_el_motivo_del_descarte(caplog):
+    with caplog.at_level(logging.INFO, logger="app.ia.service_alternativas"):
+        with pytest.raises(AlternativasInvalida):
+            _proponer_en(
+                _f02(), "original.py", 9, "concatenación de cadenas en bucle",
+                [_alt(DIFF_F02_SIN_DOCSTRING), {"diff": DIFF_1_LINEA}],
+            )
+
+    mensajes = [r.getMessage() for r in caplog.records]
+    assert (
+        "Alternativas: propuesta 1 descartada: no aplica: el bloque 1 no coincide con el archivo "
+        "en la línea 4"
+    ) in mensajes
+    assert (
+        "Alternativas: propuesta 2 descartada: no trae diff o alguna de las tres partes de la "
+        "explicación"
+    ) in mensajes
+    # El motivo nunca lleva el diff.
+    assert not any("resultado.rstrip" in m for m in mensajes)

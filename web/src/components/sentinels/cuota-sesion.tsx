@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { consultarCuotaIa, textoCuotaIa, type EstadoCuota } from "@/lib/cuota-ia";
+import {
+  consultarCuotaIa,
+  EVENTO_CUOTA_IA,
+  textoCuotaIa,
+  textoGastoConsulta,
+  type EstadoCuota,
+} from "@/lib/cuota-ia";
 
 export function CuotaSesion() {
   const [estado, setEstado] = useState<EstadoCuota | { tipo: "cargando" }>({
@@ -10,11 +16,17 @@ export function CuotaSesion() {
 
   useEffect(() => {
     let activo = true;
-    void consultarCuotaIa().then((resultado) => {
-      if (activo) setEstado(resultado);
-    });
+    const leer = () => {
+      void consultarCuotaIa().then((resultado) => {
+        if (activo) setEstado(resultado);
+      });
+    };
+    leer();
+    // Después de cada consulta de IA el número baja sin recargar la página (SP7-A22.2)
+    window.addEventListener(EVENTO_CUOTA_IA, leer);
     return () => {
       activo = false;
+      window.removeEventListener(EVENTO_CUOTA_IA, leer);
     };
   }, []);
 
@@ -37,6 +49,7 @@ export function CuotaSesion() {
   return (
     <span role="status" aria-live="polite" className="text-meta text-(--barra-texto)">
       {textoCuotaIa(estado.cuota)}
+      <span className="text-(--barra-texto-suave)"> · {textoGastoConsulta()}</span>
     </span>
   );
 }

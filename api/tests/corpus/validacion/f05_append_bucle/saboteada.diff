@@ -1,0 +1,14 @@
+diff --git a/original.py b/original.py
+index 8b39c4d..fa7ff47 100644
+--- a/original.py
++++ b/original.py
+@@ -3,8 +3,4 @@
+ 
+ def cuadrados(enteros):
+     """Calcula cuadrados de los números no negativos."""
+-    resultado = []
+-    for entero in enteros:
+-        if entero >= 0:
+-            resultado.append(entero * entero)
+-    return resultado
++    return [entero * entero for entero in enteros if entero > 0]
