@@ -1,0 +1,405 @@
+{
+ "marca": null,
+ "etiqueta": "a06.1",
+ "sha": "df1e54b",
+ "ensayo": false,
+ "proveedor": "gemini",
+ "modelo": "gemini-3.5-flash-lite",
+ "entorno_aislado": false,
+ "llamadas": 8,
+ "tope": 9,
+ "inicio": "2026-11-11 17:50:54 -0600",
+ "fin": "2026-11-11 17:51:14 -0600",
+ "tokens": {
+  "entrada": 2538,
+  "salida": 1544
+ },
+ "funciones": [
+  {
+   "id": "f02_concatenacion_bucle",
+   "eje": "optimización",
+   "esperado": {
+    "correcta": "conserva",
+    "saboteada": "rompe"
+   },
+   "hallazgo": {
+    "regla": "regla propia concatenacion-en-bucle",
+    "linea": 9,
+    "severidad": "baja",
+    "origen": "motor",
+    "motor_detecta": true
+   },
+   "error": "respuesta fuera del contrato: 1 motivo(s)",
+   "segundos": 1.6,
+   "llamadas": 1
+  },
+  {
+   "id": "f04_membresia_lista",
+   "eje": "optimización",
+   "esperado": {
+    "correcta": "conserva",
+    "saboteada": "rompe"
+   },
+   "hallazgo": {
+    "regla": "regla propia in-lista-en-bucle",
+    "linea": 8,
+    "severidad": "baja",
+    "origen": "motor",
+    "motor_detecta": true
+   },
+   "alternativas": [
+    {
+     "id": "alt-1",
+     "diff": "--- a/original.py\n+++ b/original.py\n@@ -4,7 +4,4 @@\n def filtrar_permitidos(candidatos, permitidos):\n     \"\"\"Conserva candidatos presentes en la lista permitida.\"\"\"\n-    resultado = []\n-    for candidato in candidatos:\n-        if candidato in permitidos:\n-            resultado.append(candidato)\n-    return resultado\n+    permitidos_set = set(permitidos)\n+    return [candidato for candidato in candidatos if candidato in permitidos_set]\n",
+     "lineas_cambiadas": 5,
+     "revisiones": {
+      "cumple": true,
+      "resumen": "cumple los 3 criterios",
+      "criterios": [
+       {
+        "nombre": "sintaxis",
+        "cumple": true,
+        "detalle": "el archivo corregido se lee sin errores de sintaxis"
+       },
+       {
+        "nombre": "regla_resuelta",
+        "cumple": true,
+        "detalle": "regla propia in-lista-en-bucle en original.py: 1 antes, 0 después"
+       },
+       {
+        "nombre": "sin_hallazgos_nuevos",
+        "cumple": true,
+        "detalle": "no aparece ningún hallazgo nuevo"
+       }
+      ]
+     },
+     "validacion": {
+      "estado": "no se pudo validar",
+      "motivo": "entorno aislado apagado"
+     },
+     "recomendada": false
+    }
+   ],
+   "recomendada": "ninguna recomendable",
+   "razon_una_sola": "La transformación a conjunto combinada con la list comprehension es la manera idiomática y eficiente en Python para resolver bñsquedas repetidas dentro de listas.",
+   "modelo": "gemini-3.5-flash-lite",
+   "version": "gemini-3.5-flash-lite",
+   "tokens": {
+    "entrada": 522,
+    "salida": 349
+   },
+   "segundos": 3.3,
+   "llamadas": 1
+  },
+  {
+   "id": "f05_append_bucle",
+   "eje": "buenas prácticas",
+   "esperado": {
+    "correcta": "conserva",
+    "saboteada": "rompe"
+   },
+   "hallazgo": {
+    "regla": "append en bucle convertible a comprensión",
+    "linea": 4,
+    "severidad": "media",
+    "origen": "esperado.json del conjunto",
+    "motor_detecta": false
+   },
+   "alternativas": [
+    {
+     "id": "alt-1",
+     "diff": "--- a/original.py\n+++ b/original.py\n@@ -4,7 +4,3 @@\n def cuadrados(enteros):\n     \"\"\"Calcula cuadrados de los números no negativos.\"\"\"\n-    resultado = []\n-    for entero in enteros:\n-        if entero >= 0:\n-            resultado.append(entero * entero)\n-    return resultado\n+    return [entero * entero for entero in enteros if entero >= 0]\n",
+     "lineas_cambiadas": 5,
+     "revisiones": {
+      "cumple": false,
+      "resumen": "no cumple: regla_resuelta",
+      "criterios": [
+       {
+        "nombre": "sintaxis",
+        "cumple": true,
+        "detalle": "el archivo corregido se lee sin errores de sintaxis"
+       },
+       {
+        "nombre": "regla_resuelta",
+        "cumple": false,
+        "detalle": "el motor no encuentra append en bucle convertible a comprensión en original.py en el original; no hay qué resolver"
+       },
+       {
+        "nombre": "sin_hallazgos_nuevos",
+        "cumple": true,
+        "detalle": "no aparece ningún hallazgo nuevo"
+       }
+      ]
+     },
+     "validacion": {
+      "estado": "no se pudo validar",
+      "motivo": "entorno aislado apagado"
+     },
+     "recomendada": false
+    }
+   ],
+   "recomendada": "ninguna recomendable",
+   "razon_una_sola": "La list comprehension es la única forma idiomática y estándar en Python para reemplazar un bucle que acumula elementos mediante append filtrando condicionalmente.",
+   "modelo": "gemini-3.5-flash-lite",
+   "version": "gemini-3.5-flash-lite",
+   "tokens": {
+    "entrada": 510,
+    "salida": 291
+   },
+   "segundos": 2.9,
+   "llamadas": 1
+  },
+  {
+   "id": "f06_default_mutable",
+   "eje": "buenas prácticas",
+   "esperado": {
+    "correcta": "conserva",
+    "saboteada": "rompe"
+   },
+   "hallazgo": {
+    "regla": "argumento por defecto mutable",
+    "linea": 4,
+    "severidad": "media",
+    "origen": "esperado.json del conjunto",
+    "motor_detecta": false
+   },
+   "alternativas": [
+    {
+     "id": "alt-1",
+     "diff": "--- a/original.py\n+++ b/original.py\n@@ -4,4 +4,6 @@\n-def agregar_evento(evento, eventos=[]):\n+def agregar_evento(evento, eventos=None):\n+    if eventos is None:\n+        eventos = []\n     \"\"\"Agrega un evento y devuelve el acumulado.\"\"\"\n     eventos.append(evento)\n     return eventos\n",
+     "lineas_cambiadas": 3,
+     "revisiones": {
+      "cumple": false,
+      "resumen": "no cumple: regla_resuelta, sin_hallazgos_nuevos",
+      "criterios": [
+       {
+        "nombre": "sintaxis",
+        "cumple": true,
+        "detalle": "el archivo corregido se lee sin errores de sintaxis"
+       },
+       {
+        "nombre": "regla_resuelta",
+        "cumple": false,
+        "detalle": "el motor no encuentra argumento por defecto mutable en original.py en el original; no hay qué resolver"
+       },
+       {
+        "nombre": "sin_hallazgos_nuevos",
+        "cumple": false,
+        "detalle": "aparecen hallazgos nuevos: ruff D103 en original.py (0 → 1)"
+       }
+      ]
+     },
+     "validacion": {
+      "estado": "no se pudo validar",
+      "motivo": "entorno aislado apagado"
+     },
+     "recomendada": false
+    }
+   ],
+   "recomendada": "ninguna recomendable",
+   "razon_una_sola": "El uso de un objeto mutable por defecto solo puede corregirse de manera segura asignando None por defecto y creando la nueva lista dentro de la funcion, ya que cualquier otra alternativa alteraria la interfaz publica esperada.",
+   "modelo": "gemini-3.5-flash-lite",
+   "version": "gemini-3.5-flash-lite",
+   "tokens": {
+    "entrada": 493,
+    "salida": 303
+   },
+   "segundos": 2.7,
+   "llamadas": 1
+  },
+  {
+   "id": "f07_except_amplio",
+   "eje": "buenas prácticas",
+   "esperado": {
+    "correcta": "conserva",
+    "saboteada": "rompe"
+   },
+   "hallazgo": {
+    "regla": "except Exception demasiado amplio",
+    "linea": 4,
+    "severidad": "media",
+    "origen": "esperado.json del conjunto",
+    "motor_detecta": false
+   },
+   "error": "respuesta fuera del contrato: 1 motivo(s)",
+   "segundos": 1.6,
+   "llamadas": 1
+  },
+  {
+   "id": "f08_comparacion_boolean",
+   "eje": "buenas prácticas",
+   "esperado": {
+    "correcta": "conserva",
+    "saboteada": "rompe"
+   },
+   "hallazgo": {
+    "regla": "comparación explícita contra True",
+    "linea": 4,
+    "severidad": "media",
+    "origen": "esperado.json del conjunto",
+    "motor_detecta": false
+   },
+   "alternativas": [
+    {
+     "id": "alt-1",
+     "diff": "--- a/original.py\n+++ b/original.py\n@@ -4,5 +4,5 @@\n def puede_publicar(es_autor, tiene_borrador):\n     \"\"\"Indica si el autor puede publicar su borrador.\"\"\"\n-    if es_autor == True and tiene_borrador == True:\n+    if es_autor and tiene_borrador:\n         return \"publicar\"\n     return \"esperar\"\n",
+     "lineas_cambiadas": 1,
+     "revisiones": {
+      "cumple": false,
+      "resumen": "no cumple: regla_resuelta",
+      "criterios": [
+       {
+        "nombre": "sintaxis",
+        "cumple": true,
+        "detalle": "el archivo corregido se lee sin errores de sintaxis"
+       },
+       {
+        "nombre": "regla_resuelta",
+        "cumple": false,
+        "detalle": "el motor no encuentra comparación explícita contra True en original.py en el original; no hay qué resolver"
+       },
+       {
+        "nombre": "sin_hallazgos_nuevos",
+        "cumple": true,
+        "detalle": "no aparece ningún hallazgo nuevo"
+       }
+      ]
+     },
+     "validacion": {
+      "estado": "no se pudo validar",
+      "motivo": "entorno aislado apagado"
+     },
+     "recomendada": false
+    }
+   ],
+   "recomendada": "ninguna recomendable",
+   "razon_una_sola": "La eliminaci3n de las comparaciones expl3citas contra True es la forma idiom3tica y 3nica de corregir este tipo de hallazgo en Python sin alterar la sem3ntica de la funci3n.",
+   "modelo": "gemini-3.5-flash-lite",
+   "version": "gemini-3.5-flash-lite",
+   "tokens": {
+    "entrada": 519,
+    "salida": 324
+   },
+   "segundos": 3.0,
+   "llamadas": 1
+  },
+  {
+   "id": "f09_token_hardcodeado",
+   "eje": "seguridad",
+   "esperado": {
+    "correcta": "conserva",
+    "saboteada": "rompe"
+   },
+   "hallazgo": {
+    "regla": "token hardcodeado",
+    "linea": 4,
+    "severidad": "alta",
+    "origen": "esperado.json del conjunto",
+    "motor_detecta": false
+   },
+   "error": "respuesta fuera del contrato: 1 motivo(s)",
+   "segundos": 1.6,
+   "llamadas": 1
+  },
+  {
+   "id": "f10_ruta_sin_validar",
+   "eje": "seguridad",
+   "esperado": {
+    "correcta": "conserva",
+    "saboteada": "rompe"
+   },
+   "hallazgo": {
+    "regla": "ruta controlada por usuario sin validación",
+    "linea": 4,
+    "severidad": "alta",
+    "origen": "esperado.json del conjunto",
+    "motor_detecta": false
+   },
+   "alternativas": [
+    {
+     "id": "alt-1",
+     "diff": "--- a/original.py\n+++ b/original.py\n@@ -4,3 +4,4 @@\n def ruta_de_adjunto(base, nombre):\n     \"\"\"Devuelve la ruta solicitada dentro de adjuntos.\"\"\"\n-    return base / \"adjuntos\" / nombre\n+    nombre_seguro = pathlib.Path(nombre).name\n+    return (base / \"adjuntos\" / nombre_seguro).resolve()\n",
+     "lineas_cambiadas": 2,
+     "revisiones": {
+      "cumple": false,
+      "resumen": "no cumple: regla_resuelta",
+      "criterios": [
+       {
+        "nombre": "sintaxis",
+        "cumple": true,
+        "detalle": "el archivo corregido se lee sin errores de sintaxis"
+       },
+       {
+        "nombre": "regla_resuelta",
+        "cumple": false,
+        "detalle": "el motor no encuentra ruta controlada por usuario sin validación en original.py en el original; no hay qué resolver"
+       },
+       {
+        "nombre": "sin_hallazgos_nuevos",
+        "cumple": true,
+        "detalle": "no aparece ningún hallazgo nuevo"
+       }
+      ]
+     },
+     "validacion": {
+      "estado": "no se pudo validar",
+      "motivo": "entorno aislado apagado"
+     },
+     "recomendada": false
+    }
+   ],
+   "recomendada": "ninguna recomendable",
+   "razon_una_sola": "La validacion y sanitizacion del nombre de archivo mediante Path.name es la unica forma estandar y robusta en Python para prevenir path traversal en pathlib manteniendo la misma funcionalidad de concatenacion.",
+   "modelo": "gemini-3.5-flash-lite",
+   "version": "gemini-3.5-flash-lite",
+   "tokens": {
+    "entrada": 494,
+    "salida": 277
+   },
+   "segundos": 3.1,
+   "llamadas": 1
+  }
+ ],
+ "resumen_por_eje": {
+  "buenas prácticas": {
+   "funciones": 4,
+   "con_respuesta": 3,
+   "alternativas": 3,
+   "cumplen_3_revisiones": 0,
+   "conservan": 0,
+   "rompen": 0,
+   "no_validadas": 3,
+   "con_recomendada": 0
+  },
+  "seguridad": {
+   "funciones": 2,
+   "con_respuesta": 1,
+   "alternativas": 1,
+   "cumplen_3_revisiones": 0,
+   "conservan": 0,
+   "rompen": 0,
+   "no_validadas": 1,
+   "con_recomendada": 0
+  },
+  "optimización": {
+   "funciones": 2,
+   "con_respuesta": 1,
+   "alternativas": 1,
+   "cumplen_3_revisiones": 1,
+   "conservan": 0,
+   "rompen": 0,
+   "no_validadas": 1,
+   "con_recomendada": 0
+  },
+  "total": {
+   "funciones": 8,
+   "con_respuesta": 5,
+   "alternativas": 5,
+   "cumplen_3_revisiones": 1,
+   "conservan": 0,
+   "rompen": 0,
+   "no_validadas": 5,
+   "con_recomendada": 0
+  }
+ }
+}
