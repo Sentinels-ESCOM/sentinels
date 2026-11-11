@@ -5,11 +5,11 @@ const PASSWORD_RECOVERY_COOKIE = "sentinels-password-recovery";
 
 function safeRedirectPath(path: string | null, origin: string) {
   if (!path?.startsWith("/") || path.startsWith("//")) {
-    return "/proyectos";
+    return "/inicio";
   }
 
   const destination = new URL(path, origin);
-  return destination.origin === origin ? destination.pathname + destination.search : "/proyectos";
+  return destination.origin === origin ? destination.pathname + destination.search : "/inicio";
 }
 
 function isPasswordRecoveryDestination(request: NextRequest) {
