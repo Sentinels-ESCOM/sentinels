@@ -9,8 +9,8 @@ por tipo de dato, no una por proyecto: los proyectos (`listar_proyectos`) y los 
   * la actividad reciente: los últimos 6 análisis.
 
 Lo que NO trae y por qué (dicho en el reporte S033-P3):
-  * `origen` siempre es null: la base no guarda de dónde vino el código (nombre del .zip ni URL
-    del repositorio). El campo existe para no cambiar el contrato cuando se guarde.
+  * `origen` sale de proyectos.origen (S033-P4, migración 20261111200000: lo llenan las tres
+    cargas); los proyectos cargados antes de esa migración lo tienen en null.
   * La actividad solo trae análisis: `consultas_llm` no distingue si una consulta fue resumen,
     explicación, corrección o alternativas, y las versiones guardadas desde el editor no existen
     todavía (SP8-A32).
@@ -81,6 +81,7 @@ def inicio(
     analisis = supabase.analisis_recientes(sesion.token)
 
     nombres = {str(p["id"]): p.get("nombre") or "" for p in proyectos}
+    origenes = {str(p["id"]): p.get("origen") for p in proyectos}
 
     # Los análisis vienen del más reciente al más viejo: el primero que aparece de cada proyecto es
     # su último. Un análisis de un proyecto que no está en la lista (no debería pasar con la RLS y el
@@ -124,7 +125,9 @@ def inicio(
         ultimo_analisis_en=next(iter(ultimo.values())).creado_en if ultimo else None,
         hallazgos=hallazgos,
         proyectos=[
-            ProyectoInicio(id=pid, nombre=nombres[pid], ultimo_analisis=ultimo.get(pid))
+            ProyectoInicio(
+                id=pid, nombre=nombres[pid], origen=origenes.get(pid), ultimo_analisis=ultimo.get(pid)
+            )
             for pid in elegidos
         ],
         actividad=actividad,

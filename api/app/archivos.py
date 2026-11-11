@@ -42,8 +42,15 @@ def guardar_archivos(
     proyecto_id: str,
     archivos: list[dict],
     contenidos: dict[str, str],
+    origen: str | None = None,
 ) -> list[dict]:
-    """Reemplaza el código del proyecto y devuelve la lista (ruta, lineas, analizable)."""
+    """Reemplaza el código del proyecto y devuelve la lista (ruta, lineas, analizable).
+
+    S033-P4: antes de reemplazar registra la carga (registrar_carga_codigo): guarda el `origen`
+    (nombre del .zip, owner/repo de GitHub o nombre del archivo pegado) y sube la versión del código
+    si ya había archivos, para que un editor abierto con la versión anterior no pise lo cargado (409).
+    """
+    supabase.registrar_carga_codigo(sesion.token, proyecto_id, origen)
     unicos = {a["ruta"]: a for a in archivos}  # si una ruta se repite, gana la última
     filas = [
         {
