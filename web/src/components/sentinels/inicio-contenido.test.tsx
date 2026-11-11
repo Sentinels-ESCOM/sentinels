@@ -50,7 +50,7 @@ describe("ContenidoInicio", () => {
     const markup = pintar(VACIO);
 
     expect(markup).toContain("Crea tu primer proyecto");
-    expect(markup).toMatch(/<a\b[^>]*data-variant="primario"[^>]*href="\/proyectos"[^>]*>.*Nuevo proyecto/s);
+    expect(markup).toMatch(/<a\b[^>]*data-variant="primario"[^>]*href="\/proyectos"[^>]*>[\s\S]*Nuevo proyecto/);
     expect(markup).not.toContain("Proyectos recientes");
     expect(markup).not.toContain("Hallazgos en tus proyectos");
     expect(markup).not.toContain("Actividad reciente");
@@ -71,13 +71,14 @@ describe("ContenidoInicio", () => {
     expect(markup).toContain("Sin analizar");
   });
 
-  it("acciones: «Ver hallazgos» si hay análisis, «Analizar» si no, y «Código» deshabilitado", () => {
+  it("acciones: «Ver hallazgos» si hay análisis, «Analizar» si no, y «Código» habilitado (S033-P5)", () => {
     const markup = pintar(CON_DATOS);
 
     expect(markup).toContain('href="/proyectos/p1/analisis"');
     expect(markup).toMatch(/<a\b[^>]*href="\/proyectos\/p2"[^>]*>Analizar<\/a>/);
-    expect(markup).toMatch(/<span aria-disabled="true" title="Próximamente"[^>]*>Código<\/span>/);
-    expect(markup).not.toContain("/codigo");
+    expect(markup).toMatch(/<a\b[^>]*href="\/proyectos\/p1\/codigo"[^>]*>Código<\/a>/);
+    expect(markup).toMatch(/<a\b[^>]*href="\/proyectos\/p2\/codigo"[^>]*>Código<\/a>/);
+    expect(markup).not.toMatch(/aria-disabled="true"[^>]*>Código</);
   });
 
   it("columna derecha: cuota del mismo dato que la barra y el aviso del entorno aislado", () => {
@@ -94,8 +95,8 @@ describe("ContenidoInicio", () => {
   it("accesos: «Cómo se usa» e «Historial» deshabilitados con «Próximamente»", () => {
     const markup = pintar(CON_DATOS);
 
-    expect(markup).toMatch(/aria-disabled="true"[^>]*>.*Cómo se usa Sentinels/s);
-    expect(markup).toMatch(/aria-disabled="true"[^>]*>.*Historial de análisis/s);
+    expect(markup).toMatch(/aria-disabled="true"[^>]*>[\s\S]*Cómo se usa Sentinels/);
+    expect(markup).toMatch(/aria-disabled="true"[^>]*>[\s\S]*Historial de análisis/);
     expect(markup).toContain('href="/proyectos/p1/reglas"');
   });
 

@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { NavegacionSesion } from "@/components/sentinels/navegacion-sesion";
+import { MenuSesionTelefono, NavegacionSesion } from "@/components/sentinels/navegacion-sesion";
 
 // Barra superior (design/componentes.md § Barra superior; sistema.md §11): 48 px,
 // petróleo en los dos modos (`--barra-fondo`). El borde inferior en modo oscuro es
@@ -62,6 +62,7 @@ export function Barra({
   onSalir,
   rutaSesion,
   cuota,
+  cuotaMenu,
   acciones,
   className,
 }: {
@@ -71,6 +72,8 @@ export function Barra({
   onSalir?: () => void;
   rutaSesion?: string;
   cuota?: ReactNode;
+  /** La cuota dentro del menú del teléfono (CuotaSesion variante «menu»). */
+  cuotaMenu?: ReactNode;
   /** A la derecha, en la barra pública: «Iniciar sesión» y «Crear cuenta» (§7). */
   acciones?: ReactNode;
   className?: string;
@@ -123,7 +126,8 @@ export function Barra({
         </ol>
       </nav>
 
-      {cuota}
+      {/* Bajo 640 px la cuota y el correo viven dentro del menú de 44 px (auditoría de P3). */}
+      {cuota ? <div data-barra="cuota" className="hidden sm:block">{cuota}</div> : null}
 
       {acciones}
 
@@ -131,7 +135,7 @@ export function Barra({
         <DropdownMenu>
           <DropdownMenuTrigger
             className={cn(
-              "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-3 text-(--barra-texto-suave) hover:bg-(--barra-texto)/10 hover:text-(--barra-texto) [&_svg]:size-4 [&_svg]:stroke-[1.75]",
+              "hidden h-7 shrink-0 items-center gap-1.5 rounded-md px-3 text-(--barra-texto-suave) hover:bg-(--barra-texto)/10 hover:text-(--barra-texto) sm:inline-flex [&_svg]:size-4 [&_svg]:stroke-[1.75]",
               focoBarra,
             )}
           >
@@ -142,6 +146,10 @@ export function Barra({
             <ContenidoMenuCuenta correo={correo} onSalir={onSalir} />
           </DropdownMenuContent>
         </DropdownMenu>
+      ) : null}
+
+      {rutaSesion ? (
+        <MenuSesionTelefono ruta={rutaSesion} correo={correo} cuota={cuotaMenu} onSalir={onSalir} />
       ) : null}
     </header>
   );

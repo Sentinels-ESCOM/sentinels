@@ -85,8 +85,10 @@ function AccionesProyecto({ proyecto }: { proyecto: ProyectoInicio }) {
           Analizar
         </Link>
       )}{" "}
-      · {/* El editor (SP8-A32) todavía no existe: «Código» queda deshabilitado. */}
-      <Proximamente>Código</Proximamente>
+      ·{" "}
+      <Link href={`/proyectos/${id}/codigo`} className="text-marca underline hover:text-marca-hover">
+        Código
+      </Link>
     </span>
   );
 }
