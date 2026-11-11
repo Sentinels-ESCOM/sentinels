@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import {
+  Check,
+  Circle,
   CircleAlert,
   CircleCheck,
   CircleSlash,
@@ -21,6 +23,9 @@ const ESTADOS = {
   "en-cola": { icono: Clock, clase: "text-texto-terciario", texto: "En cola" },
   analizando: { icono: LoaderCircle, clase: "text-info", texto: "Analizando…", gira: true },
   terminado: { icono: CircleCheck, clase: "text-exito", texto: "Terminado" },
+  // Inicio (SP8-A31): textos del diseño de design/pantallas/sp08 §6.
+  analizado: { icono: Check, clase: "text-exito", texto: "Analizado" },
+  "sin-analizar": { icono: Circle, clase: "text-texto-terciario", texto: "Sin analizar" },
   "con-errores": { icono: CircleAlert, clase: "text-aviso", texto: "Con errores" },
   cancelado: { icono: CircleSlash, clase: "text-texto-terciario", texto: "Cancelado" },
   "sin-aceptar": { icono: ShieldQuestion, clase: "text-texto-terciario", texto: "IA sin aceptar" },

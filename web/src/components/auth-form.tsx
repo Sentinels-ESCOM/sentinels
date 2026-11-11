@@ -42,7 +42,7 @@ export function AuthForm({ mode, initialError }: AuthFormProps) {
           email,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=/proyectos`,
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=/inicio`,
           },
         });
 
@@ -51,7 +51,7 @@ export function AuthForm({ mode, initialError }: AuthFormProps) {
         }
 
         if (data.session) {
-          router.replace("/proyectos");
+          router.replace("/inicio");
           router.refresh();
           return;
         }
@@ -71,7 +71,7 @@ export function AuthForm({ mode, initialError }: AuthFormProps) {
         throw signInError;
       }
 
-      router.replace("/proyectos");
+      router.replace("/inicio");
       router.refresh();
     } catch (submissionError) {
       setError(getAuthErrorMessage(submissionError));
