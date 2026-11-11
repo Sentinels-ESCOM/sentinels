@@ -262,6 +262,14 @@ class SupabaseFalso:
         self.analisis.append(fila)
         return {k: v for k, v in fila.items() if k != "hallazgos"}
 
+    def analisis_recientes(self, token, limite=1000):
+        """S033-P3: como la consulta de ClienteSupabase; la RLS filtra por dueño."""
+        dueno = self._dueno(token)
+        mios = [a for a in getattr(self, "analisis", []) if a["owner_id"] == dueno]
+        mios.sort(key=lambda a: a["created_at"], reverse=True)
+        campos = ("id", "proyecto_id", "total", "por_severidad", "created_at")
+        return [{k: a.get(k) for k in campos} for a in mios[:limite]]
+
     def ultimo_analisis(self, token, proyecto_id):
         dueno = self._dueno(token)
         mios = [a for a in getattr(self, "analisis", [])

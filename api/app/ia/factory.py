@@ -35,6 +35,23 @@ def proveedores_permitidos_por_cabecera() -> set[str]:
     return permitidos
 
 
+def modelo_de_proveedor(provider_name: str) -> str:
+    """El modelo que usa cada proveedor según el entorno, sin construirlo ni leer ninguna llave.
+
+    Una sola regla para provider_from_environment y para GET /health (S033-P3).
+    """
+    if provider_name == "gemini":
+        return environment_setting("LLM_MODELO", "LLM_MODEL", "gemini-3.5-flash-lite")
+    if provider_name == "claude":
+        # Si LLM_MODELO está fijado a un modelo de Gemini (ej. gemini-3.5-flash-lite),
+        # usamos el modelo por defecto de Claude para no causar conflicto.
+        modelo_env = os.getenv("LLM_MODELO") or os.getenv("LLM_MODEL")
+        if modelo_env and modelo_env.startswith("claude-"):
+            return modelo_env
+        return "claude-haiku-5-5"
+    return SimulatedProvider.model
+
+
 def provider_from_environment(provider_override: str | None = None):
     configurado = environment_setting("LLM_PROVEEDOR", "LLM_PROVIDER", "simulado").strip().lower()
 
@@ -53,18 +70,12 @@ def provider_from_environment(provider_override: str | None = None):
         return SimulatedProvider()
     if provider_name == "gemini":
         api_key = os.getenv("LLM_API_KEY", "")
-        model = environment_setting("LLM_MODELO", "LLM_MODEL", "gemini-3.5-flash-lite")
+        model = modelo_de_proveedor("gemini")
         timeout_seconds = float(os.getenv("LLM_PROVIDER_TIMEOUT_SECONDS") or "30")
         return GeminiProvider(api_key=api_key, model=model, timeout_seconds=timeout_seconds)
     if provider_name == "claude":
         api_key = os.getenv("ANTHROPIC_API_KEY") or os.getenv("LLM_API_KEY", "")
-        # Si LLM_MODELO está fijado a un modelo de Gemini (ej. gemini-3.5-flash-lite),
-        # usamos el modelo por defecto de Claude (claude-3-5-haiku-20241022) para no causar conflicto.
-        modelo_env = os.getenv("LLM_MODELO") or os.getenv("LLM_MODEL")
-        if modelo_env and modelo_env.startswith("claude-"):
-            model = modelo_env
-        else:
-            model = "claude-haiku-5-5"
+        model = modelo_de_proveedor("claude")
         timeout_seconds = float(os.getenv("LLM_PROVIDER_TIMEOUT_SECONDS") or "30")
         return ClaudeProvider(api_key=api_key, model=model, timeout_seconds=timeout_seconds)
     raise ProviderUnavailableError(f"Proveedor de IA no soportado: {provider_name}")

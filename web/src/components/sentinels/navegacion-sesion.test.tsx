@@ -27,6 +27,34 @@ describe("NavegacionSesion", () => {
     expect(enlaceAjustes).toContain('aria-current="page"');
   });
 
+  // S033-P3 (SP8-A31): «Inicio · Proyectos · Ajustes», con aria-current en la activa.
+  it("en /inicio marca Inicio como la página actual y a los otros no", () => {
+    const markup = renderToStaticMarkup(<NavegacionSesion ruta="/inicio" />);
+    const inicio = obtenerEnlace(markup, "Inicio");
+
+    expect(inicio).toContain('href="/inicio"');
+    expect(inicio).toContain('aria-current="page"');
+    expect(obtenerEnlace(markup, "Proyectos")).not.toContain("aria-current");
+    expect(obtenerEnlace(markup, "Ajustes")).not.toContain("aria-current");
+  });
+
+  it("pone Inicio antes de Proyectos y de Ajustes, y no lo marca en /proyectos", () => {
+    const markup = renderToStaticMarkup(<NavegacionSesion ruta="/proyectos" />);
+
+    expect(markup.indexOf(">Inicio<")).toBeLessThan(markup.indexOf(">Proyectos<"));
+    expect(markup.indexOf(">Proyectos<")).toBeLessThan(markup.indexOf(">Ajustes<"));
+    expect(obtenerEnlace(markup, "Inicio")).not.toContain("aria-current");
+  });
+
+  it("en el teléfono ofrece un botón de menú de 44 px", () => {
+    const markup = renderToStaticMarkup(<NavegacionSesion ruta="/inicio" />);
+    const boton = markup.match(/<button\b[^>]*aria-label="Menú"[^>]*>/)?.[0];
+
+    expect(boton).toBeDefined();
+    expect(boton).toContain("size-11");
+    expect(boton).toContain("sm:hidden");
+  });
+
   it("mantiene Proyectos como enlace enfocable y marca sus rutas actuales", () => {
     const markup = renderToStaticMarkup(<NavegacionSesion ruta="/proyectos/123" />);
     const enlaceProyectos = obtenerEnlace(markup, "Proyectos");

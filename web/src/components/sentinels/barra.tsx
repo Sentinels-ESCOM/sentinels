@@ -51,19 +51,28 @@ export function ContenidoMenuCuenta({ correo, onSalir }: { correo: string; onSal
   );
 }
 
+/** A dónde lleva el logo (design/pantallas/sp08 §6): con sesión al inicio, sin ella a la portada. */
+export function hrefInicio(conSesion: boolean): string {
+  return conSesion ? "/inicio" : "/";
+}
+
 export function Barra({
   migas = [],
   correo,
   onSalir,
   rutaSesion,
   cuota,
+  acciones,
   className,
 }: {
   migas?: Miga[];
+  /** Correo de la sesión. Sin él, la barra es la pública (logo a «/», sin navegación). */
   correo?: string;
   onSalir?: () => void;
   rutaSesion?: string;
   cuota?: ReactNode;
+  /** A la derecha, en la barra pública: «Iniciar sesión» y «Crear cuenta» (§7). */
+  acciones?: ReactNode;
   className?: string;
 }) {
   return (
@@ -73,11 +82,19 @@ export function Barra({
         className,
       )}
     >
-      {/* El escudo marca el lugar del logotipo de Hannia (sistema.md §12.16). */}
-      <span className="inline-flex shrink-0 items-center gap-2 font-semibold">
+      {/* El escudo marca el lugar del logotipo de Hannia (sistema.md §12.16). Desde SP8-A31 es
+          un enlace al inicio: con sesión /inicio, sin sesión la portada. */}
+      <Link
+        href={hrefInicio(Boolean(correo))}
+        aria-label="Sentinels, ir al inicio"
+        className={cn(
+          "inline-flex shrink-0 items-center gap-2 rounded-md font-semibold text-(--barra-texto) no-underline",
+          focoBarra,
+        )}
+      >
         <ShieldCheck aria-hidden className="size-5 stroke-[1.75]" />
         Sentinels
-      </span>
+      </Link>
 
       {rutaSesion ? <NavegacionSesion ruta={rutaSesion} /> : null}
 
@@ -107,6 +124,8 @@ export function Barra({
       </nav>
 
       {cuota}
+
+      {acciones}
 
       {correo ? (
         <DropdownMenu>
