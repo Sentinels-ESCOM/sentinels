@@ -67,3 +67,59 @@ el hex, y el modo oscuro sale solo. Los números de las imágenes son **datos de
 
 Comprobación al implementar: `npm run build`, la prueba de desbordamiento en verde en 390/768/1366/1600 px con los mensajes
 más largos (SP8-A16.3), cero colores crudos y cero `dark:`, y una captura en Vercel **en claro y en oscuro** junto a la imagen.
+
+---
+
+## Agregado el 11-nov (S033) · navegación, inicio, portada y editor (SP8-A31 y SP8-A32 · Luis)
+
+Pedido de Luis (11-nov): que la plataforma se vea profesional y completa. Diseño hecho en Claude Design y revisado por Luis
+(12:57). Fuente: `fuentes/navegacion-inicio-editor.html` (no se importa al código). Mismas reglas de arriba: tokens, nunca el
+hex; los números son de ejemplo.
+
+### 6 · Inicio con sesión (`/inicio`) — SP8-A31
+![Inicio](imagenes/inicio.png) ![Inicio en teléfono](imagenes/inicio-telefono.png)
+
+- **Barra en todas las pantallas:** «Sentinels» es un **enlace** (`aria-label="Sentinels, ir al inicio"`): con sesión va a
+  `/inicio`, sin sesión a `/`. Navegación «Inicio · Proyectos · Ajustes» con `aria-current="page"` en la activa.
+- **Al entrar** (y tras el callback de auth) se llega a `/inicio`, no a `/proyectos`.
+- **Tira de hallazgos** (40 px, como la del tablero): conteos por severidad del **último análisis de cada proyecto**; cada
+  conteo lleva a `/proyectos`. No se usan cuatro tarjetas de métrica (sistema.md §1).
+- **Proyectos recientes** (máx. 5, por último análisis): nombre + origen en mono, último análisis, estado, «lo más grave»
+  (críticas y altas) y dos enlaces: «Ver hallazgos» (o «Analizar» si no tiene) y «Código» (editor).
+- **Columna derecha:** consultas de IA de hoy (el mismo dato de `cuota-sesion`), estado del servicio (analizador, asistente de
+  IA con su modelo, entorno aislado con el aviso de A08 si no está), accesos (Reglas de negocio, Cómo se usa, Historial).
+  «Cómo se usa» e «Historial» pueden quedar como enlace deshabilitado con «Próximamente» si no existen; **no se inventan**.
+- **Actividad reciente:** los últimos 4–6 eventos que la API ya guarda (análisis terminados, resúmenes, alternativas,
+  versiones guardadas). Lo producido por IA lleva `[IA]` con trazo discontinuo.
+- **Vacío:** sin proyectos, el Empty del sistema con «Crea tu primer proyecto» y el botón primario.
+- **Teléfono (390):** la navegación pasa a un menú de 44 px; tira y lista en una columna.
+
+### 7 · Portada pública (`/`) — SP8-A31
+![Portada](imagenes/portada.png)
+
+Qué hace, «Cómo funciona» en 3 pasos, «Qué revisa» (tabla de tres ejes) y un hallazgo de ejemplo con la firma de procedencia.
+Con sesión iniciada, `/` redirige a `/inicio`. Sin cifras inventadas.
+
+### 8 · Página no encontrada — SP8-A31
+![No encontrada](imagenes/no-encontrado.png)
+
+`web/src/app/not-found.tsx` con la barra, «No encontramos esta página», «Ir al inicio» y «Ver proyectos». Un proyecto que
+no existe o no es tuyo sigue mostrando `proyecto-no-disponible` (no se cambia).
+
+### 9 · Pie
+En las pantallas con sesión y en la portada: equipo, versión de la web y del motor (de la API, no tecleada) y enlaces.
+
+### 10 · Editor de código del proyecto (`/proyectos/[id]/codigo`) — SP8-A32
+![Editor](imagenes/editor.png)
+
+- **Árbol de archivos** (solo `.py` y carpetas) con críticas y altas por archivo del último análisis; el archivo abierto
+  marcado y un punto turquesa si tiene cambios sin guardar.
+- **Editor**: fondo `codigo-fondo`, números de línea `codigo-numero`, resaltado de Python, marcas de hallazgo en el margen
+  con el color de su severidad, barra turquesa (`codigo-agregado`) en las líneas cambiadas sin guardar, pestañas de archivos
+  abiertos, barra de estado (lenguaje, codificación, línea y columna, cambios sin guardar, hallazgos del archivo).
+- **Acciones:** «Descartar cambios» · «Guardar versión N» · «Guardar y analizar» (primario). Guardar crea una **versión
+  nueva**; la anterior se conserva. Salir con cambios sin guardar pregunta antes.
+- **Aviso fijo:** «Editar aquí no ejecuta tu código…». El código editado es dato: **nunca** se importa ni ejecuta en la API
+  (instrucciones §5.1) y pasa por los mismos límites de entrada que un archivo subido (ADR-0006).
+- **Hallazgos en este archivo** a la derecha, por severidad; clic = ir a la línea. Son los de la versión analizada.
+- Acceso: desde «Código» en el inicio y en la página del proyecto.
