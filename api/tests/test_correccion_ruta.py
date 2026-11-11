@@ -246,6 +246,39 @@ def test_proveedor_caido_retorna_503(cliente, falso, monkeypatch):
     assert r.json()["detail"] == "El servicio externo no respondió; lo demás sigue funcionando."
 
 
+@pytest.mark.parametrize(
+    "falla, cierre",
+    [
+        (ProviderUnavailableError("Error simulado de conexión"), "error: ProviderUnavailableError"),
+        (TimeoutError("lento"), "error: TimeoutError"),
+    ],
+)
+def test_proveedor_caido_o_lento_con_cuota_1_no_gasta_la_consulta(
+    cliente, falso, monkeypatch, falla, cierre
+):
+    """S033-P2 (PA-032.2): 503 y la siguiente no es 429; el intento queda registrado."""
+    falso.otorgar_aceptacion(
+        "token-ana", "ana-id", PROYECTO_ANA, "simulado", USO_DE_DATOS_POR_PROVEEDOR["simulado"]
+    )
+    monkeypatch.setenv("LLM_CUOTA_DIARIA_POR_USUARIO", "1")
+
+    class ProveedorRoto(SimulatedProvider):
+        async def generate_correction(self, req, max_output_tokens=2048, **kwargs):
+            self.calls += 1
+            raise falla
+
+    roto = ProveedorRoto()
+    monkeypatch.setattr("app.rutas.correccion.provider_from_environment", lambda: roto)
+    cuerpo = {"archivo": "test.py", "linea": 1, "regla": "RF-07", "codigo_fuente": "def foo(): pass\n"}
+
+    primera = cliente.post(ruta_correccion(), json=cuerpo, headers=ANA)
+    segunda = cliente.post(ruta_correccion(), json=cuerpo, headers=ANA)
+
+    assert (primera.status_code, segunda.status_code) == (503, 503)
+    assert roto.calls == 2
+    assert [c.resultado for c in falso.consultas] == [cierre] * 2
+
+
 def test_esquema_correccion_valida_completo_y_rechaza_vacio():
     """A36.3: correccion.schema.json acepta una respuesta completa y rechaza una malformada."""
     schema_path = Path(__file__).resolve().parents[1] / "app/ia/correccion.schema.json"

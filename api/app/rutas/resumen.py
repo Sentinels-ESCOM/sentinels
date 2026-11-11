@@ -23,7 +23,7 @@ from app.ia.agente import (
     ResumenRechazado,
     max_pasos_desde_entorno,
 )
-from app.ia.candado import CandadoConsultas, Consumo, proveedor_configurado
+from app.ia.candado import CandadoConsultas, Consumo, mensaje_de_negacion, proveedor_configurado
 from app.ia.contracts import ContextItem
 from app.ia.enmascarar import EnmascaradoFallo
 from app.ia.factory import environment_setting
@@ -120,7 +120,7 @@ async def resumir_analisis(
         raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
     if not verificacion.permitido:
         codigo = verificacion.codigo_http
-        raise HTTPException(codigo, MENSAJES_DEL_CANDADO.get(codigo, verificacion.mensaje))
+        raise HTTPException(codigo, mensaje_de_negacion(verificacion, MENSAJES_DEL_CANDADO))
 
     # 3. Lo que las herramientas pueden leer: hallazgos del análisis {aid} de ESTE proyecto y el
     #    contexto aceptado. Los archivos se leen bajo demanda (leer_fragmento).
@@ -199,7 +199,7 @@ async def resumir_analisis(
 
     if not resultado.permitido:
         codigo = resultado.verificacion.codigo_http
-        raise HTTPException(codigo, MENSAJES_DEL_CANDADO.get(codigo, resultado.verificacion.mensaje))
+        raise HTTPException(codigo, mensaje_de_negacion(resultado.verificacion, MENSAJES_DEL_CANDADO))
 
     valor = resultado.valor
     if valor is None:

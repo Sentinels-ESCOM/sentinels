@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO
 from app.guarda_esquemas import GuardaEsquemasMiddleware
-from app.ia.candado import cuota_diaria_desde_entorno
+from app.ia.candado import cuota_diaria_desde_entorno, tope_fallidas_desde_entorno
 from app.rutas.aceptacion_ia import router as aceptacion_ia_router
 from app.rutas.alternativas import router as alternativas_router
 from app.rutas.analisis import router as analisis_router
@@ -34,6 +34,8 @@ VERSION = "0.2.0"
 
 # Se lee al arrancar: un valor negativo o no numérico detiene la API con un mensaje claro (SP3-A08).
 CUOTA_DIARIA_POR_USUARIO = cuota_diaria_desde_entorno()
+# Igual para el tope de consultas fallidas por día (S033-P2, CUOTA_TOPE_FALLIDAS; mínimo 1).
+TOPE_FALLIDAS_POR_DIA = tope_fallidas_desde_entorno()
 
 # Orígenes de la web que pueden llamar a la API desde el navegador (variable CORS_ORIGENES,
 # separados por comas). Sin la variable: el desarrollo local y la web desplegada en Vercel.

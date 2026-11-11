@@ -40,6 +40,28 @@ def consulta(owner_id, proyecto_id, creada_en=MEDIODIA, resultado="completada"):
     )
 
 
+def test_dos_completadas_y_tres_fallidas_dan_usadas_2(cliente, falso):
+    """S033-P2 (PA-032.2): las consultas cerradas como «error: …» no se cuentan como usadas."""
+    falso.consultas += [
+        consulta("ana-id", PROYECTO_ANA),
+        consulta("ana-id", PROYECTO_ANA, resultado="error: ProviderUnavailableError"),
+        consulta("ana-id", PROYECTO_ANA),
+        consulta("ana-id", PROYECTO_ANA, resultado="error: TimeoutError"),
+        consulta("ana-id", PROYECTO_ANA, resultado="error: sin_respuesta"),
+    ]
+
+    r = cliente.get("/cuota", headers=ANA)
+
+    assert r.status_code == 200
+    assert r.json() == {"usadas": 2, "limite": 20, "restantes": 18}
+
+
+def test_una_cancelada_si_se_cuenta_como_usada(cliente, falso):
+    falso.consultas += [consulta("ana-id", PROYECTO_ANA, resultado="cancelada")]
+
+    assert cliente.get("/cuota", headers=ANA).json() == {"usadas": 1, "limite": 20, "restantes": 19}
+
+
 def test_ana_con_dos_consultas_y_limite_20_ve_2_20_18(cliente, falso):
     falso.consultas += [consulta("ana-id", PROYECTO_ANA), consulta("ana-id", PROYECTO_ANA)]
 
