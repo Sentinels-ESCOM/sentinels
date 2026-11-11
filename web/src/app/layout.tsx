@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import { ProveedorTema } from "@/components/sentinels/proveedor-tema";
-import { MarcoSesion } from "@/components/sentinels/marco-sesion";
+import { MarcoSesion, PieSesion } from "@/components/sentinels/marco-sesion";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 import "./movimiento.css";
@@ -37,6 +37,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ProveedorTema>
           <MarcoSesion />
           {children}
+          <PieSesion />
           <Toaster />
         </ProveedorTema>
       </body>

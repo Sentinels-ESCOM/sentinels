@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Barra } from "@/components/sentinels/barra";
 import { CuotaSesion } from "@/components/sentinels/cuota-sesion";
+import { Pie } from "@/components/sentinels/pie";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { cerrarSesion } from "@/lib/supabase/cerrar-sesion";
 
@@ -13,20 +14,20 @@ type EstadoSesion =
   | { tipo: "autenticado"; correo: string }
   | { tipo: "error" };
 
-function requiereEncabezado(ruta: string) {
-  return (
-    ruta === "/proyectos" ||
-    ruta.startsWith("/proyectos/") ||
-    ruta === "/ajustes" ||
-    ruta.startsWith("/ajustes/")
-  );
+// Rutas que nunca llevan la barra de sesión: la portada (tiene la suya, §7), las de cuenta, la
+// galería de diseño y los callbacks. Todas las demás la llevan cuando hay sesión: /inicio,
+// /proyectos, /ajustes y también una página que no existe (no-encontrado, §8).
+const RUTAS_SIN_MARCO = ["/", "/entrar", "/registro", "/recuperar", "/nueva-contrasena", "/diseno"];
+const PREFIJOS_SIN_MARCO = ["/auth/", "/github/"];
+
+export function requiereEncabezado(ruta: string): boolean {
+  if (RUTAS_SIN_MARCO.includes(ruta)) return false;
+  return !PREFIJOS_SIN_MARCO.some((prefijo) => ruta.startsWith(prefijo));
 }
 
-export function MarcoSesion() {
-  const pathname = usePathname();
-  const router = useRouter();
+/** La sesión del navegador, solo en las rutas que llevan marco. La comparten la barra y el pie. */
+function useEstadoSesion(pathname: string): EstadoSesion {
   const [estado, setEstado] = useState<EstadoSesion>({ tipo: "oculto" });
-  const [errorSalir, setErrorSalir] = useState(false);
 
   useEffect(() => {
     if (!requiereEncabezado(pathname)) {
@@ -87,6 +88,15 @@ export function MarcoSesion() {
     };
   }, [pathname]);
 
+  return estado;
+}
+
+export function MarcoSesion() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const estado = useEstadoSesion(pathname);
+  const [errorSalir, setErrorSalir] = useState(false);
+
   async function salir() {
     setErrorSalir(false);
     try {
@@ -127,4 +137,12 @@ export function MarcoSesion() {
       ) : null}
     </>
   );
+}
+
+/** El pie (§9) en las pantallas con sesión; la portada y no-encontrado sin sesión pintan el suyo. */
+export function PieSesion() {
+  const pathname = usePathname();
+  const estado = useEstadoSesion(pathname);
+  if (estado.tipo !== "autenticado") return null;
+  return <Pie />;
 }
