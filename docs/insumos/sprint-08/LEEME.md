@@ -14,7 +14,13 @@ por WhatsApp y él lo sube (se anota quién y por qué).
 > hicieron en el Sprint 7 (SP7-A12 y SP7-A06) y SP8-A03 también (SP7-A17): sus ids no se reusan. Lo nuevo empieza en SP8-A10.
 > **La profesora revisó el Sprint 7 el martes 10-nov sin observaciones; el miércoles 11-nov presentan todos los equipos sus
 > avances.** Si ese día pide algo que cambie este documento, sale la versión 1.1 ese mismo día y el grupo recibe qué cambió y
-> para quién. **También sale la 1.1 el jueves 12-nov con el resultado del voto del servidor** (SP8-A09).
+> para quién. **También sale la 1.2 el jueves 12-nov con el resultado del voto del servidor** (SP8-A09).
+>
+> **Versión 1.1 · miércoles 11-nov (S033).** El 11-nov **no hubo revisión** (el equipo no pasó). Luis agrega a sus tareas
+> **SP8-A31** (navegación, inicio con resumen, portada, página «no encontrada» y pie) y **SP8-A32** (editor de código dentro
+> de cada proyecto), con su diseño en `design/pantallas/sp08/` (README §6–§10); y queda decidido que **una consulta de IA que
+> falla no descuenta cuota** (tope de 20 fallidas al día). **Para Jorge, Diego y Juan José:** la barra y el inicio cambian;
+> actualicen su rama desde `develop` en cuanto Luis avise que está integrado. Nadie más cambia de tareas.
 
 ## Fechas
 
@@ -67,11 +73,13 @@ asignación que un 100 % que no es real»* (profesora, 29-sep).
 ## Cómo se repartió (carga equitativa)
 
 **S** sencilla (≈ 1–2 h) = 1 punto · **M** media (≈ 2–4 h) = 2 · **C** compleja (≈ 4–8 h, código con pruebas o algo de lo
-que dependen otros) = 3. Meta: **5–6 puntos por persona**. Luis lleva además la coordinación y el diseño (SP8-A10).
+que dependen otros) = 3. Meta: **5–6 puntos por persona**. Luis lleva además la coordinación y el diseño (SP8-A10). **v1.1:** A31 y A32 son
+voluntarias de Luis (11-nov) y pasan del tope de voluntarios (9–10 puntos, máximo dos C): excepción decidida por él y
+anotada aquí; no cambia la carga de nadie más.
 
 | Persona | Subequipo | Actividades (carga) | Puntos |
 |---|---|---|---|
-| Luis | Núcleo | A10 (C) · A06 (C) · A11 (M) | 8 |
+| Luis | Núcleo | A10 (C) · A06 (C) · A11 (M) · A31 (M) · A32 (C) | 13 |
 | Sergio | Núcleo | A09 (C) · A07 (C) | 6 |
 | Mau | Núcleo | A05 (C) · A12 (M) | 5 |
 | Jorge | Plataforma | A08 (C) · A16 (M) | 5 |
@@ -150,6 +158,24 @@ función nueva (solo su escenario de aceptación, SP8-A04.3) · bucles anidados 
 | A10.3 | Auditoría del domingo contra las subactividades y `medido-sp08.json` |
 | A10.4 | Documento *Aprobado* y presentación de avances con alcance y planeación detrás de la portada; documento en Teams antes del martes 17-nov 07:00 |
 **No incluye:** el reporte individual de cada integrante (A30).
+
+**SP8-A31 · Navegación, inicio con resumen, portada y página «no encontrada» (v1.1, Luis 11-nov)** — Luis · M · rama `feat/nucleo/navegacion-inicio` · diseño en `design/pantallas/sp08/` §6–§9
+| Sub | Se da por hecho cuando… |
+|---|---|
+| A31.1 | En todas las pantallas «Sentinels» de la barra es un enlace: con sesión lleva a `/inicio`, sin sesión a `/`; la navegación dice «Inicio · Proyectos · Ajustes» con la página activa marcada; con su prueba automática |
+| A31.2 | `/inicio` como en el diseño (§6) con datos reales de la API: tira de hallazgos por severidad, proyectos recientes, consultas de IA de hoy, estado del servicio, accesos y actividad, y su estado vacío; al iniciar sesión se llega ahí; con su prueba |
+| A31.3 | Portada pública en `/` (§7) que manda a `/inicio` si hay sesión, página «no encontrada» (§8) y pie con la versión de la web y del motor (§9) |
+| A31.4 | Desplegado y `martinez-navegacion-s8.md` con capturas en claro y en oscuro junto a cada imagen del diseño |
+**No incluye:** historial, búsqueda y exportar (Sprint 9); cambiar el tablero de hallazgos o los estados de A08, A18 y A20.
+
+**SP8-A32 · Editor de código dentro de cada proyecto (v1.1, Luis 11-nov)** — Luis · C · rama `feat/nucleo/editor-codigo` · diseño en `design/pantallas/sp08/` §10
+| Sub | Se da por hecho cuando… |
+|---|---|
+| A32.1 | La API devuelve el contenido de un archivo del proyecto y guarda los cambios como una versión nueva sin perder la anterior, con los mismos límites que un archivo subido; otra cuenta no puede leer ni guardar (prueba negativa con dos cuentas) y el código nunca se ejecuta ni se importa en la API |
+| A32.2 | En `/proyectos/[id]/codigo` el editor del diseño: árbol de archivos, números de línea y resaltado, marcas de los hallazgos en el margen, cambios sin guardar marcados, «Descartar», «Guardar versión» y aviso al salir sin guardar; con sus pruebas |
+| A32.3 | «Guardar y analizar» analiza la versión guardada y los hallazgos del archivo cambian, probado en la web desplegada |
+| A32.4 | `martinez-editor-s8.md` con las capturas, las pruebas y la migración aplicada (nombre y fecha) |
+**No incluye:** ejecutar el código, autocompletado o IA dentro del editor, editar entre varias personas a la vez, archivos que no sean `.py`.
 
 **SP8-A09 · El entorno aislado en un servidor (si el equipo aprueba el costo, SP7-A03.4)** — Sergio · C · rama `feat/nucleo/entorno-servidor` · `vera-servidor-s8.md`
 | Sub | Se da por hecho cuando… |
