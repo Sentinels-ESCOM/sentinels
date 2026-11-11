@@ -190,9 +190,91 @@ def test_si_el_proveedor_no_responde_da_503_registra_el_intento_y_lo_demas_sigue
 
     assert r.status_code == 503
     assert r.json() == {"detail": "El servicio externo no respondió; lo demás sigue funcionando."}
+    # El intento se sigue registrando (S033-P2: registrado, pero ya no cuenta contra la cuota).
     assert falso.consultas[0].resultado == "error: ProviderUnavailableError"
     assert cliente.get("/health").status_code == 200
     assert cliente.get("/proyectos", headers=ANA).status_code == 200
+
+
+def test_proveedor_caido_con_cuota_1_no_gasta_la_consulta(cliente, falso, monkeypatch):
+    """S033-P2 (PA-032.2): 503 y la siguiente no es 429; los dos intentos quedan registrados."""
+    monkeypatch.setenv("LLM_CUOTA_DIARIA_POR_USUARIO", "1")
+    caido = ProveedorCaido()
+    cliente.app.dependency_overrides[proveedor_de_ia] = lambda: caido
+    aceptar(cliente)
+
+    primera = cliente.post(ruta(), headers=ANA)
+    segunda = cliente.post(ruta(), headers=ANA)
+
+    assert (primera.status_code, segunda.status_code) == (503, 503)
+    assert caido.calls == 2
+    assert [c.resultado for c in falso.consultas] == ["error: ProviderUnavailableError"] * 2
+
+
+def test_respuesta_fuera_del_esquema_con_cuota_1_no_gasta_la_consulta(cliente, falso, monkeypatch):
+    monkeypatch.setenv("LLM_CUOTA_DIARIA_POR_USUARIO", "1")
+    cliente.app.dependency_overrides[proveedor_de_ia] = lambda: SimulatedProvider(
+        context_response={"elementos": [{"id": "E1"}], "advertencias": []}
+    )
+    aceptar(cliente)
+
+    assert cliente.post(ruta(), headers=ANA).status_code == 503
+    assert cliente.post(ruta(), headers=ANA).status_code == 503
+    assert [c.resultado for c in falso.consultas] == ["error: ResponseValidationError"] * 2
+
+
+# --- Tope de fallidas (S033-P2): 20 «error:» en el día → 429 propio, 0 llamadas -----------------
+
+MENSAJE_INTENTOS_AGOTADOS = "Hoy hubo demasiados intentos fallidos con la IA. Vuelve a intentarlo mañana."
+
+
+def _fallidas_de_ana_hoy(n):
+    from datetime import datetime, timezone
+
+    from app.ia.candado import RegistroConsulta
+
+    return [
+        RegistroConsulta(
+            owner_id="ana-id", proyecto_id=PROYECTO_ANA, proveedor="simulado",
+            modelo="determinista-v1", tokens_entrada=None, tokens_salida=None,
+            costo_estimado=None, duracion_ms=5, resultado="error: ProviderUnavailableError",
+            creada_en=datetime.now(timezone.utc),
+        )
+        for _ in range(n)
+    ]
+
+
+def test_con_20_fallidas_hoy_la_21_da_429_propio_sin_llamar_al_proveedor(cliente, falso, proveedor):
+    aceptar(cliente)
+    falso.consultas += _fallidas_de_ana_hoy(20)
+
+    r = cliente.post(ruta(), headers=ANA)
+
+    assert r.status_code == 429
+    assert r.json() == {"detail": MENSAJE_INTENTOS_AGOTADOS}
+    assert proveedor.calls == 0
+    assert len(falso.consultas) == 20
+
+
+def test_con_19_fallidas_hoy_si_llama_al_proveedor(cliente, falso, proveedor):
+    aceptar(cliente)
+    falso.consultas += _fallidas_de_ana_hoy(19)
+
+    r = cliente.post(ruta(), headers=ANA)
+
+    assert r.status_code == 200
+    assert proveedor.calls == 1
+    assert falso.consultas[-1].resultado == "completada"
+
+
+def test_el_tope_de_fallidas_de_ana_no_afecta_a_beto(cliente, falso, proveedor):
+    falso.consultas += _fallidas_de_ana_hoy(20)
+    aceptar(cliente, PROYECTO_BETO, headers=BETO)
+
+    r = cliente.post(ruta(PROYECTO_BETO), headers=BETO)
+
+    assert r.status_code == 200
+    assert proveedor.calls == 1
 
 
 def test_si_el_proveedor_agota_el_tiempo_da_503(cliente, monkeypatch):

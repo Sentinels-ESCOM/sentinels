@@ -8,7 +8,12 @@ import httpx
 import pytest
 
 from app.ia.candado import RegistroConsulta
-from app.supabase import AceptacionDuplicadaError, ClienteSupabase, ErrorSupabase
+from app.supabase import (
+    AceptacionDuplicadaError,
+    ClienteSupabase,
+    ErrorSupabase,
+    ReservaNegadaPorFallidas,
+)
 
 URL = "https://ejemplo.supabase.co"
 PROYECTO = "11111111-1111-4111-8111-111111111111"
@@ -158,6 +163,49 @@ def test_reservar_llama_a_la_rpc_con_el_token_del_usuario_y_el_cuerpo_exacto():
         "p_desde": "2026-10-21T06:00:00+00:00",
         "p_hasta": "2026-10-22T06:00:00+00:00",
     }
+
+
+def test_contar_solo_cuenta_las_que_no_cerraron_como_error():
+    """S033-P2 (PA-032.2): el conteo de la cuota excluye resultado «error:…» (PostgREST like)."""
+    vistas = []
+    c = cliente_con(lambda r: httpx.Response(200, headers={"Content-Range": "*/2"}), vistas)
+
+    assert c.contar_consultas("tok-ana", DESDE, HASTA) == 2
+    filtros = [v for k, v in parse_qsl(vistas[0].url.query.decode()) if k == "resultado"]
+    assert filtros == ["not.like.error:*"]
+
+
+def test_contar_fallidas_cuenta_solo_las_que_cerraron_como_error():
+    vistas = []
+    c = cliente_con(lambda r: httpx.Response(200, headers={"Content-Range": "*/20"}), vistas)
+
+    assert c.contar_fallidas("tok-ana", DESDE, HASTA) == 20
+    p = vistas[0]
+    assert (p.method, p.url.path) == ("HEAD", "/rest/v1/consultas_llm")
+    assert p.headers["Authorization"] == "Bearer tok-ana"
+    pares = [(k, v) for k, v in parse_qsl(p.url.query.decode()) if k in ("resultado", "creada_en")]
+    assert pares == [
+        ("creada_en", "gte.2026-10-21T06:00:00+00:00"),
+        ("creada_en", "lt.2026-10-22T06:00:00+00:00"),
+        ("resultado", "like.error:*"),
+    ]
+
+
+def test_reservar_con_tope_de_fallidas_lo_manda_en_el_cuerpo():
+    vistas = []
+    c = cliente_con(lambda r: httpx.Response(200, json=RESERVA), vistas)
+
+    assert c.reservar_consulta("tok-ana", consulta(), 20, DESDE, HASTA, tope_fallidas=20) == RESERVA
+    assert cuerpo(vistas[0])["p_tope_fallidas"] == 20
+
+
+def test_reservar_negada_por_el_tope_de_fallidas_levanta_su_propio_error():
+    # La función de la base levanta sqlstate PT429; PostgREST lo devuelve como HTTP 429 con ese code.
+    cuerpo_pt429 = {"code": "PT429", "message": "ia_intentos_agotados", "details": None, "hint": None}
+    c = cliente_con(lambda r: httpx.Response(429, json=cuerpo_pt429), [])
+
+    with pytest.raises(ReservaNegadaPorFallidas):
+        c.reservar_consulta("tok-ana", consulta(), 20, DESDE, HASTA, tope_fallidas=20)
 
 
 def test_reservar_sin_cuota_null_devuelve_none():

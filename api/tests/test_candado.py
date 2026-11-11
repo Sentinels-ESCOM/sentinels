@@ -11,7 +11,9 @@ from app.ia.candado import (
     Consumo,
     RegistroConsulta,
     RepositorioConsultasEnMemoria,
+    consulta_cuenta,
     cuota_diaria_desde_entorno,
+    tope_fallidas_desde_entorno,
 )
 from app.ia.contracts import ExplanationRequest
 from app.ia.provider import ProviderUnavailableError
@@ -29,6 +31,7 @@ MEDIODIA = datetime(2026, 10, 7, 18, 0, tzinfo=timezone.utc)
 @pytest.fixture(autouse=True)
 def sin_red(monkeypatch):
     monkeypatch.delenv("LLM_CUOTA_DIARIA_POR_USUARIO", raising=False)
+    monkeypatch.delenv("CUOTA_TOPE_FALLIDAS", raising=False)
 
     def red_prohibida(*args, **kwargs):
         raise AssertionError("Las pruebas unitarias no pueden acceder a la red")
@@ -47,7 +50,7 @@ def aceptacion(owner_id=USUARIO, proyecto_id=PROYECTO, revocada_en=None):
     )
 
 
-def consulta_en(creada_en, owner_id=USUARIO, proyecto_id=PROYECTO):
+def consulta_en(creada_en, owner_id=USUARIO, proyecto_id=PROYECTO, resultado="completada"):
     return RegistroConsulta(
         owner_id=owner_id,
         proyecto_id=proyecto_id,
@@ -57,7 +60,7 @@ def consulta_en(creada_en, owner_id=USUARIO, proyecto_id=PROYECTO):
         tokens_salida=5,
         costo_estimado=0.0,
         duracion_ms=1,
-        resultado="completada",
+        resultado=resultado,
         creada_en=creada_en,
     )
 
@@ -286,12 +289,18 @@ def test_llamada_que_falla_se_registra_y_la_excepcion_sigue():
             )
         )
 
+    # El intento se sigue registrando (sirve para medir), aunque ya no cuente contra la cuota.
     assert len(repositorio.consultas) == 1
     registro = repositorio.consultas[0]
     assert registro.resultado == "error: ProviderUnavailableError"
     assert registro.duracion_ms == 250
     assert registro.tokens_entrada is None
     assert registro.tokens_salida is None
+    # S033-P2 (PA-032.2): con cuota 1, la siguiente consulta sí pasa.
+    proveedor = SimulatedProvider()
+    siguiente = ejecutar(candado(repositorio, cuota=1), proveedor)
+    assert siguiente.permitido is True
+    assert proveedor.calls == 1
 
 
 def test_falla_al_medir_consumo_igual_registra_la_consulta():
@@ -486,24 +495,209 @@ def test_una_reserva_que_nunca_se_cerro_sigue_contando():
     assert proveedor.calls == 0
 
 
-def test_error_del_proveedor_deja_la_reserva_cerrada_como_error_y_cuenta():
-    repositorio = RepositorioConsultasEnMemoria(aceptaciones=[aceptacion()])
-
+def _falla_con(error):
     async def llamada_fallida():
-        raise ProviderUnavailableError("sin respuesta", http_status=503)
+        raise error
 
-    with pytest.raises(ProviderUnavailableError):
+    return llamada_fallida
+
+
+def _ejecutar_fallida(repositorio, error, cuota=1):
+    with pytest.raises(type(error)):
         asyncio.run(
-            candado(repositorio, cuota=1).ejecutar_con_candado(
-                USUARIO, PROYECTO, llamada_fallida, proveedor="gemini", modelo="gemini-x"
+            candado(repositorio, cuota=cuota).ejecutar_con_candado(
+                USUARIO, PROYECTO, _falla_con(error), proveedor="gemini", modelo="gemini-x"
             )
         )
+
+
+# S033-P2 (PA-032.2, decisión de Luis 10-nov 21:13 y 11-nov 13:11): una consulta que cierra como
+# «error: …» queda registrada pero NO cuenta contra la cuota diaria. Antes esta prueba afirmaba lo
+# contrario (`…_y_cuenta`: la siguiente daba 429).
+def test_error_del_proveedor_deja_la_reserva_cerrada_como_error_y_no_cuenta():
+    repositorio = RepositorioConsultasEnMemoria(aceptaciones=[aceptacion()])
+
+    _ejecutar_fallida(repositorio, ProviderUnavailableError("sin respuesta", http_status=503))
     proveedor = SimulatedProvider()
     siguiente = ejecutar(candado(repositorio, cuota=1), proveedor)
 
-    assert [c.resultado for c in repositorio.consultas] == ["error: ProviderUnavailableError"]
+    assert siguiente.permitido is True
+    assert proveedor.calls == 1
+    assert [c.resultado for c in repositorio.consultas] == [
+        "error: ProviderUnavailableError", "completada"
+    ]
+
+
+@pytest.mark.parametrize(
+    "error, cierre",
+    [
+        (TimeoutError("el proveedor tardó"), "error: TimeoutError"),
+        (ValueError("respuesta que no cumple el esquema"), "error: ValueError"),
+        (RuntimeError("falla interna"), "error: RuntimeError"),
+    ],
+)
+def test_tiempo_agotado_respuesta_invalida_y_error_interno_no_cuentan(error, cierre):
+    repositorio = RepositorioConsultasEnMemoria(aceptaciones=[aceptacion()])
+
+    _ejecutar_fallida(repositorio, error)
+    proveedor = SimulatedProvider()
+    siguiente = ejecutar(candado(repositorio, cuota=1), proveedor)
+
+    assert siguiente.permitido is True
+    assert proveedor.calls == 1
+    assert repositorio.consultas[0].resultado == cierre
+
+
+def test_cancelada_si_cuenta():
+    repositorio = RepositorioConsultasEnMemoria(aceptaciones=[aceptacion()])
+
+    _ejecutar_fallida(repositorio, asyncio.CancelledError())
+    proveedor = SimulatedProvider()
+    siguiente = ejecutar(candado(repositorio, cuota=1), proveedor)
+
+    assert repositorio.consultas[0].resultado == "cancelada"
     assert siguiente.verificacion.codigo_http == 429
+    assert siguiente.verificacion.motivo == "cuota_agotada"
     assert proveedor.calls == 0
+
+
+def test_completada_sin_consumo_medido_si_cuenta():
+    repositorio = RepositorioConsultasEnMemoria(
+        aceptaciones=[aceptacion()],
+        consultas=[consulta_en(MEDIODIA, resultado="completada; consumo no medido: KeyError")],
+    )
+    proveedor = SimulatedProvider()
+
+    siguiente = ejecutar(candado(repositorio, cuota=1), proveedor)
+
+    assert siguiente.verificacion.motivo == "cuota_agotada"
+    assert proveedor.calls == 0
+
+
+def test_las_fallidas_no_llenan_la_cuota_pero_las_completadas_si():
+    fallidas = [consulta_en(MEDIODIA, resultado="error: ProviderUnavailableError")] * 3
+    repositorio = RepositorioConsultasEnMemoria(aceptaciones=[aceptacion()], consultas=list(fallidas))
+
+    permitida = ejecutar(candado(repositorio, cuota=1), SimulatedProvider())
+    negada = ejecutar(candado(repositorio, cuota=1), SimulatedProvider())
+
+    assert permitida.permitido is True
+    assert negada.verificacion.motivo == "cuota_agotada"
+
+
+@pytest.mark.parametrize(
+    "resultado, cuenta",
+    [
+        ("en_curso", True),
+        ("completada", True),
+        ("completada; consumo no medido: KeyError", True),
+        ("cancelada", True),
+        ("error: ProviderUnavailableError", False),
+        ("error: sin_respuesta", False),
+        ("error:", False),
+        # Solo el prefijo exacto «error:» deja de contar.
+        ("Error: X", True),
+        ("sin corrección", True),
+    ],
+)
+def test_que_cuenta_contra_la_cuota(resultado, cuenta):
+    assert consulta_cuenta(resultado) is cuenta
+
+
+# --- Tope de fallidas (S033-P2): 20 «error:» en el día → 429 propio, sin llamar al proveedor ------
+
+MENSAJE_INTENTOS_AGOTADOS = (
+    "Hoy hubo demasiados intentos fallidos con la IA. Vuelve a intentarlo mañana."
+)
+
+
+def _con_fallidas(n, owner_id=USUARIO, creada_en=MEDIODIA):
+    return [
+        consulta_en(creada_en, owner_id=owner_id, resultado="error: ProviderUnavailableError")
+        for _ in range(n)
+    ]
+
+
+def test_con_20_fallidas_la_21_da_429_propio_y_no_llama_al_proveedor():
+    repositorio = RepositorioConsultasEnMemoria(
+        aceptaciones=[aceptacion()], consultas=_con_fallidas(20)
+    )
+    proveedor = SimulatedProvider()
+
+    resultado = ejecutar(candado(repositorio, cuota=20), proveedor)
+
+    assert resultado.permitido is False
+    assert resultado.verificacion.codigo_http == 429
+    assert resultado.verificacion.motivo == "ia_intentos_agotados"
+    assert resultado.verificacion.mensaje == MENSAJE_INTENTOS_AGOTADOS
+    assert proveedor.calls == 0
+    assert len(repositorio.consultas) == 20
+
+
+def test_con_19_fallidas_si_llama_al_proveedor():
+    repositorio = RepositorioConsultasEnMemoria(
+        aceptaciones=[aceptacion()], consultas=_con_fallidas(19)
+    )
+    proveedor = SimulatedProvider()
+
+    resultado = ejecutar(candado(repositorio, cuota=20), proveedor)
+
+    assert resultado.permitido is True
+    assert proveedor.calls == 1
+
+
+def test_verificar_consulta_niega_con_el_tope_antes_de_preparar_nada():
+    repositorio = RepositorioConsultasEnMemoria(
+        aceptaciones=[aceptacion()], consultas=_con_fallidas(20)
+    )
+
+    verificacion = asyncio.run(candado(repositorio).verificar_consulta(USUARIO, PROYECTO))
+
+    assert verificacion.codigo_http == 429
+    assert verificacion.motivo == "ia_intentos_agotados"
+    assert verificacion.mensaje == MENSAJE_INTENTOS_AGOTADOS
+
+
+def test_las_fallidas_de_otro_usuario_o_de_ayer_no_cuentan_para_el_tope():
+    ayer = datetime(2026, 10, 7, 5, 30, tzinfo=timezone.utc)  # 23:30 del 6-oct en México
+    repositorio = RepositorioConsultasEnMemoria(
+        aceptaciones=[aceptacion()],
+        consultas=_con_fallidas(20, owner_id=OTRO_USUARIO) + _con_fallidas(20, creada_en=ayer),
+    )
+    proveedor = SimulatedProvider()
+
+    resultado = ejecutar(candado(repositorio), proveedor)
+
+    assert resultado.permitido is True
+    assert proveedor.calls == 1
+
+
+def test_el_tope_sale_del_entorno(monkeypatch):
+    monkeypatch.setenv("CUOTA_TOPE_FALLIDAS", "3")
+    repositorio = RepositorioConsultasEnMemoria(
+        aceptaciones=[aceptacion()], consultas=_con_fallidas(3)
+    )
+    proveedor = SimulatedProvider()
+
+    resultado = ejecutar(candado(repositorio), proveedor)
+
+    assert resultado.verificacion.motivo == "ia_intentos_agotados"
+    assert proveedor.calls == 0
+
+
+def test_tope_por_defecto_es_20(monkeypatch):
+    assert tope_fallidas_desde_entorno() == 20
+    monkeypatch.setenv("CUOTA_TOPE_FALLIDAS", " ")
+    assert tope_fallidas_desde_entorno() == 20
+    monkeypatch.setenv("CUOTA_TOPE_FALLIDAS", "7")
+    assert tope_fallidas_desde_entorno() == 7
+
+
+@pytest.mark.parametrize("valor", ["0", "-1", "veinte", "2.5"])
+def test_tope_invalido_falla_con_mensaje_claro(monkeypatch, valor):
+    monkeypatch.setenv("CUOTA_TOPE_FALLIDAS", valor)
+    with pytest.raises(ConfiguracionInvalidaError, match="CUOTA_TOPE_FALLIDAS"):
+        tope_fallidas_desde_entorno()
 
 
 def test_cuota_por_defecto_es_20(monkeypatch):

@@ -20,7 +20,12 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
-from app.ia.candado import CandadoConsultas, cuota_diaria_desde_entorno
+from app.ia.candado import (
+    CandadoConsultas,
+    cuota_diaria_desde_entorno,
+    mensaje_de_negacion,
+    tope_fallidas_desde_entorno,
+)
 from app.ia.contexto import (
     MAX_CARACTERES_CONTEXTO,
     depurar_por_frase_origen,
@@ -88,7 +93,9 @@ def proveedor_de_ia(
 def candado_de_la_sesion(
     repositorio: Annotated[RepositorioConsultasSupabase, Depends(repositorio_de_la_sesion)],
 ) -> CandadoConsultas:
-    return CandadoConsultas(repositorio, cuota_diaria_desde_entorno())
+    return CandadoConsultas(
+        repositorio, cuota_diaria_desde_entorno(), tope_fallidas=tope_fallidas_desde_entorno()
+    )
 
 
 @router.post(
@@ -149,7 +156,7 @@ async def procesar_contexto_del_proyecto(
 
     if not resultado.permitido:
         codigo = resultado.verificacion.codigo_http
-        raise HTTPException(codigo, MENSAJES_DEL_CANDADO.get(codigo, resultado.verificacion.mensaje))
+        raise HTTPException(codigo, mensaje_de_negacion(resultado.verificacion, MENSAJES_DEL_CANDADO))
 
     depurado = depurar_por_frase_origen(resultado.valor, enviado)
     return ContextoProcesado(

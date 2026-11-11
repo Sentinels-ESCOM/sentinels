@@ -53,6 +53,10 @@ begin;
 
 -- Idempotencia: segunda corrida de la migración dentro de la transacción, sin error.
 \ir ../migrations/20261021150000_sp5_a09_cuota_atomica.sql
+-- S033-P2: la de sp5 acaba de volver a crear la firma de 6 argumentos; la de sp8_pa032 la borra y
+-- deja la de 7 (p_tope_fallidas default null), como en producción. Sin esto las llamadas de abajo
+-- con 6 argumentos serían ambiguas («function is not unique»).
+\ir ../migrations/20261111190000_sp8_pa032_cuota_fallida.sql
 
 -- Ana y Beto, con un proyecto cada uno (como postgres, sin RLS).
 insert into auth.users (id) values
@@ -66,13 +70,13 @@ insert into public.proyectos (id, owner_id, nombre) values
 do $$
 begin
   assert not has_function_privilege('anon',
-    'public.reservar_consulta_ia(uuid, text, text, integer, timestamptz, timestamptz)', 'execute'),
+    'public.reservar_consulta_ia(uuid, text, text, integer, timestamptz, timestamptz, integer)', 'execute'),
     'anon no debe poder ejecutar reservar_consulta_ia';
   assert not has_function_privilege('anon',
     'public.cerrar_consulta_ia(uuid, integer, integer, numeric, integer, text)', 'execute'),
     'anon no debe poder ejecutar cerrar_consulta_ia';
   assert has_function_privilege('authenticated',
-    'public.reservar_consulta_ia(uuid, text, text, integer, timestamptz, timestamptz)', 'execute'),
+    'public.reservar_consulta_ia(uuid, text, text, integer, timestamptz, timestamptz, integer)', 'execute'),
     'authenticated debe poder ejecutar reservar_consulta_ia';
   assert has_function_privilege('authenticated',
     'public.cerrar_consulta_ia(uuid, integer, integer, numeric, integer, text)', 'execute'),
@@ -84,7 +88,7 @@ begin
   assert not has_column_privilege('authenticated', 'public.consultas_llm', 'creada_en', 'update'),
     'authenticated no debe poder cambiar creada_en';
   assert (select prosecdef from pg_proc where oid =
-    'public.reservar_consulta_ia(uuid, text, text, integer, timestamptz, timestamptz)'::regprocedure) = false,
+    'public.reservar_consulta_ia(uuid, text, text, integer, timestamptz, timestamptz, integer)'::regprocedure) = false,
     'reservar_consulta_ia debe ser security invoker';
   assert (select prosecdef from pg_proc where oid =
     'public.cerrar_consulta_ia(uuid, integer, integer, numeric, integer, text)'::regprocedure) = false,

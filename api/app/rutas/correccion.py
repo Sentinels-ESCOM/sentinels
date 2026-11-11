@@ -18,7 +18,8 @@ from app.ia.candado import (
     CandadoConsultas,
     Consumo,
     cuota_diaria_desde_entorno,
-    proveedor_configurado,
+    mensaje_de_negacion,
+    tope_fallidas_desde_entorno,
 )
 from app.ia.contracts import CorrectionRequest, extraer_funcion_afectada
 from app.ia.factory import provider_from_environment
@@ -73,7 +74,11 @@ def _validar_id(proyecto_id: str) -> str:
 def candado_de_la_sesion(
     repositorio: Annotated[RepositorioConsultasSupabase, Depends(repositorio_de_la_sesion)],
 ) -> CandadoConsultas:
-    return CandadoConsultas(repositorio, cuota_diaria=cuota_diaria_desde_entorno())
+    return CandadoConsultas(
+        repositorio,
+        cuota_diaria=cuota_diaria_desde_entorno(),
+        tope_fallidas=tope_fallidas_desde_entorno(),
+    )
 
 
 def proveedor_de_ia(override: str | None = None) -> LlmProvider:
@@ -136,7 +141,7 @@ async def proponer_correccion(
 
     if not verificacion_previa.permitido:
         codigo = verificacion_previa.codigo_http
-        raise HTTPException(codigo, MENSAJES_DEL_CANDADO.get(codigo, verificacion_previa.mensaje))
+        raise HTTPException(codigo, mensaje_de_negacion(verificacion_previa, MENSAJES_DEL_CANDADO))
 
     # 3. Resolver datos del hallazgo y archivo
     hallazgo_db = None
@@ -227,7 +232,7 @@ async def proponer_correccion(
         codigo = resultado_candado.verificacion.codigo_http
         raise HTTPException(
             codigo,
-            MENSAJES_DEL_CANDADO.get(codigo, resultado_candado.verificacion.mensaje),
+            mensaje_de_negacion(resultado_candado.verificacion, MENSAJES_DEL_CANDADO),
         )
 
     outcome = resultado_candado.valor

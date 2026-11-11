@@ -169,9 +169,11 @@ def test_f_archivo_sin_contenido_422_sin_llamar_ni_gastar_cuota(cliente, falso, 
     assert "dummy_func" not in r.text
 
 
-def test_g_proveedor_que_lanza_503_sin_su_texto_y_la_consulta_cuenta(cliente, falso, monkeypatch):
+def test_g_proveedor_que_lanza_503_sin_su_texto_y_la_consulta_no_cuenta(cliente, falso, monkeypatch):
+    """S033-P2 (PA-032.2): antes `…_y_la_consulta_cuenta`. Se registra el intento, no se cobra."""
     _guardar_hallazgo(falso)
     _aceptar(falso)
+    monkeypatch.setenv("LLM_CUOTA_DIARIA_POR_USUARIO", "1")
 
     class ProveedorRoto(SimulatedProvider):
         async def generate_alternatives(self, request, max_output_tokens):
@@ -188,14 +190,18 @@ def test_g_proveedor_que_lanza_503_sin_su_texto_y_la_consulta_cuenta(cliente, fa
     assert "sk-no-debe-salir" not in r.text
     assert "7f3a" not in r.text
     assert roto.calls == 1
-    # Igual que RF-33: la reserva se cierra como error y sigue contando para la cuota.
+    # La reserva se cierra como error: queda registrada, pero ya no cuenta para la cuota.
     assert len(falso.consultas) == 1
     assert falso.consultas[0].resultado == "error: RuntimeError"
+    segunda = cliente.post(ruta(), headers=ANA)
+    assert segunda.status_code == 503
+    assert roto.calls == 2
 
 
 def test_g_respuesta_fuera_del_contrato_503_sin_texto_del_proveedor(cliente, falso, monkeypatch):
     _guardar_hallazgo(falso)
     _aceptar(falso)
+    monkeypatch.setenv("LLM_CUOTA_DIARIA_POR_USUARIO", "1")
     proveedor = SimulatedProvider(
         alternatives_response={"alternativas": [], "nota": TEXTO_SECRETO_DEL_PROVEEDOR}
     )
@@ -207,6 +213,9 @@ def test_g_respuesta_fuera_del_contrato_503_sin_texto_del_proveedor(cliente, fal
     assert "sk-no-debe-salir" not in r.text
     assert len(falso.consultas) == 1
     assert falso.consultas[0].resultado == "error: AlternativasInvalida"
+    # S033-P2: la respuesta inválida del modelo tampoco cuenta; con cuota 1 la siguiente no es 429.
+    assert cliente.post(ruta(), headers=ANA).status_code == 503
+    assert len(falso.consultas) == 2
 
 
 def test_proveedor_sin_alternativas_503_sin_gastar_cuota(cliente, falso, monkeypatch):

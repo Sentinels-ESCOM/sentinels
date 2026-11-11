@@ -14,8 +14,13 @@ from anyio import to_thread
 from fastapi import Depends
 
 from app.auth import Sesion, sesion_actual
-from app.ia.candado import Aceptacion, RegistroConsulta, proveedor_configurado
-from app.supabase import ClienteSupabase, get_supabase
+from app.ia.candado import (
+    Aceptacion,
+    IntentosFallidosAgotados,
+    RegistroConsulta,
+    proveedor_configurado,
+)
+from app.supabase import ClienteSupabase, ReservaNegadaPorFallidas, get_supabase
 
 
 def fecha(valor: str | None) -> datetime | None:
@@ -64,13 +69,30 @@ class RepositorioConsultasSupabase:
             partial(self.cliente.contar_consultas, self.token, desde, hasta)
         )
 
-    async def reservar_consulta(
-        self, reserva: RegistroConsulta, limite: int, desde: datetime, hasta: datetime
-    ) -> str | None:
-        # La atomicidad la da la función reservar_consulta_ia de la base (candado por usuario).
+    async def contar_fallidas(self, usuario_id: str, desde: datetime, hasta: datetime) -> int:
         return await to_thread.run_sync(
-            partial(self.cliente.reservar_consulta, self.token, reserva, limite, desde, hasta)
+            partial(self.cliente.contar_fallidas, self.token, desde, hasta)
         )
+
+    async def reservar_consulta(
+        self,
+        reserva: RegistroConsulta,
+        limite: int,
+        desde: datetime,
+        hasta: datetime,
+        tope_fallidas: int | None = None,
+    ) -> str | None:
+        # La atomicidad la da la función reservar_consulta_ia de la base (candado por usuario); el
+        # tope de fallidas se decide bajo el mismo candado (S033-P2).
+        try:
+            return await to_thread.run_sync(
+                partial(
+                    self.cliente.reservar_consulta, self.token, reserva, limite, desde, hasta,
+                    tope_fallidas,
+                )
+            )
+        except ReservaNegadaPorFallidas:
+            raise IntentosFallidosAgotados() from None
 
     async def cerrar_consulta(
         self,
