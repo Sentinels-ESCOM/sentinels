@@ -84,7 +84,8 @@ def test_listar_archivos_no_trae_el_contenido_y_va_ordenado(cliente):
 def test_proyecto_sin_codigo_lista_vacia(cliente):
     pid = crear_proyecto(cliente)
     r = cliente.get(f"/proyectos/{pid}/archivos", headers=con_token("token-ana"))
-    assert r.json() == {"archivos": []}
+    # S033-P4: campo nuevo `version` (un proyecto nuevo está en la versión 1).
+    assert r.json() == {"archivos": [], "version": 1}
 
 
 # ---------- dos cuentas ----------

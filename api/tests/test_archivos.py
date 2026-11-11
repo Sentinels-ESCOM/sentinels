@@ -29,6 +29,8 @@ def test_texto_seguro_quita_bytes_nulos_y_tolera_utf8_invalido():
 
 def test_guardar_archivos_no_repite_rutas_y_no_devuelve_el_contenido():
     falso = SupabaseFalso()
+    # S033-P4: guardar_archivos registra la carga en el proyecto (origen y versión); tiene que existir.
+    falso.agregar_proyecto("ana-id", "p1")
     sesion = Sesion(usuario_id="ana-id", token="token-ana")
     archivos = [
         {"ruta": "a.py", "lineas": 1, "analizable": True},
