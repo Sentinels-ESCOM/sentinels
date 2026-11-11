@@ -122,4 +122,6 @@ En las pantallas con sesión y en la portada: equipo, versión de la web y del m
 - **Aviso fijo:** «Editar aquí no ejecuta tu código…». El código editado es dato: **nunca** se importa ni ejecuta en la API
   (instrucciones §5.1) y pasa por los mismos límites de entrada que un archivo subido (ADR-0006).
 - **Hallazgos en este archivo** a la derecha, por severidad; clic = ir a la línea. Son los de la versión analizada.
+  *(S033-P5: la nota dice «Del último análisis (fecha)» y no «de la versión N»: `analisis` no guarda qué versión del código
+  analizó; para decir el número hace falta guardar `version_codigo` en cada análisis.)*
 - Acceso: desde «Código» en el inicio y en la página del proyecto.

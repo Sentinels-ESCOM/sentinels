@@ -289,6 +289,13 @@ export default function DetalleProyectoPage() {
             >
               Reglas de negocio
             </Link>
+            {/* SP8-A32.2: entrada al editor de código del proyecto. */}
+            <Link
+              href={`/proyectos/${proyectoId}/codigo`}
+              className="no-underline border border-borde hover:bg-superficie-suave text-texto px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
+            >
+              Código
+            </Link>
             <Link
               href={`/proyectos/${proyectoId}/analisis`}
               className="no-underline bg-acento hover:bg-acento-hover text-texto-sobre-acento px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"

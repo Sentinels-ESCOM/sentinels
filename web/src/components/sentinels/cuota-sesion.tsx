@@ -9,7 +9,13 @@ import {
   type EstadoCuota,
 } from "@/lib/cuota-ia";
 
-export function CuotaSesion() {
+/**
+ * En la barra («barra», texto claro sobre petróleo) o dentro del menú del teléfono («menu», sobre
+ * superficie clara; S033-P5): mismo dato, colores de cada fondo.
+ */
+export function CuotaSesion({ variante = "barra" }: { variante?: "barra" | "menu" }) {
+  const suave = variante === "menu" ? "text-texto-terciario" : "text-(--barra-texto-suave)";
+  const fuerte = variante === "menu" ? "text-texto" : "text-(--barra-texto)";
   const [estado, setEstado] = useState<EstadoCuota | { tipo: "cargando" }>({
     tipo: "cargando",
   });
@@ -32,7 +38,7 @@ export function CuotaSesion() {
 
   if (estado.tipo === "cargando") {
     return (
-      <span role="status" aria-live="polite" className="text-meta text-(--barra-texto-suave)">
+      <span role="status" aria-live="polite" className={`text-meta ${suave}`}>
         Consultas de IA hoy: cargando…
       </span>
     );
@@ -40,16 +46,16 @@ export function CuotaSesion() {
 
   if (estado.tipo === "error") {
     return (
-      <span role="alert" className="text-meta text-(--barra-texto)">
+      <span role="alert" className={`text-meta ${fuerte}`}>
         {estado.mensaje}
       </span>
     );
   }
 
   return (
-    <span role="status" aria-live="polite" className="text-meta text-(--barra-texto)">
+    <span role="status" aria-live="polite" className={`text-meta ${fuerte}`}>
       {textoCuotaIa(estado.cuota)}
-      <span className="text-(--barra-texto-suave)"> · {textoGastoConsulta()}</span>
+      <span className={suave}> · {textoGastoConsulta()}</span>
     </span>
   );
 }

@@ -1,7 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { NavegacionSesion } from "./navegacion-sesion";
+import { MenuSesionTelefono, NavegacionSesion } from "./navegacion-sesion";
 
 function obtenerEnlace(markup: string, etiqueta: string): string {
   const enlace = markup.match(new RegExp(`<a\\b[^>]*>${etiqueta}</a>`))?.[0];
@@ -46,13 +46,20 @@ describe("NavegacionSesion", () => {
     expect(obtenerEnlace(markup, "Inicio")).not.toContain("aria-current");
   });
 
-  it("en el teléfono ofrece un botón de menú de 44 px", () => {
-    const markup = renderToStaticMarkup(<NavegacionSesion ruta="/inicio" />);
+  it("en el teléfono ofrece un botón de menú de 44 px que solo se ve bajo 640 px", () => {
+    // S033-P5: el menú del teléfono es su propio componente (va al final de la barra).
+    const markup = renderToStaticMarkup(<MenuSesionTelefono ruta="/inicio" correo="ana@example.test" />);
     const boton = markup.match(/<button\b[^>]*aria-label="Menú"[^>]*>/)?.[0];
 
     expect(boton).toBeDefined();
     expect(boton).toContain("size-11");
     expect(boton).toContain("sm:hidden");
+  });
+
+  it("la navegación de escritorio se esconde bajo 640 px", () => {
+    const markup = renderToStaticMarkup(<NavegacionSesion ruta="/inicio" />);
+
+    expect(markup).toMatch(/<nav aria-label="Navegación principal" class="hidden sm:block">/);
   });
 
   it("mantiene Proyectos como enlace enfocable y marca sus rutas actuales", () => {

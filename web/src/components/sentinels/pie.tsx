@@ -29,7 +29,7 @@ export function EnlaceProximamente({ children, className }: { children: string; 
   );
 }
 
-export function ContenidoPie({ motor }: { motor: string | null }) {
+export function ContenidoPie({ motor, conSesion = false }: { motor: string | null; conSesion?: boolean }) {
   const versiones = textoVersiones(VERSION_WEB, motor);
   return (
     <footer className="border-t border-borde bg-superficie">
@@ -38,9 +38,14 @@ export function ContenidoPie({ motor }: { motor: string | null }) {
         {versiones ? <span className="font-mono">{versiones}</span> : null}
         <nav aria-label="Pie" className="flex flex-wrap gap-4 sm:ml-auto">
           <EnlaceProximamente>Cómo se usa</EnlaceProximamente>
-          <Link href="/#que-revisa" className="text-texto-suave underline hover:text-texto">
-            Qué revisa
-          </Link>
+          {/* Con sesión, «/» redirige al inicio: «Qué revisa» no tendría a dónde ir (auditoría P3). */}
+          {conSesion ? (
+            <EnlaceProximamente>Qué revisa</EnlaceProximamente>
+          ) : (
+            <Link href="/#que-revisa" className="text-texto-suave underline hover:text-texto">
+              Qué revisa
+            </Link>
+          )}
           <EnlaceProximamente>Privacidad</EnlaceProximamente>
         </nav>
       </div>
@@ -48,7 +53,7 @@ export function ContenidoPie({ motor }: { motor: string | null }) {
   );
 }
 
-export function Pie() {
+export function Pie({ conSesion = false }: { conSesion?: boolean }) {
   const [motor, setMotor] = useState<string | null>(null);
 
   useEffect(() => {
@@ -59,5 +64,5 @@ export function Pie() {
     return () => control.abort();
   }, []);
 
-  return <ContenidoPie motor={motor} />;
+  return <ContenidoPie motor={motor} conSesion={conSesion} />;
 }

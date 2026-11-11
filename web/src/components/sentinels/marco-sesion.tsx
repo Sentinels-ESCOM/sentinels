@@ -129,6 +129,7 @@ export function MarcoSesion() {
         onSalir={salir}
         rutaSesion={pathname}
         cuota={<CuotaSesion key={pathname} />}
+        cuotaMenu={<CuotaSesion key={`menu-${pathname}`} variante="menu" />}
       />
       {errorSalir ? (
         <Alert estado="error" role="alert" className="rounded-none">
@@ -144,5 +145,5 @@ export function PieSesion() {
   const pathname = usePathname();
   const estado = useEstadoSesion(pathname);
   if (estado.tipo !== "autenticado") return null;
-  return <Pie />;
+  return <Pie conSesion />;
 }
