@@ -17,6 +17,9 @@ registro = logging.getLogger(__name__)
 TABLA_CONTEXTO = "contextos"
 COLUMNA_TEXTO_CONTEXTO = "texto"
 LOTE_ARCHIVOS = 50
+# Cuántos análisis lee GET /inicio en su única consulta. Si un usuario tuviera más, los proyectos
+# cuyo último análisis quede fuera se verían «sin analizar» en el inicio (no en su página).
+LIMITE_ANALISIS_INICIO = 1000
 
 
 class ErrorSupabase(Exception):
@@ -633,6 +636,26 @@ class ClienteSupabase:
             if r.status_code != 201:
                 raise self._fallo("guardar los hallazgos", r)
         return analisis
+
+    def analisis_recientes(self, token: str, limite: int = LIMITE_ANALISIS_INICIO) -> list[dict]:
+        """Los análisis del dueño del token, del más reciente al más viejo, sin hallazgos (S033-P3).
+
+        UNA consulta para todos sus proyectos (la RLS filtra por dueño); con ella GET /inicio saca el
+        último análisis de cada proyecto, la suma por severidad y la actividad reciente.
+        """
+        r = self._peticion(
+            "GET",
+            "/rest/v1/analisis",
+            token,
+            params={
+                "select": "id,proyecto_id,total,por_severidad,created_at",
+                "order": "created_at.desc",
+                "limit": str(limite),
+            },
+        )
+        if r.status_code != 200:
+            raise self._fallo("leer los análisis recientes", r)
+        return r.json()
 
     def ultimo_analisis(self, token: str, proyecto_id: str) -> dict | None:
         """El análisis más reciente del proyecto con sus hallazgos, o None si no hay."""

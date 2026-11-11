@@ -13,7 +13,13 @@ from fastapi.responses import JSONResponse
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO
 from app.guarda_esquemas import GuardaEsquemasMiddleware
-from app.ia.candado import cuota_diaria_desde_entorno, tope_fallidas_desde_entorno
+from app.ia.candado import (
+    cuota_diaria_desde_entorno,
+    proveedor_configurado,
+    tope_fallidas_desde_entorno,
+)
+from app.ia.factory import modelo_de_proveedor
+from app.motor import VERSION_MOTOR
 from app.rutas.aceptacion_ia import router as aceptacion_ia_router
 from app.rutas.alternativas import router as alternativas_router
 from app.rutas.analisis import router as analisis_router
@@ -25,6 +31,7 @@ from app.rutas.cuota import router as cuota_router
 from app.rutas.explicacion import router as explicacion_router
 from app.rutas.github import router as github_router
 from app.rutas.github_cuenta import router as github_cuenta_router
+from app.rutas.inicio import router as inicio_router
 from app.rutas.proyectos import router as proyectos_router
 from app.rutas.reglas import router as reglas_router
 from app.rutas.resumen import router as resumen_router
@@ -70,6 +77,7 @@ app.include_router(github_cuenta_router)
 app.include_router(cuota_router)
 app.include_router(resumen_router)
 app.include_router(reglas_router)
+app.include_router(inicio_router)
 
 
 @app.exception_handler(RequestValidationError)
@@ -90,5 +98,18 @@ async def supabase_no_disponible(request: Request, exc: ErrorSupabase) -> JSONRe
 
 @app.get("/health")
 def health() -> dict:
-    """Indica que el servicio está vivo."""
-    return {"status": "ok", "version": VERSION}
+    """Indica que el servicio está vivo y, para el inicio y el pie de la web (S033-P3), con qué corre.
+
+    No toca Supabase ni el modelo ni Docker, y no devuelve ninguna llave: el proveedor y el modelo
+    salen de la configuración (la misma regla que la fábrica) y el entorno aislado de
+    SANDBOX_ENABLED (encendido solo con "true", igual que aislado.py). Que esté encendido no prueba
+    que Docker responda.
+    """
+    proveedor = proveedor_configurado()
+    return {
+        "status": "ok",
+        "version": VERSION,
+        "motor": VERSION_MOTOR,
+        "ia": {"proveedor": proveedor, "modelo": modelo_de_proveedor(proveedor)},
+        "entorno_aislado": os.environ.get("SANDBOX_ENABLED", "false").strip().lower() == "true",
+    }
