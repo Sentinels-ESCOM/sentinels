@@ -3,6 +3,7 @@
 
 import zipfile
 from typing import Annotated
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -63,6 +64,19 @@ def _descargar_autorizado(
         raise error_de_github(e, sesion, supabase) from e
 
 
+def origen_github(repo: str | None, url: str | None) -> str | None:
+    """«owner/repo» para proyectos.origen (S033-P4): del repo autorizado o de la URL pública."""
+    if repo:
+        return repo.strip() or None
+    if not url:
+        return None
+    partes = [p for p in urlparse(url.strip()).path.split("/") if p]
+    if len(partes) < 2:
+        return None
+    nombre = partes[1][:-4] if partes[1].endswith(".git") else partes[1]
+    return f"{partes[0]}/{nombre}"
+
+
 @router.post("/{id}/github")
 def cargar_github(
     cuerpo: GithubEntrada,
@@ -94,7 +108,10 @@ def cargar_github(
     except (ValueError, zipfile.BadZipFile) as e:
         raise HTTPException(422, detail={"motivo": "No se pudo leer el contenido del zip."}) from e
     try:
-        guardados = guardar_archivos(supabase, sesion, proyecto_id, res.archivos, contenidos)
+        guardados = guardar_archivos(
+            supabase, sesion, proyecto_id, res.archivos, contenidos,
+            origen=origen_github(cuerpo.repo, cuerpo.url),
+        )
     except ErrorSupabase as e:
         raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from e
     return {"archivos": guardados}

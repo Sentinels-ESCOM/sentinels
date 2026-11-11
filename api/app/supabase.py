@@ -39,6 +39,20 @@ class ReservaNegadaPorFallidas(Exception):
     """
 
 
+# sqlstate de guardar_archivo_editor (migración 20261111200000, S033-P4). PostgREST los devuelve en
+# "code" y, por el prefijo PT, con ese estado HTTP.
+CODIGO_VERSION_CAMBIO = "PT409"
+CODIGO_NO_ENCONTRADO = "PT404"
+
+
+class VersionCodigoCambio(Exception):
+    """Otra pestaña (o una carga) guardó el código después de que el editor lo abrió (409)."""
+
+
+class ArchivoEditorNoEncontrado(Exception):
+    """El proyecto o el archivo no existe o no es del usuario (la RLS lo oculta)."""
+
+
 def _uuid_o_none(valor: str) -> str | None:
     """Devuelve el uuid normalizado, o None si el texto no es un uuid (no es de nadie)."""
     try:
@@ -187,6 +201,103 @@ class ClienteSupabase:
             )
             if r.status_code != 201:
                 raise self._fallo("guardar los archivos", r)
+
+    # --- Editor de código con versiones (SP8-A32.1, S033-P4) -----------------------------------
+    # El contenido viaja como texto en el cuerpo JSON; aquí nunca se interpreta (§5.1).
+
+    def version_codigo(self, token: str, proyecto_id: str) -> int | None:
+        """La versión vigente del código del proyecto, o None si no se ve (RLS)."""
+        pid = _uuid_o_none(proyecto_id)
+        if pid is None:
+            return None
+        r = self._peticion(
+            "GET", "/rest/v1/proyectos", token, params={"id": f"eq.{pid}", "select": "version_codigo"}
+        )
+        if r.status_code != 200:
+            raise self._fallo("leer la versión del código", r)
+        filas = r.json()
+        if not filas:
+            return None
+        version = filas[0].get("version_codigo")
+        return version if isinstance(version, int) else None
+
+    def guardar_archivo_editor(
+        self,
+        token: str,
+        proyecto_id: str,
+        ruta: str,
+        contenido: str,
+        lineas: int,
+        version_esperada: int,
+    ) -> int:
+        """Guarda un archivo existente y devuelve la versión nueva del código.
+
+        VersionCodigoCambio si la versión ya no es `version_esperada`; ArchivoEditorNoEncontrado si
+        el proyecto o la ruta no se ven. La copia de lo anterior la hace la función de la base.
+        """
+        pid = _uuid_o_none(proyecto_id)
+        if pid is None:
+            raise ArchivoEditorNoEncontrado()
+        r = self._peticion(
+            "POST",
+            "/rest/v1/rpc/guardar_archivo_editor",
+            token,
+            json={
+                "p_proyecto_id": pid,
+                "p_ruta": ruta,
+                "p_contenido": contenido,
+                "p_lineas": lineas,
+                "p_version_esperada": version_esperada,
+            },
+        )
+        if r.status_code != 200:
+            codigo = _codigo_postgres(r)
+            if codigo == CODIGO_VERSION_CAMBIO:
+                raise VersionCodigoCambio()
+            if codigo == CODIGO_NO_ENCONTRADO:
+                raise ArchivoEditorNoEncontrado()
+            raise self._fallo("guardar el archivo", r)
+        version = r.json()
+        if not isinstance(version, int):
+            raise self._fallo("guardar el archivo", r)
+        return version
+
+    def registrar_carga_codigo(self, token: str, proyecto_id: str, origen: str | None) -> int:
+        """Antes de reemplazar el código: guarda el origen y sube la versión si ya había archivos."""
+        pid = _uuid_o_none(proyecto_id)
+        if pid is None:
+            raise ErrorSupabase("Proyecto inválido")
+        r = self._peticion(
+            "POST",
+            "/rest/v1/rpc/registrar_carga_codigo",
+            token,
+            json={"p_proyecto_id": pid, "p_origen": origen},
+        )
+        if r.status_code != 200:
+            raise self._fallo("registrar la carga", r)
+        version = r.json()
+        if not isinstance(version, int):
+            raise self._fallo("registrar la carga", r)
+        return version
+
+    def listar_versiones(self, token: str, proyecto_id: str) -> list[dict]:
+        """Las copias guardadas (versión, ruta, cuándo), de la más nueva a la más vieja. Sin contenido."""
+        pid = _uuid_o_none(proyecto_id)
+        if pid is None:
+            return []
+        r = self._peticion(
+            "GET",
+            "/rest/v1/archivos_versiones",
+            token,
+            params={
+                "proyecto_id": f"eq.{pid}",
+                "select": "version,ruta,guardado_en",
+                "order": "version.desc,ruta.asc",
+            },
+        )
+        if r.status_code != 200:
+            raise self._fallo("listar las versiones", r)
+        return r.json()
 
     def listar_archivos(self, token: str, proyecto_id: str) -> list[dict]:
         """Ruta, líneas y si es analizable. No trae el contenido."""

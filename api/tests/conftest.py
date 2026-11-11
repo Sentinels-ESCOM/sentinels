@@ -9,8 +9,10 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.supabase import (
     AceptacionDuplicadaError,
+    ArchivoEditorNoEncontrado,
     ErrorSupabase,
     ReservaNegadaPorFallidas,
+    VersionCodigoCambio,
     get_supabase,
 )
 
@@ -32,6 +34,7 @@ class SupabaseFalso:
         self.reservas = {}  # id de la reserva -> índice en consultas
         self.conexiones_github = {}  # owner_id -> fila de github_conexiones (SP5-A10)
         self.elementos = []  # filas de elementos_contexto (SP6-A21), con owner_id
+        self.archivos_versiones = []  # S033-P4: copias de lo que había antes de cada guardado
         self.texto_crudo = 'PGRST301 {"code":"42501","message":"permission denied for table x"}'
 
     def usuario_de_token(self, token):
@@ -185,6 +188,56 @@ class SupabaseFalso:
         self.archivos[proyecto_id] = [
             dict(f, owner_id=owner_id, proyecto_id=proyecto_id) for f in filas
         ]
+
+    # --- S033-P4: editor con versiones (migración 20261111200000), con la RLS del dueño ---------
+
+    def _proyecto_propio(self, token, proyecto_id):
+        dueno = self._dueno(token)
+        return next((f for f in self.filas if f["id"] == proyecto_id and f["owner_id"] == dueno), None)
+
+    def version_codigo(self, token, proyecto_id):
+        proyecto = self._proyecto_propio(token, proyecto_id)
+        return proyecto.get("version_codigo", 1) if proyecto else None
+
+    def guardar_archivo_editor(self, token, proyecto_id, ruta, contenido, lineas, version_esperada):
+        dueno = self._dueno(token)
+        proyecto = self._proyecto_propio(token, proyecto_id)
+        if proyecto is None:
+            raise ArchivoEditorNoEncontrado()  # PT404: la RLS oculta el proyecto ajeno
+        version = proyecto.get("version_codigo", 1)
+        if version != version_esperada:
+            raise VersionCodigoCambio()  # PT409
+        fila = next((f for f in self.archivos.get(proyecto_id, []) if f["ruta"] == ruta), None)
+        if fila is None:
+            raise ArchivoEditorNoEncontrado()  # PT404
+        if not any(v["version"] == version and v["ruta"] == ruta and v["proyecto_id"] == proyecto_id
+                   for v in self.archivos_versiones):
+            self.archivos_versiones.append({
+                "proyecto_id": proyecto_id, "owner_id": dueno, "version": version, "ruta": ruta,
+                "contenido": fila["contenido"], "lineas": fila["lineas"],
+                "guardado_en": f"2026-11-11T20:{len(self.archivos_versiones):02d}:00Z",
+            })
+        fila["contenido"] = contenido
+        fila["lineas"] = lineas
+        proyecto["version_codigo"] = version + 1
+        return version + 1
+
+    def registrar_carga_codigo(self, token, proyecto_id, origen):
+        proyecto = self._proyecto_propio(token, proyecto_id)
+        if proyecto is None:
+            raise ErrorSupabase("PT404")
+        proyecto["origen"] = (origen or "").strip()[:300] or None
+        if self.archivos.get(proyecto_id):
+            proyecto["version_codigo"] = proyecto.get("version_codigo", 1) + 1
+        else:
+            proyecto.setdefault("version_codigo", 1)
+        return proyecto["version_codigo"]
+
+    def listar_versiones(self, token, proyecto_id):
+        dueno = self._dueno(token)
+        mias = [v for v in self.archivos_versiones if v["proyecto_id"] == proyecto_id and v["owner_id"] == dueno]
+        mias.sort(key=lambda v: (-v["version"], v["ruta"]))
+        return [{"version": v["version"], "ruta": v["ruta"], "guardado_en": v["guardado_en"]} for v in mias]
 
     def listar_archivos(self, token, proyecto_id):
         self._dueno(token)

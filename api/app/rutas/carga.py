@@ -13,7 +13,7 @@ from app.archivos import guardar_archivos, leer_contenidos, limite_zip, texto_se
 from app.auth import Sesion, sesion_actual
 from app.deps import proyecto_propio
 from app.ingesta.validacion import validar_zip
-from app.modelos import ListaArchivos, PegadoNuevo
+from app.modelos import ListaArchivos, ListaArchivosConVersion, PegadoNuevo
 from app.supabase import ClienteSupabase, get_supabase
 
 router = APIRouter(prefix="/proyectos", tags=["carga"])
@@ -39,7 +39,11 @@ def subir_zip(
         contenidos = leer_contenidos(datos, [a["ruta"] for a in resultado.archivos])
     except (ValueError, zipfile.BadZipFile) as error:
         raise HTTPException(422, "No se pudo leer el contenido del zip.") from error
-    guardados = guardar_archivos(supabase, sesion, proyecto_id, resultado.archivos, contenidos)
+    # El origen es el nombre del .zip, sin carpetas (S033-P4). Solo se guarda como texto.
+    origen = (archivo.filename or "").replace("\\", "/").rsplit("/", 1)[-1] or None
+    guardados = guardar_archivos(
+        supabase, sesion, proyecto_id, resultado.archivos, contenidos, origen=origen
+    )
     return ListaArchivos(archivos=guardados)
 
 
@@ -62,14 +66,19 @@ def pegar_codigo(
         raise HTTPException(422, "El código contiene caracteres no permitidos.")
     archivo = {"ruta": nombre, "lineas": len(datos.codigo.splitlines()), "analizable": True}
     contenidos = {nombre: texto_seguro(datos.codigo.encode("utf-8"))}
-    guardados = guardar_archivos(supabase, sesion, proyecto_id, [archivo], contenidos)
+    guardados = guardar_archivos(supabase, sesion, proyecto_id, [archivo], contenidos, origen=nombre)
     return ListaArchivos(archivos=guardados)
 
 
-@router.get("/{id}/archivos", response_model=ListaArchivos)
+@router.get("/{id}/archivos", response_model=ListaArchivosConVersion)
 def listar_archivos(
     proyecto_id: Annotated[str, Depends(proyecto_propio)],
     sesion: Annotated[Sesion, Depends(sesion_actual)],
     supabase: Annotated[ClienteSupabase, Depends(get_supabase)],
-) -> ListaArchivos:
-    return ListaArchivos(archivos=supabase.listar_archivos(sesion.token, proyecto_id))
+) -> ListaArchivosConVersion:
+    # S033-P4: `version` es un campo nuevo (la versión del código, para el editor); lo demás igual.
+    # proyecto_propio ya vio el proyecto; si la versión no llega (no debería), es la 1 por omisión.
+    return ListaArchivosConVersion(
+        archivos=supabase.listar_archivos(sesion.token, proyecto_id),
+        version=supabase.version_codigo(sesion.token, proyecto_id) or 1,
+    )
