@@ -245,18 +245,46 @@ def test_agente_max_pasos_del_entorno_se_respeta(cliente, falso, monkeypatch):
     assert proveedor.calls == 3
 
 
-def test_el_tope_de_pasos_si_cuenta_contra_la_cuota(cliente, falso, monkeypatch):
-    """La consulta que terminó por tope queda registrada y gasta cuota: con cuota 1, la siguiente es 429."""
+def test_el_tope_de_pasos_cierra_como_error_y_ya_no_cuenta(cliente, falso, monkeypatch):
+    """S033-P2 (PA-032.2): antes `…_si_cuenta_contra_la_cuota` (la siguiente era 429).
+
+    El tope de pasos cierra la reserva como «error: AgenteSinResumen»; con la regla nueva una
+    consulta que cierra como error queda registrada pero no cuenta: con cuota 1 la siguiente vuelve
+    a llamar al proveedor (y vuelve a gastar sus 6 pasos). Lo frena el tope de fallidas (20 al día).
+    """
     aceptar(falso)
     monkeypatch.setenv("LLM_CUOTA_DIARIA_POR_USUARIO", "1")
     proveedor = usar(monkeypatch, SimulatedProvider(agent_mode="nunca_termina"))
 
     assert cliente.post(ruta(), headers=ANA).status_code == 503
     assert proveedor.calls == 6
+    assert falso.consultas[0].resultado == "error: AgenteSinResumen"
 
     segunda = cliente.post(ruta(), headers=ANA)
-    assert segunda.status_code == 429
-    assert proveedor.calls == 6
+    assert segunda.status_code == 503
+    assert proveedor.calls == 12
+    assert len(falso.consultas) == 2
+
+
+def test_proveedor_caido_con_cuota_1_no_gasta_la_consulta(cliente, falso, monkeypatch):
+    """S033-P2: 503 por proveedor caído y la siguiente no es 429 (vuelve a intentar)."""
+    aceptar(falso)
+    monkeypatch.setenv("LLM_CUOTA_DIARIA_POR_USUARIO", "1")
+
+    class Caido(SimulatedProvider):
+        async def generate_agent_step(self, request, max_output_tokens):
+            self.calls += 1
+            raise ProviderUnavailableError("caída simulada")
+
+    proveedor = usar(monkeypatch, Caido())
+
+    assert cliente.post(ruta(), headers=ANA).status_code == 503
+    segunda = cliente.post(ruta(), headers=ANA)
+
+    assert segunda.status_code == 503
+    assert segunda.json() == {"detail": MENSAJE_CAIDO}
+    assert proveedor.calls == 2
+    assert [c.resultado for c in falso.consultas] == ["error: ProviderUnavailableError"] * 2
 
 
 def test_el_secreto_sembrado_no_llega_al_proveedor(cliente, falso, monkeypatch):

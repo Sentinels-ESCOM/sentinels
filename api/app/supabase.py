@@ -23,6 +23,19 @@ class ErrorSupabase(Exception):
     """Supabase no respondió, respondió con error o falta configuración."""
 
 
+# sqlstate que levanta reservar_consulta_ia al llegar al tope de fallidas del día (S033-P2).
+# PostgREST lo devuelve en "code" y, por el prefijo PT, como HTTP 429.
+CODIGO_TOPE_FALLIDAS = "PT429"
+
+
+class ReservaNegadaPorFallidas(Exception):
+    """La base no reservó: el usuario ya tiene el tope de consultas fallidas del día.
+
+    No hereda de ErrorSupabase a propósito: no es una falla de Supabase (no debe dar 503), es una
+    negación del candado (429).
+    """
+
+
 def _uuid_o_none(valor: str) -> str | None:
     """Devuelve el uuid normalizado, o None si el texto no es un uuid (no es de nadie)."""
     try:
@@ -395,7 +408,20 @@ class ClienteSupabase:
         raise ErrorSupabase("No se pudo revocar la aceptación")
 
     def contar_consultas(self, token: str, desde: datetime, hasta: datetime) -> int:
-        """Consultas al modelo del dueño del token con desde <= creada_en < hasta."""
+        """Consultas del dueño del token que cuentan contra la cuota, con desde <= creada_en < hasta.
+
+        S033-P2 (ADR-0012): no cuentan las cerradas como «error: …». Misma regla que
+        consulta_ia_cuenta en la base y que app.ia.candado.consulta_cuenta.
+        """
+        return self._contar_consultas_con(token, desde, hasta, "not.like.error:*")
+
+    def contar_fallidas(self, token: str, desde: datetime, hasta: datetime) -> int:
+        """Consultas del dueño del token cerradas como «error: …», con desde <= creada_en < hasta."""
+        return self._contar_consultas_con(token, desde, hasta, "like.error:*")
+
+    def _contar_consultas_con(
+        self, token: str, desde: datetime, hasta: datetime, filtro_resultado: str
+    ) -> int:
         r = self._peticion(
             "HEAD",
             "/rest/v1/consultas_llm",
@@ -404,6 +430,7 @@ class ClienteSupabase:
                 ("select", "id"),
                 ("creada_en", f"gte.{desde.isoformat()}"),
                 ("creada_en", f"lt.{hasta.isoformat()}"),
+                ("resultado", filtro_resultado),
             ],
             extra={"Prefer": "count=exact"},
         )
@@ -444,23 +471,34 @@ class ClienteSupabase:
     # con el token del usuario (security invoker: la RLS de consultas_llm sigue aplicando).
 
     def reservar_consulta(
-        self, token: str, reserva, limite: int, desde: datetime, hasta: datetime
+        self,
+        token: str,
+        reserva,
+        limite: int,
+        desde: datetime,
+        hasta: datetime,
+        tope_fallidas: int | None = None,
     ) -> str | None:
-        """Cuenta y registra en un paso; el id de la fila reservada, o None si no queda cuota."""
-        r = self._peticion(
-            "POST",
-            "/rest/v1/rpc/reservar_consulta_ia",
-            token,
-            json={
-                "p_proyecto_id": reserva.proyecto_id,
-                "p_proveedor": reserva.proveedor,
-                "p_modelo": reserva.modelo,
-                "p_limite": limite,
-                "p_desde": desde.isoformat(),
-                "p_hasta": hasta.isoformat(),
-            },
-        )
+        """Cuenta y registra en un paso; el id de la fila reservada, o None si no queda cuota.
+
+        Con `tope_fallidas` (S033-P2, migración 20261111190000) la función de la base niega la
+        reserva si el usuario ya tiene ese número de fallidas en la ventana: levanta sqlstate
+        PT429 y aquí se convierte en ReservaNegadaPorFallidas.
+        """
+        cuerpo = {
+            "p_proyecto_id": reserva.proyecto_id,
+            "p_proveedor": reserva.proveedor,
+            "p_modelo": reserva.modelo,
+            "p_limite": limite,
+            "p_desde": desde.isoformat(),
+            "p_hasta": hasta.isoformat(),
+        }
+        if tope_fallidas is not None:
+            cuerpo["p_tope_fallidas"] = tope_fallidas
+        r = self._peticion("POST", "/rest/v1/rpc/reservar_consulta_ia", token, json=cuerpo)
         if r.status_code != 200:
+            if _codigo_postgres(r) == CODIGO_TOPE_FALLIDAS:
+                raise ReservaNegadaPorFallidas()
             raise self._fallo("reservar la consulta", r)
         try:
             reserva_id = r.json()

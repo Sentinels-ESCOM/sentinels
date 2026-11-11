@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
-from app.ia.candado import CandadoConsultas, Consumo, proveedor_configurado
+from app.ia.candado import CandadoConsultas, Consumo, mensaje_de_negacion, proveedor_configurado
 from app.ia.enmascarar import EnmascaradoFallo
 from app.ia.provider import ProviderUnavailableError
 from app.ia.regla_ahora import (
@@ -127,7 +127,7 @@ async def probar_regla_ahora(
         raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
     if not verificacion.permitido:
         codigo = verificacion.codigo_http
-        raise HTTPException(codigo, MENSAJES_DEL_CANDADO.get(codigo, verificacion.mensaje))
+        raise HTTPException(codigo, mensaje_de_negacion(verificacion, MENSAJES_DEL_CANDADO))
 
     # 3. Archivos analizables, enmascarados y dentro del presupuesto.
     try:
@@ -175,7 +175,7 @@ async def probar_regla_ahora(
 
     if not resultado.permitido:
         codigo = resultado.verificacion.codigo_http
-        raise HTTPException(codigo, MENSAJES_DEL_CANDADO.get(codigo, resultado.verificacion.mensaje))
+        raise HTTPException(codigo, mensaje_de_negacion(resultado.verificacion, MENSAJES_DEL_CANDADO))
 
     valor = resultado.valor
     if valor is None:

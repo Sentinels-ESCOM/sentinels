@@ -7,7 +7,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.supabase import AceptacionDuplicadaError, ErrorSupabase, get_supabase
+from app.supabase import (
+    AceptacionDuplicadaError,
+    ErrorSupabase,
+    ReservaNegadaPorFallidas,
+    get_supabase,
+)
 
 collect_ignore_glob = ["corpus*"]
 
@@ -102,9 +107,16 @@ class SupabaseFalso:
                 cambiadas += 1
         return cambiadas
 
-    def contar_consultas(self, token, desde, hasta):
+    def _del_dia(self, token, desde, hasta):
         dueno = self._dueno(token)
-        return sum(1 for c in self.consultas if c.owner_id == dueno and desde <= c.creada_en < hasta)
+        return [c for c in self.consultas if c.owner_id == dueno and desde <= c.creada_en < hasta]
+
+    def contar_consultas(self, token, desde, hasta):
+        # S033-P2: igual que el filtro `resultado=not.like.error:*` de ClienteSupabase.
+        return sum(1 for c in self._del_dia(token, desde, hasta) if not c.resultado.startswith("error:"))
+
+    def contar_fallidas(self, token, desde, hasta):
+        return sum(1 for c in self._del_dia(token, desde, hasta) if c.resultado.startswith("error:"))
 
     def registrar_consulta(self, token, registro):
         dueno = self._dueno(token)
@@ -114,10 +126,13 @@ class SupabaseFalso:
 
     # --- SP5-A09: reservar_consulta_ia y cerrar_consulta_ia (migración sp5_a09) --------------
 
-    def reservar_consulta(self, token, reserva, limite, desde, hasta):
+    def reservar_consulta(self, token, reserva, limite, desde, hasta, tope_fallidas=None):
         dueno = self._dueno(token)
         if self.contar_consultas(token, desde, hasta) >= limite:
             return None
+        # Como la función de la base: sqlstate PT429 → ReservaNegadaPorFallidas, sin insertar.
+        if tope_fallidas is not None and self.contar_fallidas(token, desde, hasta) >= tope_fallidas:
+            raise ReservaNegadaPorFallidas()
         # La función inserta con owner_id = auth.uid() y la política de insert exige proyecto propio.
         if not self.proyecto_visible(token, reserva.proyecto_id):
             raise ErrorSupabase("new row violates row-level security policy")
@@ -305,6 +320,12 @@ class SupabaseFalso:
             {"id": proyecto_id, "owner_id": owner_id, "nombre": "P", "descripcion": None,
              "created_at": "2026-10-10T12:00:00Z"}
         )
+
+
+@pytest.fixture(autouse=True)
+def tope_fallidas_por_defecto(monkeypatch):
+    """S033-P2: ninguna prueba hereda CUOTA_TOPE_FALLIDAS del entorno de quien la corre (20)."""
+    monkeypatch.delenv("CUOTA_TOPE_FALLIDAS", raising=False)
 
 
 @pytest.fixture

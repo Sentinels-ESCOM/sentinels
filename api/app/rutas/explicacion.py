@@ -17,10 +17,12 @@ from pydantic import BaseModel, Field
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
 from app.ia.candado import (
+    PREFIJO_FALLIDA,
     CandadoConsultas,
     Consumo,
     cuota_diaria_desde_entorno,
-    proveedor_configurado,
+    mensaje_de_negacion,
+    tope_fallidas_desde_entorno,
 )
 from app.ia.contracts import ContextItem, ExplanationRequest
 from app.ia.factory import environment_setting, provider_from_environment
@@ -75,7 +77,11 @@ def _validar_id(proyecto_id: str) -> str:
 def candado_de_la_sesion(
     repositorio: Annotated[RepositorioConsultasSupabase, Depends(repositorio_de_la_sesion)],
 ) -> CandadoConsultas:
-    return CandadoConsultas(repositorio, cuota_diaria=cuota_diaria_desde_entorno())
+    return CandadoConsultas(
+        repositorio,
+        cuota_diaria=cuota_diaria_desde_entorno(),
+        tope_fallidas=tope_fallidas_desde_entorno(),
+    )
 
 
 def proveedor_de_ia(override: str | None = None) -> LlmProvider:
@@ -152,12 +158,27 @@ def _extraer_elementos_de_texto(texto: str) -> list[ContextItem]:
     return elementos
 
 
+# Estados de ExplanationService (app/ia/service.py) que son una falla, no una respuesta usable:
+# «sin_respuesta» = proveedor caído, tiempo agotado o detector de secretos caído; «descartada» =
+# la respuesta del modelo no cumplió el esquema o citó algo inexistente. «sin_presupuesto» no
+# está: no es una falla del proveedor sino el tope de tokens (RNF-05) y sigue contando.
+ESTADOS_FALLIDOS_EXPLICACION = ("sin_respuesta", "descartada")
+
+
 def _medir_consumo_explicacion(outcome: ExplanationOutcome) -> Consumo:
     """Extrae los tokens reales devueltos por el proveedor para registrarlos en consultas_llm."""
     tokens = outcome.tokens or {}
     t_in = tokens.get("promptTokenCount")
     t_out = tokens.get("candidatesTokenCount")
-    resultado = "completada" if outcome.explanation is not None else outcome.status
+    if outcome.explanation is not None:
+        resultado = "completada"
+    elif outcome.status in ESTADOS_FALLIDOS_EXPLICACION:
+        # S033-P2 (PA-032.2): ExplanationService atrapa la caída, el tiempo agotado y la respuesta
+        # inválida y devuelve un estado en vez de una excepción. Se cierran con el prefijo «error:»
+        # para que no cuenten contra la cuota, igual que en las rutas donde la excepción sale.
+        resultado = f"{PREFIJO_FALLIDA} {outcome.status}"
+    else:
+        resultado = outcome.status
     return Consumo(
         tokens_entrada=t_in if isinstance(t_in, int) else None,
         tokens_salida=t_out if isinstance(t_out, int) else None,
@@ -205,7 +226,7 @@ async def explicar_hallazgo(
 
     if not verificacion_previa.permitido:
         codigo = verificacion_previa.codigo_http
-        raise HTTPException(codigo, MENSAJES_DEL_CANDADO.get(codigo, verificacion_previa.mensaje))
+        raise HTTPException(codigo, mensaje_de_negacion(verificacion_previa, MENSAJES_DEL_CANDADO))
 
     # 3. Resolver datos del hallazgo y fragmento de código
     hallazgo_db = None
@@ -305,7 +326,7 @@ async def explicar_hallazgo(
         codigo = resultado_candado.verificacion.codigo_http
         raise HTTPException(
             codigo,
-            MENSAJES_DEL_CANDADO.get(codigo, resultado_candado.verificacion.mensaje),
+            mensaje_de_negacion(resultado_candado.verificacion, MENSAJES_DEL_CANDADO),
         )
 
     outcome = resultado_candado.valor

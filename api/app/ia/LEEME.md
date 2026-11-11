@@ -84,8 +84,10 @@ configuración inválida se reportan como error de configuración, antes de serv
 ## Presupuesto y fallos
 
 Se reservan como máximo 1,024 **tokens de salida** por llamada, sin superar el remanente del análisis.
-Cinco llamadas reservan hasta 5,120. La reserva se hace antes de consultar y no se devuelve tras un
-fallo: el proveedor puede haber consumido cuota aunque la respuesta se pierda. No hay reintentos ni
+Cinco llamadas reservan hasta 5,120. La reserva de **tokens** se hace antes de consultar y no se
+devuelve tras un fallo: el proveedor puede haber consumido tokens aunque la respuesta se pierda. Esto
+es el presupuesto de tokens del análisis (RNF-05), no la cuota diaria de consultas: una consulta que
+falla **no** cuenta contra la cuota diaria (ver «Cuota diaria», S033-P2, ADR-0012). No hay reintentos ni
 cambio automático de modelo. Si se agota el presupuesto, se devuelve `sin_presupuesto` sin red.
 Los tokens de entrada se registran en la comparación, pero **no están incluidos en este tope de
 salida**; no debe presentarse como un límite de tokens totales ni de costo.
@@ -110,13 +112,29 @@ proveedor pasa por `CandadoConsultas.ejecutar_con_candado` (`candado.py`):
 
 1. Sin aceptación vigente del proyecto → 403, sin llamar al proveedor.
 2. **Reserva antes de llamar**: la base cuenta y registra la consulta en una sola operación
-   (`reservar_consulta_ia`). Sin cuota → 429, sin llamar al proveedor.
+   (`reservar_consulta_ia`). Sin cuota → 429, sin llamar al proveedor. Con `CUOTA_TOPE_FALLIDAS`
+   (20) consultas fallidas en el día → 429 propio («Hoy hubo demasiados intentos fallidos con la IA.
+   Vuelve a intentarlo mañana.», motivo `ia_intentos_agotados`), también sin llamar al proveedor.
 3. Se llama al proveedor y la reserva se **cierra** con tokens, duración y resultado
    (`cerrar_consulta_ia`), también si la llamada falla.
 
+**Qué cuenta contra la cuota (S033-P2, PA-032.2, ADR-0012).** Toda consulta del día **salvo** las
+que cerraron con un resultado que empieza con `error:` (proveedor caído, tiempo agotado, error
+interno, respuesta inválida del modelo). Esas quedan registradas —sirven para medir— pero no se
+cobran. **Sí cuentan** `en_curso` (también una reserva huérfana), `cancelada` y toda `completada…`
+(incluida `completada; consumo no medido: …`). La regla tiene una sola definición por capa:
+`consulta_ia_cuenta` en la base (migración `20261111190000_sp8_pa032_cuota_fallida.sql`, que usa
+`reservar_consulta_ia`), `consulta_cuenta` en `candado.py` y el filtro `resultado=not.like.error:*`
+de `ClienteSupabase.contar_consultas` (lo usan `verificar_consulta` y `GET /cuota`). La explicación
+atrapa sus fallas en `ExplanationService` y devuelve un estado en lugar de una excepción: la ruta
+cierra `sin_respuesta` y `descartada` como `error: sin_respuesta` / `error: descartada` para que la
+regla sea la misma. `sin_presupuesto` y la corrección «sin corrección» (el modelo respondió) siguen
+contando.
+
 **Qué se garantiza:** con N consultas simultáneas del mismo usuario y R restantes, pasan como
 máximo R; las demás reciben 429. **Quién lo impone: la base, no la API.** La función
-`reservar_consulta_ia` (`supabase/migrations/20261021150000_sp5_a09_cuota_atomica.sql`) toma un
+`reservar_consulta_ia` (`supabase/migrations/20261021150000_sp5_a09_cuota_atomica.sql`, versión
+vigente en `20261111190000_sp8_pa032_cuota_fallida.sql`) toma un
 candado por usuario (`pg_advisory_xact_lock`) antes de contar e insertar, así que dos peticiones no
 pueden ver el mismo conteo aunque lleguen a procesos o instancias distintos de la API. Corre como
 `security invoker` con el token del usuario: la RLS de `consultas_llm` sigue aplicando.
@@ -126,7 +144,8 @@ contando**: se prefiere gastar una consulta del usuario a regalar una consulta a
 puede borrar filas de `consultas_llm` ni cambiar su dueño, proyecto o fecha.
 
 `GET /cuota` devuelve `{usadas, limite, restantes}` del usuario de la sesión (las reservas en curso
-cuentan), acotado a `usadas <= limite` y `restantes >= 0` por si el límite se bajó durante el día.
+cuentan; las fallidas no), acotado a `usadas <= limite` y `restantes >= 0` por si el límite se bajó
+durante el día.
 `verificar_consulta` sigue existiendo como revisión previa para negar pronto, pero ya no decide si
 se llama al proveedor: lo decide la reserva.
 
@@ -255,8 +274,10 @@ lo que vuelve al modelo viaja bajo `DATOS_NO_CONFIABLES` (RNF-16).
 **Topes (RNF-05):** `AGENTE_MAX_PASOS` llamadas al modelo (6 por omisión; vacía o inválida = 6) y,
 de tokens de salida, `LLM_MAX_TOKENS_POR_ANALISIS` reservando 768 por paso (6 × 768 = 4,608 < 5,120:
 con la configuración de ejemplo manda el tope de pasos). Sin resumen al llegar a cualquiera de los dos
-→ 503. Esa consulta **sí cuenta contra la cuota**: el candado la cierra como
-`error: AgenteSinResumen` (`test_el_tope_de_pasos_si_cuenta_contra_la_cuota`).
+→ 503. El candado la cierra como `error: AgenteSinResumen` y, desde S033-P2, **ya no cuenta contra
+la cuota** (`test_el_tope_de_pasos_cierra_como_error_y_ya_no_cuenta`). Ojo: esa consulta sí hizo
+hasta `AGENTE_MAX_PASOS` llamadas al proveedor; lo que frena repetirla es el tope de fallidas
+(`CUOTA_TOPE_FALLIDAS`, 20 al día).
 
 **Validación de la salida (A06.3), en orden:** `validar_resumen` del contrato → `resumen` de ≤ 200
 palabras (`split()`) → cada `hallazgo_id` está en el conjunto de `listar_hallazgos` (no en lo que diga
@@ -296,13 +317,15 @@ omisión, estimado a 4 caracteres por token; vacía, no numérica o < 1 = 50 000
 recorren en orden de ruta y **el que no cabe se salta y se sigue con los demás**; los saltados no se
 revisan y el log los nombra. El contrato no tiene campo para avisarlo al usuario (pregunta para v0.6).
 
-**Validación:** si la respuesta no cumple el esquema, se rechaza entera con 503 y **cuenta contra la
-cuota** (el candado la cierra como `error: ReglaRechazada`). Si cumple, cada coincidencia con un
+**Validación:** si la respuesta no cumple el esquema, se rechaza entera con 503; el candado la cierra
+como `error: ReglaRechazada` y, desde S033-P2, **no cuenta contra la cuota** (queda registrada; la
+frena el tope de fallidas). Si cumple, cada coincidencia con un
 `archivo` que no se envió o una `linea` fuera de `1..número de líneas` **se descarta sola**, y el log
 dice cuántas.
 
 **Nada se escribe en la base:** ni `hallazgos` ni `analisis`; los conteos del tablero no cambian. La
-única escritura es la consulta de la cuota.
+única escritura es la fila de `consultas_llm` (que cuenta contra la cuota solo si no cierra como
+`error:`).
 
 Pruebas: `pytest -q tests/test_regla_ahora_ruta.py` (simulado con modos `palabras`, `invalidas`,
 `esquema_roto`). `GeminiProvider.generate_rule_matches` **no se ha probado contra el modelo real**.
