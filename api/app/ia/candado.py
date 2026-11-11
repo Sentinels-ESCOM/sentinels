@@ -4,8 +4,15 @@ Antes de enviar código al proveedor se verifica que el usuario aceptó el enví
 proyecto y se reserva una consulta de su cuota del día (SP5-A09): la reserva cuenta y registra
 en una sola operación de la base, así que dos consultas simultáneas no pueden pasar las dos si
 solo queda una. Cada consulta reservada queda registrada y se cierra con sus tokens, duración y
-resultado (también si falla: el proveedor pudo haber cobrado). El tope de tokens por análisis
-(RNF-05) sigue en service.py; aquí no se duplica.
+resultado (también si falla: sirve para medir). El tope de tokens por análisis (RNF-05) sigue en
+service.py; aquí no se duplica.
+
+Qué cuenta contra la cuota (S033-P2, PA-032.2, ADR-0012): toda consulta del día salvo las que
+cerraron como «error: …» (proveedor caído, tiempo agotado, error interno, respuesta inválida). Sí
+cuentan «en_curso» (incluida una reserva huérfana), «cancelada» y toda «completada…». Para que
+fallar a propósito no sea gratis, con CUOTA_TOPE_FALLIDAS (20) fallidas en el día ya no se reserva.
+La misma regla vive en la base (consulta_ia_cuenta y reservar_consulta_ia, migración
+20261111190000_sp8_pa032_cuota_fallida.sql) y en el conteo de PostgREST (supabase.py).
 """
 
 import asyncio
@@ -24,12 +31,29 @@ ZONA_HORARIA_CUOTA = ZoneInfo("America/Mexico_City")
 VARIABLE_CUOTA = "LLM_CUOTA_DIARIA_POR_USUARIO"
 CUOTA_DIARIA_POR_DEFECTO = 20
 
+VARIABLE_TOPE_FALLIDAS = "CUOTA_TOPE_FALLIDAS"
+TOPE_FALLIDAS_POR_DEFECTO = 20
+
 MOTIVO_SIN_ACEPTACION = "sin_aceptacion"
 MOTIVO_CUOTA_AGOTADA = "cuota_agotada"
+# Mismo nombre que el código que se propone para el contrato v0.8 (SP8-A14, Jessica).
+MOTIVO_INTENTOS_AGOTADOS = "ia_intentos_agotados"
+MENSAJE_INTENTOS_AGOTADOS = (
+    "Hoy hubo demasiados intentos fallidos con la IA. Vuelve a intentarlo mañana."
+)
 
 # Resultado de una consulta reservada que todavía no se cierra. Sigue contando para la cuota
 # aunque nunca se cierre (la API se cayó a la mitad): mejor gastar una consulta que regalarla.
 RESULTADO_EN_CURSO = "en_curso"
+
+# Prefijo de los cierres que NO cuentan contra la cuota. Única definición en Python; la base usa
+# `like 'error:%'` (consulta_ia_cuenta) y PostgREST `like.error:*`.
+PREFIJO_FALLIDA = "error:"
+
+
+def consulta_cuenta(resultado: str) -> bool:
+    """True si una consulta con este `resultado` cuenta contra la cuota diaria (ADR-0012)."""
+    return not resultado.startswith(PREFIJO_FALLIDA)
 
 registro_log = logging.getLogger(__name__)
 
@@ -81,6 +105,29 @@ def cuota_diaria_desde_entorno() -> int:
             f"{VARIABLE_CUOTA} no puede ser negativa; se recibió {cuota}. Usa 0 para no permitir consultas."
         )
     return cuota
+
+
+def tope_fallidas_desde_entorno() -> int:
+    """Cuántas consultas fallidas por día se toleran; vacía o ausente = 20. Mínimo 1."""
+    valor = os.getenv(VARIABLE_TOPE_FALLIDAS)
+    if valor is None or not valor.strip():
+        return TOPE_FALLIDAS_POR_DEFECTO
+    try:
+        tope = int(valor.strip())
+    except ValueError:
+        raise ConfiguracionInvalidaError(
+            f"{VARIABLE_TOPE_FALLIDAS} debe ser un número entero mayor o igual a 1; se recibió {valor!r}."
+        ) from None
+    if tope < 1:
+        # Con 0 ninguna consulta pasaría nunca (0 fallidas ya alcanzan el tope).
+        raise ConfiguracionInvalidaError(
+            f"{VARIABLE_TOPE_FALLIDAS} debe ser mayor o igual a 1; se recibió {tope}."
+        )
+    return tope
+
+
+class IntentosFallidosAgotados(Exception):
+    """La reserva se negó: el usuario ya tiene el tope de consultas fallidas en el día."""
 
 
 def ahora_utc() -> datetime:
@@ -156,17 +203,29 @@ class RepositorioConsultas(Protocol):
         ...
 
     async def contar_consultas(self, usuario_id: str, desde: datetime, hasta: datetime) -> int:
-        """Consultas del usuario (en todos sus proyectos) con desde <= creada_en < hasta."""
+        """Consultas que cuentan (`consulta_cuenta`) del usuario, en todos sus proyectos, con
+        desde <= creada_en < hasta."""
+        ...
+
+    async def contar_fallidas(self, usuario_id: str, desde: datetime, hasta: datetime) -> int:
+        """Consultas del usuario cerradas como «error: …» con desde <= creada_en < hasta."""
         ...
 
     async def reservar_consulta(
-        self, reserva: RegistroConsulta, limite: int, desde: datetime, hasta: datetime
+        self,
+        reserva: RegistroConsulta,
+        limite: int,
+        desde: datetime,
+        hasta: datetime,
+        tope_fallidas: int | None = None,
     ) -> str | None:
-        """Cuenta y registra en UNA operación atómica por usuario (SP5-A09).
+        """Cuenta y registra en UNA operación atómica por usuario (SP5-A09, S033-P2).
 
-        Si el dueño de `reserva` ya tiene `limite` consultas con desde <= creada_en < hasta,
-        devuelve None y no registra nada; si no, registra `reserva` (resultado «en_curso») y
-        devuelve su id. Dos reservas simultáneas del mismo usuario no pueden ver el mismo conteo.
+        Si el dueño de `reserva` ya tiene `limite` consultas que cuentan con desde <= creada_en <
+        hasta, devuelve None y no registra nada. Si tiene `tope_fallidas` fallidas en esa ventana,
+        levanta IntentosFallidosAgotados y no registra nada. Si no, registra `reserva`
+        («en_curso») y devuelve su id. Dos reservas simultáneas del mismo usuario no pueden ver el
+        mismo conteo.
         """
         ...
 
@@ -212,15 +271,28 @@ class RepositorioConsultasEnMemoria:
                 return aceptacion
         return None
 
-    async def contar_consultas(self, usuario_id: str, desde: datetime, hasta: datetime) -> int:
-        return sum(
-            1
+    def _del_dia(self, usuario_id: str, desde: datetime, hasta: datetime) -> list[RegistroConsulta]:
+        return [
+            consulta
             for consulta in self.consultas
             if consulta.owner_id == usuario_id and desde <= consulta.creada_en < hasta
+        ]
+
+    async def contar_consultas(self, usuario_id: str, desde: datetime, hasta: datetime) -> int:
+        return sum(1 for c in self._del_dia(usuario_id, desde, hasta) if consulta_cuenta(c.resultado))
+
+    async def contar_fallidas(self, usuario_id: str, desde: datetime, hasta: datetime) -> int:
+        return sum(
+            1 for c in self._del_dia(usuario_id, desde, hasta) if not consulta_cuenta(c.resultado)
         )
 
     async def reservar_consulta(
-        self, reserva: RegistroConsulta, limite: int, desde: datetime, hasta: datetime
+        self,
+        reserva: RegistroConsulta,
+        limite: int,
+        desde: datetime,
+        hasta: datetime,
+        tope_fallidas: int | None = None,
     ) -> str | None:
         # Mismo papel que pg_advisory_xact_lock en reservar_consulta_ia: contar e insertar sin que
         # otra reserva se meta en medio.
@@ -231,6 +303,11 @@ class RepositorioConsultasEnMemoria:
             await asyncio.sleep(0)
             if usadas >= limite:
                 return None
+            if (
+                tope_fallidas is not None
+                and await self.contar_fallidas(reserva.owner_id, desde, hasta) >= tope_fallidas
+            ):
+                raise IntentosFallidosAgotados()
             reserva_id = str(uuid.uuid4())
             self._reservas[reserva_id] = len(self.consultas)
             self.consultas.append(reserva)
@@ -292,6 +369,27 @@ def _cuota_agotada(cuota_diaria: int) -> VerificacionConsulta:
     )
 
 
+_INTENTOS_AGOTADOS = VerificacionConsulta(
+    permitido=False,
+    motivo=MOTIVO_INTENTOS_AGOTADOS,
+    mensaje=MENSAJE_INTENTOS_AGOTADOS,
+    codigo_http=429,
+)
+
+
+def mensaje_de_negacion(
+    verificacion: VerificacionConsulta, mensajes_por_codigo: dict[int, str]
+) -> str:
+    """El texto para el usuario de una negación del candado.
+
+    Las rutas tienen su texto por código HTTP (403 y 429). El tope de fallidas también es 429, pero
+    con su propio mensaje: el código no basta para distinguirlo de la cuota agotada.
+    """
+    if verificacion.motivo == MOTIVO_INTENTOS_AGOTADOS:
+        return verificacion.mensaje
+    return mensajes_por_codigo.get(verificacion.codigo_http, verificacion.mensaje)
+
+
 class CandadoConsultas:
     """Verifica la aceptación, reserva una consulta de la cuota, ejecuta la llamada y la cierra.
 
@@ -301,6 +399,9 @@ class CandadoConsultas:
     reservar_consulta_ia (supabase/migrations/20261021150000_sp5_a09_cuota_atomica.sql), que
     cuenta e inserta bajo un candado por usuario. Varias instancias de la API o varios
     procesos no cambian eso.
+
+    S033-P2: las consultas que cierran como «error: …» no cuentan contra la cuota; con
+    `tope_fallidas` fallidas en el día la reserva se niega (429 propio) sin llamar al proveedor.
     """
 
     def __init__(
@@ -309,11 +410,17 @@ class CandadoConsultas:
         cuota_diaria: int,
         reloj: Callable[[], datetime] = ahora_utc,
         cronometro: Callable[[], float] = time.perf_counter,
+        tope_fallidas: int | None = None,
     ) -> None:
         if cuota_diaria < 0:
             raise ValueError("La cuota diaria no puede ser negativa")
+        if tope_fallidas is None:
+            tope_fallidas = tope_fallidas_desde_entorno()
+        if tope_fallidas < 1:
+            raise ValueError("El tope de consultas fallidas debe ser mayor o igual a 1")
         self.repositorio = repositorio
         self.cuota_diaria = cuota_diaria
+        self.tope_fallidas = tope_fallidas
         self.reloj = reloj
         self.cronometro = cronometro
 
@@ -329,6 +436,9 @@ class CandadoConsultas:
         usadas = await self.repositorio.contar_consultas(usuario_id, desde, hasta)
         if usadas >= self.cuota_diaria:
             return _cuota_agotada(self.cuota_diaria)
+        fallidas = await self.repositorio.contar_fallidas(usuario_id, desde, hasta)
+        if fallidas >= self.tope_fallidas:
+            return _INTENTOS_AGOTADOS
         return _PERMITIDO
 
     async def registrar_consulta(
@@ -374,7 +484,8 @@ class CandadoConsultas:
         `llamada` es una función sin argumentos que devuelve la corrutina (p. ej.
         `lambda: servicio.explain(solicitud)`), para que no se cree nada si se niega.
         La reserva se hace ANTES de llamar al proveedor; después se cierra con el consumo. Si la
-        llamada lanza una excepción, la reserva se cierra como error y la excepción sigue.
+        llamada lanza una excepción, la reserva se cierra como «error: <Tipo>» (no cuenta contra la
+        cuota) o «cancelada» (sí cuenta) y la excepción sigue.
         """
         if await self.repositorio.aceptacion_vigente(usuario_id, proyecto_id) is None:
             return ResultadoCandado(verificacion=_SIN_ACEPTACION)
@@ -393,9 +504,12 @@ class CandadoConsultas:
             resultado=RESULTADO_EN_CURSO,
             creada_en=instante,
         )
-        reserva_id = await self.repositorio.reservar_consulta(
-            reserva, self.cuota_diaria, desde, hasta
-        )
+        try:
+            reserva_id = await self.repositorio.reservar_consulta(
+                reserva, self.cuota_diaria, desde, hasta, self.tope_fallidas
+            )
+        except IntentosFallidosAgotados:
+            return ResultadoCandado(verificacion=_INTENTOS_AGOTADOS)
         if reserva_id is None:
             return ResultadoCandado(verificacion=_cuota_agotada(self.cuota_diaria))
 

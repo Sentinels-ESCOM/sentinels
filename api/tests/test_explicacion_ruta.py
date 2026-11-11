@@ -179,7 +179,8 @@ def test_explicacion_con_citas_inventadas_se_rechaza_y_queda_sin_explicacion(
     assert datos["estado"] == "sin explicación"
     assert datos["explicacion"] is None
     assert len(falso.consultas) == 1
-    assert falso.consultas[0].resultado == "descartada"
+    # S033-P2: la respuesta inválida del modelo cierra con el prefijo «error:» y no cuenta.
+    assert falso.consultas[0].resultado == "error: descartada"
 
 
 def test_sin_cuota_retorna_429_y_mensaje_oficial_sin_llamar_proveedor(
@@ -229,11 +230,60 @@ def test_proveedor_caido_retorna_503_con_aviso_y_servicio_sigue_atendiendo(
     assert r.status_code == 503
     assert r.json()["detail"] == "El servicio externo no respondió; lo demás sigue funcionando."
     assert len(falso.consultas) == 1
-    assert falso.consultas[0].resultado == "sin_respuesta"
+    # S033-P2: el servicio atrapa la caída y devuelve «sin_respuesta»; la ruta la cierra con el
+    # prefijo «error:» para que no cuente contra la cuota (antes cerraba como «sin_respuesta»).
+    assert falso.consultas[0].resultado == "error: sin_respuesta"
 
     # Comprobar que el servicio sigue atendiendo peticiones después del fallo del proveedor (RNF-12)
     r_salud = cliente.get("/health")
     assert r_salud.status_code == 200
+
+
+@pytest.mark.parametrize(
+    "falla", [ProviderUnavailableError("Simulated remote outage"), TimeoutError("lento")]
+)
+def test_proveedor_caido_o_lento_con_cuota_1_no_gasta_la_consulta(cliente, falso, monkeypatch, falla):
+    """S033-P2 (PA-032.2): 503 y la siguiente no es 429; el intento queda registrado."""
+    falso.otorgar_aceptacion(
+        "token-ana", "ana-id", PROYECTO_ANA, "simulado", USO_DE_DATOS_POR_PROVEEDOR["simulado"]
+    )
+    monkeypatch.setenv("LLM_CUOTA_DIARIA_POR_USUARIO", "1")
+
+    class ProveedorRoto(SimulatedProvider):
+        async def generate_explanation(self, request, max_output_tokens):
+            self.calls += 1
+            raise falla
+
+    roto = ProveedorRoto()
+    monkeypatch.setattr("app.rutas.explicacion.provider_from_environment", lambda: roto)
+
+    cuerpo = {"archivo": "app/ventas.py", "linea": 3, "regla": "ruff N802"}
+    primera = cliente.post(ruta_explicacion(), json=cuerpo, headers=ANA)
+    segunda = cliente.post(ruta_explicacion(), json=cuerpo, headers=ANA)
+
+    assert (primera.status_code, segunda.status_code) == (503, 503)
+    assert segunda.json()["detail"] == "El servicio externo no respondió; lo demás sigue funcionando."
+    assert roto.calls == 2
+    assert [c.resultado for c in falso.consultas] == ["error: sin_respuesta"] * 2
+
+
+def test_respuesta_descartada_con_cuota_1_no_gasta_la_consulta(cliente, falso, monkeypatch):
+    """S033-P2: una explicación que no cumple el esquema se descarta y no cuenta."""
+    falso.otorgar_aceptacion(
+        "token-ana", "ana-id", PROYECTO_ANA, "simulado", USO_DE_DATOS_POR_PROVEEDOR["simulado"]
+    )
+    monkeypatch.setenv("LLM_CUOTA_DIARIA_POR_USUARIO", "1")
+    invalido = SimulatedProvider(response={"explicacion": "sin los campos del esquema"})
+    monkeypatch.setattr("app.rutas.explicacion.provider_from_environment", lambda: invalido)
+
+    cuerpo = {"archivo": "app/ventas.py", "linea": 3, "regla": "ruff N802"}
+    primera = cliente.post(ruta_explicacion(), json=cuerpo, headers=ANA)
+    segunda = cliente.post(ruta_explicacion(), json=cuerpo, headers=ANA)
+
+    assert (primera.status_code, segunda.status_code) == (200, 200)
+    assert segunda.json()["estado"] == "sin explicación"
+    assert invalido.calls == 2
+    assert [c.resultado for c in falso.consultas] == ["error: descartada"] * 2
 
 
 def test_tokens_y_version_reales_de_gemini_se_propagan(cliente, falso, monkeypatch):

@@ -246,7 +246,8 @@ def test_cuenta_b_sobre_el_proyecto_de_a_404_y_cero_llamadas(cliente, falso, mon
     assert falso.consultas == []
 
 
-def test_respuesta_fuera_de_esquema_503_y_cuenta_contra_la_cuota(cliente, falso, monkeypatch):
+def test_respuesta_fuera_de_esquema_503_y_no_cuenta_contra_la_cuota(cliente, falso, monkeypatch):
+    """S033-P2 (PA-032.2): antes `…_y_cuenta_contra_la_cuota` (la segunda era 429)."""
     aceptar(falso)
     monkeypatch.setenv("LLM_CUOTA_DIARIA_POR_USUARIO", "1")
     proveedor = usar(monkeypatch, SimulatedProvider(rule_mode="esquema_roto"))
@@ -257,8 +258,28 @@ def test_respuesta_fuera_de_esquema_503_y_cuenta_contra_la_cuota(cliente, falso,
     assert r.json() == {"detail": MENSAJE_RECHAZADA}
     assert falso.consultas[0].resultado == "error: ReglaRechazada"
     segunda = cliente.post(RUTA, json={"regla": REGLA}, headers=ANA)
-    assert segunda.status_code == 429
-    assert proveedor.calls == 1
+    assert segunda.status_code == 503
+    assert proveedor.calls == 2
+
+
+def test_proveedor_caido_con_cuota_1_no_gasta_la_consulta(cliente, falso, monkeypatch):
+    """S033-P2: 503 por proveedor caído y la siguiente no es 429."""
+    aceptar(falso)
+    monkeypatch.setenv("LLM_CUOTA_DIARIA_POR_USUARIO", "1")
+
+    class Caido(SimulatedProvider):
+        async def generate_rule_matches(self, request, max_output_tokens):
+            self.calls += 1
+            raise ProviderUnavailableError("caída simulada")
+
+    proveedor = usar(monkeypatch, Caido())
+
+    assert cliente.post(RUTA, json={"regla": REGLA}, headers=ANA).status_code == 503
+    segunda = cliente.post(RUTA, json={"regla": REGLA}, headers=ANA)
+
+    assert segunda.status_code == 503
+    assert proveedor.calls == 2
+    assert [c.resultado for c in falso.consultas] == ["error: ProviderUnavailableError"] * 2
 
 
 def test_proveedor_caido_503(cliente, falso, monkeypatch):
