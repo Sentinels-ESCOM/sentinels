@@ -43,6 +43,15 @@ class ListaArchivos(BaseModel):
     archivos: list[ArchivoInfo]
 
 
+class ListaArchivosConVersion(ListaArchivos):
+    """GET /proyectos/{id}/archivos (S033-P4): la lista de siempre y la versión vigente del código.
+
+    Campo nuevo: quien ya leía `archivos` no cambia. Las respuestas de las cargas no lo llevan.
+    """
+
+    version: int
+
+
 class PegadoNuevo(BaseModel):
     nombre_archivo: str
     codigo: str

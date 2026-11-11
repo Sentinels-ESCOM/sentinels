@@ -28,6 +28,7 @@ from app.rutas.carga import router as carga_router
 from app.rutas.contexto import router as contexto_router
 from app.rutas.correccion import router as correccion_router
 from app.rutas.cuota import router as cuota_router
+from app.rutas.editor import router as editor_router
 from app.rutas.explicacion import router as explicacion_router
 from app.rutas.github import router as github_router
 from app.rutas.github_cuenta import router as github_cuenta_router
@@ -78,6 +79,7 @@ app.include_router(cuota_router)
 app.include_router(resumen_router)
 app.include_router(reglas_router)
 app.include_router(inicio_router)
+app.include_router(editor_router)
 
 
 @app.exception_handler(RequestValidationError)
