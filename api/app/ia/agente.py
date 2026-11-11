@@ -26,7 +26,7 @@ from typing import Any
 
 from app.esquemas_s6 import ResumenInvalido, validar_resumen
 
-from .contracts import AgentStepRequest, ContextItem
+from .contracts import AgentStepRequest, ContextItem, contexto_para_el_paso
 from .enmascarar import DetectorSecretos, detector_por_omision, enmascarar
 from .provider import LlmProvider
 
@@ -142,6 +142,8 @@ class AgenteDiagnostico:
         self._contexto = [
             {"id": item.identifier, "frase": self._enmascarar(item.phrase)} for item in self.contexto
         ]
+        # SP8-A11.1: el mismo texto enmascarado viaja en cada paso, acotado.
+        self._contexto_en_paso, self._contexto_recortado = contexto_para_el_paso(self._contexto)
 
     def _enmascarar(self, texto: str) -> str:
         enmascarado, _ = enmascarar(texto, self.detector)
@@ -165,6 +167,8 @@ class AgenteDiagnostico:
                 tools=HERRAMIENTAS,
                 history=tuple(historial),
                 context_ids=tuple(e["id"] for e in self._contexto),
+                context_items=self._contexto_en_paso,
+                context_truncated=self._contexto_recortado,
             )
             pedido = await asyncio.wait_for(
                 self.proveedor.generate_agent_step(solicitud, reservados),
