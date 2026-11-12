@@ -3,9 +3,10 @@
 from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from app.errores import error_http
 from app.supabase import ClienteSupabase, ErrorSupabase, get_supabase
 
 esquema_bearer = HTTPBearer(auto_error=False, description="Token de sesión de Supabase")
@@ -25,11 +26,15 @@ def sesion_actual(
     supabase: Annotated[ClienteSupabase, Depends(get_supabase)],
 ) -> Sesion:
     if credenciales is None or not credenciales.credentials:
-        raise HTTPException(401, MENSAJE_SIN_SESION, headers={"WWW-Authenticate": "Bearer"})
+        raise error_http(
+            401, "sin_sesion", MENSAJE_SIN_SESION, headers={"WWW-Authenticate": "Bearer"}
+        )
     try:
         usuario = supabase.usuario_de_token(credenciales.credentials)
     except ErrorSupabase as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
     if not usuario or not usuario.get("id"):
-        raise HTTPException(401, MENSAJE_SIN_SESION, headers={"WWW-Authenticate": "Bearer"})
+        raise error_http(
+            401, "sin_sesion", MENSAJE_SIN_SESION, headers={"WWW-Authenticate": "Bearer"}
+        )
     return Sesion(usuario_id=str(usuario["id"]), token=credenciales.credentials)

@@ -136,7 +136,7 @@ def test_cita_inventada_se_rechaza_con_503_y_ningun_hallazgo(cliente, falso, mon
     r = cliente.post(ruta(), headers=ANA)
 
     assert r.status_code == 503
-    assert r.json() == {"detail": MENSAJE_RECHAZADO}
+    assert r.json() == {"codigo": "ia_no_responde", "mensaje": MENSAJE_RECHAZADO}
     assert "prioridad" not in r.json()
     assert len(falso.consultas) == 1
     assert falso.consultas[0].resultado == "error: ResumenRechazado"
@@ -149,7 +149,7 @@ def test_resumen_de_201_palabras_se_rechaza(cliente, falso, monkeypatch):
     r = cliente.post(ruta(), headers=ANA)
 
     assert r.status_code == 503
-    assert r.json() == {"detail": MENSAJE_RECHAZADO}
+    assert r.json() == {"codigo": "ia_no_responde", "mensaje": MENSAJE_RECHAZADO}
 
 
 def test_sin_aceptacion_403_y_cero_llamadas(cliente, falso, monkeypatch):
@@ -158,7 +158,7 @@ def test_sin_aceptacion_403_y_cero_llamadas(cliente, falso, monkeypatch):
     r = cliente.post(ruta(), headers=ANA)
 
     assert r.status_code == 403
-    assert r.json() == {"detail": MENSAJE_SIN_ACEPTACION}
+    assert r.json() == {"codigo": "sin_aceptacion", "mensaje": MENSAJE_SIN_ACEPTACION}
     assert proveedor.calls == 0
     assert falso.consultas == []
 
@@ -171,7 +171,7 @@ def test_sin_cuota_429_y_cero_llamadas(cliente, falso, monkeypatch):
     r = cliente.post(ruta(), headers=ANA)
 
     assert r.status_code == 429
-    assert r.json() == {"detail": MENSAJE_CUOTA}
+    assert r.json() == {"codigo": "sin_cuota", "mensaje": MENSAJE_CUOTA}
     assert proveedor.calls == 0
 
 
@@ -188,7 +188,7 @@ def test_proveedor_caido_503_con_el_mensaje_del_contrato(cliente, falso, monkeyp
     r = cliente.post(ruta(), headers=ANA)
 
     assert r.status_code == 503
-    assert r.json() == {"detail": MENSAJE_CAIDO}
+    assert r.json() == {"codigo": "ia_no_responde", "mensaje": MENSAJE_CAIDO}
     assert proveedor.calls == 1
     assert falso.consultas[0].resultado == "error: ProviderUnavailableError"
     # El servicio sigue atendiendo.
@@ -228,7 +228,7 @@ def test_nunca_termina_se_detiene_en_agente_max_pasos_exactos(cliente, falso, mo
     r = cliente.post(ruta(), headers=ANA)
 
     assert r.status_code == 503
-    assert r.json() == {"detail": MENSAJE_SIN_RESUMEN}
+    assert r.json() == {"codigo": "ia_no_responde", "mensaje": MENSAJE_SIN_RESUMEN}
     assert proveedor.calls == 6  # AGENTE_MAX_PASOS por omisión
     assert len(falso.consultas) == 1
     assert falso.consultas[0].resultado == "error: AgenteSinResumen"
@@ -282,7 +282,7 @@ def test_proveedor_caido_con_cuota_1_no_gasta_la_consulta(cliente, falso, monkey
     segunda = cliente.post(ruta(), headers=ANA)
 
     assert segunda.status_code == 503
-    assert segunda.json() == {"detail": MENSAJE_CAIDO}
+    assert segunda.json() == {"codigo": "ia_no_responde", "mensaje": MENSAJE_CAIDO}
     assert proveedor.calls == 2
     assert [c.resultado for c in falso.consultas] == ["error: ProviderUnavailableError"] * 2
 
@@ -331,7 +331,7 @@ def test_aid_de_otro_proyecto_de_a_es_404_y_cero_llamadas(cliente, falso, monkey
     r = cliente.post(ruta(PROYECTO_ANA, AID_2), headers=ANA)
 
     assert r.status_code == 404
-    assert r.json() == {"detail": "No encontramos ese análisis."}
+    assert r.json() == {"codigo": "no_encontrado", "mensaje": "No encontramos ese análisis."}
     assert proveedor.calls == 0
     assert falso.consultas == []
     # Y sobre su propio proyecto sí responde.

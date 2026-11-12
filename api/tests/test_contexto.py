@@ -266,7 +266,8 @@ def test_contexto_invalido_da_422_con_detail_en_texto(cliente, texto):
         f"/proyectos/{pid}/contexto", json={"texto": texto}, headers=con_token("token-ana")
     )
     assert r.status_code == 422
-    assert isinstance(r.json()["detail"], str)
+    assert r.json()["codigo"] == "entrada_invalida"
+    assert isinstance(r.json()["mensaje"], str)
 
 
 def test_contexto_de_proyecto_ajeno_da_404(cliente):

@@ -294,7 +294,7 @@ class GuardaEsquemasMiddleware(BaseHTTPMiddleware):
                     )
                     return JSONResponse(
                         status_code=500,
-                        content={"detail": MENSAJE_ERROR_FORMATO_IA},
+                        content={"codigo": "error_interno", "mensaje": MENSAJE_ERROR_FORMATO_IA},
                     )
 
         return response

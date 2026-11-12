@@ -8,11 +8,12 @@ se importa, evalúa ni ejecuta en este proceso (RNF-01).
 from collections import Counter
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from app.auth import Sesion, sesion_actual
 from app.deps import proyecto_propio
+from app.errores import error_http
 from app.hallazgos import HallazgoInvalido, validar_hallazgo
 from app.motor import REGLAS_EVALUADAS, VERSION_MOTOR, MotorNoDisponible, analizar
 from app.supabase import ClienteSupabase, get_supabase
@@ -86,16 +87,16 @@ def lanzar_analisis(
 ) -> ResumenAnalisis:
     archivos = supabase.archivos_analizables(sesion.token, proyecto_id)
     if not archivos:
-        raise HTTPException(422, MENSAJE_SIN_ANALIZABLES)
+        raise error_http(422, "entrada_invalida", MENSAJE_SIN_ANALIZABLES)
     try:
         hallazgos = analizar([{"ruta": a["ruta"], "contenido": a["contenido"]} for a in archivos])
     except MotorNoDisponible as error:
-        raise HTTPException(503, MENSAJE_MOTOR_NO_DISPONIBLE) from error
+        raise error_http(503, "error_interno", MENSAJE_MOTOR_NO_DISPONIBLE) from error
     try:
         for h in hallazgos:
             validar_hallazgo(h)
     except HallazgoInvalido as error:
-        raise HTTPException(503, MENSAJE_MOTOR_NO_DISPONIBLE) from error
+        raise error_http(503, "error_interno", MENSAJE_MOTOR_NO_DISPONIBLE) from error
     resumen = resumir(hallazgos)
     fila = supabase.guardar_analisis(
         sesion.token, sesion.usuario_id, proyecto_id, resumen, hallazgos
@@ -111,6 +112,6 @@ def ultimo_analisis(
 ) -> AnalisisUltimo:
     fila = supabase.ultimo_analisis(sesion.token, proyecto_id)
     if fila is None:
-        raise HTTPException(404, MENSAJE_SIN_ANALISIS)
+        raise error_http(404, "no_encontrado", MENSAJE_SIN_ANALISIS)
     hallazgos = [dict(h, id=str(h["id"])) for h in fila.get("hallazgos", [])]
     return AnalisisUltimo(**_resumen(fila), hallazgos=hallazgos)

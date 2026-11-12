@@ -16,14 +16,14 @@ from typing import Annotated
 from uuid import UUID
 
 from anyio import to_thread
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header
 from pydantic import BaseModel
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
+from app.errores import error_del_candado, error_http
 from app.ia.candado import (
     CandadoConsultas,
     cuota_diaria_desde_entorno,
-    mensaje_de_negacion,
     tope_fallidas_desde_entorno,
 )
 from app.ia.contexto import (
@@ -73,7 +73,7 @@ def _validar_id(proyecto_id: str) -> str:
     try:
         return str(UUID(proyecto_id))
     except ValueError:
-        raise HTTPException(404, MENSAJE_NO_ENCONTRADO) from None
+        raise error_http(404, "no_encontrado", MENSAJE_NO_ENCONTRADO) from None
 
 
 def proveedor_de_ia(
@@ -87,7 +87,7 @@ def proveedor_de_ia(
     except TypeError:
         return provider_from_environment()
     except (ProviderUnavailableError, ValueError) as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "ia_no_responde", MENSAJE_SERVICIO_EXTERNO) from error
 
 
 def candado_de_la_sesion(
@@ -122,22 +122,22 @@ async def procesar_contexto_del_proyecto(
             partial(supabase.proyecto_visible, sesion.token, proyecto_id)
         )
         if not visible:
-            raise HTTPException(404, MENSAJE_NO_ENCONTRADO)
+            raise error_http(404, "no_encontrado", MENSAJE_NO_ENCONTRADO)
         contexto = await to_thread.run_sync(
             partial(supabase.contexto_guardado, sesion.token, proyecto_id)
         )
     except ErrorSupabase as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
 
     if contexto is None or not contexto.strip():
-        raise HTTPException(422, MENSAJE_SIN_CONTEXTO)
+        raise error_http(422, "entrada_invalida", MENSAJE_SIN_CONTEXTO)
     if len(contexto) > MAX_CARACTERES_CONTEXTO:
-        raise HTTPException(422, MENSAJE_CONTEXTO_LARGO)
+        raise error_http(422, "entrada_invalida", MENSAJE_CONTEXTO_LARGO)
 
     try:
         enviado, _ = enmascarar(contexto, detector_por_omision)
     except EnmascaradoFallo as error:
-        raise HTTPException(503, MENSAJE_SIN_REVISAR) from error
+        raise error_http(503, "error_interno", MENSAJE_SIN_REVISAR) from error
 
     try:
         resultado = await candado.ejecutar_con_candado(
@@ -148,15 +148,14 @@ async def procesar_contexto_del_proyecto(
             modelo=proveedor.model,
         )
     except ProviderUnavailableError as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "ia_no_responde", MENSAJE_SERVICIO_EXTERNO) from error
     except ResponseValidationError as error:
-        raise HTTPException(503, MENSAJE_RESPUESTA_NO_UTIL) from error
+        raise error_http(503, "ia_no_responde", MENSAJE_RESPUESTA_NO_UTIL) from error
     except ErrorSupabase as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
 
     if not resultado.permitido:
-        codigo = resultado.verificacion.codigo_http
-        raise HTTPException(codigo, mensaje_de_negacion(resultado.verificacion, MENSAJES_DEL_CANDADO))
+        raise error_del_candado(resultado.verificacion, MENSAJES_DEL_CANDADO)
 
     depurado = depurar_por_frase_origen(resultado.valor, enviado)
     return ContextoProcesado(

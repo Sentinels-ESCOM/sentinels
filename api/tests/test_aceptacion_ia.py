@@ -19,8 +19,11 @@ PROYECTO_INEXISTENTE = "33333333-3333-4333-8333-333333333333"
 TEXTO_SIMULADO = (
     "Proveedor simulado: el código no sale del servidor de Sentinels ni se envía a ningún tercero."
 )
-MENSAJE_COMUN = {"detail": "El servicio externo no respondió; lo demás sigue funcionando."}
-NO_ENCONTRADO = {"detail": "No encontramos ese proyecto."}
+MENSAJE_COMUN = {
+    "codigo": "error_interno",
+    "mensaje": "El servicio externo no respondió; lo demás sigue funcionando.",
+}
+NO_ENCONTRADO = {"codigo": "no_encontrado", "mensaje": "No encontramos ese proyecto."}
 
 # 2026-10-10 18:00 UTC = 12:00 en la Ciudad de México.
 MEDIODIA = datetime(2026, 10, 10, 18, 0, tzinfo=timezone.utc)
@@ -164,7 +167,8 @@ def test_proveedor_sin_texto_de_uso_de_datos_no_se_puede_aceptar(cliente, falso,
     monkeypatch.setenv("LLM_PROVEEDOR", "otro")
     r = cliente.post(ruta(), headers=ANA)
     assert r.status_code == 503
-    assert "no se registró la aceptación" in r.json()["detail"]
+    assert r.json()["codigo"] == "ia_no_responde"
+    assert "no se registró la aceptación" in r.json()["mensaje"]
     assert falso.aceptaciones == []
 
 
@@ -182,7 +186,7 @@ def test_supabase_caido_da_503_sin_el_texto_crudo(cliente, falso, metodo):
 def test_sin_token_da_401(cliente, metodo):
     r = getattr(cliente, metodo)(ruta())
     assert r.status_code == 401
-    assert r.json() == {"detail": "Inicia sesión para continuar."}
+    assert r.json() == {"codigo": "sin_sesion", "mensaje": "Inicia sesión para continuar."}
 
 
 # --- El candado con el repositorio de Supabase ------------------------------------------------

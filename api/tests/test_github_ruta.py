@@ -38,7 +38,8 @@ def test_url_invalida_422(cliente, monkeypatch):
     pid = crear_proyecto(cliente)
     r = cliente.post(f"/proyectos/{pid}/github", json={"url": "x"}, headers=con_token("token-ana"))
     assert r.status_code == 422
-    assert "motivo" in r.json()["detail"]
+    assert r.json()["codigo"] == "entrada_invalida"
+    assert "La URL debe tener la forma" in r.json()["mensaje"]
 
 
 def test_github_caido_503(cliente, monkeypatch):

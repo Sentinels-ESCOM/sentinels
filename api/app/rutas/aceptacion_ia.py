@@ -7,10 +7,11 @@ cuál es y qué hace con los datos. Proyecto ajeno o inexistente → 404 (no se 
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
+from app.errores import error_http
 from app.ia.candado import USO_DE_DATOS_POR_PROVEEDOR, proveedor_configurado
 from app.ia.repositorio_supabase import aceptacion_que_vale
 from app.supabase import AceptacionDuplicadaError, ClienteSupabase, ErrorSupabase, get_supabase
@@ -38,7 +39,7 @@ def _validar_id(proyecto_id: str) -> str:
     try:
         return str(UUID(proyecto_id))
     except ValueError:
-        raise HTTPException(404, MENSAJE_NO_ENCONTRADO) from None
+        raise error_http(404, "no_encontrado", MENSAJE_NO_ENCONTRADO) from None
 
 
 def _sin_aceptacion(proveedor: str) -> AceptacionIa:
@@ -73,9 +74,9 @@ def ver_aceptacion_ia(
         if aceptacion_que_vale(fila, sesion.usuario_id, proveedor) is not None:
             return _desde_fila(fila)
         if not supabase.proyecto_visible(sesion.token, proyecto_id):
-            raise HTTPException(404, MENSAJE_NO_ENCONTRADO)
+            raise error_http(404, "no_encontrado", MENSAJE_NO_ENCONTRADO)
     except ErrorSupabase as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
     return _sin_aceptacion(proveedor)
 
 
@@ -95,7 +96,7 @@ def otorgar_aceptacion_ia(
     proveedor = proveedor_configurado()
     uso_de_datos = USO_DE_DATOS_POR_PROVEEDOR.get(proveedor)
     if uso_de_datos is None:
-        raise HTTPException(503, MENSAJE_PROVEEDOR_SIN_TEXTO)
+        raise error_http(503, "ia_no_responde", MENSAJE_PROVEEDOR_SIN_TEXTO)
     try:
         fila = supabase.aceptacion_vigente(sesion.token, proyecto_id)
         if aceptacion_que_vale(fila, sesion.usuario_id, proveedor) is not None:
@@ -117,9 +118,9 @@ def otorgar_aceptacion_ia(
             response.status_code = 200
             return _desde_fila(otra)
     except ErrorSupabase as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
     if nueva is None:
-        raise HTTPException(404, MENSAJE_NO_ENCONTRADO)
+        raise error_http(404, "no_encontrado", MENSAJE_NO_ENCONTRADO)
     return _desde_fila(nueva)
 
 
@@ -133,7 +134,7 @@ def retirar_aceptacion_ia(
     try:
         revocadas = supabase.revocar_aceptacion(sesion.token, proyecto_id)
         if revocadas == 0 and not supabase.proyecto_visible(sesion.token, proyecto_id):
-            raise HTTPException(404, MENSAJE_NO_ENCONTRADO)
+            raise error_http(404, "no_encontrado", MENSAJE_NO_ENCONTRADO)
     except ErrorSupabase as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
     return Response(status_code=204)

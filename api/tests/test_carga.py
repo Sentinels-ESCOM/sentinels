@@ -24,7 +24,8 @@ def test_zip_con_ruta_peligrosa_da_422_y_no_guarda_nada(cliente, falso):
     pid = crear_proyecto(cliente)
     r = subir_zip(cliente, pid, hacer_zip({"../evil.py": "print('x')\n"}))
     assert r.status_code == 422
-    assert isinstance(r.json()["detail"], str) and r.json()["detail"]
+    assert r.json()["codigo"] == "entrada_invalida"
+    assert isinstance(r.json()["mensaje"], str) and r.json()["mensaje"]
     assert pid not in falso.archivos
 
 
@@ -151,7 +152,8 @@ def test_pegado_invalido_da_422_con_detail_en_texto(cliente, cuerpo):
     pid = crear_proyecto(cliente)
     r = cliente.post(f"/proyectos/{pid}/pegado", json=cuerpo, headers=con_token("token-ana"))
     assert r.status_code == 422
-    assert isinstance(r.json()["detail"], str)
+    assert r.json()["codigo"] == "entrada_invalida"
+    assert isinstance(r.json()["mensaje"], str)
 
 
 def test_pegado_justo_en_el_limite_se_acepta(cliente):
@@ -206,4 +208,7 @@ def test_si_supabase_no_responde_el_zip_da_503(cliente, falso):
     falso.caido = True
     r = subir_zip(cliente, pid, hacer_zip({"a.py": "a = 1\n"}))
     assert r.status_code == 503
-    assert r.json() == {"detail": "El servicio externo no respondió; lo demás sigue funcionando."}
+    assert r.json() == {
+        "codigo": "error_interno",
+        "mensaje": "El servicio externo no respondió; lo demás sigue funcionando.",
+    }

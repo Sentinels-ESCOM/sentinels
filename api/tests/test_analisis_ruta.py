@@ -82,14 +82,16 @@ def test_sin_archivos_de_python_da_422(cliente):
     subir_zip(cliente, pid, hacer_zip({"LEEME.md": "# hola\n"}))
     r = _analizar(cliente, pid)
     assert r.status_code == 422
-    assert r.json()["detail"] == "El proyecto no tiene archivos de Python para analizar."
+    assert r.json()["codigo"] == "entrada_invalida"
+    assert r.json()["mensaje"] == "El proyecto no tiene archivos de Python para analizar."
 
 
 def test_sin_analisis_da_404_con_su_mensaje(cliente):
     pid = crear_proyecto(cliente)
     r = _ultimo(cliente, pid)
     assert r.status_code == 404
-    assert r.json()["detail"] == "Este proyecto todavía no se ha analizado."
+    assert r.json()["codigo"] == "no_encontrado"
+    assert r.json()["mensaje"] == "Este proyecto todavía no se ha analizado."
 
 
 def test_la_cuenta_b_no_puede_analizar_ni_ver_el_analisis_de_a(cliente, falso):
