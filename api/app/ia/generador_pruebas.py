@@ -85,7 +85,6 @@ def buscar_pruebas_existentes(
             continue
 
         # Verificar si importa o usa la función
-        referencia_modulo = False
         referencia_funcion = False
 
         for nodo in ast.walk(arbol):
@@ -199,6 +198,8 @@ class GeneradorPruebasService:
                 req_enmascarado, max_output_tokens=self.max_output_tokens
             )
         except Exception as exc:
+            if type(exc).__name__ == "TopeDeLlamadas":
+                raise
             return TestGenerationOutcome(
                 test_code=None,
                 cases=(),
@@ -273,7 +274,6 @@ class GeneradorPruebasService:
         # Si runner es app.aislado.ejecutar_pruebas, requiere rutas en disco.
         # Creamos archivos temporales si se le pasan mappings en memoria.
         import tempfile
-        import os
 
         # Verificar si runner espera rutas o acepta dict
         # Adaptador robusto para compatibilidad con SP7-A03.1 (Sergio):
@@ -283,7 +283,7 @@ class GeneradorPruebasService:
                 archivo_pruebas=codigo_pruebas,
                 tiempo_max=self.tiempo_max,
             )
-        except (TypeError, AttributeError):
+        except (TypeError, AttributeError, OSError):
             # Sergio's ejecutar_pruebas espera rutas de archivos en disco (list[str], str, int)
             with tempfile.TemporaryDirectory() as temp_dir:
                 temp_path = Path(temp_dir)
