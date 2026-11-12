@@ -1,8 +1,16 @@
-"""Benchmark y métricas de evaluación de la capa de IA (SP4-A10 / RNF-17 / SP7-A08).
+"""Benchmark y métricas de evaluación de la capa de IA (SP4-A10 / RNF-17 / SP7-A08 / SP8-A12).
 
 Ejecuta el conjunto de evaluación sobre el corpus v2 (o v1/v0) y produce la tabla de métricas
 exigida por RNF-17: formato válido, citas correctas, diffs aplicables, uso de contexto, tokens
 reales y tiempo de respuesta, con modelo y versión, midiendo las respuestas antes de descartar nada.
+
+Cómo correrlo (desde la carpeta `api/`, leyendo las llaves desde variables de entorno o `.env`):
+
+  # 1. Corrida determinista sin red ni llaves (para verificar formato y reproducibilidad):
+  python -m app.ia.benchmark --provider simulado --models gemini-3.5-flash-lite claude-haiku-5-5
+
+  # 2. Corrida con modelos reales (definiendo LLM_API_KEY / ANTHROPIC_API_KEY en el entorno):
+  python -m app.ia.benchmark --models gemini-3.5-flash-lite claude-haiku-5-5 --output corrida.json --md-output comparacion.md
 """
 
 from __future__ import annotations
@@ -10,7 +18,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 from dataclasses import dataclass
-import hashlib
 import json
 import os
 import platform
@@ -245,10 +252,28 @@ def cargar_entorno_local() -> None:
                 pass
 
 
+_PATRON_LLAVE_BENCHMARK = re.compile(
+    "(?:" + "AI" "za" + "|" + "AQ" r"\." + "|" + "sk-" "ant-" + r")[0-9A-Za-z_\-]{10,}"
+)
+
+
+def ocultar_llaves(texto: str) -> str:
+    """Elimina cualquier clave presente en el entorno o con patrón de clave antes de persistir salidas."""
+    for var in ("LLM_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY"):
+        val = os.environ.get(var, "")
+        if len(val) >= 8:
+            texto = texto.replace(val, "[llave]")
+    return _PATRON_LLAVE_BENCHMARK.sub("[llave]", texto)
+
+
 def resolver_proveedor(modelo: str, modo_solicitado: str) -> tuple[LlmProvider, str, str]:
     """Resuelve el proveedor y modelo asegurando compatibilidad con variables de entorno."""
     cargar_entorno_local()
-    if modo_solicitado == "simulado" or modelo == "simulado":
+    if modo_solicitado == "simulado":
+        sim = SimulatedProvider()
+        nombre_mod = sim.model if modelo == "simulado" else f"simulado-para-{modelo}"
+        return sim, "simulado", nombre_mod
+    if modelo == "simulado":
         sim = SimulatedProvider()
         return sim, "simulado", sim.model
 
@@ -468,7 +493,7 @@ async def compare(args: argparse.Namespace) -> dict[str, Any]:
                             "detalle_contexto_o_criterios": ", ".join(contexto_usado) or "—",
                             "tiempo_ms": elapsed_ms,
                             "estado": estado,
-                            "motivo_descarte": motivo_descarte,
+                            "motivo_descarte": ocultar_llaves(motivo_descarte) if motivo_descarte else None,
                             **telemetry,
                         }
                     )
@@ -544,14 +569,15 @@ async def compare(args: argparse.Namespace) -> dict[str, Any]:
                             "detalle_contexto_o_criterios": criterios_detalle,
                             "tiempo_ms": elapsed_ms,
                             "estado": estado,
-                            "motivo_descarte": motivo_descarte,
+                            "motivo_descarte": ocultar_llaves(motivo_descarte) if motivo_descarte else None,
                             **telemetry,
                         }
                     )
 
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        texto_json = ocultar_llaves(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+        args.output.write_text(texto_json, encoding="utf-8")
 
     return report
 
@@ -610,19 +636,29 @@ Las credenciales fueron leídas estrictamente desde variables de entorno locales
 """
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+def construir_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="python -m app.ia.benchmark",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument(
+        "--ayuda",
+        action="help",
+        default=argparse.SUPPRESS,
+        help="Muestra este mensaje de ayuda explicando cómo correr la comparación RNF-17 y termina.",
+    )
     parser.add_argument(
         "--models",
         nargs="+",
-        default=["gemini-3.5-flash-lite", "claude-3-5-haiku-20241022"],
-        help="Modelos a comparar",
+        default=["gemini-3.5-flash-lite", "claude-haiku-5-5"],
+        help="Modelos a comparar (por defecto: gemini-3.5-flash-lite claude-haiku-5-5)",
     )
     parser.add_argument(
         "--dataset",
         choices=("evaluacion-v2", "flores-v1", "corpus-v0"),
         default="evaluacion-v2",
-        help="Conjunto de evaluación a usar (evaluacion-v2 por defecto en SP7)",
+        help="Conjunto de evaluación a usar (evaluacion-v2 por defecto en SP7/SP8)",
     )
     parser.add_argument(
         "--task",
@@ -647,8 +683,12 @@ def main() -> None:
     parser.add_argument("--interval", type=float, default=1.0)
     parser.add_argument("--output", type=Path, default=None, help="Ruta para guardar el reporte JSON")
     parser.add_argument("--md-output", type=Path, default=None, help="Ruta para guardar el informe Markdown")
+    return parser
 
-    args = parser.parse_args()
+
+def main(argv: list[str] | None = None) -> None:
+    parser = construir_parser()
+    args = parser.parse_args(argv)
     if args.interval < 0:
         parser.error("--interval no puede ser negativo")
 
