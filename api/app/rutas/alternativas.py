@@ -12,11 +12,12 @@ from functools import partial
 from typing import Annotated, Any
 
 from anyio import to_thread
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
+from app.errores import error_del_candado, error_http
 from app.esquemas_s7 import AlternativasInvalida
-from app.ia.candado import CandadoConsultas, Consumo, mensaje_de_negacion, proveedor_configurado
+from app.ia.candado import CandadoConsultas, Consumo, proveedor_configurado
 from app.ia.contracts import CorrectionRequest, extraer_funcion_afectada
 from app.ia.provider import LlmProvider
 from app.ia.service_alternativas import AlternativasOutcome, AlternativesService
@@ -74,14 +75,14 @@ async def proponer_alternativas(
             partial(supabase.proyecto_visible, sesion.token, proyecto_id)
         )
         if not visible:
-            raise HTTPException(404, MENSAJE_NO_ENCONTRADO)
+            raise error_http(404, "no_encontrado", MENSAJE_NO_ENCONTRADO)
         hallazgo = await to_thread.run_sync(
             partial(supabase.obtener_hallazgo, sesion.token, proyecto_id, hid)
         )
     except ErrorSupabase as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
     if not hallazgo:
-        raise HTTPException(404, MENSAJE_HALLAZGO_NO_ENCONTRADO)
+        raise error_http(404, "no_encontrado", MENSAJE_HALLAZGO_NO_ENCONTRADO)
 
     archivo = hallazgo["archivo"]
     linea = hallazgo["linea"]
@@ -92,19 +93,18 @@ async def proponer_alternativas(
             partial(supabase.leer_archivo, sesion.token, proyecto_id, archivo)
         )
     except ErrorSupabase as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
     contenido = fila.get("contenido") if fila else None
     if not isinstance(contenido, str) or not contenido.strip():
-        raise HTTPException(422, MENSAJE_SIN_CONTENIDO)
+        raise error_http(422, "entrada_invalida", MENSAJE_SIN_CONTENIDO)
 
     # 3. Revisión previa del candado (RN-09) y la cuota (RN-04): niega pronto, sin reservar.
     try:
         previa = await candado.verificar_consulta(sesion.usuario_id, proyecto_id)
     except ErrorSupabase as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
     if not previa.permitido:
-        codigo = previa.codigo_http
-        raise HTTPException(codigo, mensaje_de_negacion(previa, MENSAJES_DEL_CANDADO))
+        raise error_del_candado(previa, MENSAJES_DEL_CANDADO)
 
     # Si el cliente solicita Claude pero Claude aún no implementa alternativas (SP7-A11 de Mariana/Luis),
     # hacemos fallback transparente al proveedor soportado (Gemini) en lugar de abortar con 503.
@@ -120,7 +120,7 @@ async def proponer_alternativas(
         except TypeError:
             proveedor = proveedor_candidato
     if not callable(getattr(proveedor, "generate_alternatives", None)):
-        raise HTTPException(503, MENSAJE_PROVEEDOR_CAIDO)
+        raise error_http(503, "ia_no_responde", MENSAJE_PROVEEDOR_CAIDO)
 
     # Las revisiones (RF-33) miran todo el proyecto; si no se puede leer, basta el archivo.
     try:
@@ -168,22 +168,22 @@ async def proponer_alternativas(
             medir_consumo=_medir_consumo,
         )
     except ErrorSupabase as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
     except AlternativasInvalida as error:
         registro_log.warning(
             "Alternativas: respuesta del proveedor fuera del contrato (%d motivos)",
             len(error.motivos),
         )
-        raise HTTPException(503, MENSAJE_RESPUESTA_INVALIDA) from None
+        raise error_http(503, "ia_no_responde", MENSAJE_RESPUESTA_INVALIDA) from None
+    except TimeoutError:
+        registro_log.warning("Alternativas: tiempo agotado en la llamada al proveedor")
+        raise error_http(503, "tiempo_agotado", MENSAJE_PROVEEDOR_CAIDO) from None
     except Exception as error:  # cualquier falla: ningún texto del proveedor llega al cliente
         registro_log.warning("Alternativas: el proveedor falló (%s)", type(error).__name__)
-        raise HTTPException(503, MENSAJE_PROVEEDOR_CAIDO) from None
+        raise error_http(503, "ia_no_responde", MENSAJE_PROVEEDOR_CAIDO) from None
 
     if not resultado.permitido:
-        codigo = resultado.verificacion.codigo_http
-        raise HTTPException(
-            codigo, mensaje_de_negacion(resultado.verificacion, MENSAJES_DEL_CANDADO)
-        )
+        raise error_del_candado(resultado.verificacion, MENSAJES_DEL_CANDADO)
     if resultado.valor is None:
-        raise HTTPException(503, MENSAJE_PROVEEDOR_CAIDO)
+        raise error_http(503, "ia_no_responde", MENSAJE_PROVEEDOR_CAIDO)
     return resultado.valor.respuesta

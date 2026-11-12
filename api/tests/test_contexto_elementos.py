@@ -52,7 +52,8 @@ def test_guardar_elementos_payload_invalido_da_422(cliente):
         f"/proyectos/{pid}/contexto/elementos", json=payload, headers=con_token("token-ana")
     )
     assert r.status_code == 422
-    assert "elementos" in r.json()["detail"]
+    assert r.json()["codigo"] == "entrada_invalida"
+    assert "elementos" in r.json()["mensaje"]
 
 
 def test_guardar_elementos_tipo_invalido_da_422(cliente):
@@ -71,7 +72,8 @@ def test_guardar_elementos_tipo_invalido_da_422(cliente):
         f"/proyectos/{pid}/contexto/elementos", json=payload, headers=con_token("token-ana")
     )
     assert r.status_code == 422
-    assert "tipo" in r.json()["detail"] or "elementos" in r.json()["detail"]
+    assert r.json()["codigo"] == "entrada_invalida"
+    assert "tipo" in r.json()["mensaje"] or "elementos" in r.json()["mensaje"]
 
 
 def test_guardar_elementos_proyecto_ajeno_da_404(cliente):

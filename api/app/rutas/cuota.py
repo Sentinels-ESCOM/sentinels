@@ -11,10 +11,11 @@ bajó el límite durante el día, el usuario ve la cuota agotada, no un número 
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
+from app.errores import error_http
 from app.ia.candado import ahora_utc, cuota_diaria_desde_entorno, limites_del_dia
 from app.supabase import ClienteSupabase, ErrorSupabase, get_supabase
 
@@ -52,7 +53,7 @@ def ver_cuota(
     try:
         contadas = supabase.contar_consultas(sesion.token, desde, hasta)
     except ErrorSupabase as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
     return CuotaIa(
         usadas=min(contadas, limite),
         limite=limite,

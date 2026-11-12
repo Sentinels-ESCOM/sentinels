@@ -12,11 +12,12 @@ from functools import partial
 from typing import Annotated, Any
 
 from anyio import to_thread
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header
 from pydantic import BaseModel
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
-from app.ia.candado import CandadoConsultas, Consumo, mensaje_de_negacion, proveedor_configurado
+from app.errores import error_del_candado, error_http
+from app.ia.candado import CandadoConsultas, Consumo, proveedor_configurado
 from app.ia.enmascarar import EnmascaradoFallo
 from app.ia.provider import ProviderUnavailableError
 from app.ia.regla_ahora import (
@@ -108,7 +109,7 @@ async def probar_regla_ahora(
     # 0. El texto, antes del candado: 0 consultas y 0 llamadas.
     motivo = motivo_regla_invalida(entrada.regla)
     if motivo is not None:
-        raise HTTPException(422, motivo)
+        raise error_http(422, "entrada_invalida", motivo)
 
     # 1. Proyecto visible para la sesión (RN-05)
     try:
@@ -116,18 +117,17 @@ async def probar_regla_ahora(
             partial(supabase.proyecto_visible, sesion.token, proyecto_id)
         )
     except ErrorSupabase as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
     if not visible:
-        raise HTTPException(404, MENSAJE_NO_ENCONTRADO)
+        raise error_http(404, "no_encontrado", MENSAJE_NO_ENCONTRADO)
 
     # 2. Candado antes de preparar nada (RN-09, RN-04)
     try:
         verificacion = await candado.verificar_consulta(sesion.usuario_id, proyecto_id)
     except ErrorSupabase as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
     if not verificacion.permitido:
-        codigo = verificacion.codigo_http
-        raise HTTPException(codigo, mensaje_de_negacion(verificacion, MENSAJES_DEL_CANDADO))
+        raise error_del_candado(verificacion, MENSAJES_DEL_CANDADO)
 
     # 3. Archivos analizables, enmascarados y dentro del presupuesto.
     try:
@@ -135,11 +135,11 @@ async def probar_regla_ahora(
             partial(supabase.archivos_analizables, sesion.token, proyecto_id)
         )
     except ErrorSupabase as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
     try:
         preparada = preparar(entrada.regla, archivos, presupuesto_entrada_desde_entorno())
     except EnmascaradoFallo as error:
-        raise HTTPException(503, MENSAJE_ENMASCARADO) from error
+        raise error_http(503, "error_interno", MENSAJE_ENMASCARADO) from error
     if preparada.omitidos:
         registro_log.info(
             "Probar una regla: sin revisar por presupuesto de entrada: %s", ", ".join(preparada.omitidos)
@@ -148,7 +148,7 @@ async def probar_regla_ahora(
     # 3.1 Sin archivos que revisar no se llama al modelo ni se gasta cuota (P3.1): 422.
     motivo_archivos = motivo_sin_archivos(preparada)
     if motivo_archivos is not None:
-        raise HTTPException(422, motivo_archivos)
+        raise error_http(422, "entrada_invalida", motivo_archivos)
 
     try:
         proveedor = proveedor_de_ia(override=x_modelo_preferido)
@@ -166,20 +166,21 @@ async def probar_regla_ahora(
             medir_consumo=_medir_consumo,
         )
     except ErrorSupabase as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
     except ReglaRechazada as error:
         registro_log.warning("Probar una regla: respuesta rechazada (%s)", error.motivo)
-        raise HTTPException(503, MENSAJE_RESPUESTA_RECHAZADA) from error
-    except (ProviderUnavailableError, TimeoutError, ValueError) as error:
-        raise HTTPException(503, MENSAJE_PROVEEDOR_CAIDO) from error
+        raise error_http(503, "ia_no_responde", MENSAJE_RESPUESTA_RECHAZADA) from error
+    except TimeoutError as error:
+        raise error_http(503, "tiempo_agotado", MENSAJE_PROVEEDOR_CAIDO) from error
+    except (ProviderUnavailableError, ValueError) as error:
+        raise error_http(503, "ia_no_responde", MENSAJE_PROVEEDOR_CAIDO) from error
 
     if not resultado.permitido:
-        codigo = resultado.verificacion.codigo_http
-        raise HTTPException(codigo, mensaje_de_negacion(resultado.verificacion, MENSAJES_DEL_CANDADO))
+        raise error_del_candado(resultado.verificacion, MENSAJES_DEL_CANDADO)
 
     valor = resultado.valor
     if valor is None:
-        raise HTTPException(503, MENSAJE_PROVEEDOR_CAIDO)
+        raise error_http(503, "ia_no_responde", MENSAJE_PROVEEDOR_CAIDO)
     registro_log.info(
         "Probar una regla: %d archivos enviados, %d sin revisar por presupuesto, %d coincidencias descartadas",
         valor.enviados, len(valor.omitidos), valor.descartadas,

@@ -146,7 +146,7 @@ def test_regla_vacia_o_larga_es_422_sin_llamar_ni_consultar(cliente, falso, monk
     r = cliente.post(RUTA, json={"regla": regla}, headers=ANA)
 
     assert r.status_code == 422
-    assert r.json() == {"detail": mensaje}
+    assert r.json() == {"codigo": "entrada_invalida", "mensaje": mensaje}
     assert proveedor.calls == 0
     assert falso.consultas == []
 
@@ -172,7 +172,10 @@ def test_sin_aceptacion_403_y_cero_llamadas(cliente, falso, monkeypatch):
     r = cliente.post(RUTA, json={"regla": REGLA}, headers=ANA)
 
     assert r.status_code == 403
-    assert r.json() == {"detail": "Para usar la IA primero acepta el envío al proveedor."}
+    assert r.json() == {
+        "codigo": "sin_aceptacion",
+        "mensaje": "Para usar la IA primero acepta el envío al proveedor.",
+    }
     assert proveedor.calls == 0
     assert falso.consultas == []
 
@@ -185,7 +188,10 @@ def test_sin_cuota_429_y_cero_llamadas(cliente, falso, monkeypatch):
     r = cliente.post(RUTA, json={"regla": REGLA}, headers=ANA)
 
     assert r.status_code == 429
-    assert r.json() == {"detail": "Llegaste al límite de hoy; intenta mañana."}
+    assert r.json() == {
+        "codigo": "sin_cuota",
+        "mensaje": "Llegaste al límite de hoy; intenta mañana.",
+    }
     assert proveedor.calls == 0
 
 
@@ -255,7 +261,7 @@ def test_respuesta_fuera_de_esquema_503_y_no_cuenta_contra_la_cuota(cliente, fal
     r = cliente.post(RUTA, json={"regla": REGLA}, headers=ANA)
 
     assert r.status_code == 503
-    assert r.json() == {"detail": MENSAJE_RECHAZADA}
+    assert r.json() == {"codigo": "ia_no_responde", "mensaje": MENSAJE_RECHAZADA}
     assert falso.consultas[0].resultado == "error: ReglaRechazada"
     segunda = cliente.post(RUTA, json={"regla": REGLA}, headers=ANA)
     assert segunda.status_code == 503
@@ -295,7 +301,10 @@ def test_proveedor_caido_503(cliente, falso, monkeypatch):
     r = cliente.post(RUTA, json={"regla": REGLA}, headers=ANA)
 
     assert r.status_code == 503
-    assert r.json() == {"detail": "El servicio externo no respondió; lo demás sigue funcionando."}
+    assert r.json() == {
+        "codigo": "ia_no_responde",
+        "mensaje": "El servicio externo no respondió; lo demás sigue funcionando.",
+    }
 
 
 def test_sobre_el_presupuesto_se_mandan_archivos_en_orden_de_ruta(cliente, falso, monkeypatch, caplog):
@@ -387,7 +396,7 @@ def test_si_no_cabe_ninguno_422_sin_llamar_ni_gastar_cuota(cliente, falso, monke
     r = cliente.post(RUTA, json={"regla": REGLA}, headers=ANA)
 
     assert r.status_code == 422
-    assert r.json() == {"detail": MENSAJE_DEMASIADO_GRANDES}
+    assert r.json() == {"codigo": "entrada_invalida", "mensaje": MENSAJE_DEMASIADO_GRANDES}
     assert proveedor.calls == 0
     assert falso.consultas == []
 
@@ -402,7 +411,7 @@ def test_proyecto_sin_analizables_422_sin_llamar_ni_gastar_cuota(cliente, falso,
     r = cliente.post(RUTA, json={"regla": REGLA}, headers=ANA)
 
     assert r.status_code == 422
-    assert r.json() == {"detail": MENSAJE_SIN_ANALIZABLES}
+    assert r.json() == {"codigo": "entrada_invalida", "mensaje": MENSAJE_SIN_ANALIZABLES}
     assert proveedor.calls == 0
     assert falso.consultas == []
 

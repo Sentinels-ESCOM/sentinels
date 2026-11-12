@@ -103,7 +103,8 @@ def test_b_sin_aceptacion_403_y_cero_llamadas(cliente, falso, espia):
     r = cliente.post(ruta(), headers=ANA)
 
     assert r.status_code == 403
-    assert r.json()["detail"] == "Para usar la IA primero acepta el envío al proveedor."
+    assert r.json()["codigo"] == "sin_aceptacion"
+    assert r.json()["mensaje"] == "Para usar la IA primero acepta el envío al proveedor."
     assert espia.calls == 0
     assert len(falso.consultas) == 0
 
@@ -116,7 +117,8 @@ def test_c_sin_cuota_429_y_cero_llamadas(cliente, falso, espia, monkeypatch):
     r = cliente.post(ruta(), headers=ANA)
 
     assert r.status_code == 429
-    assert r.json()["detail"] == "Llegaste al límite de hoy; intenta mañana."
+    assert r.json()["codigo"] == "sin_cuota"
+    assert r.json()["mensaje"] == "Llegaste al límite de hoy; intenta mañana."
     assert espia.calls == 0
     assert len(falso.consultas) == 0
 
@@ -141,7 +143,8 @@ def test_e_hallazgo_inexistente_404_y_cero_llamadas(cliente, falso, espia):
     r = cliente.post(ruta(hid=HALLAZGO_INEXISTENTE), headers=ANA)
 
     assert r.status_code == 404
-    assert r.json()["detail"] == "No encontramos ese hallazgo."
+    assert r.json()["codigo"] == "no_encontrado"
+    assert r.json()["mensaje"] == "No encontramos ese hallazgo."
     assert espia.calls == 0
     assert len(falso.consultas) == 0
 
@@ -186,7 +189,8 @@ def test_g_proveedor_que_lanza_503_sin_su_texto_y_la_consulta_no_cuenta(cliente,
     r = cliente.post(ruta(), headers=ANA)
 
     assert r.status_code == 503
-    assert r.json()["detail"] == "El servicio externo no respondió; lo demás sigue funcionando."
+    assert r.json()["codigo"] == "ia_no_responde"
+    assert r.json()["mensaje"] == "El servicio externo no respondió; lo demás sigue funcionando."
     assert "sk-no-debe-salir" not in r.text
     assert "7f3a" not in r.text
     assert roto.calls == 1

@@ -53,7 +53,10 @@ def test_sin_aceptacion_retorna_403_y_cero_llamadas_al_proveedor(cliente, falso,
 
     r = cliente.post(ruta_explicacion(), headers=ANA)
     assert r.status_code == 403
-    assert r.json()["detail"] == "Para usar la IA primero acepta el envío al proveedor."
+    assert r.json() == {
+        "codigo": "sin_aceptacion",
+        "mensaje": "Para usar la IA primero acepta el envío al proveedor.",
+    }
     assert proveedor_espia.calls == 0
     assert len(falso.consultas) == 0
 
@@ -196,7 +199,10 @@ def test_sin_cuota_retorna_429_y_mensaje_oficial_sin_llamar_proveedor(
 
     r = cliente.post(ruta_explicacion(), headers=ANA)
     assert r.status_code == 429
-    assert r.json()["detail"] == "Llegaste al límite de hoy; intenta mañana."
+    assert r.json() == {
+        "codigo": "sin_cuota",
+        "mensaje": "Llegaste al límite de hoy; intenta mañana.",
+    }
     assert proveedor_espia.calls == 0
 
 
@@ -204,7 +210,10 @@ def test_proyecto_ajeno_o_inexistente_retorna_404(cliente, falso):
     """RN-05: El usuario Beto no puede consultar ni explicar hallazgos del proyecto de Ana."""
     r = cliente.post(ruta_explicacion(PROYECTO_ANA), headers=BETO)
     assert r.status_code == 404
-    assert r.json()["detail"] == "No encontramos ese proyecto."
+    assert r.json() == {
+        "codigo": "no_encontrado",
+        "mensaje": "No encontramos ese proyecto.",
+    }
 
     r_inexistente = cliente.post(ruta_explicacion(PROYECTO_INEXISTENTE), headers=ANA)
     assert r_inexistente.status_code == 404
@@ -228,7 +237,10 @@ def test_proveedor_caido_retorna_503_con_aviso_y_servicio_sigue_atendiendo(
     cuerpo = {"archivo": "app/ventas.py", "linea": 3, "regla": "ruff N802"}
     r = cliente.post(ruta_explicacion(), json=cuerpo, headers=ANA)
     assert r.status_code == 503
-    assert r.json()["detail"] == "El servicio externo no respondió; lo demás sigue funcionando."
+    assert r.json() == {
+        "codigo": "ia_no_responde",
+        "mensaje": "El servicio externo no respondió; lo demás sigue funcionando.",
+    }
     assert len(falso.consultas) == 1
     # S033-P2: el servicio atrapa la caída y devuelve «sin_respuesta»; la ruta la cierra con el
     # prefijo «error:» para que no cuente contra la cuota (antes cerraba como «sin_respuesta»).
@@ -262,7 +274,8 @@ def test_proveedor_caido_o_lento_con_cuota_1_no_gasta_la_consulta(cliente, falso
     segunda = cliente.post(ruta_explicacion(), json=cuerpo, headers=ANA)
 
     assert (primera.status_code, segunda.status_code) == (503, 503)
-    assert segunda.json()["detail"] == "El servicio externo no respondió; lo demás sigue funcionando."
+    assert segunda.json()["codigo"] in ("ia_no_responde", "tiempo_agotado")
+    assert segunda.json()["mensaje"] == "El servicio externo no respondió; lo demás sigue funcionando."
     assert roto.calls == 2
     assert [c.resultado for c in falso.consultas] == ["error: sin_respuesta"] * 2
 
@@ -370,7 +383,10 @@ def test_hallazgo_inexistente_sin_cuerpo_da_404_y_cero_consultas(cliente, falso,
     monkeypatch.setattr("app.rutas.explicacion.provider_from_environment", lambda: espia)
     r = cliente.post(ruta_explicacion(hid="no-existe"), headers=ANA)
     assert r.status_code == 404
-    assert r.json()["detail"] == "No encontramos ese hallazgo."
+    assert r.json() == {
+        "codigo": "no_encontrado",
+        "mensaje": "No encontramos ese hallazgo.",
+    }
     assert espia.calls == 0
     assert len(falso.consultas) == 0
 

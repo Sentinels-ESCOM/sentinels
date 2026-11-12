@@ -240,7 +240,8 @@ def test_contexto_con_el_detector_roto_no_consulta_ni_gasta_cuota(
     r = cliente.post(f"/proyectos/{PROYECTO}/contexto/procesar", headers=ANA)
     assert r.status_code == 503
     assert r.json() == {
-        "detail": "No se pudo revisar el contexto en busca de secretos; no se envió nada al modelo."
+        "codigo": "error_interno",
+        "mensaje": "No se pudo revisar el contexto en busca de secretos; no se envió nada al modelo.",
     }
     assert proveedor.calls == 0
     assert falso.consultas == []
