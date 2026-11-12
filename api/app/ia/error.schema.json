@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Error",
+  "description": "Cuerpo único de error de la API de Sentinels con código de la lista cerrada y mensaje legible en español (SP8-A13, contrato v0.8).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "codigo",
+    "mensaje"
+  ],
+  "properties": {
+    "codigo": {
+      "type": "string",
+      "enum": [
+        "sin_sesion",
+        "sin_permiso",
+        "no_encontrado",
+        "entrada_invalida",
+        "sin_aceptacion",
+        "sin_cuota",
+        "ia_intentos_agotados",
+        "ia_no_responde",
+        "entorno_no_disponible",
+        "tiempo_agotado",
+        "error_interno"
+      ],
+      "description": "Código cerrado que identifica la causa del error para que la web elija el texto y botón correspondiente."
+    },
+    "mensaje": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Mensaje en español apto para el usuario como respaldo; nunca expone texto crudo del proveedor de IA ni de Docker."
+    }
+  }
+}

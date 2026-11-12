@@ -44,6 +44,34 @@ def _crear_validador(ruta: Path) -> Draft202012Validator:
 _VALIDADOR_ALTERNATIVAS = _crear_validador(RUTA_ESQUEMA_ALTERNATIVAS)
 
 
+def motivos_reglas_recomendacion(datos: dict[str, Any]) -> list[str]:
+    """Reglas de negocio para la alternativa recomendada (RF-24, RF-35, ADR-0011)."""
+    motivos: list[str] = []
+    alternativas = datos.get("alternativas")
+    if not isinstance(alternativas, list):
+        return motivos
+
+    recomendadas = [alt for alt in alternativas if isinstance(alt, dict) and alt.get("recomendada") is True]
+    if len(recomendadas) > 1:
+        motivos.append("No puede existir más de una alternativa marcada como recomendada (RF-35).")
+
+    for alt in alternativas:
+        if isinstance(alt, dict) and alt.get("recomendada") is True:
+            veredicto = alt.get("veredicto")
+            cumple = veredicto.get("cumple") if isinstance(veredicto, dict) else False
+            validacion = alt.get("validacion")
+            estado = validacion.get("estado") if isinstance(validacion, dict) else None
+
+            if not cumple or estado != "conserva":
+                alt_id = alt.get("id", "desconocida")
+                motivos.append(
+                    f"La alternativa '{alt_id}' está marcada como recomendada pero no cumple las revisiones "
+                    f"(cumple={cumple}) o no conserva el comportamiento (estado='{estado}'). "
+                    f"Solo se recomienda si cumple y conserva (RF-24, RF-35)."
+                )
+    return motivos
+
+
 def motivos_rechazo_alternativas(datos: Any) -> list[str]:
     """Lista de motivos por los que las alternativas no cumplen el esquema o reglas de negocio; vacía si cumple."""
     if not isinstance(datos, dict):
@@ -57,32 +85,7 @@ def motivos_rechazo_alternativas(datos: Any) -> list[str]:
         f"{'.'.join(str(p) for p in e.absolute_path) or 'alternativas'}: {e.message}"
         for e in errores
     ]
-
-    # Reglas de negocio (RF-35 / SP7-A14.2 / LEEME § Contrato de la API)
-    alternativas = datos.get("alternativas")
-    if isinstance(alternativas, list):
-        recomendadas = [alt for alt in alternativas if isinstance(alt, dict) and alt.get("recomendada") is True]
-
-        # Máximo una recomendada
-        if len(recomendadas) > 1:
-            motivos.append("No puede existir más de una alternativa marcada como recomendada (RF-35).")
-
-        # Cada recomendada debe cumplir veredicto y validación == 'conserva'
-        for alt in alternativas:
-            if isinstance(alt, dict) and alt.get("recomendada") is True:
-                veredicto = alt.get("veredicto")
-                cumple = veredicto.get("cumple") if isinstance(veredicto, dict) else False
-                validacion = alt.get("validacion")
-                estado = validacion.get("estado") if isinstance(validacion, dict) else None
-
-                if not cumple or estado != "conserva":
-                    alt_id = alt.get("id", "desconocida")
-                    motivos.append(
-                        f"La alternativa '{alt_id}' está marcada como recomendada pero no cumple las revisiones "
-                        f"(cumple={cumple}) o no conserva el comportamiento (estado='{estado}'). "
-                        f"Solo se recomienda si cumple y conserva (RF-24, RF-35)."
-                    )
-
+    motivos.extend(motivos_reglas_recomendacion(datos))
     return motivos
 
 
