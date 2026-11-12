@@ -54,3 +54,19 @@ python herramientas/sp08/medir_recomendaciones.py --ensayo --salida-json <ruta f
 ```
 api/.venv/Scripts/python.exe -m pytest herramientas/sp08 -q
 ```
+
+---
+
+## `medir_pruebas.py` · SP8-A05.1 a A05.4
+
+Mide el generador de pruebas unitarias (`GeneradorPruebasService`, RF-22) y el validador en el
+entorno aislado (`ValidadorAlternativaService`, RF-23) sobre las 10 funciones del conjunto de
+validación `SP7-A23` (`api/tests/corpus/validacion/`), corriendo dentro del contenedor Docker sin
+red (`sentinels-pytest`), y compara contra las pruebas escritas a mano de Mariana (`test_original.py`).
+
+### Uso (desde la raíz del repo, con Docker encendido)
+
+```
+api/.venv/Scripts/python.exe herramientas/sp08/medir_pruebas.py --proveedor claude --modelo claude-haiku-5-5 --salida-json <ruta>.json --salida-md docs/insumos/sprint-08/santiago-pruebas-s8.md
+api/.venv/Scripts/python.exe herramientas/sp08/medir_pruebas.py --ensayo --salida-json <ruta>.json --salida-md <ruta>.md
+```
