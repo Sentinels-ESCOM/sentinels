@@ -1,3 +1,18 @@
+# SP8-A09 · Validación local con Docker (SP8-A09.1)
+
+**Autor:** Sergio Vera · **Rama:** feat/nucleo/entorno-servidor
+
+## Qué hace el script
+
+herramientas/validar-local.sh corre, para cada función del conjunto de validación de Mariana (api/tests/corpus/validacion/), la corrección correcta y la saboteada dentro del contenedor de pruebas, sin red y con límites de CPU, memoria y tiempo. Aplica cada parche sobre una copia temporal, así que el corpus no se modifica.
+
+## Estado (SP8-A09.1)
+
+- Hecho: script y salida real en la computadora de Sergio.
+- Pendiente: corrida en otra computadora. No se hizo; se pide el jueves con el voto del equipo.
+
+## Salida (corrida de Sergio)
+
 ```
 f01_sql_fstring correcta: conserva  nombres_fallidos=[]
 f01_sql_fstring saboteada: rompe 1  nombres_fallidos=['app/test_original.py::test_rol_autor_ordenado']
@@ -18,3 +33,5 @@ f08_comparacion_boolean saboteada: rompe 2  nombres_fallidos=['app/test_original
 f09_token_hardcodeado: sin pruebas (A06 las genera); se omite
 f10_ruta_sin_validar: sin pruebas (A06 las genera); se omite
 ```
+
+## Salida (otra computadora): PENDIENTE, no ejecutada
