@@ -40,7 +40,7 @@ import { GraficaTendencia } from "@/components/sentinels/grafica-tendencia";
 import { Procedencia } from "@/components/sentinels/procedencia";
 import { MenuTema } from "@/components/sentinels/selector-tema";
 import { TiraConteo } from "@/components/sentinels/tira-conteo";
-import { DemoAceptacionIa, DemoBorrarProyecto, DemoToasts } from "./demos";
+import { DemoAceptacionIa, DemoBorrarProyecto, DemoEstadosSp8, DemoToasts } from "./demos";
 
 export const metadata: Metadata = {
   title: "Muestrario · Sentinels",
@@ -753,6 +753,13 @@ export default function DisenoPage() {
               </div>
             </PaginaApp>
           </Panel>
+        </Seccion>
+
+        <Seccion
+          titulo="Estados SP8"
+          nota="Progreso, conexión y errores del diseño de SP8. Cada muestra tiene un ancla para facilitar las capturas."
+        >
+          <DemoEstadosSp8 />
         </Seccion>
       </main>
     </div>
