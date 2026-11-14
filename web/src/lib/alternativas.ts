@@ -1,5 +1,6 @@
 import { apiJson, ErrorApi } from "@/lib/api";
 import { ESTADOS_DISEÑO } from "@/lib/reglas-probar";
+import { resolverEstadoError, type EstadoErrorResuelto } from "@/lib/estado-api";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 
 export type CriterioAlternativa = {
@@ -62,6 +63,7 @@ export type ResultadoAlternativas =
       codigo: string;
       titulo: string;
       texto: string;
+      estadoError: EstadoErrorResuelto;
       boton?: string;
     };
 
@@ -225,6 +227,7 @@ export function resultadoErrorAlternativas(error: unknown): Extract<ResultadoAlt
         codigo: ESTADOS_DISEÑO["403"].codigo,
         titulo: ESTADOS_DISEÑO["403"].titulo,
         texto: textoError(error, ESTADOS_DISEÑO["403"].texto),
+        estadoError: resolverEstadoError(error, { codigo403: "sin_aceptacion" }),
         boton: ESTADOS_DISEÑO["403"].boton,
       };
     }
@@ -236,6 +239,7 @@ export function resultadoErrorAlternativas(error: unknown): Extract<ResultadoAlt
         codigo: ESTADOS_DISEÑO["429"].codigo,
         titulo: ESTADOS_DISEÑO["429"].titulo,
         texto: textoError(error, ESTADOS_DISEÑO["429"].texto),
+        estadoError: resolverEstadoError(error, { codigo403: "sin_aceptacion" }),
       };
     }
     if (error.status === 503) {
@@ -246,6 +250,7 @@ export function resultadoErrorAlternativas(error: unknown): Extract<ResultadoAlt
         codigo: ESTADOS_DISEÑO["503"].codigo,
         titulo: ESTADOS_DISEÑO["503"].titulo,
         texto: textoError(error, ESTADOS_DISEÑO["503"].texto),
+        estadoError: resolverEstadoError(error, { codigo403: "sin_aceptacion" }),
         boton: ESTADOS_DISEÑO["503"].boton,
       };
     }
@@ -257,6 +262,7 @@ export function resultadoErrorAlternativas(error: unknown): Extract<ResultadoAlt
         codigo: ESTADOS_DISEÑO.red.codigo,
         titulo: ESTADOS_DISEÑO.red.titulo,
         texto: ESTADOS_DISEÑO.red.texto,
+        estadoError: resolverEstadoError(error, { codigo403: "sin_aceptacion" }),
         boton: ESTADOS_DISEÑO.red.boton,
       };
     }
@@ -267,6 +273,7 @@ export function resultadoErrorAlternativas(error: unknown): Extract<ResultadoAlt
       codigo: String(error.status),
       titulo: "Error al proponer alternativas",
       texto: error.message,
+      estadoError: resolverEstadoError(error, { codigo403: "sin_aceptacion" }),
     };
   }
 
@@ -277,6 +284,7 @@ export function resultadoErrorAlternativas(error: unknown): Extract<ResultadoAlt
     codigo: ESTADOS_DISEÑO.red.codigo,
     titulo: ESTADOS_DISEÑO.red.titulo,
     texto: error instanceof Error ? error.message : ESTADOS_DISEÑO.red.texto,
+    estadoError: resolverEstadoError(error, { codigo403: "sin_aceptacion" }),
     boton: ESTADOS_DISEÑO.red.boton,
   };
 }
@@ -308,6 +316,11 @@ export async function solicitarAlternativas(
         codigo: "respuesta",
         titulo: "Respuesta no válida",
         texto: "La API devolvió una respuesta de alternativas no válida.",
+        estadoError: resolverEstadoError({
+          status: null,
+          codigo: "error_interno",
+          mensaje: "La API devolvió una respuesta de alternativas no válida.",
+        }),
       };
     }
     return { ok: true, alternativas };
