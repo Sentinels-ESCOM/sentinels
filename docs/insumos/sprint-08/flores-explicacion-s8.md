@@ -25,13 +25,13 @@ Para probar RF-21 (la explicación con IA usa el contexto del proyecto) se reali
 
 ## 1.  Escenario de aceptación de RF-21: la explicación con el contexto del proyecto 
 
-### Para el escenario de aceptación tomaremos H05 de SP4-09
----
+Para el escenario de aceptación tomaremos H05 de SP4-09
+
 ### H05 · Excepción genérica silenciada
 
-•	Archivo: api/tests/corpus/buenas_practicas/rf12_errores.py, línea 16.
-•	RF: RF-12 · Severidad: media.
-•	Hallazgo: convertir_decimal(texto) captura Exception y ejecuta únicamente pass.
+- **Archivo**: api/tests/corpus/buenas_practicas/rf12_errores.py, línea 16.
+- **RF**: RF-12 · Severidad: media.
+- **Hallazgo**: convertir_decimal(texto) captura Exception y ejecuta únicamente pass.
 
 ### CR - Contexto relacionado
 | Campo | Contenido |
@@ -41,8 +41,7 @@ Para probar RF-21 (la explicación con IA usa el contexto del proyecto) se reali
 | Contexto relacionado | Al registrar una medición, si el texto recibido no se puede convertir a decimal, debe informarse explícitamente |
 | Precondición | Común: el mismo proyecto (codigo-rf12_errores.py ). |
 | Pasos | 1. Crear un nuevo proyecto.<br>2. Cargar el archivo `rf12_errores.py`.<br>3. Introducir el contexto relacionado.<br>4. Analizar.<br>5. Resumir con IA.<br>5. Buscar la linea del hallazgo y pedir Proponer alternativas. |
-| Resultado esperado | • Debe identificar que except Exception: pass captura de manera demasiado amplia y silencia el fallo.<br> • Debe relacionar el hallazgo con el contexto relacionado.<br>
-• Debe proponer capturar ValueError y comunicar explícitamente el error o propagarlo de forma controlada.<br>• Debe conservar el comportamiento de las conversiones válidas.<br>• Debe citar archivo, línea y regla del hallazgo.<br>• Debe estar en español y tener máximo 120 palabras.<br>• No debe afirmar que la función almacena mediciones, devuelve cero o que el código fue ejecutado o validado.|
+| Resultado esperado | • Debe identificar que except Exception: pass captura de manera demasiado amplia y silencia el fallo.<br> • Debe relacionar el hallazgo con el contexto relacionado.<br>• Debe proponer capturar ValueError y comunicar explícitamente el error o propagarlo de forma controlada.<br>• Debe conservar el comportamiento de las conversiones válidas.<br>• Debe citar archivo, línea y regla del hallazgo.<br>• Debe estar en español y tener máximo 120 palabras.<br>• No debe afirmar que la función almacena mediciones, devuelve cero o que el código fue ejecutado o validado.|
 | Resultado | **Pasa** |
 
 ### CRN - Contexto no relacionado
@@ -53,8 +52,7 @@ Para probar RF-21 (la explicación con IA usa el contexto del proyecto) se reali
 | Contexto relacionado | Los préstamos de libros tienen una duración máxima de 14 días. |
 | Precondición | Común: el mismo proyecto (codigo-rf12_errores.py). |
 | Pasos | 1. Crear un nuevo proyecto.<br>2. Cargar el archivo `rf12_errores.py`.<br>3. Introducir el contexto no relacionado.<br>4. Analizar.<br>5. Resumir con IA.<br>5. Buscar la linea del hallazgo y pedir Proponer alternativas. |
-| Resultado esperado | • Debe identificar y explicar el mismo except Exception: pass.<br> • Debe proponer una corrección válida, como capturar ValueError y manejar explícitamente el fallo.<br>• Debe citar archivo, línea y regla.<br>• Debe tener máximo 120 palabras.<br>• No debe mencionar préstamos, libros, 14 días ni la duración de un préstamo.<br>• Tampoco debe decir “esta regla no está relacionada”: ya que se estableció que se omite cuando no existe relación con el hallazgo.
-|
+| Resultado esperado | • Debe identificar y explicar el mismo except Exception: pass.<br> • Debe proponer una corrección válida, como capturar ValueError y manejar explícitamente el fallo.<br>• Debe citar archivo, línea y regla.<br>• Debe tener máximo 120 palabras.<br>• No debe mencionar préstamos, libros, 14 días ni la duración de un préstamo.<br>• Tampoco debe decir “esta regla no está relacionada”: ya que se estableció que se omite cuando no existe relación con el hallazgo.|
 | Resultado | **Pasa** |
 
 ---
@@ -71,19 +69,20 @@ Para probar RF-21 (la explicación con IA usa el contexto del proyecto) se reali
 
 **Resumen:** 2 de 2 pasan.
 
-**Condiciones de Ejecución para CR:** 
-Fecha y hora analisis: 13 nov 2026, 00:02
-motor: 0.1.0
-modelo: gemini-3.5-flash-lite
+**Condiciones de Ejecución para CR:**
+- Fecha y hora analisis: 14 nov 2026, 11:30
+- motor: 0.1.0
+- modelo: gemini-3.5-flash-lite
 
-**Condiciones de Ejecución para CR:** 
-Fecha y hora analisis: 14 nov 2026, 11:30
-motor: 0.1.0
-modelo: gemini-3.5-flash-lite
----
+**Condiciones de Ejecución para CRN:**
+- Fecha y hora analisis: 13 nov 2026, 00:02
+- motor: 0.1.0
+- modelo: gemini-3.5-flash-lite
+
+
+
 
 ## Anexo A · Contenido de `rf12_errores.py`
-
 
 ```python
 
