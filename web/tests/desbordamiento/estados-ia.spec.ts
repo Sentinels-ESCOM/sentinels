@@ -1,131 +1,19 @@
-import http from "node:http";
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { TEXTO_DESPERTANDO } from "../../src/lib/servidor-dormido";
+import {
+  ANALISIS_ESTADOS as analisis,
+  API_ORIGIN,
+  HALLAZGO_ID,
+  iniciarSesion,
+  interceptarApi,
+  PROYECTO_ID,
+  RESPUESTA_INICIO_ESTADOS as respuestaInicio,
+} from "./playwright-helpers";
+import { crearServidorSupabase } from "./mock-servers";
 
-const API_ORIGIN = "http://localhost:8000";
-const PROYECTO_ID = "mock-proj-1234";
-const ANALISIS_ID = "aid-estados-ia";
-const HALLAZGO_ID = "hallazgo-estados-ia";
 const TEXTO_503 =
   "Algo falló de nuestro lado, no del tuyo. Inténtalo de nuevo; si sigue pasando, avísale al equipo.";
-
-const hallazgo = {
-  id: HALLAZGO_ID,
-  archivo: "src/ejemplo.py",
-  linea: 12,
-  regla: "ruff E501",
-  rf: "RF-09",
-  severidad: "media",
-  mensaje: "La entrada debe normalizarse antes de usarla.",
-  instrumento: { nombre: "ruff", version: "0.15.1" },
-  estado: "detectado por regla",
-  version_motor: "0.1.0",
-};
-
-const analisis = {
-  analisis_id: ANALISIS_ID,
-  total: 1,
-  por_severidad: { critica: 0, alta: 0, media: 1, baja: 0 },
-  por_regla: { "ruff E501": 1 },
-  reglas_evaluadas: ["ruff E501"],
-  version_motor: "0.1.0",
-  creado_en: "2026-11-14T20:00:00.000Z",
-  hallazgos: [hallazgo],
-};
-
-const respuestaInicio = {
-  total_proyectos: 0,
-  ultimo_analisis_en: null,
-  hallazgos: { crítica: 0, alta: 0, media: 0, baja: 0 },
-  proyectos: [],
-  actividad: [],
-};
-
-let serverSupabase: http.Server;
-
-function escuchar(server: http.Server, port: number): Promise<void> {
-  return new Promise((resolve) => server.listen(port, resolve));
-}
-
-function cerrar(server: http.Server): Promise<void> {
-  return new Promise((resolve, reject) => {
-    server.close((error) => (error ? reject(error) : resolve()));
-  });
-}
-
-function cookieDeSesion(): string {
-  const sesion = {
-    access_token: "token-falso-de-prueba-sin-secreto",
-    refresh_token: "r",
-    token_type: "bearer",
-    expires_in: 3600,
-    expires_at: Math.floor(Date.now() / 1000) + 3600,
-    user: {
-      id: "usr-mock-1234",
-      aud: "authenticated",
-      role: "authenticated",
-      email: "prueba@sentinels.test",
-    },
-  };
-  return `base64-${Buffer.from(JSON.stringify(sesion)).toString("base64url")}`;
-}
-
-async function iniciarSesion(page: Page): Promise<void> {
-  await page.context().addCookies([
-    {
-      name: "sb-localhost-auth-token",
-      value: cookieDeSesion(),
-      domain: "localhost",
-      path: "/",
-    },
-  ]);
-}
-
-async function interceptarApi(
-  page: Page,
-  manejarIa: (route: Route, pathname: string) => Promise<void>,
-): Promise<void> {
-  await page.route(`${API_ORIGIN}/**`, async (route) => {
-    const url = new URL(route.request().url());
-    const { pathname } = url;
-
-    if (pathname === "/inicio") {
-      await route.fulfill({ status: 200, json: respuestaInicio });
-      return;
-    }
-    if (pathname === "/cuota") {
-      await route.fulfill({
-        status: 200,
-        json: { usadas: 0, limite: 20, restantes: 20 },
-      });
-      return;
-    }
-    if (pathname === "/health") {
-      await route.fulfill({ status: 200, json: { estado: "disponible" } });
-      return;
-    }
-    if (pathname === "/proyectos") {
-      await route.fulfill({
-        status: 200,
-        json: [{ id: PROYECTO_ID, nombre: "Proyecto de prueba" }],
-      });
-      return;
-    }
-    if (pathname === `/proyectos/${PROYECTO_ID}/analisis/ultimo`) {
-      await route.fulfill({ status: 200, json: analisis });
-      return;
-    }
-    if (
-      pathname.startsWith(`/proyectos/${PROYECTO_ID}/hallazgos/`) ||
-      pathname === `/proyectos/${PROYECTO_ID}/analisis/${ANALISIS_ID}/resumen`
-    ) {
-      await manejarIa(route, pathname);
-      return;
-    }
-
-    await route.fulfill({ status: 200, json: {} });
-  });
-}
+const ANALISIS_ID = analisis.analisis_id;
 
 async function abrirAnalisis(page: Page): Promise<void> {
   await iniciarSesion(page);
@@ -136,36 +24,16 @@ async function abrirAnalisis(page: Page): Promise<void> {
   await expect(page.getByText("Detalle del hallazgo", { exact: true })).toBeVisible();
 }
 
+const serverSupabase = crearServidorSupabase();
+
 test.beforeAll(async () => {
-  serverSupabase = http.createServer((request, response) => {
-    response.setHeader("Access-Control-Allow-Origin", "*");
-    response.setHeader("Access-Control-Allow-Headers", "*");
-    response.setHeader("Access-Control-Allow-Methods", "*");
-    response.setHeader("Content-Type", "application/json");
-
-    if (request.url?.includes("/auth/v1/user") || request.url?.includes("/auth/v1/token")) {
-      response.writeHead(200);
-      response.end(
-        JSON.stringify({
-          id: "usr-mock-1234",
-          aud: "authenticated",
-          role: "authenticated",
-          email: "prueba@sentinels.test",
-          user_metadata: { name: "Usuario de Prueba" },
-          created_at: new Date().toISOString(),
-        }),
-      );
-      return;
-    }
-
-    response.writeHead(200);
-    response.end("{}");
-  });
-  await escuchar(serverSupabase, 54321);
+  await new Promise<void>((resolve) => serverSupabase.listen(54321, resolve));
 });
 
 test.afterAll(async () => {
-  await cerrar(serverSupabase);
+  await new Promise<void>((resolve, reject) => {
+    serverSupabase.close((error) => (error ? reject(error) : resolve()));
+  });
 });
 
 test.describe("Servidor dormido (SP8-A16.2)", () => {
