@@ -3,6 +3,26 @@ import { test, expect } from "@playwright/test";
 import { tresAlternativasLargas } from "../../src/lib/__fixtures__/alternativas";
 import { crearMocksLocales } from "./mock-servers";
 
+// SP8-A15: las alternativas largas traen también `tiempos` (contrato v0.8) con cifras grandes y un
+// motivo largo, para que la tarjeta y la columna «Tiempo» entren en la prueba de desbordamiento.
+const TIEMPOS_LARGOS = [
+  { estado: "medido", original_ms: 123456.7, optimizada_ms: 98765.4, mejora_pct: 20, corridas: 15, motivo: null },
+  { estado: "medido", original_ms: 98765.4, optimizada_ms: 123456.7, mejora_pct: -25, corridas: 15, motivo: null },
+  {
+    estado: "no medido",
+    original_ms: null,
+    optimizada_ms: null,
+    mejora_pct: null,
+    corridas: null,
+    motivo:
+      "El entorno aislado no está disponible en el servidor y por eso no se pudo correr la función original ni la optimizada con la misma entrada fija.",
+  },
+];
+const ALTERNATIVAS_LARGAS_CON_TIEMPOS = {
+  ...tresAlternativasLargas,
+  alternativas: tresAlternativasLargas.alternativas.map((alternativa, i) => ({ ...alternativa, tiempos: TIEMPOS_LARGOS[i] })),
+};
+
 const ANCHOS = [390, 768, 1366, 1600] as const;
 
 const RUTAS = [
@@ -146,7 +166,7 @@ test.describe("Prueba automática: ninguna pantalla se sale de la ventana (SP6-A
           await route.fulfill({
             status: 200,
             contentType: "application/json",
-            body: JSON.stringify(tresAlternativasLargas),
+            body: JSON.stringify(ALTERNATIVAS_LARGAS_CON_TIEMPOS),
           });
         },
       );
@@ -161,6 +181,7 @@ test.describe("Prueba automática: ninguna pantalla se sale de la ventana (SP6-A
       const dialogo = page.getByRole("dialog");
       await expect(dialogo.getByRole("heading", { name: "Correcciones propuestas" })).toBeVisible();
       await expect(dialogo.getByText("La IA propuso 3 alternativas")).toBeVisible();
+      await expect(dialogo.getByRole("region", { name: "Tiempos antes y después" }).first()).toBeVisible();
 
       const medidas = await page.evaluate(() => ({
         documento: {
