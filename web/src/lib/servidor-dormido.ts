@@ -9,7 +9,7 @@ export const ESPERA_AVISO_MS = 5_000;
 export const ESPERA_MAXIMA_MS = 90_000;
 
 export const TEXTO_DESPERTANDO =
-  "El servidor está despertando después de un rato sin uso. Puede tardar hasta un minuto; no cierres la página.";
+  "El servidor estaba en reposo y está despertando. Puede tardar hasta un minuto; no cierres la página.";
 export const MENSAJE_SIN_RESPUESTA =
   "El servidor no respondió en 90 segundos. Revisa tu conexión e inténtalo de nuevo.";
 
