@@ -1,5 +1,6 @@
 import { apiJson, ErrorApi } from "@/lib/api";
 import { ESTADOS_DISEÑO } from "@/lib/reglas-probar";
+import { parsearTiempos, type TiemposAlternativa } from "@/lib/tiempos";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 
 export type CriterioAlternativa = {
@@ -37,6 +38,8 @@ export type Alternativa = {
   validacion: ValidacionAlternativa;
   lineas_cambiadas: number;
   recomendada: boolean;
+  /** RF-20 (contrato v0.8): solo en alternativas de optimización; `null` si no aplica o no cumple el contrato. */
+  tiempos?: TiemposAlternativa | null;
 };
 
 export type PruebasAlternativas = {
@@ -163,7 +166,14 @@ function parsearAlternativa(valor: unknown): Alternativa | null {
     },
     lineas_cambiadas: valor.lineas_cambiadas,
     recomendada: valor.recomendada,
+    ...tiemposDe(valor.tiempos),
   };
+}
+
+// Sin tiempos válidos la clave no se agrega: una respuesta v0.7 queda igual que antes.
+function tiemposDe(valor: unknown): { tiempos?: TiemposAlternativa } {
+  const tiempos = parsearTiempos(valor);
+  return tiempos ? { tiempos } : {};
 }
 
 export function parsearAlternativas(valor: unknown): RespuestaAlternativas | null {
