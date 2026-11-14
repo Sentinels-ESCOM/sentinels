@@ -13,6 +13,7 @@ import {
   esperarTextoSinRecorte,
 } from "./playwright-helpers";
 import { TEXTO_ACEPTACION_POR_PROYECTO } from "../../src/lib/explicaciones";
+import { EVENTO_CUOTA_IA } from "../../src/lib/cuota-ia";
 import { TEXTO_DESPERTANDO } from "../../src/lib/servidor-dormido";
 
 const ANCHOS = [390, 768, 1366, 1600] as const;
@@ -483,5 +484,101 @@ const MOTIVO_ENTRADA_INVALIDA =
             });
           }
         }
+      }
+    });
+
+    test.describe("Galería de estados SP8 en /diseno", () => {
+      for (const ancho of [390, 1366] as const) {
+        test(`los mensajes largos caben a ${ancho}px`, async ({ page }) => {
+          await page.setViewportSize({ width: ancho, height: 900 });
+          await page.clock.install();
+          let llamadasApi = 0;
+          await page.route(`${API_ORIGIN}/**`, async (route) => {
+            llamadasApi += 1;
+            await route.abort();
+          });
+          await page.goto("/diseno", { waitUntil: "domcontentloaded" });
+          await page.evaluate((eventoCuota) => {
+            document.documentElement.dataset.cuotaNotificada = "false";
+            window.addEventListener(eventoCuota, () => {
+              document.documentElement.dataset.cuotaNotificada = "true";
+            });
+          }, EVENTO_CUOTA_IA);
+
+          const anclas = [
+            "estado-cargando",
+            "estado-procesando-subiendo",
+            "estado-procesando-revisando",
+            "estado-procesando-analizando",
+            "estado-procesando-listo",
+            "estado-consultando-ia",
+            "estado-intentando-conectar",
+            "estado-sin-respuesta",
+            "estado-servidor-despertando",
+            "estado-entorno-no-disponible",
+            ...ESTADOS_DE_ERROR.filter(({ codigo }) => codigo !== "sin_respuesta").map(
+              ({ codigo }) => `estado-${codigo}`,
+            ),
+          ];
+          for (const ancla of anclas) {
+            await expect(page.locator(`#${ancla}`)).toHaveCount(1);
+          }
+
+          const textos = [
+            [
+              "#estado-sin_aceptacion",
+              "Para usar la IA en este proyecto, primero revisa qué se envía al proveedor y acéptalo. Sin eso, el tablero muestra solo lo que detectó el motor.",
+            ],
+            [
+              "#estado-sin_aceptacion",
+              TEXTO_ACEPTACION_POR_PROYECTO,
+            ],
+            [
+              "#estado-sin_cuota",
+              "Usaste las 20 consultas de IA de hoy. Mañana vuelves a tener 20. Lo que detectó el motor sigue disponible.",
+            ],
+            [
+              "#estado-error_interno",
+              "Algo falló de nuestro lado, no del tuyo. Inténtalo de nuevo; si sigue pasando, avísale al equipo.",
+            ],
+            [
+              "#estado-entorno_no_disponible",
+              "Las pruebas no se ejecutaron: el entorno aislado no está disponible. Lo que Sentinels revisó sin ejecutar sigue aquí.",
+            ],
+          ] as const;
+
+          for (const [ancla, texto] of textos) {
+            const estado = page.locator(ancla);
+            await expect(estado).toBeVisible();
+            await expect(estado.getByText(texto, { exact: true })).toBeVisible();
+            await esperarTextoSinRecorte(page, texto);
+          }
+
+          await page.clock.fastForward(5_000);
+          await expect(page.locator("#estado-servidor-despertando")).toContainText(TEXTO_DESPERTANDO);
+
+          const urlInicial = page.url();
+          await page
+            .locator("#estado-sin-respuesta")
+            .getByRole("button", { name: "Reintentar", exact: true })
+            .click();
+          await page
+            .locator("#estado-ia_no_responde")
+            .getByRole("button", { name: "Reintentar", exact: true })
+            .click();
+          await page
+            .locator("#estado-sin_aceptacion")
+            .getByRole("button", { name: "Revisar y aceptar", exact: true })
+            .click();
+          expect(page.url()).toBe(urlInicial);
+          expect(llamadasApi).toBe(0);
+          await expect(page.locator("html")).toHaveAttribute("data-cuota-notificada", "false");
+
+          const medidas = await medirDesbordamientoHorizontal(page);
+          expect(medidas.documento.scrollWidth).toBeLessThanOrEqual(
+            medidas.documento.clientWidth,
+          );
+          expect(medidas.cuerpo.scrollWidth).toBeLessThanOrEqual(medidas.cuerpo.clientWidth);
+        });
       }
     });

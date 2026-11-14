@@ -1,8 +1,20 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { CircleCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  EstadoCarga,
+  EstadoConsultandoIa,
+  EstadoEntornoAislado,
+  EstadoError,
+  EstadoIntentandoConectar,
+  EstadoProcesando,
+  EstadoServidorDespertando,
+} from "@/components/sentinels/indicadores-estado";
+import { Estado } from "@/components/sentinels/estado";
 import { Button } from "@/components/ui/button";
+import { resolverEstadoError, type CodigoEstadoApi, type EstadoErrorResuelto } from "@/lib/estado-api";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -107,6 +119,133 @@ export function DemoToasts() {
       <Button variant="secundario" size="sm" onClick={() => toast("Proyecto borrado")}>
         Mostrar «Proyecto borrado»
       </Button>
+    </div>
+  );
+}
+
+const CODIGOS_ESTADO: { codigo: CodigoEstadoApi; titulo: string; detail?: string }[] = [
+  { codigo: "sin_sesion", titulo: "Sin sesión" },
+  { codigo: "sin_permiso", titulo: "Sin permiso" },
+  { codigo: "no_encontrado", titulo: "No encontrado" },
+  { codigo: "entrada_invalida", titulo: "Entrada inválida", detail: "El archivo no es .py." },
+  { codigo: "sin_aceptacion", titulo: "Sin aceptación" },
+  { codigo: "sin_cuota", titulo: "Sin cuota" },
+  { codigo: "ia_no_responde", titulo: "La IA no respondió" },
+  { codigo: "entorno_no_disponible", titulo: "Entorno no disponible" },
+  { codigo: "tiempo_agotado", titulo: "Tiempo agotado" },
+  { codigo: "error_interno", titulo: "Error interno" },
+];
+
+const SERVICIO_SIN_ENTORNO = {
+  motor: "0.1.0",
+  ia: { proveedor: "gemini", modelo: "gemini-flash" },
+  entornoAislado: false,
+};
+
+function muestraError(codigo: CodigoEstadoApi): EstadoErrorResuelto {
+  const codigoCompleto =
+    CODIGOS_ESTADO.find((estado) => estado.codigo === codigo);
+  return resolverEstadoError({
+    codigo,
+    ...(codigoCompleto?.detail ? { detail: codigoCompleto.detail } : {}),
+  });
+}
+
+function MuestraEstado({
+  id,
+  titulo,
+  children,
+}: {
+  id: string;
+  titulo: string;
+  children: ReactNode;
+}) {
+  return (
+    <article id={id} className="min-w-0 scroll-mt-6 rounded-lg border border-borde bg-superficie p-4">
+      <h3 className="mb-3 text-h3 font-semibold text-texto">{titulo}</h3>
+      <div
+        className="min-w-0"
+        onClick={(event) => {
+          if (event.target instanceof Element && event.target.closest("a")) {
+            event.preventDefault();
+          }
+        }}
+      >
+        {children}
+      </div>
+    </article>
+  );
+}
+
+export function DemoEstadosSp8() {
+  return (
+    <div className="grid min-w-0 gap-4">
+      <p className="text-cuerpo text-texto-secundario">
+        Muestrario de diseño con datos de ejemplo; las acciones no llaman a la API ni navegan.
+      </p>
+
+      <div className="grid min-w-0 gap-4 md:grid-cols-2">
+        <MuestraEstado id="estado-cargando" titulo="Cargando">
+          <EstadoCarga />
+        </MuestraEstado>
+        <MuestraEstado id="estado-consultando-ia" titulo="Consultando a la IA">
+          <EstadoConsultandoIa />
+        </MuestraEstado>
+        {(
+          [
+            ["subiendo", "Subiendo"],
+            ["revisando", "Revisando el archivo"],
+            ["analizando", "Analizando N archivos"],
+            ["listo", "Listo"],
+          ] as const
+        ).map(([etapa, titulo]) => (
+          <MuestraEstado key={etapa} id={`estado-procesando-${etapa}`} titulo={`Procesando · ${titulo}`}>
+            {etapa === "analizando" ? (
+              <p className="mb-3">
+                <Estado estado="analizando" texto="Análisis en curso" />
+              </p>
+            ) : null}
+            <EstadoProcesando etapa={etapa} totalArchivos={12} />
+          </MuestraEstado>
+        ))}
+        <MuestraEstado id="estado-intentando-conectar" titulo="Intentando conectar">
+          <EstadoIntentandoConectar intento={2} totalIntentos={3} />
+        </MuestraEstado>
+        <MuestraEstado id="estado-sin-respuesta" titulo="No se conectó">
+          <EstadoError
+            error={resolverEstadoError({ codigo: "sin_respuesta" })}
+            onAccion={() => {}}
+          />
+        </MuestraEstado>
+        <MuestraEstado id="estado-servidor-despertando" titulo="Servidor despertando">
+          <EstadoServidorDespertando />
+        </MuestraEstado>
+        <MuestraEstado id="estado-entorno-no-disponible" titulo="Entorno aislado no disponible">
+          <EstadoEntornoAislado servicio={SERVICIO_SIN_ENTORNO} />
+        </MuestraEstado>
+      </div>
+
+      <div className="grid min-w-0 gap-4 md:grid-cols-2">
+        {CODIGOS_ESTADO.map(({ codigo, titulo }) => (
+          <MuestraEstado key={codigo} id={`estado-${codigo}`} titulo={titulo}>
+            <EstadoError
+              error={muestraError(codigo)}
+              onAccion={() => {}}
+            />
+            {codigo === "sin_aceptacion" ? (
+              <Button
+                type="button"
+                variant="secundario"
+                size="sm"
+                className="mt-2"
+                onClick={() => {}}
+              >
+                Revisar y aceptar
+              </Button>
+            ) : null}
+          </MuestraEstado>
+        ))}
+      </div>
     </div>
   );
 }
