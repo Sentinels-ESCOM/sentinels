@@ -90,7 +90,9 @@ describe("leerRespuesta", () => {
 
   it("un error lanza ErrorApi con el detail del servidor", async () => {
     const r = new Response(JSON.stringify({ detail: "Proyecto no encontrado." }), { status: 404 });
-    await expect(leerRespuesta(r)).rejects.toEqual(new ErrorApi("Proyecto no encontrado.", 404));
+    await expect(leerRespuesta(r)).rejects.toEqual(
+      new ErrorApi("Proyecto no encontrado.", 404, { detail: "Proyecto no encontrado." }),
+    );
   });
 
   it("un 422 con motivo lo muestra", async () => {
