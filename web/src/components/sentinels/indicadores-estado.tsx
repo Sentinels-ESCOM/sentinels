@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   AlertCircle,
   Check,
@@ -14,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BadgeIa } from "@/components/sentinels/badge-ia";
 import { LIMITE_CONSULTAS_DIA } from "@/lib/cuota-ia";
+import { enlaceParaResolver, TEXTO_ACEPTACION_POR_PROYECTO } from "@/lib/explicaciones";
 import type { EstadoServicio } from "@/lib/estado-servicio";
 import { TEXTO_DESPERTANDO } from "@/lib/servidor-dormido";
 import type { CodigoEstadoResuelto, EstadoErrorResuelto } from "@/lib/estado-api";
@@ -102,9 +104,11 @@ function textoPara(error: EstadoErrorResuelto): string {
 }
 
 function accionPara(error: EstadoErrorResuelto): string | undefined {
-  if (error.codigo === "sin_respuesta") return "Reintentar";
-  if (error.codigo in MENSAJES) return MENSAJES[error.codigo as keyof typeof MENSAJES].accion;
-  return undefined;
+  return error.codigo in MENSAJES
+    ? MENSAJES[error.codigo as keyof typeof MENSAJES].accion
+    : error.codigo === "sin_respuesta"
+      ? "Reintentar"
+      : undefined;
 }
 
 export function EstadoCarga() {
@@ -128,7 +132,12 @@ export function EstadoProcesando({
   totalArchivos: number;
 }) {
   const indiceActivo = { subiendo: 0, revisando: 1, analizando: 2, listo: 3 }[etapa];
-  const nombres = ["Subiendo", "Revisando el archivo", `Analizando ${totalArchivos} archivos`, "Listo"];
+  const nombres = [
+    "Subiendo",
+    "Revisando el archivo",
+    `Analizando ${totalArchivos} ${totalArchivos === 1 ? "archivo" : "archivos"}`,
+    "Listo",
+  ];
 
   return (
     <div className="grid gap-3" role="status" aria-live="polite">
@@ -218,13 +227,21 @@ export function EstadoServidorDespertando() {
 export function EstadoError({
   error,
   onAccion,
+  proyectoId,
+  volver,
 }: {
   error: EstadoErrorResuelto;
   onAccion?: () => void;
+  proyectoId?: string;
+  volver?: string;
 }) {
   const forma = formaPara(error.codigo);
   const mensaje = textoPara(error);
   const accion = accionPara(error);
+  const enlaceAceptacion =
+    error.codigo === "sin_aceptacion" && proyectoId
+      ? enlaceParaResolver(403, proyectoId, volver)
+      : null;
 
   return (
     <div className="grid justify-items-start gap-2">
@@ -246,7 +263,31 @@ export function EstadoError({
           <AlertCircle aria-hidden />
         )}
         <AlertDescription>
-          {error.codigo === "entrada_invalida" && error.mensajeRespaldo ? (
+          {error.codigo === "sin_aceptacion" ? (
+            <>
+              <p>{mensaje}</p>
+              <p>{TEXTO_ACEPTACION_POR_PROYECTO}</p>
+              {enlaceAceptacion ? (
+                <Button asChild variant="secundario" size="sm">
+                  <Link href={enlaceAceptacion.href}>Revisar y aceptar</Link>
+                </Button>
+              ) : null}
+            </>
+          ) : error.codigo === "sin_sesion" ? (
+            <>
+              <p>{mensaje}</p>
+              <Button asChild variant="secundario" size="sm">
+                <Link href="/entrar">{accion}</Link>
+              </Button>
+            </>
+          ) : error.codigo === "no_encontrado" ? (
+            <>
+              <p>{mensaje}</p>
+              <Button asChild variant="secundario" size="sm">
+                <Link href="/proyectos">{accion}</Link>
+              </Button>
+            </>
+          ) : error.codigo === "entrada_invalida" && error.mensajeRespaldo ? (
             <>
               <strong>Lo que enviaste no se puede analizar:</strong>
               <span>{error.mensajeRespaldo}</span>
@@ -256,7 +297,7 @@ export function EstadoError({
           )}
         </AlertDescription>
       </Alert>
-      {accion && onAccion ? (
+      {accion === "Reintentar" && onAccion ? (
         <Button type="button" variant="secundario" size="sm" onClick={onAccion}>
           {accion}
         </Button>

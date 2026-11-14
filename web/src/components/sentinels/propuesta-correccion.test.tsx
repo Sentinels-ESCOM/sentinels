@@ -236,14 +236,14 @@ describe("AlternativasDialog (SP7-A19.1)", () => {
   });
 
   it.each([
-    [403, "Falta aceptar el envío a la IA", "Para usar la IA en este proyecto, primero revisa qué se envía al proveedor y acéptalo. Sin eso, el tablero muestra solo lo que detectó el motor.", "Revisar y aceptar"],
-    [429, "Ya usaste tus consultas de hoy", "Usaste las 20 consultas de IA de hoy. Mañana vuelves a tener 20. Lo que detectó el motor sigue disponible.", undefined],
-    [503, "El servicio de IA no respondió", "El proveedor del modelo no contestó. Inténtalo de nuevo en unos minutos; lo que detectó el motor sigue disponible.", "Reintentar"],
-  ] as const)("muestra el estado HTTP %s dentro del diálogo", (status, titulo, texto, boton) => {
+    [403, "Para usar la IA en este proyecto, primero revisa qué se envía al proveedor y acéptalo. Sin eso, el tablero muestra solo lo que detectó el motor.", "La aceptación es por proyecto: la das una vez en este proyecto y en cada proyecto nuevo se vuelve a pedir.", "Revisar y aceptar"],
+    [429, "Usaste las 20 consultas de IA de hoy. Mañana vuelves a tener 20. Lo que detectó el motor sigue disponible.", undefined, undefined],
+    [503, "Algo falló de nuestro lado, no del tuyo. Inténtalo de nuevo; si sigue pasando, avísale al equipo.", undefined, "Reintentar"],
+  ] as const)("muestra el estado HTTP %s dentro del diálogo", (status, texto, textoAdicional, boton) => {
     const markup = renderError(new ErrorApi(`La API respondió con el estado ${status}.`, status));
 
-    expect(markup).toContain(titulo);
     expect(markup).toContain(texto);
+    if (textoAdicional) expect(markup).toContain(textoAdicional);
     if (boton) expect(markup).toContain(boton);
   });
 
@@ -251,7 +251,7 @@ describe("AlternativasDialog (SP7-A19.1)", () => {
     const markup = renderError(new Error("API apagada"));
 
     expect(markup).toContain("No se pudo conectar con la API");
-    expect(markup).toContain("API apagada");
+    expect(markup).not.toContain("API apagada");
     expect(markup).toContain("Reintentar");
     expect(markup).not.toContain("proveedor-simulado");
   });

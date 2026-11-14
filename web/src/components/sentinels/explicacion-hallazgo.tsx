@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -9,8 +9,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { BadgeIa } from "@/components/sentinels/badge-ia";
-import { ErrorIa } from "@/components/sentinels/error-ia";
+import { EstadoConsultandoIa, EstadoError } from "@/components/sentinels/indicadores-estado";
 import { SelectorModeloIa } from "@/components/sentinels/selector-modelo-ia";
+import { ejecutarConsultaUnaVez } from "@/lib/consulta-ia-segura";
 import { avisarConsultaIa, textoConsumoIa } from "@/lib/cuota-ia";
 import { solicitarExplicacion } from "@/lib/explicaciones";
 import { rutaHallazgo } from "@/lib/navegacion";
@@ -25,7 +26,7 @@ type EstadoPanel =
       modelo: string;
       version: string;
     }
-  | { tipo: "error"; mensaje: string; status: number | null };
+  | { tipo: "error"; estadoError: import("@/lib/estado-api").EstadoErrorResuelto };
 
 export function ExplicacionHallazgo({
   proyectoId,
@@ -35,16 +36,23 @@ export function ExplicacionHallazgo({
   hallazgo: Hallazgo;
 }) {
   const [estado, setEstado] = useState<EstadoPanel>({ tipo: "sin-pedir" });
+  const solicitudEnCurso = useRef(false);
 
   async function explicar() {
-    setEstado({ tipo: "cargando" });
-    const resultado = await solicitarExplicacion(proyectoId, hallazgo);
-    avisarConsultaIa();
-    if (resultado.ok) {
-      setEstado({ tipo: "con-explicacion", ...resultado.explicacion });
-    } else {
-      setEstado({ tipo: "error", mensaje: resultado.detail, status: resultado.status });
-    }
+    await ejecutarConsultaUnaVez(solicitudEnCurso, async () => {
+      setEstado({ tipo: "cargando" });
+      try {
+        const resultado = await solicitarExplicacion(proyectoId, hallazgo);
+        avisarConsultaIa();
+        if (resultado.ok) {
+          setEstado({ tipo: "con-explicacion", ...resultado.explicacion });
+        } else {
+          setEstado({ tipo: "error", estadoError: resultado.estadoError });
+        }
+      } finally {
+        setEstado((actual) => actual.tipo === "cargando" ? { tipo: "sin-pedir" } : actual);
+      }
+    });
   }
 
   return (
@@ -61,9 +69,10 @@ export function ExplicacionHallazgo({
           aria-busy={estado.tipo === "cargando"}
           onClick={explicar}
         >
-          {estado.tipo === "cargando" ? "Generando explicación…" : "Explicar con IA"}
+          {estado.tipo === "cargando" ? "Consultando a la IA…" : "Explicar con IA"}
         </Button>
         <p className="text-meta text-texto-secundario">{textoConsumoIa()}</p>
+        {estado.tipo === "cargando" ? <EstadoConsultandoIa /> : null}
         {estado.tipo === "con-explicacion" ? (
           <div className="grid gap-3" aria-live="polite">
             <div className="flex flex-wrap items-center gap-3">
@@ -76,11 +85,11 @@ export function ExplicacionHallazgo({
           </div>
         ) : null}
         {estado.tipo === "error" ? (
-          <ErrorIa
-            status={estado.status}
-            mensaje={estado.mensaje}
+          <EstadoError
+            error={estado.estadoError}
             proyectoId={proyectoId}
             volver={rutaHallazgo(proyectoId, hallazgo.id)}
+            onAccion={explicar}
           />
         ) : null}
       </CardContent>

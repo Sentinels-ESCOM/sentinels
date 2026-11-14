@@ -1,5 +1,6 @@
 import { apiFetch } from "@/lib/api";
 import { limpiarMojibake } from "@/lib/alternativas";
+import { resolverEstadoError, type EstadoErrorResuelto } from "@/lib/estado-api";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 
 export type ResultadoExplicacion =
@@ -15,6 +16,7 @@ export type ResultadoExplicacion =
       ok: false;
       status: number | null;
       detail: string;
+      estadoError: EstadoErrorResuelto;
     };
 
 const MENSAJE_ERROR_RED =
@@ -74,6 +76,10 @@ export async function solicitarExplicacion(
         ok: false,
         status: respuesta.status,
         detail: detailDeError(payload, respuesta.status),
+        estadoError: resolverEstadoError(
+          { status: respuesta.status, payload },
+          { codigo403: "sin_aceptacion" },
+        ),
       };
     }
 
@@ -82,6 +88,11 @@ export async function solicitarExplicacion(
         ok: false,
         status: respuesta.status,
         detail: "La API devolvió una respuesta no válida.",
+        estadoError: resolverEstadoError({
+          status: respuesta.status,
+          codigo: "error_interno",
+          mensaje: "La API devolvió una respuesta no válida.",
+        }),
       };
     }
 
@@ -93,6 +104,11 @@ export async function solicitarExplicacion(
         ok: false,
         status: respuesta.status,
         detail: advertencia ?? "La API no generó una explicación.",
+        estadoError: resolverEstadoError({
+          status: respuesta.status,
+          codigo: "error_interno",
+          mensaje: advertencia ?? "La API no generó una explicación.",
+        }),
       };
     }
 
@@ -105,6 +121,11 @@ export async function solicitarExplicacion(
         ok: false,
         status: respuesta.status,
         detail: "La API devolvió una respuesta no válida.",
+        estadoError: resolverEstadoError({
+          status: respuesta.status,
+          codigo: "error_interno",
+          mensaje: "La API devolvió una respuesta no válida.",
+        }),
       };
     }
 
@@ -118,7 +139,15 @@ export async function solicitarExplicacion(
     };
   } catch (error) {
     const mensajeRed = mensajeDeRed(error);
-    if (mensajeRed) return { ok: false, status: null, detail: mensajeRed };
+    if (mensajeRed) {
+      return {
+        ok: false,
+        status: null,
+        detail: mensajeRed,
+        estadoError: resolverEstadoError({ status: null, mensaje: mensajeRed }),
+      };
+    }
+    const estadoError = resolverEstadoError(error, { codigo403: "sin_aceptacion" });
     return {
       ok: false,
       status: null,
@@ -126,6 +155,7 @@ export async function solicitarExplicacion(
         error instanceof Error
           ? error.message
           : "No fue posible solicitar la explicación.",
+      estadoError,
     };
   }
 }

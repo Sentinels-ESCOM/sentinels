@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Hallazgo } from '@/lib/tipos-hallazgo';
 import { prioridadesExistentes, solicitarResumen, type ResumenDiagnostico } from '@/lib/resumen';
 import { BadgeIa } from '@/components/sentinels/badge-ia';
 import { BadgeSeveridad, type Severidad } from '@/components/sentinels/badge-severidad';
-import { ErrorIa } from '@/components/sentinels/error-ia';
+import { EstadoConsultandoIa, EstadoError } from '@/components/sentinels/indicadores-estado';
 import { avisarConsultaIa, textoConsumoIa } from '@/lib/cuota-ia';
+import { ejecutarConsultaUnaVez } from '@/lib/consulta-ia-segura';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 
@@ -37,20 +38,26 @@ export function ResumenDiagnostico({
   const [resumen, setResumen] = useState<ResumenDiagnostico | null>(null);
   const [visible, setVisible] = useState(false);
   const [cargando, setCargando] = useState(false);
-  const [error, setError] = useState<{ mensaje: string; status: number | null } | null>(null);
+  const [error, setError] = useState<import('@/lib/estado-api').EstadoErrorResuelto | null>(null);
+  const solicitudEnCurso = useRef(false);
 
   const pedirResumen = async () => {
-    setCargando(true);
-    setError(null);
-    const resultado = await solicitarResumen(proyectoId, analisisId);
-    avisarConsultaIa();
-    if (resultado.ok) {
-      setResumen(resultado.resumen);
-      setVisible(true);
-    } else {
-      setError({ mensaje: resultado.detail, status: resultado.status });
-    }
-    setCargando(false);
+    await ejecutarConsultaUnaVez(solicitudEnCurso, async () => {
+      setCargando(true);
+      setError(null);
+      try {
+        const resultado = await solicitarResumen(proyectoId, analisisId);
+        avisarConsultaIa();
+        if (resultado.ok) {
+          setResumen(resultado.resumen);
+          setVisible(true);
+        } else {
+          setError(resultado.estadoError);
+        }
+      } finally {
+        setCargando(false);
+      }
+    });
   };
 
   const manejarClicBoton = () => {
@@ -75,12 +82,13 @@ export function ResumenDiagnostico({
           {cargando ? 'Resumiendo…' : resumen ? 'Mostrar resumen' : 'Resumir con IA'}
         </Button>
         <p className="text-meta text-texto-secundario">{textoConsumoIa()}</p>
+        {cargando ? <EstadoConsultandoIa /> : null}
         {error ? (
-          <ErrorIa
-            status={error.status}
-            mensaje={error.mensaje}
+          <EstadoError
+            error={error}
             proyectoId={proyectoId}
             volver={`/proyectos/${encodeURIComponent(proyectoId)}/analisis`}
+            onAccion={pedirResumen}
           />
         ) : null}
       </div>
@@ -101,11 +109,21 @@ export function ResumenDiagnostico({
             Ocultar resumen
           </Button>
           <Button type="button" variant="secundario" size="sm" onClick={pedirResumen} disabled={cargando} aria-busy={cargando}>
-            {cargando ? 'Resumiendo…' : 'Analizar de nuevo'}
+            {cargando ? 'Consultando a la IA…' : 'Analizar de nuevo'}
           </Button>
           <p className="basis-full text-meta text-texto-secundario sm:text-right">{textoConsumoIa()}</p>
         </div>
       </div>
+
+      {cargando ? <EstadoConsultandoIa /> : null}
+      {error ? (
+        <EstadoError
+          error={error}
+          proyectoId={proyectoId}
+          volver={`/proyectos/${encodeURIComponent(proyectoId)}/analisis`}
+          onAccion={pedirResumen}
+        />
+      ) : null}
 
       <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-5">
@@ -166,4 +184,3 @@ export function ResumenDiagnostico({
     </Card>
   );
 }
-

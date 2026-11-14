@@ -1,5 +1,3 @@
-import { ErrorApi } from "@/lib/api";
-
 export type CodigoEstadoApi =
   | "sin_sesion"
   | "sin_permiso"
@@ -35,10 +33,14 @@ function mensajeDe(payload: unknown, fuente: unknown): string | null {
     if (mensaje) return mensaje;
   }
   if (esObjeto(fuente)) {
-    const mensaje = textoApi(fuente.mensaje) ?? textoApi(fuente.detail);
+    const mensaje = textoApi(fuente.mensaje) ?? textoApi(fuente.detail) ??
+      (esObjeto(fuente.payload) ? textoApi(fuente.payload.mensaje) ?? textoApi(fuente.payload.detail) : null);
     if (mensaje) return mensaje;
   }
-  return fuente instanceof Error ? textoApi(fuente.message) : null;
+  if (fuente instanceof Error && !fuente.message.startsWith("La API respondió con el estado ")) {
+    return textoApi(fuente.message);
+  }
+  return null;
 }
 
 function codigoExplicito(payload: unknown, fuente: unknown): string | null {
@@ -48,24 +50,30 @@ function codigoExplicito(payload: unknown, fuente: unknown): string | null {
   if (esObjeto(fuente) && typeof fuente.codigo === "string" && fuente.codigo.trim()) {
     return fuente.codigo.trim();
   }
+  if (esObjeto(fuente) && esObjeto(fuente.payload) &&
+    typeof fuente.payload.codigo === "string" && fuente.payload.codigo.trim()) {
+    return fuente.payload.codigo.trim();
+  }
   return null;
 }
 
 function statusHttp(fuente: unknown): number | null {
-  if (fuente instanceof ErrorApi) return fuente.status;
   if (esObjeto(fuente) && typeof fuente.status === "number") return fuente.status;
   return null;
 }
 
 function payloadDe(fuente: unknown): unknown {
-  return fuente instanceof ErrorApi ? fuente.payload : fuente;
+  return esObjeto(fuente) && "payload" in fuente ? fuente.payload : fuente;
 }
 
 /**
  * Normaliza los errores HTTP mientras develop aún usa el contrato anterior.
  * TODO provisional: eliminar las inferencias por HTTP cuando el contrato v0.8 esté integrado en develop.
  */
-export function resolverEstadoError(fuente: unknown): EstadoErrorResuelto {
+export function resolverEstadoError(
+  fuente: unknown,
+  opciones: { codigo403?: "sin_aceptacion" | "sin_permiso" } = {},
+): EstadoErrorResuelto {
   const payload = payloadDe(fuente);
   const mensajeRespaldo = mensajeDe(payload, fuente);
   const codigo = codigoExplicito(payload, fuente);
@@ -78,7 +86,7 @@ export function resolverEstadoError(fuente: unknown): EstadoErrorResuelto {
   if (status === 429) return { codigo: "sin_cuota", mensajeRespaldo };
   if (status === 503) return { codigo: "error_interno", mensajeRespaldo };
   if (status === 401) return { codigo: "sin_sesion", mensajeRespaldo };
-  if (status === 403) return { codigo: "sin_permiso", mensajeRespaldo };
+  if (status === 403) return { codigo: opciones.codigo403 ?? "sin_permiso", mensajeRespaldo };
   if (status === 404) return { codigo: "no_encontrado", mensajeRespaldo };
   if (status === 422) return { codigo: "entrada_invalida", mensajeRespaldo };
   if (status === 408 || status === 504) return { codigo: "tiempo_agotado", mensajeRespaldo };
