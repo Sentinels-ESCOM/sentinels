@@ -129,13 +129,16 @@ export function EstadoProcesando({
   totalArchivos,
 }: {
   etapa: "subiendo" | "revisando" | "analizando" | "listo";
-  totalArchivos: number;
+  /** null mientras no se sabe cuántos son (SP8-A18: el número sale de los archivos reales). */
+  totalArchivos: number | null;
 }) {
   const indiceActivo = { subiendo: 0, revisando: 1, analizando: 2, listo: 3 }[etapa];
   const nombres = [
     "Subiendo",
     "Revisando el archivo",
-    `Analizando ${totalArchivos} ${totalArchivos === 1 ? "archivo" : "archivos"}`,
+    totalArchivos === null
+      ? "Analizando los archivos"
+      : `Analizando ${totalArchivos} ${totalArchivos === 1 ? "archivo" : "archivos"}`,
     "Listo",
   ];
 

@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ChevronLeft, FileSearch } from 'lucide-react';
+import { ChevronLeft, FileSearch, LoaderCircle } from 'lucide-react';
 import { apiJson, ErrorApi } from '@/lib/api';
 import type { Hallazgo } from '@/lib/tipos-hallazgo';
 import { contarPorTipo, ETIQUETA_TIPO, nombreRf, type TipoProblema } from '@/lib/tipos-problema';
@@ -27,6 +27,7 @@ import {
 } from '@/lib/tablero';
 import { hallazgoDesdeHash } from '@/lib/navegacion';
 import { esperarServidor } from '@/lib/servidor-dormido';
+import { resolverEstadoError, type EstadoErrorResuelto } from '@/lib/estado-api';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -38,7 +39,11 @@ import { Empty } from '@/components/sentinels/empty';
 import { DetalleHallazgo } from '@/components/sentinels/detalle-hallazgo';
 import { ExplicacionHallazgo } from '@/components/sentinels/explicacion-hallazgo';
 import { ProyectoNoDisponible } from '@/components/sentinels/proyecto-no-disponible';
-import { EstadoServidorDespertando } from '@/components/sentinels/indicadores-estado';
+import {
+  EstadoError,
+  EstadoProcesando,
+  EstadoServidorDespertando,
+} from '@/components/sentinels/indicadores-estado';
 import { ResumenDiagnostico } from '@/components/sentinels/resumen-diagnostico';
 import { PaginaApp } from '@/components/sentinels/pagina-app';
 import { ListaDetalle } from '@/components/sentinels/lista-detalle';
@@ -63,6 +68,25 @@ type Estado =
   | { tipo: 'error'; mensaje: string }
   | { tipo: 'listo'; analisis: Analisis };
 
+// SP8-A18: «Analizar código» en curso, terminado o cortado. Subir y revisar ya pasaron (en la
+// página del proyecto); aquí van «Analizando N archivos» y «Listo». N sale de los archivos reales.
+type ProcesoAnalisis = {
+  etapa: 'analizando' | 'listo';
+  totalArchivos: number | null;
+  error: EstadoErrorResuelto | null;
+};
+
+async function contarAnalizables(proyectoId: string): Promise<number | null> {
+  try {
+    const datos = (await apiJson(`/proyectos/${proyectoId}/archivos`)) as {
+      archivos?: { analizable?: boolean }[];
+    };
+    return Array.isArray(datos?.archivos) ? datos.archivos.filter((a) => a.analizable).length : null;
+  } catch {
+    return null;
+  }
+}
+
 // Columna del detalle a 400 px (diseño); ListaDetalle ya pone minmax(0, …) y una columna en teléfono.
 const COLUMNAS = 'gap-4 lg:grid-cols-[minmax(0,1fr)_400px]';
 const ES_ESCRITORIO = '(min-width: 1024px)';
@@ -73,8 +97,8 @@ export default function TableroAnalisisPage() {
 
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
   const [nombreProyecto, setNombreProyecto] = useState<string | null>(null);
-  const [analizando, setAnalizando] = useState(false);
-  const [errorAnalizar, setErrorAnalizar] = useState<string | null>(null);
+  const [proceso, setProceso] = useState<ProcesoAnalisis | null>(null);
+  const analizando = proceso?.etapa === 'analizando' && proceso.error === null;
   const [filtro, setFiltro] = useState<Severidad[]>([]);
   const [filtroTipo, setFiltroTipo] = useState<TipoProblema | null>(null);
   const [seleccionado, setSeleccionado] = useState<Hallazgo | null>(null);
@@ -135,16 +159,17 @@ export default function TableroAnalisisPage() {
   }, [proyectoId]);
 
   const analizar = async () => {
-    setAnalizando(true);
-    setErrorAnalizar(null);
     setSeleccionado(null);
+    setProceso({ etapa: 'analizando', totalArchivos: null, error: null });
+    const totalArchivos = await contarAnalizables(proyectoId);
+    setProceso({ etapa: 'analizando', totalArchivos, error: null });
     try {
       await apiJson(`/proyectos/${proyectoId}/analisis`, { method: 'POST' });
       await cargar();
+      setProceso({ etapa: 'listo', totalArchivos, error: null });
     } catch (error) {
-      setErrorAnalizar(error instanceof Error ? error.message : 'No se pudo analizar el proyecto.');
-    } finally {
-      setAnalizando(false);
+      // La etapa se queda a la vista para saber dónde se cortó (A18.2)
+      setProceso({ etapa: 'analizando', totalArchivos, error: resolverEstadoError(error) });
     }
   };
 
@@ -224,15 +249,19 @@ export default function TableroAnalisisPage() {
               disabled={analizando}
               aria-busy={analizando}
             >
-              {analizando ? 'Analizando…' : analisis ? 'Analizar de nuevo' : 'Analizar'}
+              {analizando ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : null}
+              Analizar código
             </Button>
           ) : null}
         </div>
 
-        {errorAnalizar ? (
-          <Alert estado="error">
-            <AlertDescription>{errorAnalizar}</AlertDescription>
-          </Alert>
+        {proceso ? (
+          <div className={cn('space-y-3 rounded-md border border-borde bg-superficie p-4', ocultarEnMovil)}>
+            <EstadoProcesando etapa={proceso.etapa} totalArchivos={proceso.totalArchivos} />
+            {proceso.error ? (
+              <EstadoError error={proceso.error} onAccion={() => void analizar()} proyectoId={proyectoId} />
+            ) : null}
+          </div>
         ) : null}
 
         {estado.tipo === 'cargando' ? (

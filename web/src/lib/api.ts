@@ -1,7 +1,7 @@
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { CLAVE_LOCAL_STORAGE_MODELO } from "@/lib/modelo-preferido";
 
-const MENSAJE_SIN_CONEXION =
+export const MENSAJE_SIN_CONEXION =
   "No se pudo conectar con la API. Verifica que esté disponible e inténtalo de nuevo.";
 
 /**
@@ -36,7 +36,8 @@ export function prepararCabeceras(init: RequestInit, token: string): Headers {
   return headers;
 }
 
-export async function apiFetch(path: string, init: RequestInit = {}) {
+/** La dirección completa de una ruta de la API. */
+export function urlApi(path: string): URL {
   if (!path.startsWith("/")) {
     throw new Error("La ruta de la API debe comenzar con '/'.");
   }
@@ -45,7 +46,11 @@ export async function apiFetch(path: string, init: RequestInit = {}) {
   if (!apiUrl) {
     throw new Error("Configura NEXT_PUBLIC_API_URL para consumir la API.");
   }
+  return new URL(path, apiUrl);
+}
 
+/** El token de la sesión de Supabase con el que se llama a la API. */
+export async function tokenDeSesion(): Promise<string> {
   const {
     data: { session },
     error,
@@ -57,10 +62,15 @@ export async function apiFetch(path: string, init: RequestInit = {}) {
   if (!session) {
     throw new Error("Se requiere una sesión para llamar a la API.");
   }
+  return session.access_token;
+}
 
-  return fetch(new URL(path, apiUrl), {
+export async function apiFetch(path: string, init: RequestInit = {}) {
+  const url = urlApi(path);
+  const token = await tokenDeSesion();
+  return fetch(url, {
     ...init,
-    headers: prepararCabeceras(init, session.access_token),
+    headers: prepararCabeceras(init, token),
   });
 }
 

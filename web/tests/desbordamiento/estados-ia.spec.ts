@@ -155,7 +155,7 @@ test.describe("Doble clic en consultas de IA (SP8-A16.2)", () => {
         await route.fulfill({ status: 503, json: {} });
       },
     );
-    const boton = page.getByRole("button", { name: "Resumir con IA", exact: true });
+    const boton = page.getByRole("button", { name: "Generar resumen", exact: true });
     await boton.scrollIntoViewIfNeeded();
     const caja = await boton.boundingBox();
     if (!caja) throw new Error("No se encontró el botón para resumir.");
@@ -242,7 +242,7 @@ test.describe("Doble clic en consultas de IA (SP8-A16.2)", () => {
         await route.fulfill({ status: 503, json: {} });
       },
     );
-    await page.getByRole("button", { name: "Resumir con IA", exact: true }).click();
+    await page.getByRole("button", { name: "Generar resumen", exact: true }).click();
     await expect(page.getByText(TEXTO_503, { exact: true })).toBeVisible();
 
     const reintentar = page.getByRole("button", { name: "Reintentar", exact: true });
