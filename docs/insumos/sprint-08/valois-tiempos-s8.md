@@ -88,6 +88,26 @@ Solo se usan los tokens del sistema (`exito`, `exito-suave`, `aviso`, `aviso-sua
 - Se revisó en local, con la API simulada, en claro y en oscuro, a 1366 y a 390 px, contra la imagen del diseño. Esas
   capturas no cuentan como evidencia de A15.3, que pide Vercel.
 
+### Capturas de terminal (sábado 14-nov, esta rama)
+
+Son salidas de la terminal y no reemplazan las capturas en Vercel de §4. El nombre de cada archivo es el de la captura,
+no el de la subactividad.
+
+- `A15.1.jpg`: las pruebas de la vista de tiempos. `tiempos.test.ts` (14) y `tiempos-alternativa.test.tsx` (7):
+  2 archivos y 21 pruebas, todas pasan.
+
+  ![Pruebas de la vista de tiempos: 21 pasan](A15.1.jpg)
+
+- `A15.2.jpg`: el control rojo. Con `por-que-funciona.tsx` como está en `develop`, sin la tarjeta, fallan los 4 casos
+  del diseño (`4 failed | 3 passed`). Después se regresó el archivo con `git checkout`.
+
+  ![Control rojo: 4 fallan sin la tarjeta](A15.2.jpg)
+
+- `A15.3.jpg`: la suite completa de la web, 32 archivos y 349 pruebas, todas pasan. En la captura también se ven
+  `npm run lint` y `npx tsc --noEmit`; terminaron sin errores.
+
+  ![Suite de la web: 349 pasan](A15.3.jpg)
+
 ## 4 · Lo que falta y por qué (A15.1 captura y A15.3)
 
 - **La captura en Vercel depende de SP8-A07 (Sergio).** Hasta hoy, sábado 14-nov, no hay rama `feat/nucleo/tiempos` en
