@@ -133,6 +133,32 @@ Se toman después del despliegue del sábado 14-nov 22:00, con la barra de direc
   de que no se filtra), la línea del propio `LEEME.md` que muestra el comando y un JPEG binario del Sprint 5. Ninguna es
   de esta rama.
 
+### Capturas de terminal (sábado 14-nov, esta rama)
+
+Son salidas de la terminal y no reemplazan las capturas en Vercel de §3. El nombre de cada archivo es el de la captura,
+no el de la subactividad. `A17.3.jpg` es la suite de la web, no la subactividad A17.3.
+
+- `A17.1.jpg`, A17.1 (AC-S7-03): `sin-recomendada.test.ts` (9) y `propuesta-correccion.test.tsx` (16). Son 2 archivos y
+  25 pruebas, todas pasan.
+
+  ![AC-S7-03: 25 pruebas pasan](A17.1.jpg)
+
+- `A17.2.jpg`, A17.2 (AC-S7-10): `corpus-optimizacion.test.tsx`. Pasan los 5 casos: «4 Optimización», un renglón por
+  archivo de patrón, `limpio.py` con 0, el mismo resultado con `eje` y la suma de los tipos.
+
+  ![AC-S7-10: 5 pruebas pasan](A17.2.jpg)
+
+- `A17.3.jpg`: la suite completa de la web, 32 archivos y 344 pruebas, todas pasan. En la captura también se ven
+  `npm run lint` y `npx tsc --noEmit`; terminaron sin errores.
+
+  ![Suite de la web: 344 pasan](A17.3.jpg)
+
+- `A17.4.jpg`: la suite de la API, sin cambios en esta rama. Pasan 1062, se omiten 3 (igual que en `develop`) y sale 1
+  aviso de Starlette. Se corrió con `python -m pytest`, porque el `pytest.exe` del `.venv` apunta a la carpeta anterior
+  del repo.
+
+  ![API: 1062 pasan, 3 omitidas](A17.4.jpg)
+
 ## 5 · Lo que no incluye
 
 - No cambia la regla que elige la recomendada (ADR-0011) ni nada de `api/`.
