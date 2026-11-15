@@ -311,10 +311,10 @@ export default function ProyectosPage() {
                     {ultimo.estado === 'sin-analisis' && (
                       <Link
                         href={`/proyectos/${proyecto.id}/analisis`}
-                        aria-label={`Analizar «${proyecto.nombre}»`}
+                        aria-label={`Analizar código de «${proyecto.nombre}»`}
                         className="no-underline bg-acento hover:bg-acento-hover text-texto-sobre-acento px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
                       >
-                        Analizar
+                        Analizar código
                       </Link>
                     )}
                     <Link
