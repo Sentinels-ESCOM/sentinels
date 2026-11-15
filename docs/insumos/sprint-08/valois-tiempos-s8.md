@@ -108,6 +108,12 @@ no el de la subactividad.
 
   ![Suite de la web: 349 pasan](A15.3.jpg)
 
+- `A15.4.jpg`: la prueba de desbordamiento, 42 de 42 pasan. Las «alternativas largas» ya traen tiempos, a 390 y 1366
+  px. El build se compiló con `npx next build` y con las variables `NEXT_PUBLIC_*` de la CI, que se ven en la captura.
+  Con las de `.env.local` la prueba no sirve, porque apunta a la API real en lugar de la simulada.
+
+  ![Desbordamiento: 42 pasan](A15.4.jpg)
+
 ## 4 · Lo que falta y por qué (A15.1 captura y A15.3)
 
 - **La captura en Vercel depende de SP8-A07 (Sergio).** Hasta hoy, sábado 14-nov, no hay rama `feat/nucleo/tiempos` en
