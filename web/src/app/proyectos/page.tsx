@@ -12,7 +12,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BotonBorrarProyecto } from '@/components/boton-borrar-proyecto';
 import { PaginaApp } from '@/components/sentinels/pagina-app';
-import { esperarServidor, TEXTO_DESPERTANDO } from '@/lib/servidor-dormido';
+import { EstadoServidorDespertando } from '@/components/sentinels/indicadores-estado';
+import { esperarServidor } from '@/lib/servidor-dormido';
 
 interface Proyecto {
   id: string;
@@ -191,11 +192,7 @@ export default function ProyectosPage() {
         {/* Listado de proyectos */}
         {cargando ? (
           <div className="grid gap-4" role="status" aria-label="Cargando proyectos" aria-live="polite">
-            {despertando ? (
-              <Alert estado="info">
-                <AlertDescription>{TEXTO_DESPERTANDO}</AlertDescription>
-              </Alert>
-            ) : null}
+            {despertando ? <EstadoServidorDespertando /> : null}
             {[1, 2, 3].map((i) => (
               <Card
                 key={i}

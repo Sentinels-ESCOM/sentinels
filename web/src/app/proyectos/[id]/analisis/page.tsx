@@ -10,6 +10,7 @@
 // «· teléfono»): una sola barra de filtros, tabla con anchos fijos y paginada, detalle de 400 px
 // con ListaDetalle (A12); en teléfono tarjetas y el detalle a pantalla completa.
 // SP7-A20: `#hallazgo-<id>` abre ese hallazgo al cargar; es a donde regresa la aceptación de IA.
+// SP8-A20: si la API tarda más de 5 s, avisa que el servidor despierta; a los 90 s, «Reintentar».
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -25,6 +26,7 @@ import {
   ordenarPorSeveridad,
 } from '@/lib/tablero';
 import { hallazgoDesdeHash } from '@/lib/navegacion';
+import { esperarServidor } from '@/lib/servidor-dormido';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -36,6 +38,7 @@ import { Empty } from '@/components/sentinels/empty';
 import { DetalleHallazgo } from '@/components/sentinels/detalle-hallazgo';
 import { ExplicacionHallazgo } from '@/components/sentinels/explicacion-hallazgo';
 import { ProyectoNoDisponible } from '@/components/sentinels/proyecto-no-disponible';
+import { EstadoServidorDespertando } from '@/components/sentinels/indicadores-estado';
 import { ResumenDiagnostico } from '@/components/sentinels/resumen-diagnostico';
 import { PaginaApp } from '@/components/sentinels/pagina-app';
 import { ListaDetalle } from '@/components/sentinels/lista-detalle';
@@ -54,7 +57,7 @@ export interface Analisis {
 }
 
 type Estado =
-  | { tipo: 'cargando' }
+  | { tipo: 'cargando'; despertando?: boolean }
   | { tipo: 'sin-analisis' }
   | { tipo: 'ajeno' }
   | { tipo: 'error'; mensaje: string }
@@ -80,7 +83,16 @@ export default function TableroAnalisisPage() {
 
   const cargar = useCallback(async () => {
     try {
-      const datos = (await apiJson(`/proyectos/${proyectoId}/analisis/ultimo`)) as Analisis;
+      const datos = (await esperarServidor(
+        (signal) => apiJson(`/proyectos/${proyectoId}/analisis/ultimo`, { signal }),
+        // Solo en la primera carga: al recargar tras «Analizar» la lista ya visible no se esconde
+        {
+          alTardar: () =>
+            setEstado((actual) =>
+              actual.tipo === 'cargando' ? { tipo: 'cargando', despertando: true } : actual,
+            ),
+        },
+      )) as Analisis;
       setEstado({ tipo: 'listo', analisis: datos });
     } catch (error) {
       if (error instanceof ErrorApi && error.status === 404 && /analizado/.test(error.message)) {
@@ -225,6 +237,7 @@ export default function TableroAnalisisPage() {
 
         {estado.tipo === 'cargando' ? (
           <div className="space-y-4" aria-label="Cargando análisis" aria-live="polite">
+            {estado.despertando ? <EstadoServidorDespertando /> : null}
             <Skeleton className="h-10 w-full rounded-xl" />
             <ListaDetalle
               className={COLUMNAS}
@@ -256,7 +269,20 @@ export default function TableroAnalisisPage() {
 
         {estado.tipo === 'error' ? (
           <Alert estado="error">
-            <AlertDescription>{estado.mensaje}</AlertDescription>
+            <AlertDescription>
+              {estado.mensaje}
+              <Button
+                type="button"
+                variant="secundario"
+                size="sm"
+                onClick={() => {
+                  setEstado({ tipo: 'cargando' });
+                  void cargar();
+                }}
+              >
+                Reintentar
+              </Button>
+            </AlertDescription>
           </Alert>
         ) : null}
 

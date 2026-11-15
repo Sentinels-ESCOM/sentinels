@@ -4,6 +4,8 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { apiJson } from '@/lib/api';
+import { esperarServidor } from '@/lib/servidor-dormido';
+import { EstadoServidorDespertando } from '@/components/sentinels/indicadores-estado';
 import { accesoDesdeError, type AccesoProyecto } from '@/lib/acceso-proyecto';
 import { ProyectoNoDisponible } from '@/components/sentinels/proyecto-no-disponible';
 import { PanelGithub } from '@/components/sentinels/panel-github';
@@ -66,13 +68,20 @@ export default function DetalleProyectoPage() {
   const [errorContexto, setErrorContexto] = useState<string | null>(null);
   const [contextoGuardadoMsg, setContextoGuardadoMsg] = useState(false);
   const [cargandoInicial, setCargandoInicial] = useState(true);
+  // SP8-A20: la primera petición pasó de 5 s; el servidor de Render probablemente está dormido
+  const [despertando, setDespertando] = useState(false);
 
   // Consulta de archivos cargados (A12.3). Es también la comprobación de acceso: la ruta
   // responde 404 si el proyecto no existe o es de otra cuenta (proyecto_propio, RN-05).
   const cargarArchivos = useCallback(async () => {
     setErrorArchivos(null);
+    setDespertando(false);
     try {
-      const data = (await apiJson(`/proyectos/${proyectoId}/archivos`)) as RespuestaArchivos;
+      // A los 5 s avisa que el servidor despierta; a los 90 s se rinde y queda «Reintentar»
+      const data = (await esperarServidor(
+        (signal) => apiJson(`/proyectos/${proyectoId}/archivos`, { signal }),
+        { alTardar: () => setDespertando(true) },
+      )) as RespuestaArchivos;
       if (data?.archivos) {
         setArchivos(data.archivos);
       }
@@ -81,6 +90,8 @@ export default function DetalleProyectoPage() {
       setArchivos([]);
       setErrorArchivos(err instanceof Error ? err.message : 'No se pudieron consultar los archivos');
       setAcceso(accesoDesdeError(err));
+    } finally {
+      setDespertando(false);
     }
   }, [proyectoId]);
 
@@ -234,9 +245,12 @@ export default function DetalleProyectoPage() {
       <main className="min-h-screen bg-fondo text-texto font-sans">
         <PaginaApp ancho="formulario">
           {acceso.tipo === 'verificando' && (
-            <p className="py-12 text-center text-cuerpo text-texto-suave" aria-live="polite">
-              Comprobando el proyecto…
-            </p>
+            <div className="space-y-4 py-12">
+              {despertando ? <EstadoServidorDespertando /> : null}
+              <p className="text-center text-cuerpo text-texto-suave" aria-live="polite">
+                Comprobando el proyecto…
+              </p>
+            </div>
           )}
           {acceso.tipo === 'ajeno' && <ProyectoNoDisponible />}
           {acceso.tipo === 'error' && (
