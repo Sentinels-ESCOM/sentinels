@@ -15,7 +15,7 @@
 | A18.2 | Hecha: error por `codigo` con «Reintentar»; pruebas con la API simulada lenta y con error | Secciones 1 y 4 |
 | A18.3 | Pendiente: capturas en Vercel de cada etapa, en claro y en oscuro (después del despliegue) | Sección 5 |
 | A19.1 | Hecha en código: «Analizar código», «Explicar con IA», «Proponer alternativas», «Generar resumen» | Sección 2 |
-| A19.2 | Captura «antes» pendiente de tomar antes del despliegue; «después» tras el despliegue | Sección 5 |
+| A19.2 | «Antes» tomada (15-nov, antes del despliegue); «después» pendiente del despliegue | Sección 5 |
 | A20.1 | Hecha en código: inicio, lista de proyectos, proyecto y detalle del hallazgo | Sección 3 |
 | A20.2 | Hecha: una prueba de navegador por página con la API simulada lenta y sin respuesta | Sección 4 |
 | A20.3 | Pendiente: captura en Vercel con el servidor dormido (después de 15 minutos sin uso) | Sección 5 |
@@ -128,10 +128,21 @@ Cada captura muestra la barra de direcciones y va sin editar.
 
 | Captura | Qué muestra | Sub | Estado |
 |---|---|---|---|
-| `capturas-gonzalez/a19-antes.png` | Tablero y lista antes del despliegue: «Analizar», «Resumir con IA» | A19.2 | Pendiente |
+| `capturas-gonzalez/a19-antes-lista.png` | Lista de proyectos antes del despliegue: «Analizar» en un proyecto sin análisis | A19.2 | Tomada |
+| `capturas-gonzalez/a19-antes-tablero.png` | Tablero antes del despliegue: «Analizar de nuevo» y «Resumir con IA» | A19.2 | Tomada |
 | `capturas-gonzalez/a19-despues-claro.png` | Los mismos botones después del despliegue | A19.2 | Pendiente |
 | `capturas-gonzalez/a18-subiendo-claro.png` / `-oscuro.png` | Subir: etapa «Subiendo» o «Revisando el archivo» | A18.3 | Pendiente |
 | `capturas-gonzalez/a18-analizando-claro.png` / `-oscuro.png` | Analizar: «Analizando N archivos» | A18.3 | Pendiente |
 | `capturas-gonzalez/a18-listo-claro.png` / `-oscuro.png` | Analizar: «Listo» | A18.3 | Pendiente |
 | `capturas-gonzalez/a18-error-claro.png` / `-oscuro.png` | Un error con «Reintentar» y la etapa donde se cortó | A18.3 | Pendiente |
 | `capturas-gonzalez/a20-dormido.png` | Proyecto con el aviso del servidor despertando, con la hora, tras 15 minutos sin uso | A20.3 | Pendiente |
+
+### 5.1 Antes del despliegue (A19.2, 15-nov, Vercel)
+
+Tomadas el 15-nov antes de que se desplegaran las ramas de A18 a A20, con la cuenta de prueba del equipo (su correo es
+el de esa cuenta, no uno personal).
+
+| Pantalla | Qué se ve | Captura |
+|---|---|---|
+| Lista de proyectos | «Aceptación S3», sin análisis, con el botón **«Analizar»** | ![antes, lista](capturas-gonzalez/a19-antes-lista.png) |
+| Tablero | «S8-23 · Contexto no relacionado»: **«Analizar de nuevo»** arriba a la derecha y **«Resumir con IA»** | ![antes, tablero](capturas-gonzalez/a19-antes-tablero.png) |
