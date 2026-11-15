@@ -1,5 +1,6 @@
 "use client";
 
+import { LoaderCircle } from "lucide-react";
 import { useRef, useState } from "react";
 import { BadgeIa } from "@/components/sentinels/badge-ia";
 import { BloqueCodigo } from "@/components/sentinels/bloque-codigo";
@@ -355,6 +356,7 @@ export function AlternativasDialog({
     <Dialog open={abierto} onOpenChange={setAbierto}>
       <DialogTrigger asChild>
         <Button type="button" variant="secundario" onClick={proponer} disabled={estado.tipo === "cargando"} aria-busy={estado.tipo === "cargando"}>
+          {estado.tipo === "cargando" ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : null}
           {estado.tipo === "cargando" ? "Proponiendo alternativas…" : "Proponer alternativas"}
         </Button>
       </DialogTrigger>

@@ -449,7 +449,7 @@ const MOTIVO_ENTRADA_INVALIDA =
                   .getByRole("button", { name: "Proponer alternativas", exact: true })
                   .click();
               } else {
-                await page.getByRole("button", { name: "Resumir con IA", exact: true }).click();
+                await page.getByRole("button", { name: "Generar resumen", exact: true }).click();
               }
 
               for (const texto of estado.textos) {
