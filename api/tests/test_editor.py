@@ -69,7 +69,7 @@ def test_ruta_que_no_es_del_proyecto_da_404(cliente, con_codigo):
     for ruta in ("otro.py", "beto.py"):
         r = cliente.get(ruta_contenido(), params={"ruta": ruta}, headers=ANA)
         assert r.status_code == 404
-        assert r.json() == {"detail": "Archivo no encontrado en el proyecto."}
+        assert r.json() == {"codigo": "no_encontrado", "mensaje": "Archivo no encontrado en el proyecto."}
 
 
 def test_sin_sesion_401(cliente, con_codigo):
@@ -112,7 +112,8 @@ def test_version_vieja_da_409_y_nada_cambia(cliente, con_codigo):
 
     assert r.status_code == 409
     assert r.json() == {
-        "detail": "Alguien guardó otra versión de este código mientras editabas. Recarga para ver la última antes de guardar."
+        "codigo": "entrada_invalida",
+        "mensaje": "Alguien guardó otra versión de este código mientras editabas. Recarga para ver la última antes de guardar.",
     }
     assert foto(con_codigo) == antes
 
@@ -133,7 +134,7 @@ def test_422_y_nada_cambia(cliente, con_codigo, ruta, contenido, mensaje):
     r = guardar(cliente, contenido=contenido, ruta=ruta)
 
     assert r.status_code == 422
-    assert r.json() == {"detail": mensaje}
+    assert r.json() == {"codigo": "entrada_invalida", "mensaje": mensaje}
     assert foto(con_codigo) == antes
 
 

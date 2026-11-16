@@ -4,7 +4,7 @@ from tests.conftest import con_token
 def test_crear_sin_token_da_401(cliente):
     r = cliente.post("/proyectos", json={"nombre": "Mi proyecto"})
     assert r.status_code == 401
-    assert r.json() == {"detail": "Inicia sesión para continuar."}
+    assert r.json() == {"codigo": "sin_sesion", "mensaje": "Inicia sesión para continuar."}
 
 
 def test_listar_sin_token_da_401(cliente):
@@ -44,8 +44,9 @@ def test_crear_sin_descripcion_es_valido(cliente):
 def test_nombre_vacio_da_422_con_detail_en_texto(cliente):
     r = cliente.post("/proyectos", json={"nombre": "   "}, headers=con_token("token-ana"))
     assert r.status_code == 422
-    assert isinstance(r.json()["detail"], str)
-    assert "nombre" in r.json()["detail"]
+    assert r.json()["codigo"] == "entrada_invalida"
+    assert isinstance(r.json()["mensaje"], str)
+    assert "nombre" in r.json()["mensaje"]
 
 
 def test_nombre_demasiado_largo_da_422(cliente):
@@ -82,4 +83,7 @@ def test_si_supabase_no_responde_da_503_en_español(cliente, falso):
     falso.caido = True
     r = cliente.get("/proyectos", headers=con_token("token-ana"))
     assert r.status_code == 503
-    assert r.json() == {"detail": "El servicio externo no respondió; lo demás sigue funcionando."}
+    assert r.json() == {
+        "codigo": "error_interno",
+        "mensaje": "El servicio externo no respondió; lo demás sigue funcionando.",
+    }

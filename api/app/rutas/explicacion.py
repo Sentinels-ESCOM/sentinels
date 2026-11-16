@@ -12,16 +12,16 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from anyio import to_thread
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header
 from pydantic import BaseModel, Field
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
+from app.errores import error_del_candado, error_http
 from app.ia.candado import (
     PREFIJO_FALLIDA,
     CandadoConsultas,
     Consumo,
     cuota_diaria_desde_entorno,
-    mensaje_de_negacion,
     tope_fallidas_desde_entorno,
 )
 from app.ia.contracts import ContextItem, ExplanationRequest
@@ -71,7 +71,7 @@ def _validar_id(proyecto_id: str) -> str:
     try:
         return str(UUID(proyecto_id))
     except ValueError:
-        raise HTTPException(404, MENSAJE_NO_ENCONTRADO) from None
+        raise error_http(404, "no_encontrado", MENSAJE_NO_ENCONTRADO) from None
 
 
 def candado_de_la_sesion(
@@ -94,7 +94,7 @@ def proveedor_de_ia(override: str | None = None) -> LlmProvider:
         # En tests donde provider_from_environment fue mockeado con lambda sin argumentos
         return provider_from_environment()
     except (ProviderUnavailableError, ValueError) as error:
-        raise HTTPException(503, MENSAJE_PROVEEDOR_CAIDO) from error
+        raise error_http(503, "ia_no_responde", MENSAJE_PROVEEDOR_CAIDO) from error
 
 
 _VINETA = re.compile(r"^(?:[-*•]|\d+[.)])\s+")
@@ -214,19 +214,18 @@ async def explicar_hallazgo(
             partial(supabase.proyecto_visible, sesion.token, proyecto_id)
         )
         if not visible:
-            raise HTTPException(404, MENSAJE_NO_ENCONTRADO)
+            raise error_http(404, "no_encontrado", MENSAJE_NO_ENCONTRADO)
     except ErrorSupabase as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
 
     # 2. Verificar candado antes de preparar o ejecutar cualquier llamada al proveedor (RN-09, RN-04)
     try:
         verificacion_previa = await candado.verificar_consulta(sesion.usuario_id, proyecto_id)
     except ErrorSupabase as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
 
     if not verificacion_previa.permitido:
-        codigo = verificacion_previa.codigo_http
-        raise HTTPException(codigo, mensaje_de_negacion(verificacion_previa, MENSAJES_DEL_CANDADO))
+        raise error_del_candado(verificacion_previa, MENSAJES_DEL_CANDADO)
 
     # 3. Resolver datos del hallazgo y fragmento de código
     hallazgo_db = None
@@ -251,7 +250,7 @@ async def explicar_hallazgo(
         regla = hallazgo_in.regla
         severidad = hallazgo_in.severidad or "media"
     else:
-        raise HTTPException(404, MENSAJE_HALLAZGO_NO_ENCONTRADO)
+        raise error_http(404, "no_encontrado", MENSAJE_HALLAZGO_NO_ENCONTRADO)
     fragmento = hallazgo_in.fragmento if hallazgo_in else None
 
     if not fragmento:
@@ -318,20 +317,18 @@ async def explicar_hallazgo(
             medir_consumo=_medir_consumo_explicacion,
         )
     except ErrorSupabase as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
-    except (ProviderUnavailableError, TimeoutError, ValueError) as error:
-        raise HTTPException(503, MENSAJE_PROVEEDOR_CAIDO) from error
+        raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
+    except TimeoutError as error:
+        raise error_http(503, "tiempo_agotado", MENSAJE_PROVEEDOR_CAIDO) from error
+    except (ProviderUnavailableError, ValueError) as error:
+        raise error_http(503, "ia_no_responde", MENSAJE_PROVEEDOR_CAIDO) from error
 
     if not resultado_candado.permitido:
-        codigo = resultado_candado.verificacion.codigo_http
-        raise HTTPException(
-            codigo,
-            mensaje_de_negacion(resultado_candado.verificacion, MENSAJES_DEL_CANDADO),
-        )
+        raise error_del_candado(resultado_candado.verificacion, MENSAJES_DEL_CANDADO)
 
     outcome = resultado_candado.valor
     if outcome is None or outcome.status in ("sin_respuesta", "error"):
-        raise HTTPException(503, MENSAJE_PROVEEDOR_CAIDO)
+        raise error_http(503, "ia_no_responde", MENSAJE_PROVEEDOR_CAIDO)
 
     tokens_reales = outcome.tokens or {
         "promptTokenCount": 0,

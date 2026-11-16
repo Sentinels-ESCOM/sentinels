@@ -133,7 +133,10 @@ def test_repos_con_conexion_solo_los_de_la_instalacion(api):
 def test_repos_sin_conexion_401_en_espanol_sin_tocar_github(api, gh):
     r = api.get("/github/repos", headers=con_token("token-ana"))
     assert r.status_code == 401
-    assert r.json() == {"detail": "Conecta tu cuenta de GitHub para continuar."}
+    assert r.json() == {
+        "codigo": "sin_sesion",
+        "mensaje": "Conecta tu cuenta de GitHub para continuar.",
+    }
     assert gh.peticiones == []
 
 
@@ -191,7 +194,7 @@ def test_cargar_repo_no_autorizado_404_y_0_archivos(api, gh, falso, nombre):
     pid = crear_proyecto(api)
     r = cargar(api, pid, {"repo": nombre})
     assert r.status_code == 404
-    assert r.json() == {"detail": REPO_NO_AUTORIZADO}
+    assert r.json() == {"codigo": "no_encontrado", "mensaje": REPO_NO_AUTORIZADO}
     assert pid not in falso.archivos
     # GitHub sí entregaría el zip del público: no se le llegó a pedir.
     assert gh.pedidas("api.github.com", "/repos/") == []
@@ -203,7 +206,10 @@ def test_cargar_repo_por_encima_del_limite_de_bytes_422(api, falso, monkeypatch)
     monkeypatch.setenv("SENTINELS_MAX_ZIP_SIZE_BYTES", "10")
     r = cargar(api, pid, {"repo": PRIVADO_ANA})
     assert r.status_code == 422
-    assert r.json() == {"detail": {"motivo": "El repositorio supera el límite de 10 bytes."}}
+    assert r.json() == {
+        "codigo": "entrada_invalida",
+        "mensaje": "El repositorio supera el límite de 10 bytes.",
+    }
     assert pid not in falso.archivos
 
 
@@ -214,7 +220,10 @@ def test_cargar_repo_con_mas_archivos_que_el_limite_422(api, gh, falso, monkeypa
     monkeypatch.setenv("SENTINELS_MAX_FILES", "1")
     r = cargar(api, pid, {"repo": PRIVADO_ANA})
     assert r.status_code == 422
-    assert r.json() == {"detail": {"motivo": "Demasiados archivos en el ZIP (máximo 1)."}}
+    assert r.json() == {
+        "codigo": "entrada_invalida",
+        "mensaje": "Demasiados archivos en el ZIP (máximo 1).",
+    }
     assert pid not in falso.archivos
 
 
@@ -224,8 +233,10 @@ def test_cargar_repo_con_ruta_peligrosa_422(api, gh, falso):
     pid = crear_proyecto(api)
     r = cargar(api, pid, {"repo": PRIVADO_ANA})
     assert r.status_code == 422
-    assert r.json() == {"detail": {
-        "motivo": "El ZIP contiene rutas absolutas o relativas peligrosas (Zip Slip)."}}
+    assert r.json() == {
+        "codigo": "entrada_invalida",
+        "mensaje": "El ZIP contiene rutas absolutas o relativas peligrosas (Zip Slip).",
+    }
     assert pid not in falso.archivos
 
 
@@ -240,7 +251,7 @@ def test_repo_y_url_a_la_vez_o_ninguno_422(api, gh, falso, cuerpo):
     antes = len(gh.peticiones)
     r = cargar(api, pid, cuerpo)
     assert r.status_code == 422
-    assert r.json() == {"detail": UNO_DE_LOS_DOS}
+    assert r.json() == {"codigo": "entrada_invalida", "mensaje": UNO_DE_LOS_DOS}
     assert pid not in falso.archivos
     assert len(gh.peticiones) == antes
 
@@ -251,7 +262,10 @@ def test_repo_con_forma_invalida_422(api, falso, nombre):
     pid = crear_proyecto(api)
     r = cargar(api, pid, {"repo": nombre})
     assert r.status_code == 422
-    assert r.json() == {"detail": "El repositorio debe tener la forma dueño/repositorio."}
+    assert r.json() == {
+        "codigo": "entrada_invalida",
+        "mensaje": "El repositorio debe tener la forma dueño/repositorio.",
+    }
     assert pid not in falso.archivos
 
 
@@ -278,7 +292,7 @@ def test_cuenta_b_no_carga_en_el_proyecto_de_a_404_y_0_archivos(api, falso):
     for nombre in (PRIVADO_ANA, PRIVADO_BETO):
         r = cargar(api, pid_ana, {"repo": nombre}, token="token-beto")
         assert r.status_code == 404
-        assert r.json() == {"detail": "Proyecto no encontrado."}
+        assert r.json() == {"codigo": "no_encontrado", "mensaje": "Proyecto no encontrado."}
     assert falso.archivos[pid_ana] == antes
 
 
@@ -289,7 +303,7 @@ def test_b_sin_conexion_no_ve_ni_usa_la_instalacion_de_a_401(api, gh, falso):
 
     r = api.get("/github/repos", headers=con_token("token-beto"))
     assert r.status_code == 401
-    assert r.json() == {"detail": SIN_CONEXION}
+    assert r.json() == {"codigo": "sin_sesion", "mensaje": SIN_CONEXION}
     r = cargar(api, pid_beto, {"repo": PRIVADO_ANA}, token="token-beto")
     assert r.status_code == 401
     assert pid_beto not in falso.archivos
@@ -323,7 +337,7 @@ def test_fila_escrita_a_mano_con_la_instalacion_de_a_no_sirve(api, gh, falso, fi
 
     r = api.get("/github/repos", headers=con_token("token-beto"))
     assert r.status_code == 401
-    assert r.json() == {"detail": RECONECTAR}
+    assert r.json() == {"codigo": "sin_sesion", "mensaje": RECONECTAR}
     assert "beto-id" not in falso.conexiones_github
     r = cargar(api, pid_beto, {"repo": PRIVADO_ANA}, token="token-beto")
     assert r.status_code == 401
@@ -373,7 +387,7 @@ def test_state_rechazado_no_toca_github_ni_guarda(api, gh, falso, hacer_state):
     state = hacer_state(api, gh)
     r = conectar(api, state=state)
     assert r.status_code == 400
-    assert r.json() == {"detail": ESTADO_INVALIDO}
+    assert r.json() == {"codigo": "entrada_invalida", "mensaje": ESTADO_INVALIDO}
     assert falso.conexiones_github == {}
     assert gh.pedidas("github.com", "/login/oauth/") == []
 
@@ -388,7 +402,10 @@ def test_state_a_los_10_minutos_justos_sigue_valiendo(api, gh):
 def test_installation_id_que_github_no_devuelve_se_rechaza(api, gh, falso, installation_id):
     r = conectar(api, installation_id=installation_id)
     assert r.status_code == 403
-    assert r.json() == {"detail": "Esa instalación de GitHub no está disponible para tu cuenta."}
+    assert r.json() == {
+        "codigo": "sin_permiso",
+        "mensaje": "Esa instalación de GitHub no está disponible para tu cuenta.",
+    }
     assert falso.conexiones_github == {}
     assert len(gh.pedidas("api.github.com", "/user/installations")) == 1
 
@@ -403,7 +420,8 @@ def test_code_rechazado_por_github_400(api, falso):
     r = conectar(api, code="code-viejo")
     assert r.status_code == 400
     assert r.json() == {
-        "detail": "GitHub no aceptó la autorización. Vuelve a conectar GitHub desde tu proyecto."
+        "codigo": "entrada_invalida",
+        "mensaje": "GitHub no aceptó la autorización. Vuelve a conectar GitHub desde tu proyecto.",
     }
     assert falso.conexiones_github == {}
 
@@ -411,7 +429,7 @@ def test_code_rechazado_por_github_400(api, falso):
 def test_installation_id_con_letras_422(api, falso):
     r = conectar(api, installation_id="12x")
     assert r.status_code == 422
-    assert r.json() == {"detail": "Datos no válidos: installation_id."}
+    assert r.json() == {"codigo": "entrada_invalida", "mensaje": "Datos no válidos: installation_id."}
     assert falso.conexiones_github == {}
 
 
@@ -507,10 +525,10 @@ def test_instalacion_revocada_401_y_se_borra_la_fila(api, gh, falso):
     gh.revocadas.add(INST_ANA)
     r = api.get("/github/repos", headers=con_token("token-ana"))
     assert r.status_code == 401
-    assert r.json() == {"detail": "Conecta GitHub de nuevo."}
+    assert r.json() == {"codigo": "sin_sesion", "mensaje": "Conecta GitHub de nuevo."}
     assert falso.conexiones_github == {}
     r = api.get("/github/repos", headers=con_token("token-ana"))
-    assert r.json() == {"detail": SIN_CONEXION}
+    assert r.json() == {"codigo": "sin_sesion", "mensaje": SIN_CONEXION}
 
 
 def test_instalacion_revocada_al_cargar_401_y_0_archivos(api, gh, falso):
@@ -519,7 +537,7 @@ def test_instalacion_revocada_al_cargar_401_y_0_archivos(api, gh, falso):
     gh.revocadas.add(INST_ANA)
     r = cargar(api, pid, {"repo": PRIVADO_ANA})
     assert r.status_code == 401
-    assert r.json() == {"detail": RECONECTAR}
+    assert r.json() == {"codigo": "sin_sesion", "mensaje": RECONECTAR}
     assert pid not in falso.archivos
     assert falso.conexiones_github == {}
 
@@ -530,10 +548,10 @@ def test_github_caido_503_en_las_tres_rutas(api, gh, falso):
     gh.caido = True
     r = api.get("/github/repos", headers=con_token("token-ana"))
     assert r.status_code == 503
-    assert r.json() == {"detail": "No se pudo conectar con GitHub."}
+    assert r.json() == {"codigo": "error_interno", "mensaje": "No se pudo conectar con GitHub."}
     r = cargar(api, pid, {"repo": PRIVADO_ANA})
     assert r.status_code == 503
-    assert r.json() == {"detail": {"motivo": "No se pudo conectar con GitHub."}}
+    assert r.json() == {"codigo": "error_interno", "mensaje": "No se pudo conectar con GitHub."}
     assert pid not in falso.archivos
     del falso.conexiones_github["ana-id"]
     r = conectar(api)
@@ -546,7 +564,10 @@ def test_github_limitado_503_y_la_fila_se_conserva(api, gh, falso):
     gh.limitado = True
     r = api.get("/github/repos", headers=con_token("token-ana"))
     assert r.status_code == 503
-    assert r.json() == {"detail": "GitHub limitó las consultas. Intenta de nuevo más tarde."}
+    assert r.json() == {
+        "codigo": "error_interno",
+        "mensaje": "GitHub limitó las consultas. Intenta de nuevo más tarde.",
+    }
     assert "ana-id" in falso.conexiones_github
 
 
@@ -557,7 +578,10 @@ def test_supabase_caido_al_guardar_503(api, falso):
     falso.guardar_conexion_github = caido
     r = conectar(api)
     assert r.status_code == 503
-    assert r.json() == {"detail": "El servicio externo no respondió; lo demás sigue funcionando."}
+    assert r.json() == {
+        "codigo": "error_interno",
+        "mensaje": "El servicio externo no respondió; lo demás sigue funcionando.",
+    }
 
 
 # --- Sin configuración ---------------------------------------------------------------------------
@@ -579,7 +603,8 @@ def test_sin_una_variable_las_rutas_de_la_cuenta_503(api, gh, monkeypatch, falta
         api.delete("/github/conexion", headers=t),
     ]
     assert [r.status_code for r in respuestas] == [503, 503, 503, 503]
-    assert {r.json()["detail"] for r in respuestas} == {NO_CONFIGURADO}
+    assert {r.json()["codigo"] for r in respuestas} == {"error_interno"}
+    assert {r.json()["mensaje"] for r in respuestas} == {NO_CONFIGURADO}
     assert gh.peticiones == []
 
 
@@ -592,7 +617,7 @@ def test_sin_configuracion_la_url_publica_sigue_y_repo_da_503(api, falso, monkey
     pid = crear_proyecto(api)
     r = cargar(api, pid, {"repo": PRIVADO_ANA})
     assert r.status_code == 503
-    assert r.json() == {"detail": NO_CONFIGURADO}
+    assert r.json() == {"codigo": "error_interno", "mensaje": NO_CONFIGURADO}
     r = cargar(api, pid, {"url": "https://github.com/o/r"})
     assert r.status_code == 200
     assert falso.archivos[pid][0]["contenido"] == "z = 3\n"
@@ -602,7 +627,7 @@ def test_secreto_del_state_corto_503(api, monkeypatch):
     monkeypatch.setenv("GITHUB_ESTADO_SECRETO", "corto-de-31-caracteres-xxxxxxxx")
     r = api.get("/github/instalar", headers=con_token("token-ana"))
     assert r.status_code == 503
-    assert r.json() == {"detail": NO_CONFIGURADO}
+    assert r.json() == {"codigo": "error_interno", "mensaje": NO_CONFIGURADO}
 
 
 def test_llave_privada_que_no_sirve_503_sin_borrar_la_fila(api, falso, monkeypatch):
@@ -610,7 +635,7 @@ def test_llave_privada_que_no_sirve_503_sin_borrar_la_fila(api, falso, monkeypat
     monkeypatch.setenv("GITHUB_APP_PRIVATE_KEY", "-----BEGIN RSA PRIVATE KEY-----\nAAAA\n-----END")
     r = api.get("/github/repos", headers=con_token("token-ana"))
     assert r.status_code == 503
-    assert r.json() == {"detail": NO_CONFIGURADO}
+    assert r.json() == {"codigo": "error_interno", "mensaje": NO_CONFIGURADO}
     assert "ana-id" in falso.conexiones_github
 
 
@@ -636,7 +661,7 @@ def test_desconectar_borra_solo_la_fila_propia(api, falso):
     assert api.delete("/github/conexion", headers=con_token("token-ana")).status_code == 204
     assert falso.conexiones_github == {}
     r = api.get("/github/repos", headers=con_token("token-ana"))
-    assert r.json() == {"detail": SIN_CONEXION}
+    assert r.json() == {"codigo": "sin_sesion", "mensaje": SIN_CONEXION}
     assert api.delete("/github/conexion", headers=con_token("token-ana")).status_code == 204
 
 

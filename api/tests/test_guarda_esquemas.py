@@ -199,7 +199,10 @@ def test_middleware_intercepta_respuesta_invalida_y_retorna_500():
 
     res = cliente.post("/proyectos/123/hallazgos/h1/correccion")
     assert res.status_code == 500
-    assert res.json()["detail"] == MENSAJE_ERROR_FORMATO_IA
+    assert res.json() == {
+        "codigo": "error_interno",
+        "mensaje": MENSAJE_ERROR_FORMATO_IA,
+    }
 
 
 def test_el_error_crudo_del_validador_no_se_fuga_al_cliente():
@@ -218,17 +221,18 @@ def test_el_error_crudo_del_validador_no_se_fuga_al_cliente():
 
     res = cliente.post("/proyectos/123/hallazgos/h1/explicacion")
     assert res.status_code == 500
-    detalle = res.json()["detail"]
+    cuerpo = res.json()
 
-    # Texto fijo esperado
-    assert detalle == MENSAJE_ERROR_FORMATO_IA
+    # Código y texto fijo esperados
+    assert cuerpo["codigo"] == "error_interno"
+    assert cuerpo["mensaje"] == MENSAJE_ERROR_FORMATO_IA
 
     # El texto crudo no sale
-    assert "detalles_internos_sensibles" not in detalle
-    assert "Draft202012Validator" not in detalle
-    assert "Traceback" not in detalle
-    assert "is a required property" not in detalle
-    assert "clave_no_permitida_interna" not in detalle
+    assert "detalles_internos_sensibles" not in res.text
+    assert "Draft202012Validator" not in res.text
+    assert "Traceback" not in res.text
+    assert "is a required property" not in res.text
+    assert "clave_no_permitida_interna" not in res.text
 
 
 def test_middleware_cubre_rutas_get_si_se_registran():
@@ -258,7 +262,10 @@ def test_middleware_cubre_rutas_get_si_se_registran():
 
         res = cliente.get("/proyectos/456/ia/resultado-get")
         assert res.status_code == 500
-        assert res.json()["detail"] == MENSAJE_ERROR_FORMATO_IA
+        assert res.json() == {
+            "codigo": "error_interno",
+            "mensaje": MENSAJE_ERROR_FORMATO_IA,
+        }
     finally:
         del REGISTRO_ESQUEMAS_IA["prueba_get"]
 

@@ -68,7 +68,10 @@ def test_sin_aceptacion_responde_403_y_no_consulta_al_modelo(cliente, falso, pro
     r = cliente.post(ruta(), headers=ANA)
 
     assert r.status_code == 403
-    assert r.json() == {"detail": "Para usar la IA primero acepta el envío al proveedor."}
+    assert r.json() == {
+        "codigo": "sin_aceptacion",
+        "mensaje": "Para usar la IA primero acepta el envío al proveedor.",
+    }
     assert proveedor.calls == 0
     assert falso.consultas == []
 
@@ -160,7 +163,10 @@ def test_al_agotar_la_cuota_responde_429_y_no_vuelve_a_consultar(cliente, falso,
 
     assert primera.status_code == 200
     assert segunda.status_code == 429
-    assert segunda.json() == {"detail": "Llegaste al límite de hoy; intenta mañana."}
+    assert segunda.json() == {
+        "codigo": "sin_cuota",
+        "mensaje": "Llegaste al límite de hoy; intenta mañana.",
+    }
     assert proveedor.calls == 1
     assert len(falso.consultas) == 1
 
@@ -189,7 +195,10 @@ def test_si_el_proveedor_no_responde_da_503_registra_el_intento_y_lo_demas_sigue
     r = cliente.post(ruta(), headers=ANA)
 
     assert r.status_code == 503
-    assert r.json() == {"detail": "El servicio externo no respondió; lo demás sigue funcionando."}
+    assert r.json() == {
+        "codigo": "ia_no_responde",
+        "mensaje": "El servicio externo no respondió; lo demás sigue funcionando.",
+    }
     # El intento se sigue registrando (S033-P2: registrado, pero ya no cuenta contra la cuota).
     assert falso.consultas[0].resultado == "error: ProviderUnavailableError"
     assert cliente.get("/health").status_code == 200
@@ -251,7 +260,7 @@ def test_con_20_fallidas_hoy_la_21_da_429_propio_sin_llamar_al_proveedor(cliente
     r = cliente.post(ruta(), headers=ANA)
 
     assert r.status_code == 429
-    assert r.json() == {"detail": MENSAJE_INTENTOS_AGOTADOS}
+    assert r.json() == {"codigo": "ia_intentos_agotados", "mensaje": MENSAJE_INTENTOS_AGOTADOS}
     assert proveedor.calls == 0
     assert len(falso.consultas) == 20
 
@@ -301,7 +310,8 @@ def test_una_respuesta_fuera_del_esquema_da_503_con_aviso_propio(cliente, falso)
     r = cliente.post(ruta(), headers=ANA)
 
     assert r.status_code == 503
-    assert "no se pudo usar" in r.json()["detail"]
+    assert r.json()["codigo"] == "ia_no_responde"
+    assert "no se pudo usar" in r.json()["mensaje"]
     assert falso.consultas[0].resultado == "error: ResponseValidationError"
 
 
@@ -315,7 +325,10 @@ def test_si_supabase_no_responde_da_503(cliente, falso, proveedor):
     falso.datos_caidos = True
     r = cliente.post(ruta(), headers=ANA)
     assert r.status_code == 503
-    assert r.json() == {"detail": "El servicio externo no respondió; lo demás sigue funcionando."}
+    assert r.json() == {
+        "codigo": "error_interno",
+        "mensaje": "El servicio externo no respondió; lo demás sigue funcionando.",
+    }
     assert proveedor.calls == 0
 
 
@@ -338,7 +351,10 @@ def test_sin_contexto_guardado_da_422_y_no_consulta(cliente, proveedor):
     aceptar(cliente, PROYECTO_SIN_CONTEXTO)
     r = cliente.post(ruta(PROYECTO_SIN_CONTEXTO), headers=ANA)
     assert r.status_code == 422
-    assert r.json() == {"detail": "Primero guarda el contexto del proyecto."}
+    assert r.json() == {
+        "codigo": "entrada_invalida",
+        "mensaje": "Primero guarda el contexto del proyecto.",
+    }
     assert proveedor.calls == 0
 
 

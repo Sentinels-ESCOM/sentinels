@@ -6,12 +6,10 @@ el proceso de la API; se trata solo como texto (CLAUDE.md, ADR-0001).
 
 import os
 
-from fastapi import FastAPI, Request
-from fastapi.exceptions import RequestValidationError
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 
-from app.auth import MENSAJE_SERVICIO_EXTERNO
+from app.errores import registrar_manejadores_error
 from app.guarda_esquemas import GuardaEsquemasMiddleware
 from app.ia.candado import (
     cuota_diaria_desde_entorno,
@@ -36,7 +34,6 @@ from app.rutas.inicio import router as inicio_router
 from app.rutas.proyectos import router as proyectos_router
 from app.rutas.reglas import router as reglas_router
 from app.rutas.resumen import router as resumen_router
-from app.supabase import ErrorSupabase
 
 VERSION = "0.2.0"
 
@@ -80,22 +77,7 @@ app.include_router(resumen_router)
 app.include_router(reglas_router)
 app.include_router(inicio_router)
 app.include_router(editor_router)
-
-
-@app.exception_handler(RequestValidationError)
-async def datos_no_validos(request: Request, exc: RequestValidationError) -> JSONResponse:
-    """Todos los errores usan {"detail": "texto en español"} (contrato v0.2)."""
-    campos = []
-    for error in exc.errors():
-        nombres = [parte for parte in error.get("loc", ())[1:] if isinstance(parte, str)]
-        campos.append(nombres[0] if nombres else "cuerpo")
-    unicos = ", ".join(dict.fromkeys(campos))
-    return JSONResponse(status_code=422, content={"detail": f"Datos no válidos: {unicos}."})
-
-
-@app.exception_handler(ErrorSupabase)
-async def supabase_no_disponible(request: Request, exc: ErrorSupabase) -> JSONResponse:
-    return JSONResponse(status_code=503, content={"detail": MENSAJE_SERVICIO_EXTERNO})
+registrar_manejadores_error(app)
 
 
 @app.get("/health")
