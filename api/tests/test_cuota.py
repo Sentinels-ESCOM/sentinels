@@ -141,7 +141,7 @@ def test_una_reserva_hecha_por_el_candado_se_ve_en_la_cuota(cliente, falso):
 def test_sin_token_da_401(cliente):
     r = cliente.get("/cuota")
     assert r.status_code == 401
-    assert r.json() == {"detail": "Inicia sesión para continuar."}
+    assert r.json() == {"codigo": "sin_sesion", "mensaje": "Inicia sesión para continuar."}
 
 
 def test_token_invalido_da_401(cliente):
@@ -154,6 +154,9 @@ def test_si_supabase_no_responde_da_503_sin_el_texto_crudo(cliente, falso):
     r = cliente.get("/cuota", headers=ANA)
 
     assert r.status_code == 503
-    assert r.json() == {"detail": "El servicio externo no respondió; lo demás sigue funcionando."}
+    assert r.json() == {
+        "codigo": "error_interno",
+        "mensaje": "El servicio externo no respondió; lo demás sigue funcionando.",
+    }
     assert "42501" not in r.text
     assert "permission denied" not in r.text

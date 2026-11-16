@@ -12,10 +12,11 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from anyio import to_thread
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header
 from pydantic import BaseModel
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
+from app.errores import error_del_candado, error_http
 from app.ia.agente import (
     AgenteDiagnostico,
     AgenteSinResumen,
@@ -23,7 +24,7 @@ from app.ia.agente import (
     ResumenRechazado,
     max_pasos_desde_entorno,
 )
-from app.ia.candado import CandadoConsultas, Consumo, mensaje_de_negacion, proveedor_configurado
+from app.ia.candado import CandadoConsultas, Consumo, proveedor_configurado
 from app.ia.contracts import ContextItem
 from app.ia.enmascarar import EnmascaradoFallo
 from app.ia.factory import environment_setting
@@ -101,7 +102,7 @@ async def resumir_analisis(
     try:
         analisis_id = str(UUID(aid))
     except ValueError:
-        raise HTTPException(404, MENSAJE_ANALISIS_NO_ENCONTRADO) from None
+        raise error_http(404, "no_encontrado", MENSAJE_ANALISIS_NO_ENCONTRADO) from None
 
     # 1. Proyecto visible para la sesión (RN-05)
     try:
@@ -109,18 +110,17 @@ async def resumir_analisis(
             partial(supabase.proyecto_visible, sesion.token, proyecto_id)
         )
     except ErrorSupabase as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
     if not visible:
-        raise HTTPException(404, MENSAJE_NO_ENCONTRADO)
+        raise error_http(404, "no_encontrado", MENSAJE_NO_ENCONTRADO)
 
     # 2. Candado antes de preparar nada (RN-09, RN-04)
     try:
         verificacion = await candado.verificar_consulta(sesion.usuario_id, proyecto_id)
     except ErrorSupabase as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
     if not verificacion.permitido:
-        codigo = verificacion.codigo_http
-        raise HTTPException(codigo, mensaje_de_negacion(verificacion, MENSAJES_DEL_CANDADO))
+        raise error_del_candado(verificacion, MENSAJES_DEL_CANDADO)
 
     # 3. Lo que las herramientas pueden leer: hallazgos del análisis {aid} de ESTE proyecto y el
     #    contexto aceptado. Los archivos se leen bajo demanda (leer_fragmento).
@@ -129,12 +129,12 @@ async def resumir_analisis(
             partial(supabase.hallazgos_de_analisis, sesion.token, proyecto_id, analisis_id)
         )
         if hallazgos is None:
-            raise HTTPException(404, MENSAJE_ANALISIS_NO_ENCONTRADO)
+            raise error_http(404, "no_encontrado", MENSAJE_ANALISIS_NO_ENCONTRADO)
         ctx_fila = await to_thread.run_sync(
             partial(supabase.leer_contexto, sesion.token, proyecto_id)
         )
     except ErrorSupabase as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
     contexto: list[ContextItem] = (
         _extraer_elementos_de_texto(ctx_fila["texto"]) if ctx_fila and ctx_fila.get("texto") else []
     )
@@ -169,7 +169,7 @@ async def resumir_analisis(
             max_tokens=max(0, max_tokens),
         )
     except EnmascaradoFallo as error:
-        raise HTTPException(503, MENSAJE_ENMASCARADO) from error
+        raise error_http(503, "error_interno", MENSAJE_ENMASCARADO) from error
 
     # 4. Todo el recorrido dentro de UNA consulta del candado.
     try:
@@ -182,28 +182,29 @@ async def resumir_analisis(
             medir_consumo=_medir_consumo,
         )
     except ErrorSupabase as error:
-        raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
+        raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
     except EnmascaradoFallo as error:
-        raise HTTPException(503, MENSAJE_ENMASCARADO) from error
+        raise error_http(503, "error_interno", MENSAJE_ENMASCARADO) from error
     except AgenteSinResumen as error:
         registro_log.warning(
             "Agente de diagnóstico sin resumen (%s) tras %d pasos; herramientas rechazadas: %d",
             error.motivo, error.pasos, len(agente.herramientas_rechazadas),
         )
-        raise HTTPException(503, MENSAJE_SIN_RESUMEN) from error
+        raise error_http(503, "ia_no_responde", MENSAJE_SIN_RESUMEN) from error
     except ResumenRechazado as error:
         registro_log.warning("Agente de diagnóstico: resumen rechazado (%s)", error.motivo)
-        raise HTTPException(503, MENSAJE_RESUMEN_RECHAZADO) from error
-    except (ProviderUnavailableError, TimeoutError, ValueError) as error:
-        raise HTTPException(503, MENSAJE_PROVEEDOR_CAIDO) from error
+        raise error_http(503, "ia_no_responde", MENSAJE_RESUMEN_RECHAZADO) from error
+    except TimeoutError as error:
+        raise error_http(503, "tiempo_agotado", MENSAJE_PROVEEDOR_CAIDO) from error
+    except (ProviderUnavailableError, ValueError) as error:
+        raise error_http(503, "ia_no_responde", MENSAJE_PROVEEDOR_CAIDO) from error
 
     if not resultado.permitido:
-        codigo = resultado.verificacion.codigo_http
-        raise HTTPException(codigo, mensaje_de_negacion(resultado.verificacion, MENSAJES_DEL_CANDADO))
+        raise error_del_candado(resultado.verificacion, MENSAJES_DEL_CANDADO)
 
     valor = resultado.valor
     if valor is None:
-        raise HTTPException(503, MENSAJE_PROVEEDOR_CAIDO)
+        raise error_http(503, "ia_no_responde", MENSAJE_PROVEEDOR_CAIDO)
     registro_log.info(
         "Agente de diagnóstico: %d pasos, %d herramientas rechazadas",
         valor.pasos, len(valor.herramientas_rechazadas),

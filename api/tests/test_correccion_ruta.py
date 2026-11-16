@@ -56,7 +56,8 @@ def test_sin_aceptacion_retorna_403_y_cero_llamadas_al_proveedor(cliente, falso,
 
     r = cliente.post(ruta_correccion(), headers=ANA)
     assert r.status_code == 403
-    assert r.json()["detail"] == "Para usar la IA primero acepta el envío al proveedor."
+    assert r.json()["codigo"] == "sin_aceptacion"
+    assert r.json()["mensaje"] == "Para usar la IA primero acepta el envío al proveedor."
     assert proveedor_espia.calls == 0
     assert len(falso.consultas) == 0
 
@@ -72,7 +73,8 @@ def test_sin_cuota_retorna_429_y_mensaje_oficial(cliente, falso, monkeypatch):
 
     r = cliente.post(ruta_correccion(), headers=ANA)
     assert r.status_code == 429
-    assert r.json()["detail"] == "Llegaste al límite de hoy; intenta mañana."
+    assert r.json()["codigo"] == "sin_cuota"
+    assert r.json()["mensaje"] == "Llegaste al límite de hoy; intenta mañana."
     assert proveedor_espia.calls == 0
 
 
@@ -99,7 +101,8 @@ def test_hallazgo_inexistente_retorna_404(cliente, falso):
     )
     r = cliente.post(ruta_correccion(), headers=ANA)
     assert r.status_code == 404
-    assert r.json()["detail"] == "No encontramos ese hallazgo."
+    assert r.json()["codigo"] == "no_encontrado"
+    assert r.json()["mensaje"] == "No encontramos ese hallazgo."
 
 
 def test_correccion_valida_genera_diff_y_veredicto(cliente, falso):
@@ -243,7 +246,8 @@ def test_proveedor_caido_retorna_503(cliente, falso, monkeypatch):
 
     r = cliente.post(ruta_correccion(), json=cuerpo, headers=ANA)
     assert r.status_code == 503
-    assert r.json()["detail"] == "El servicio externo no respondió; lo demás sigue funcionando."
+    assert r.json()["codigo"] == "ia_no_responde"
+    assert r.json()["mensaje"] == "El servicio externo no respondió; lo demás sigue funcionando."
 
 
 @pytest.mark.parametrize(

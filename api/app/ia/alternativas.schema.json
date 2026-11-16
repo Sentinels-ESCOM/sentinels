@@ -174,6 +174,113 @@
           "recomendada": {
             "type": "boolean",
             "description": "Indica si es la alternativa recomendada por cumplir revisión y conservar comportamiento con menor cambio."
+          },
+          "tiempos": {
+            "description": "Medición de ejecución antes y después en entorno aislado para hallazgos de optimización (RF-20, contrato v0.8); null si no aplica.",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "estado",
+                  "original_ms",
+                  "optimizada_ms",
+                  "mejora_pct",
+                  "corridas",
+                  "motivo"
+                ],
+                "properties": {
+                  "estado": {
+                    "type": "string",
+                    "enum": ["medido"]
+                  },
+                  "original_ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "optimizada_ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "mejora_pct": {
+                    "type": "number"
+                  },
+                  "corridas": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "motivo": {
+                    "type": ["string", "null"]
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "estado",
+                  "original_ms",
+                  "optimizada_ms",
+                  "mejora_pct",
+                  "corridas",
+                  "motivo"
+                ],
+                "properties": {
+                  "estado": {
+                    "type": "string",
+                    "enum": ["no medido"]
+                  },
+                  "original_ms": {
+                    "type": "null"
+                  },
+                  "optimizada_ms": {
+                    "type": "null"
+                  },
+                  "mejora_pct": {
+                    "type": "null"
+                  },
+                  "corridas": {
+                    "type": "null"
+                  },
+                  "motivo": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "descartadas": {
+      "type": "array",
+      "description": "Propuestas descartadas del modelo por estar incompletas, repetidas o por no aplicarse sobre el archivo (contrato v0.8).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "diff",
+          "motivo"
+        ],
+        "properties": {
+          "diff": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "motivo": {
+            "type": "string",
+            "minLength": 1
           }
         }
       }

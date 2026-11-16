@@ -147,7 +147,10 @@ def test_supabase_caido_da_503_en_espanol(cliente, falso):
     r = leer(cliente, pid)
 
     assert r.status_code == 503
-    assert r.json()["detail"] == "El servicio externo no respondió; lo demás sigue funcionando."
+    assert r.json() == {
+        "codigo": "error_interno",
+        "mensaje": "El servicio externo no respondió; lo demás sigue funcionando.",
+    }
 
 
 # --- Prueba obligatoria con dos cuentas (RN-05) ---------------------------------------------------
