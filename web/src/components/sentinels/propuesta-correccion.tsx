@@ -28,8 +28,6 @@ import {
 import { resumenTiempos } from "@/lib/tiempos";
 import { avisarConsultaIa, textoConsumoIa } from "@/lib/cuota-ia";
 import { ejecutarConsultaUnaVez } from "@/lib/consulta-ia-segura";
-import { enlaceParaResolver, TEXTO_ACEPTACION_POR_PROYECTO } from "@/lib/explicaciones";
-import { rutaHallazgo } from "@/lib/navegacion";
 import { razonSinRecomendada } from "@/lib/sin-recomendada";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 
