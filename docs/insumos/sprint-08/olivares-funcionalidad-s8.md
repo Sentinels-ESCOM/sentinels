@@ -87,7 +87,7 @@ sobre la aplicación desplegada**; por el criterio de SP6-A35 no cuentan como cu
 | **RF-17** | La detección de dependencias no está desplegada | AC-S8-10 | Sprint 9 | Francisco Javier Santiago Illoldi · Núcleo |
 | **RF-20** | Lo del Sprint 8 no estaba desplegado al corte | AC-S8-04 y AC-S8-05 en Vercel | Sprint 9 | Francisco Javier Santiago Illoldi |
 | **RF-33** | Su escenario propio no se pudo correr al corte | AC-S8-09 en Vercel | Sprint 9 | Francisco Javier Santiago Illoldi |
-| **RF-25, RF-26, RF-27, RF-28, RF-31** | Programados para el Sprint 9 (fuera del denominador hasta entonces, salvo RF-25 que ya cuenta en Sprint 4) | Un escenario de aceptación por cada RF | Sprint 9 | Francisco Javier Santiago Illoldi |
+| **RF-25, RF-26, RF-27, RF-28, RF-31** | Programados para el Sprint 9 | Un escenario de aceptación por cada RF | Sprint 9 | Francisco Javier Santiago Illoldi |
 
 ## 4 · Lo que este archivo no puede afirmar
 
