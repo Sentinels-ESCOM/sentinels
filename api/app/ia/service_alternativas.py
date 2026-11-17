@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.esquemas_s7 import AlternativasInvalida, validar_alternativas
+from app.tiempos import tiempos_de_alternativa
 
 from .contracts import CorrectionRequest
 from .enmascarar import enmascarar_texto
@@ -331,6 +332,12 @@ class AlternativesService:
                     "recomendada": False,
                 }
             )
+
+        # RF-20 (SP8-A07.3): tiempos en el formato del contrato v0.8 en las de optimización.
+        tiempos = tiempos_de_alternativa(hallazgo_motor)
+        if tiempos is not None:
+            for alternativa in alternativas:
+                alternativa["tiempos"] = dict(tiempos)
 
         recomendada = elegir_recomendada(alternativas)
         if recomendada is not None:

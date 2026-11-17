@@ -51,3 +51,33 @@ def test_medicion_real_devuelve_medianas_y_corridas(monkeypatch):
     assert r["corridas"] >= 5
     assert r["original_ms"] > 0 and r["optimizada_ms"] > 0
     assert "mejora_pct" in r
+
+
+# SP8-A07.3: los tiempos viajan en el formato del contrato v0.8 (S034).
+from app.esquemas_s8 import motivos_rechazo_tiempos  # noqa: E402
+from app.tiempos import tiempos_contrato, tiempos_de_alternativa  # noqa: E402
+
+
+def test_alternativa_de_optimizacion_trae_no_medido_con_motivo(monkeypatch):
+    monkeypatch.setenv("SANDBOX_ENABLED", "true")
+    t = tiempos_de_alternativa({"rf": "RF-18", "regla": "concatenacion-en-bucle"})
+    assert t == {"estado": "no medido", "original_ms": None, "optimizada_ms": None,
+                 "mejora_pct": None, "corridas": None, "motivo": "sin entrada fija"}
+    assert motivos_rechazo_tiempos(t) == []
+
+
+def test_alternativa_sin_entorno_dice_entorno_apagado(monkeypatch):
+    monkeypatch.setenv("SANDBOX_ENABLED", "false")
+    t = tiempos_de_alternativa({"rf": "RF-18"})
+    assert t["estado"] == "no medido" and t["motivo"] == "entorno aislado apagado"
+
+
+def test_otros_ejes_no_traen_tiempos():
+    assert tiempos_de_alternativa({"rf": "RF-13", "regla": "eval"}) is None
+
+
+def test_medido_en_formato_del_contrato():
+    t = tiempos_contrato({"estado": "medido", "original_ms": 10.0, "optimizada_ms": 2.5,
+                          "mejora_pct": 75.0, "corridas": 5})
+    assert t["motivo"] is None and t["corridas"] == 5
+    assert motivos_rechazo_tiempos(t) == []

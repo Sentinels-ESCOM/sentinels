@@ -6,7 +6,6 @@ entorno aislado, sin entrada fija o con el tiempo agotado.
 """
 import json
 import os
-import statistics
 import subprocess
 import tempfile
 from pathlib import Path
@@ -73,3 +72,28 @@ def medir_tiempos(original, optimizada, entrada=None, tiempo_max=10):
     mejora = round(100 * (o - n) / o, 1) if o > 0 else None
     return {"estado": "medido", "original_ms": round(o, 6), "optimizada_ms": round(n, 6),
             "mejora_pct": mejora, "corridas": CORRIDAS}
+
+
+def tiempos_contrato(r):
+    """Forma del contrato v0.8 (SP8-A13): los seis campos, con null donde no aplica.
+
+    «medido» lleva números y motivo null; «no medido» lleva su motivo y ningún número.
+    """
+    if r.get("estado") == "medido":
+        return {"estado": "medido", "original_ms": r["original_ms"],
+                "optimizada_ms": r["optimizada_ms"], "mejora_pct": r["mejora_pct"],
+                "corridas": r["corridas"], "motivo": None}
+    return {"estado": "no medido", "original_ms": None, "optimizada_ms": None,
+            "mejora_pct": None, "corridas": None, "motivo": r.get("motivo") or "no se pudo medir"}
+
+
+def tiempos_de_alternativa(hallazgo):
+    """Tiempos de una alternativa (SP8-A07.3). Solo para hallazgos de optimización (RF-18).
+
+    El código del usuario no trae una entrada fija con la cual correrlo, así que hoy la
+    respuesta honesta es «no medido» con su razón; nunca se inventa un número. El código del
+    usuario no se ejecuta aquí: medir_tiempos solo corre dentro del entorno aislado.
+    """
+    if (hallazgo or {}).get("rf") != "RF-18" and (hallazgo or {}).get("eje") != "optimizacion":
+        return None
+    return tiempos_contrato(medir_tiempos("", "", entrada=None))
