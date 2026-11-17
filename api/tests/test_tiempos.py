@@ -1,5 +1,22 @@
+import shutil
+import subprocess
+
 import pytest
 from app.tiempos import medir_tiempos
+
+
+def _docker_disponible():
+    if shutil.which("docker") is None:
+        return False
+    try:
+        return subprocess.run(["docker", "info"], capture_output=True, timeout=10).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+requiere_docker = pytest.mark.skipif(
+    not _docker_disponible(), reason="Docker no responde: medición real de tiempos saltada"
+)
 
 
 def test_sin_entorno_aislado_es_no_medido(monkeypatch):
@@ -16,6 +33,7 @@ def test_sin_entrada_fija_es_no_medido(monkeypatch):
     assert r.get("motivo")
 
 
+@requiere_docker
 def test_tiempo_agotado_es_no_medido(monkeypatch):
     monkeypatch.setenv("SANDBOX_ENABLED", "true")
     r = medir_tiempos("while True:\n    pass\n", "def g(x):\n    return x\n", entrada=[1], tiempo_max=2)
@@ -23,6 +41,7 @@ def test_tiempo_agotado_es_no_medido(monkeypatch):
     assert "agot" in r.get("motivo", "")
 
 
+@requiere_docker
 def test_medicion_real_devuelve_medianas_y_corridas(monkeypatch):
     monkeypatch.setenv("SANDBOX_ENABLED", "true")
     original = "def f(x):\n    total = 0\n    for i in range(x):\n        total += i\n    return total\n"
