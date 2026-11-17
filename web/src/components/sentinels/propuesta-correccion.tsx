@@ -25,6 +25,7 @@ import {
   type RespuestaAlternativas,
   type ResultadoAlternativas,
 } from "@/lib/alternativas";
+import { resumenTiempos } from "@/lib/tiempos";
 import { avisarConsultaIa, textoConsumoIa } from "@/lib/cuota-ia";
 import { ejecutarConsultaUnaVez } from "@/lib/consulta-ia-segura";
 import { enlaceParaResolver, TEXTO_ACEPTACION_POR_PROYECTO } from "@/lib/explicaciones";
@@ -68,6 +69,14 @@ function resumenValidacion(alternativa: Alternativa) {
   }
   if (validacion.estado === "rompe") return `Rompe ${validacion.rotas.length} pruebas`;
   return "No se pudo validar";
+}
+
+/** SP8-A15: «75 % menos» (`exito`), «18 % más lenta» (`aviso`) o «No medido» (neutro), sin cifras en este último. */
+function CeldaTiempo({ alternativa }: { alternativa: Alternativa }) {
+  if (!alternativa.tiempos) return null;
+  const resumen = resumenTiempos(alternativa.tiempos);
+  const color = resumen.tipo === "mejora" ? "text-exito" : resumen.tipo === "mas-lenta" ? "text-aviso" : "text-texto-secundario";
+  return <span className={`whitespace-nowrap ${color}`}>{resumen.columna}</span>;
 }
 
 function ExplicacionIa({
@@ -139,6 +148,8 @@ function Comparacion({
   seleccionar: (id: string) => void;
 }) {
   if (respuesta.alternativas.length === 1) return null;
+  // SP8-A15: la columna «Tiempo» solo en alternativas de optimización (las que traen `tiempos`).
+  const conTiempos = respuesta.alternativas.some((alternativa) => alternativa.tiempos);
 
   return (
     <div className="grid gap-3">
@@ -146,13 +157,24 @@ function Comparacion({
         <table className="w-full min-w-[720px] table-fixed text-left text-cuerpo">
           <caption className="sr-only">Comparación de alternativas de corrección</caption>
           <thead className="bg-superficie-suave text-meta text-texto-secundario">
-            <tr>
-              <th className="w-[22%] px-3 py-2 font-medium">Alternativa</th>
-              <th className="w-[22%] px-3 py-2 font-medium">Revisión sin ejecutar</th>
-              <th className="w-[28%] px-3 py-2 font-medium">Pruebas ejecutadas</th>
-              <th className="w-[12%] px-3 py-2 font-medium">Líneas</th>
-              <th className="w-[16%] px-3 py-2 font-medium" aria-label="Recomendación" />
-            </tr>
+            {conTiempos ? (
+              <tr>
+                <th className="w-[20%] px-3 py-2 font-medium">Alternativa</th>
+                <th className="w-[17%] px-3 py-2 font-medium">Revisión sin ejecutar</th>
+                <th className="w-[24%] px-3 py-2 font-medium">Pruebas ejecutadas</th>
+                <th className="w-[16%] px-3 py-2 font-medium">Tiempo</th>
+                <th className="w-[8%] px-3 py-2 font-medium">Líneas</th>
+                <th className="w-[15%] px-3 py-2 font-medium" aria-label="Recomendación" />
+              </tr>
+            ) : (
+              <tr>
+                <th className="w-[22%] px-3 py-2 font-medium">Alternativa</th>
+                <th className="w-[22%] px-3 py-2 font-medium">Revisión sin ejecutar</th>
+                <th className="w-[28%] px-3 py-2 font-medium">Pruebas ejecutadas</th>
+                <th className="w-[12%] px-3 py-2 font-medium">Líneas</th>
+                <th className="w-[16%] px-3 py-2 font-medium" aria-label="Recomendación" />
+              </tr>
+            )}
           </thead>
           <tbody>
             {respuesta.alternativas.map((alternativa, indice) => (
@@ -171,6 +193,11 @@ function Comparacion({
                 </td>
                 <td className="px-3 py-3 text-texto-secundario">{resumenRevision(alternativa)}</td>
                 <td className="px-3 py-3 text-texto-secundario">{resumenValidacion(alternativa)}</td>
+                {conTiempos ? (
+                  <td className="px-3 py-3">
+                    <CeldaTiempo alternativa={alternativa} />
+                  </td>
+                ) : null}
                 <td className="px-3 py-3 tabular-nums text-texto-secundario">{alternativa.lineas_cambiadas}</td>
                 <td className="px-3 py-3">
                   {alternativa.recomendada ? (
@@ -197,6 +224,7 @@ function Comparacion({
             <span className="flex flex-wrap gap-2 text-meta text-texto-secundario">
               <span>{resumenRevision(alternativa)}</span>
               <span>{resumenValidacion(alternativa)}</span>
+              {conTiempos ? <CeldaTiempo alternativa={alternativa} /> : null}
               <span>{alternativa.lineas_cambiadas} {alternativa.lineas_cambiadas === 1 ? "línea" : "líneas"}</span>
             </span>
           </button>
