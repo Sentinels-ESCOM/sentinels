@@ -5,7 +5,7 @@
 * **Fecha de corte:** lunes 16 de noviembre de 2026
 * **Archivo:** `docs/insumos/sprint-08/olivares-funcionalidad-s8.md`
 
-> **Actualización del coordinador (S034, 16-nov 20:40).** María Fernanda dejó la estructura, las fórmulas y la comparativa
+> **Actualización del coordinador (S034, 16-nov por la noche).** María Fernanda dejó la estructura, las fórmulas y la comparativa
 > base a las 11:25. Los archivos de Francisco (A21, PR #320 abierto desde el 13-nov) y la ejecución de A04.4 no estaban
 > en `develop`; por eso no podía terminar. Por decisión de Luis, el coordinador completó los cálculos con los resultados
 > ya registrados de A04, A21 y A23 y **no cuenta en contra de María Fernanda**. Lo que sigue respeta sus fórmulas.
