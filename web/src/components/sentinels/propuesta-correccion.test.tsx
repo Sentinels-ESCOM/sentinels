@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Dialog } from "@/components/ui/dialog";
 import { AlternativasPanel, type EstadoPanel } from "./propuesta-correccion";
+import { afirmarEstadoErrorDeDiseno } from "./estados-ia.test-utils";
 import { ErrorApi } from "@/lib/api";
 import {
   alternativasMezclaValidacion,
@@ -217,6 +218,40 @@ describe("AlternativasDialog (SP7-A19.1)", () => {
     expect(texto).not.toContain("Las 1 alternativas");
   });
 
+  // SP8-A17.1 (AC-S7-03): lo que ve Francisco en Vercel (sin entorno aislado) — ninguna con la
+  // insignia y un mensaje que dice por qué, sin decir que rompen.
+  const TITULO_NINGUNA_RECOMENDABLE = "Ninguna alternativa se puede recomendar";
+
+  it("AC-S7-03: con todas en «no se pudo validar» dice por qué ninguna se recomienda", () => {
+    const sinValidar: RespuestaAlternativas = {
+      ...dosAlternativas,
+      alternativas: dosAlternativas.alternativas.map((alternativa) => ({
+        ...alternativa,
+        validacion: noSePudoValidar,
+        recomendada: false,
+      })),
+    };
+    const markup = renderRespuesta(sinValidar);
+    const texto = textoVisible(markup);
+
+    expect(texto).toContain(TITULO_NINGUNA_RECOMENDABLE);
+    expect(texto).toContain("ninguna de las 2 se pudo validar");
+    expect(markup).not.toContain("★ Recomendada");
+    expect(texto).not.toContain("rompen al menos una prueba");
+  });
+
+  it("AC-S7-03: con una sola sin validar también dice por qué no es recomendada", () => {
+    const unaSinValidar: RespuestaAlternativas = {
+      ...unaAlternativa,
+      alternativas: [{ ...unaAlternativa.alternativas[0], validacion: noSePudoValidar, recomendada: false }],
+    };
+    const texto = textoVisible(renderRespuesta(unaSinValidar));
+
+    expect(texto).toContain(TITULO_NINGUNA_RECOMENDABLE);
+    expect(texto).toContain("esta no se pudo validar");
+    expect(texto).toContain("Por qué hay una sola");
+  });
+
   it("con una sola recomendada no avisa", () => {
     const texto = textoVisible(renderRespuesta(unaAlternativa));
 
@@ -236,23 +271,22 @@ describe("AlternativasDialog (SP7-A19.1)", () => {
   });
 
   it.each([
-    [403, "Falta aceptar el envío a la IA", "Para usar la IA en este proyecto, primero revisa qué se envía al proveedor y acéptalo. Sin eso, el tablero muestra solo lo que detectó el motor.", "Revisar y aceptar"],
-    [429, "Ya usaste tus consultas de hoy", "Usaste las 20 consultas de IA de hoy. Mañana vuelves a tener 20. Lo que detectó el motor sigue disponible.", undefined],
-    [503, "El servicio de IA no respondió", "El proveedor del modelo no contestó. Inténtalo de nuevo en unos minutos; lo que detectó el motor sigue disponible.", "Reintentar"],
-  ] as const)("muestra el estado HTTP %s dentro del diálogo", (status, titulo, texto, boton) => {
+    [403, "sin_aceptacion", "La aceptación es por proyecto: la das una vez en este proyecto y en cada proyecto nuevo se vuelve a pedir.", "Revisar y aceptar"],
+    [429, "sin_cuota", undefined, undefined],
+    [503, "error_interno", undefined, "Reintentar"],
+  ] as const)("muestra el estado HTTP %s dentro del diálogo", (status, codigo, textoAdicional, boton) => {
     const markup = renderError(new ErrorApi(`La API respondió con el estado ${status}.`, status));
 
-    expect(markup).toContain(titulo);
-    expect(markup).toContain(texto);
+    afirmarEstadoErrorDeDiseno(markup, codigo);
+    if (textoAdicional) expect(markup).toContain(textoAdicional);
     if (boton) expect(markup).toContain(boton);
   });
 
   it("muestra el estado claro de API apagada sin inventar datos", () => {
     const markup = renderError(new Error("API apagada"));
 
-    expect(markup).toContain("No se pudo conectar con la API");
-    expect(markup).toContain("API apagada");
-    expect(markup).toContain("Reintentar");
+    afirmarEstadoErrorDeDiseno(markup, "sin_respuesta");
+    expect(markup).not.toContain("API apagada");
     expect(markup).not.toContain("proveedor-simulado");
   });
 });

@@ -20,6 +20,10 @@ def sin_red(monkeypatch: pytest.MonkeyPatch) -> None:
         raise AssertionError("Las pruebas de benchmark no pueden acceder a la red")
 
     monkeypatch.setattr("socket.create_connection", red_prohibida)
+    # compare() llama a cargar_entorno_local(), que copia el .env real a os.environ y no lo
+    # restaura: con LLM_PROVEEDOR en el .env, las pruebas que corren después ven otro proveedor
+    # (7 fallos en test_errores_con_codigo.py medidos en S034). Aquí nunca se lee el .env.
+    monkeypatch.setattr(benchmark, "cargar_entorno_local", lambda: None)
 
 
 def test_ayuda_muestra_instrucciones_y_termina_con_cero(capsys: pytest.CaptureFixture[str]) -> None:

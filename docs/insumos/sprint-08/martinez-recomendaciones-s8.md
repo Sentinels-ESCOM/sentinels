@@ -44,20 +44,58 @@ resuelve, sin hallazgos nuevos); «Conservan / Rompen / No se pudieron validar»
 | `f09_token_hardcodeado` | seguridad | token hardcodeado (conjunto; el motor no lo detecta) | sin respuesta: respuesta fuera del contrato: 1 motivo(s) | — | — | — | — | 1.6 s |
 | `f10_ruta_sin_validar` | seguridad | ruta controlada por usuario sin validación (conjunto; el motor no lo detecta) | 1 | 0 de 1 | no se pudo validar (entorno aislado apagado) | ninguna recomendable | 494 / 277 | 3.1 s |
 
-## A06.2 · Corrida con el entorno aislado encendido
+## A06.2 · Con el entorno aislado encendido (16-nov)
 
-**[PENDIENTE A06.2]** Se llena al correr el mismo comando con `SANDBOX_ENABLED=true` (Docker en la computadora
-de Sergio o el servidor de SP8-A09): la misma tabla por eje, con «conservan / rompen» medidos.
+Las 8 alternativas que respondió el modelo en A06.1 (`gemini-3.5-flash-lite`, las dos corridas del 11-nov) se
+**revalidaron con Docker encendido sin volver a llamar al modelo**: `herramientas/sp08/revalidar_a06.py` toma los
+JSON de A06.1, corre `validar_alternativa` (el mismo camino que la API) y recalcula la recomendada con ADR-0011.
 
-## A06.3 · Arrastre de SP7-A11.5
+- **Dónde:** contenedor Linux del coordinador (Linux 6.18 x86_64, Python 3.12.3), imagen `sentinels-pytest`
+  (Python 3.12 + pytest 8.3.3), `--network none --cpus 0.5 --memory 256m --read-only`. 16-nov 20:18 → 20:18:53.
+- **Contraste:** Mauricio Santiago corrió lo mismo con Docker en su computadora (Windows 11, Docker 28.4.0) el 15-nov
+  (`santiago-pruebas-s8.md` §6.1 a). **Las dos tablas coinciden celda por celda.**
+- Salida completa: `evidencias-martinez/revalidacion-a06.2-docker-2026-11-16.json`.
 
-**[PENDIENTE A06.3]** Las alternativas de `martinez-alternativas-s7.md` validadas con Docker, y la corrección
-saboteada de Mariana debe salir «rompe» (AC-S7-04).
+| Eje | Funciones | Con respuesta | Alternativas | Cumplen 3 revisiones | Conservan | Rompen | No validadas | Con recomendada |
+|---|---|---|---|---|---|---|---|---|
+| Buenas prácticas | 5 | 4 | 4 | 1 | 4 | 0 | 0 | 1 (`f03` alt-1) |
+| Seguridad | 3 | 2 | 3 | 0 | 1 (`f01` alt-1) | 1 (`f01` alt-2) | 1 (`f10`, sin pruebas) | 0 |
+| Optimización | 2 | 1 | 1 | 1 | 1 (`f04` alt-1) | 0 | 0 | 1 (`f04` alt-1) |
+| **Total** | **10** | **7** | **8** | **2** | **6** | **1** | **1** | **2** |
+
+Lectura: con el entorno aislado encendido, **6 de 8 alternativas conservan el comportamiento, 1 lo rompe (y por eso
+no se recomienda) y 1 no se pudo validar** porque `f10` no tiene pruebas. Solo 2 funciones tienen recomendada porque
+ADR-0011 exige además las tres revisiones, y en 5 funciones el motor no detecta el problema sembrado (brecha
+motor/conjunto, PA-029.7).
+
+## A06.3 · Arrastre de SP7-A11.5 y AC-S7-04 (16-nov)
+
+La correcta y la saboteada de cada función del conjunto SP7-A23, validadas en la misma corrida:
+
+| Función | Correcta | Saboteada (pruebas que rompe) |
+|---|---|---|
+| f01_sql_fstring | conserva | rompe 1 (`test_rol_autor_ordenado`) |
+| f02_concatenacion_bucle | conserva | rompe 2 (`test_varias_etiquetas`, `test_omite_vacias`) |
+| f03_range_len | conserva | rompe 2 (`test_dos_productos`, `test_un_producto`) |
+| f04_membresia_lista | conserva | rompe 2 (`test_conserva_orden`, `test_conserva_repetidos`) |
+| f05_append_bucle | conserva | rompe 1 (`test_omite_negativos`) |
+| f06_default_mutable | conserva | rompe 1 (`test_devuelve_la_misma_lista`) |
+| f07_except_amplio | conserva | rompe 1 (`test_texto_invalido`) |
+| f08_comparacion_boolean | conserva | rompe 2 (`test_sin_autoria`, `test_sin_borrador`) |
+| f09_token_hardcodeado | no se pudo validar (sin pruebas) | no se pudo validar (sin pruebas) |
+| f10_ruta_sin_validar | no se pudo validar (sin pruebas) | no se pudo validar (sin pruebas) |
+
+**AC-S7-04 pasa en las 8 funciones con pruebas:** la correcta conserva y la saboteada rompe, con los mismos nombres
+que obtuvo Sergio Vera en su computadora (`vera-servidor-s8.md`). Las alternativas de `martinez-alternativas-s7.md`
+(conjunto A: `f01` alt-1 y `f02` alt-1) salen «conserva 3/3» en la corrida de Mauricio (`santiago-pruebas-s8.md` §6.2).
 
 ## Lo que no se pudo medir y por qué (A06.4, parcial)
 
-- Con el entorno aislado apagado ninguna alternativa se puede validar; por eso ninguna puede ser «recomendada»
-  (ADR-0011 exige «conserva»). No es un 0 % de calidad: es «no medido» hasta A06.2.
+- En A06.1 (entorno apagado) ninguna alternativa se podía validar; con A06.2 ya está medido (arriba).
+- `f02`, `f07` y `f09` no tienen alternativas: el modelo respondió fuera del contrato o con 503 en la corrida del
+  11-nov y no se volvió a llamar (no se gastaron consultas extra).
+- La validación corrió en un contenedor Linux y en la computadora de Mauricio, **no en un servidor del equipo**:
+  SP8-A09.2 (servidor) no se hizo.
 - En las funciones donde el motor no detecta el problema sembrado, la revisión «la regla se resuelve» no se puede
   confirmar («no hay qué resolver»): es la brecha motor/conjunto (PA-029.7), no un defecto de la alternativa.
 

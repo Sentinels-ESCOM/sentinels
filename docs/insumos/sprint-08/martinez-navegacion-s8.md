@@ -27,6 +27,8 @@ Sprint 8 · v1.1 del LEEME · diseño en `design/pantallas/sp08/` §6–§9 · c
 
 ![teléfono](evidencias-martinez/a31-telefono-menu.png)
 
+Tomadas por el coordinador el 16-nov en Vercel: la 3 con la cuenta del equipo (correo difuminado) y la 4 sin sesión, en claro y oscuro.
+
 **4 · Portada sin sesión** — diseño: `../../../design/pantallas/sp08/imagenes/portada.png`
 
 | Claro | Oscuro |
