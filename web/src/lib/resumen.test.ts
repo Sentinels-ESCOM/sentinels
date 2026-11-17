@@ -42,14 +42,19 @@ describe('solicitarResumen', () => {
   });
 
   it.each([
-    [403, 'Para usar la IA primero acepta el envío al proveedor.'],
-    [429, 'Llegaste al límite de hoy; intenta mañana.'],
-    [503, 'El servicio externo no respondió; lo demás sigue funcionando.'],
-  ])('conserva el mensaje del servidor para %i', async (status, detail) => {
+    [403, 'Para usar la IA primero acepta el envío al proveedor.', 'sin_aceptacion'],
+    [429, 'Llegaste al límite de hoy; intenta mañana.', 'sin_cuota'],
+    [503, 'El servicio externo no respondió; lo demás sigue funcionando.', 'error_interno'],
+  ])('conserva el mensaje del servidor para %i', async (status, detail, codigo) => {
     apiMock.implementation = async () => {
       throw new ErrorApi(detail, status);
     };
-    expect(await solicitarResumen('p-1', 'a-1')).toEqual({ ok: false, status, detail });
+    expect(await solicitarResumen('p-1', 'a-1')).toEqual({
+      ok: false,
+      status,
+      detail,
+      estadoError: { codigo, mensajeRespaldo: detail },
+    });
   });
 
   it('informa que la API no está disponible sin datos simulados', async () => {
@@ -62,6 +67,10 @@ describe('solicitarResumen', () => {
     expect(await solicitarResumen('p-1', 'a-1')).toEqual({
       ok: false, status: null,
       detail: 'No se pudo conectar con la API. Verifica que esté disponible e inténtalo de nuevo.',
+      estadoError: {
+        codigo: 'sin_respuesta',
+        mensajeRespaldo: 'No se pudo conectar con la API. Verifica que esté disponible e inténtalo de nuevo.',
+      },
     });
   });
 });
@@ -72,4 +81,3 @@ describe('prioridadesExistentes', () => {
     expect(prioridadesExistentes(resumen, [hallazgo])).toEqual([{ prioridad: bueno.prioridad[0], hallazgo }]);
   });
 });
-

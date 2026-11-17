@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { BadgeIa } from "@/components/sentinels/badge-ia";
 import { BloqueCodigo } from "@/components/sentinels/bloque-codigo";
+import { EstadoConsultandoIa, EstadoError } from "@/components/sentinels/indicadores-estado";
 import { PorQueFunciona } from "@/components/sentinels/por-que-funciona";
 import { SelectorModeloIa } from "@/components/sentinels/selector-modelo-ia";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -25,8 +25,7 @@ import {
   type ResultadoAlternativas,
 } from "@/lib/alternativas";
 import { avisarConsultaIa, textoConsumoIa } from "@/lib/cuota-ia";
-import { enlaceParaResolver, TEXTO_ACEPTACION_POR_PROYECTO } from "@/lib/explicaciones";
-import { rutaHallazgo } from "@/lib/navegacion";
+import { ejecutarConsultaUnaVez } from "@/lib/consulta-ia-segura";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 
 export type EstadoPanel =
@@ -116,30 +115,13 @@ function ErrorAlternativas({
   hallazgo: Hallazgo;
   reintentar: () => void;
 }) {
-  // SP7-A20.1: la aceptación regresa a este hallazgo abierto.
-  const enlaceAceptacion = enlaceParaResolver(error.status, proyectoId, rutaHallazgo(proyectoId, hallazgo.id));
-
   return (
-    <Alert estado="error" aria-live="assertive">
-      <AlertDescription>
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-meta text-texto-terciario">{error.codigo}</span>
-          <strong>{error.titulo}</strong>
-        </div>
-        <p>{error.texto}</p>
-        {error.tipo === "sin-aceptacion" ? <p>{TEXTO_ACEPTACION_POR_PROYECTO}</p> : null}
-        {error.tipo === "sin-aceptacion" && enlaceAceptacion ? (
-          <Button asChild variant="secundario" size="sm">
-            <Link href={enlaceAceptacion.href}>{error.boton || "Revisar y aceptar"}</Link>
-          </Button>
-        ) : null}
-        {error.tipo !== "sin-aceptacion" && error.boton ? (
-          <Button type="button" variant="secundario" size="sm" onClick={reintentar}>
-            {error.boton}
-          </Button>
-        ) : null}
-      </AlertDescription>
-    </Alert>
+    <EstadoError
+      error={error.estadoError}
+      proyectoId={proyectoId}
+      volver={`/proyectos/${encodeURIComponent(proyectoId)}/analisis#hallazgo-${encodeURIComponent(hallazgo.id)}`}
+      onAccion={reintentar}
+    />
   );
 }
 
@@ -293,9 +275,10 @@ export function AlternativasPanel({
         </DialogDescription>
       </DialogHeader>
       {estado.tipo === "cargando" ? (
-        <p className="py-8 text-center text-cuerpo text-texto-secundario" role="status" aria-live="polite">
-          Proponiendo y probando alternativas… puede tardar hasta un minuto
-        </p>
+        <div className="grid gap-3 py-4">
+          <p className="text-cuerpo text-texto-secundario">Proponiendo alternativas…</p>
+          <EstadoConsultandoIa />
+        </div>
       ) : null}
       {estado.tipo === "error" ? (
         <ErrorAlternativas error={estado.error} proyectoId={proyectoId} hallazgo={hallazgo} reintentar={reintentar} />
@@ -347,18 +330,25 @@ export function AlternativasDialog({
   const [estado, setEstado] = useState<EstadoPanel>({ tipo: "inactivo" });
   const [abierto, setAbierto] = useState(false);
   const [activa, setActiva] = useState<string | null>(null);
+  const solicitudEnCurso = useRef(false);
 
   async function proponer() {
-    setAbierto(true);
-    setEstado({ tipo: "cargando" });
-    const resultado = await solicitarAlternativas(proyectoId, hallazgo);
-    avisarConsultaIa();
-    if (resultado.ok) {
-      setActiva(resultado.alternativas.alternativas[0]?.id ?? null);
-      setEstado({ tipo: "exito", respuesta: resultado.alternativas });
-    } else {
-      setEstado({ tipo: "error", error: resultado });
-    }
+    await ejecutarConsultaUnaVez(solicitudEnCurso, async () => {
+      setAbierto(true);
+      setEstado({ tipo: "cargando" });
+      try {
+        const resultado = await solicitarAlternativas(proyectoId, hallazgo);
+        avisarConsultaIa();
+        if (resultado.ok) {
+          setActiva(resultado.alternativas.alternativas[0]?.id ?? null);
+          setEstado({ tipo: "exito", respuesta: resultado.alternativas });
+        } else {
+          setEstado({ tipo: "error", error: resultado });
+        }
+      } finally {
+        setEstado((actual) => actual.tipo === "cargando" ? { tipo: "inactivo" } : actual);
+      }
+    });
   }
 
   return (

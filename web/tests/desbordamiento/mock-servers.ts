@@ -13,8 +13,8 @@ export const HALLAZGOS_89 = Array.from({ length: 89 }, (_, i) => ({
   version_motor: "0.1.0"
 }));
 
-export function crearMocksLocales() {
-  const serverSupabase = http.createServer((req, res) => {
+export function crearServidorSupabase() {
+  return http.createServer((req, res) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Headers", "*");
     res.setHeader("Access-Control-Allow-Methods", "*");
@@ -40,6 +40,10 @@ export function crearMocksLocales() {
     res.writeHead(200);
     res.end(JSON.stringify({}));
   });
+}
+
+export function crearMocksLocales() {
+  const serverSupabase = crearServidorSupabase();
 
   const serverApi = http.createServer((req, res) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
@@ -56,7 +60,27 @@ export function crearMocksLocales() {
 
     if (url === "/cuota") {
       res.writeHead(200);
-      return res.end(JSON.stringify({ cuota_diaria: 20, usadas_hoy: 0, restantes: 20 }));
+      return res.end(JSON.stringify({ usadas: 0, limite: 20, restantes: 20 }));
+    }
+
+    if (url === "/health") {
+      res.writeHead(200);
+      return res.end(JSON.stringify({
+        motor: "0.1.0",
+        ia: { proveedor: "gemini", modelo: "gemini-flash" },
+        entorno_aislado: false
+      }));
+    }
+
+    if (url === "/inicio") {
+      res.writeHead(200);
+      return res.end(JSON.stringify({
+        total_proyectos: 0,
+        ultimo_analisis_en: null,
+        hallazgos: { "crítica": 0, alta: 0, media: 0, baja: 0 },
+        proyectos: [],
+        actividad: []
+      }));
     }
 
     if (url === "/proyectos") {

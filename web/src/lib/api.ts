@@ -69,6 +69,7 @@ export class ErrorApi extends Error {
   constructor(
     message: string,
     public readonly status: number | null,
+    public readonly payload?: unknown,
   ) {
     super(message);
     this.name = "ErrorApi";
@@ -101,7 +102,7 @@ export async function leerRespuesta(respuesta: Response): Promise<unknown> {
     }
   }
   if (!respuesta.ok) {
-    throw new ErrorApi(detalle(payload, respuesta.status), respuesta.status);
+    throw new ErrorApi(detalle(payload, respuesta.status), respuesta.status, payload);
   }
   return payload;
 }
