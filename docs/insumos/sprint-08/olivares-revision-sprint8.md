@@ -2,7 +2,7 @@
 
 * **Actividad:** SP8-A25 · Revisión de coherencia y estilo del documento del Sprint 8 (carga M)
 * **Responsable:** María Fernanda Olivares Morales · Análisis y documentación
-* **Hecha por:** el coordinador (S034, lunes 16-nov, ~20:45). El documento del Sprint 8 no existía a las 18:00 (fecha de la
+* **Hecha por:** el coordinador (S034, lunes 16-nov por la noche). El documento del Sprint 8 no existía a las 18:00 (fecha de la
   actividad): se ensambló el lunes por la noche, después de integrar lo del sprint. Por decisión de Luis, el coordinador hizo la
   revisión y **no cuenta en contra de María Fernanda**.
 * **Archivo revisado:** `entregables/sprint-08/documento-sprint-08.md` (5 698 líneas) y su PDF
