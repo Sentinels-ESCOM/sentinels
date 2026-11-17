@@ -49,6 +49,11 @@ def medir_tiempos(original, optimizada, entrada=None, tiempo_max=10):
         (c / "original.py").write_text(original, encoding="utf-8")
         (c / "optimizada.py").write_text(optimizada, encoding="utf-8")
         (c / "medir.py").write_text(SCRIPT, encoding="utf-8")
+        # Lectura para el usuario sin privilegios del contenedor (como aislado.py):
+        # en Linux la carpeta temporal nace 0700 y el contenedor no la podía leer.
+        c.chmod(0o755)
+        for f in c.iterdir():
+            f.chmod(0o644)
         try:
             r = subprocess.run(
                 ["docker", "run", "--rm", "--network", "none", "--cpus", "0.5",
