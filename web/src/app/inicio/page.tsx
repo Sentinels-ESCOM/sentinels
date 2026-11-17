@@ -5,11 +5,12 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ContenidoInicio } from "@/components/sentinels/inicio-contenido";
+import { EstadoServidorDespertando } from "@/components/sentinels/indicadores-estado";
 import { apiJson, ErrorApi } from "@/lib/api";
 import { consultarCuotaIa, type EstadoCuota } from "@/lib/cuota-ia";
 import { consultarEstadoServicio, type EstadoServicio } from "@/lib/estado-servicio";
 import { esDatosInicio, type DatosInicio } from "@/lib/inicio";
-import { esperarServidor, TEXTO_DESPERTANDO } from "@/lib/servidor-dormido";
+import { esperarServidor } from "@/lib/servidor-dormido";
 
 // /inicio (SP8-A31): una petición a GET /inicio con el token (la API junta todo con la RLS), la
 // cuota del mismo origen que cuota-sesion (GET /cuota) y el estado del servicio (GET /health).
@@ -66,7 +67,7 @@ export default function PaginaInicio() {
         </Alert>
       ) : (
         <div role="status" aria-live="polite" className="flex flex-col gap-4">
-          {carga.despertando ? <p className="text-texto-secundario">{TEXTO_DESPERTANDO}</p> : <span className="sr-only">Cargando el inicio…</span>}
+          {carga.despertando ? <EstadoServidorDespertando /> : <span className="sr-only">Cargando el inicio…</span>}
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-64 w-full" />
         </div>
