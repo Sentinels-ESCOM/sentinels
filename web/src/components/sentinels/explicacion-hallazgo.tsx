@@ -1,5 +1,6 @@
 "use client";
 
+import { LoaderCircle } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -69,6 +70,7 @@ export function ExplicacionHallazgo({
           aria-busy={estado.tipo === "cargando"}
           onClick={explicar}
         >
+          {estado.tipo === "cargando" ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : null}
           {estado.tipo === "cargando" ? "Consultando a la IA…" : "Explicar con IA"}
         </Button>
         <p className="text-meta text-texto-secundario">{textoConsumoIa()}</p>

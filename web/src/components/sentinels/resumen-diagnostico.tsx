@@ -1,5 +1,6 @@
 'use client';
 
+import { LoaderCircle } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { Hallazgo } from '@/lib/tipos-hallazgo';
 import { prioridadesExistentes, solicitarResumen, type ResumenDiagnostico } from '@/lib/resumen';
@@ -79,7 +80,8 @@ export function ResumenDiagnostico({
           disabled={cargando}
           aria-busy={cargando}
         >
-          {cargando ? 'Resumiendo…' : resumen ? 'Mostrar resumen' : 'Resumir con IA'}
+          {cargando ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : null}
+          {cargando ? 'Resumiendo…' : resumen ? 'Mostrar resumen' : 'Generar resumen'}
         </Button>
         <p className="text-meta text-texto-secundario">{textoConsumoIa()}</p>
         {cargando ? <EstadoConsultandoIa /> : null}
@@ -109,7 +111,8 @@ export function ResumenDiagnostico({
             Ocultar resumen
           </Button>
           <Button type="button" variant="secundario" size="sm" onClick={pedirResumen} disabled={cargando} aria-busy={cargando}>
-            {cargando ? 'Consultando a la IA…' : 'Analizar de nuevo'}
+            {cargando ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : null}
+            {cargando ? 'Consultando a la IA…' : 'Generar resumen de nuevo'}
           </Button>
           <p className="basis-full text-meta text-texto-secundario sm:text-right">{textoConsumoIa()}</p>
         </div>

@@ -3,7 +3,16 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { LoaderCircle } from 'lucide-react';
 import { apiJson } from '@/lib/api';
+import { esperarServidor } from '@/lib/servidor-dormido';
+import { resolverEstadoError, type EstadoErrorResuelto } from '@/lib/estado-api';
+import { enviarConEtapas, type EtapaSubida } from '@/lib/subida';
+import {
+  EstadoError,
+  EstadoProcesando,
+  EstadoServidorDespertando,
+} from '@/components/sentinels/indicadores-estado';
 import { accesoDesdeError, type AccesoProyecto } from '@/lib/acceso-proyecto';
 import { ProyectoNoDisponible } from '@/components/sentinels/proyecto-no-disponible';
 import { PanelGithub } from '@/components/sentinels/panel-github';
@@ -39,6 +48,12 @@ interface RespuestaContexto {
   contexto?: string;
 }
 
+// SP8-A18: la subida en curso con su etapa, o cortada con su error y cómo repetirla igual
+type Subida =
+  | { tipo: 'inactiva' }
+  | { tipo: 'en-curso'; etapa: EtapaSubida }
+  | { tipo: 'error'; etapa: EtapaSubida; error: EstadoErrorResuelto; reintentar: () => void };
+
 export default function DetalleProyectoPage() {
   const params = useParams();
   const proyectoId = params.id as string;
@@ -52,7 +67,8 @@ export default function DetalleProyectoPage() {
   const [nombreArchivoPegado, setNombreArchivoPegado] = useState('main.py');
   const [codigoPegado, setCodigoPegado] = useState('');
 
-  const [enviando, setEnviando] = useState(false);
+  const [subida, setSubida] = useState<Subida>({ tipo: 'inactiva' });
+  const enviando = subida.tipo === 'en-curso';
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [mensajeExito, setMensajeExito] = useState<string | null>(null);
 
@@ -66,13 +82,20 @@ export default function DetalleProyectoPage() {
   const [errorContexto, setErrorContexto] = useState<string | null>(null);
   const [contextoGuardadoMsg, setContextoGuardadoMsg] = useState(false);
   const [cargandoInicial, setCargandoInicial] = useState(true);
+  // SP8-A20: la primera petición pasó de 5 s; el servidor de Render probablemente está dormido
+  const [despertando, setDespertando] = useState(false);
 
   // Consulta de archivos cargados (A12.3). Es también la comprobación de acceso: la ruta
   // responde 404 si el proyecto no existe o es de otra cuenta (proyecto_propio, RN-05).
   const cargarArchivos = useCallback(async () => {
     setErrorArchivos(null);
+    setDespertando(false);
     try {
-      const data = (await apiJson(`/proyectos/${proyectoId}/archivos`)) as RespuestaArchivos;
+      // A los 5 s avisa que el servidor despierta; a los 90 s se rinde y queda «Reintentar»
+      const data = (await esperarServidor(
+        (signal) => apiJson(`/proyectos/${proyectoId}/archivos`, { signal }),
+        { alTardar: () => setDespertando(true) },
+      )) as RespuestaArchivos;
       if (data?.archivos) {
         setArchivos(data.archivos);
       }
@@ -81,6 +104,8 @@ export default function DetalleProyectoPage() {
       setArchivos([]);
       setErrorArchivos(err instanceof Error ? err.message : 'No se pudieron consultar los archivos');
       setAcceso(accesoDesdeError(err));
+    } finally {
+      setDespertando(false);
     }
   }, [proyectoId]);
 
@@ -110,6 +135,38 @@ export default function DetalleProyectoPage() {
     });
   }, [cargarArchivos, cargarContexto]);
 
+  // Zip, URL de GitHub y código pegado pasan por las mismas etapas (SP8-A18.1). Si algo falla,
+  // la etapa donde se cortó se queda a la vista y «Reintentar» manda lo mismo otra vez (A18.2).
+  const subir = async (
+    ruta: string,
+    cuerpo: FormData | string,
+    exito: string,
+    alTerminar?: () => void,
+  ) => {
+    setErrorCarga(null);
+    setMensajeExito(null);
+    let etapa: EtapaSubida = 'subiendo';
+    setSubida({ tipo: 'en-curso', etapa });
+
+    try {
+      const data = (await enviarConEtapas(`/proyectos/${proyectoId}/${ruta}`, cuerpo, (nueva) => {
+        etapa = nueva;
+        setSubida({ tipo: 'en-curso', etapa: nueva });
+      })) as RespuestaArchivos;
+      if (data?.archivos) setArchivos(data.archivos);
+      setSubida({ tipo: 'inactiva' });
+      setMensajeExito(exito);
+      alTerminar?.();
+    } catch (err: unknown) {
+      setSubida({
+        tipo: 'error',
+        etapa,
+        error: resolverEstadoError(err),
+        reintentar: () => void subir(ruta, cuerpo, exito, alTerminar),
+      });
+    }
+  };
+
   // Subir archivo ZIP (RF-03)
   const handleSubirZip = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,28 +175,12 @@ export default function DetalleProyectoPage() {
       return;
     }
 
-    setEnviando(true);
-    setErrorCarga(null);
-    setMensajeExito(null);
-
     const formData = new FormData();
     formData.append('archivo', archivoZip);
-
-    try {
-      const data = (await apiJson(`/proyectos/${proyectoId}/zip`, {
-        method: 'POST',
-        body: formData,
-      })) as RespuestaArchivos;
-      if (data?.archivos) setArchivos(data.archivos);
-      setMensajeExito('Archivo zip procesado correctamente');
+    await subir('zip', formData, 'Archivo zip procesado correctamente', () => {
       setArchivoZip(null);
       if (entradaZip.current) entradaZip.current.value = '';
-    } catch (err: unknown) {
-      const mensaje = err instanceof Error ? err.message : 'Error al validar el archivo zip (422)';
-      setErrorCarga(mensaje);
-    } finally {
-      setEnviando(false);
-    }
+    });
   };
 
   // Cargar repositorio GitHub (RF-04)
@@ -150,24 +191,12 @@ export default function DetalleProyectoPage() {
       return;
     }
 
-    setEnviando(true);
-    setErrorCarga(null);
-    setMensajeExito(null);
-
-    try {
-      const data = (await apiJson(`/proyectos/${proyectoId}/github`, {
-        method: 'POST',
-        body: JSON.stringify({ url: urlGithub.trim() }),
-      })) as RespuestaArchivos;
-      if (data?.archivos) setArchivos(data.archivos);
-      setMensajeExito('Repositorio descargado y procesado correctamente');
-      setUrlGithub('');
-    } catch (err: unknown) {
-      const mensaje = err instanceof Error ? err.message : 'Error al procesar el repositorio de GitHub';
-      setErrorCarga(mensaje);
-    } finally {
-      setEnviando(false);
-    }
+    await subir(
+      'github',
+      JSON.stringify({ url: urlGithub.trim() }),
+      'Repositorio descargado y procesado correctamente',
+      () => setUrlGithub(''),
+    );
   };
 
   // Pegar código Python (RF-05)
@@ -178,26 +207,14 @@ export default function DetalleProyectoPage() {
       return;
     }
 
-    setEnviando(true);
-    setErrorCarga(null);
-    setMensajeExito(null);
-
-    try {
-      const data = (await apiJson(`/proyectos/${proyectoId}/pegado`, {
-        method: 'POST',
-        body: JSON.stringify({
-          nombre_archivo: nombreArchivoPegado.trim() || 'main.py',
-          codigo: codigoPegado,
-        }),
-      })) as RespuestaArchivos;
-      if (data?.archivos) setArchivos(data.archivos);
-      setMensajeExito('Código guardado correctamente');
-    } catch (err: unknown) {
-      const mensaje = err instanceof Error ? err.message : 'Error al guardar el código';
-      setErrorCarga(mensaje);
-    } finally {
-      setEnviando(false);
-    }
+    await subir(
+      'pegado',
+      JSON.stringify({
+        nombre_archivo: nombreArchivoPegado.trim() || 'main.py',
+        codigo: codigoPegado,
+      }),
+      'Código guardado correctamente',
+    );
   };
 
   // Subir archivo de contexto (.md o .txt)
@@ -234,9 +251,12 @@ export default function DetalleProyectoPage() {
       <main className="min-h-screen bg-fondo text-texto font-sans">
         <PaginaApp ancho="formulario">
           {acceso.tipo === 'verificando' && (
-            <p className="py-12 text-center text-cuerpo text-texto-suave" aria-live="polite">
-              Comprobando el proyecto…
-            </p>
+            <div className="space-y-4 py-12">
+              {despertando ? <EstadoServidorDespertando /> : null}
+              <p className="text-center text-cuerpo text-texto-suave" aria-live="polite">
+                Comprobando el proyecto…
+              </p>
+            </div>
           )}
           {acceso.tipo === 'ajeno' && <ProyectoNoDisponible />}
           {acceso.tipo === 'error' && (
@@ -400,10 +420,21 @@ export default function DetalleProyectoPage() {
             )}
             {mensajeExito && (
               <Alert className="bg-exito-suave border-exito text-exito">
-                <AlertDescription className="text-meta font-medium">
-                  ✔ {mensajeExito}
+                <AlertDescription className="flex w-full flex-wrap items-center justify-between gap-3 text-meta font-medium">
+                  <span>✔ {mensajeExito}</span>
+                  <Button asChild variant="secundario" size="sm">
+                    <Link href={`/proyectos/${proyectoId}/analisis`}>Analizar código</Link>
+                  </Button>
                 </AlertDescription>
               </Alert>
+            )}
+            {subida.tipo !== 'inactiva' && (
+              <div className="space-y-3 rounded-md border border-borde bg-superficie p-4">
+                <EstadoProcesando etapa={subida.etapa} totalArchivos={null} />
+                {subida.tipo === 'error' && (
+                  <EstadoError error={subida.error} onAccion={subida.reintentar} proyectoId={proyectoId} />
+                )}
+              </div>
             )}
 
             {pestanaActiva === 'zip' && (
@@ -443,8 +474,10 @@ export default function DetalleProyectoPage() {
                 <Button
                   type="submit"
                   disabled={enviando || !archivoZip}
+                  aria-busy={enviando}
                   className="bg-acento hover:bg-acento-hover text-texto-sobre-acento font-semibold"
                 >
+                  {enviando ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : null}
                   {enviando ? 'Validando y cargando...' : 'Subir archivo ZIP'}
                 </Button>
               </form>
@@ -479,8 +512,10 @@ export default function DetalleProyectoPage() {
                 <Button
                   type="submit"
                   disabled={enviando || !urlGithub}
+                  aria-busy={enviando}
                   className="bg-acento hover:bg-acento-hover text-texto-sobre-acento font-semibold"
                 >
+                  {enviando ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : null}
                   {enviando ? 'Descargando y validando...' : 'Descargar desde GitHub'}
                 </Button>
               </form>
@@ -517,8 +552,10 @@ export default function DetalleProyectoPage() {
                 <Button
                   type="submit"
                   disabled={enviando || !codigoPegado}
+                  aria-busy={enviando}
                   className="bg-acento hover:bg-acento-hover text-texto-sobre-acento font-semibold"
                 >
+                  {enviando ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : null}
                   {enviando ? 'Guardando código...' : 'Guardar código pegado'}
                 </Button>
               </form>
