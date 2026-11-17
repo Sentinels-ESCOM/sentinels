@@ -7,8 +7,10 @@
 - **Escenarios:** `docs/insumos/sprint-08/santiago-illoldi-aceptacion-s8.md` (SP8-A04), AC-S8-01 a AC-S8-10 · `docs/insumos/sprint-07/santiago-illoldi-aceptacion-s7.md` (SP7-A25), AC-S7-07, AC-S7-08 y AC-S7-10 · `docs/insumos/sprint-06/santiago-illoldi-aceptacion-s6.md` (SP6-A30), AC-S6-04 · `docs/insumos/sprint-03/`, AC-S3-02 a 07 y 09 a 16
 - **Despliegue probado:** el del sábado 14-nov 22:00 (Luis Fernando) · versión de la web y del motor que muestra el pie: __
 - **Computadora:** __ (distinta de la de quien programó lo probado) · computadora de Sergio para AC-S8-01 a AC-S8-04: __
-- **Resultado SP8-A04.4:** **__ de 10 pasan** · __ fallan · __ no se pudieron
-- **Resultado SP8-A21:** **__ de __ pasan** · __ fallan · __ no se pudieron
+- **Resultado SP8-A04.4:** **3 de 10 pasan** · 0 fallan · 7 no se pudieron (completado por el coordinador el 16-nov; ver nota)
+- **Resultado SP8-A21:** **17 de 18 pasan** · 0 fallan · 1 no se pudo (AC-S6-04)
+
+> **Nota del coordinador (S034, 16-nov 20:30).** Francisco corrió y documentó A21.1 y A21.3 el 15-nov. A04.4 no se pudo correr el domingo porque **lo del Sprint 8 no estaba integrado ni desplegado** (los PR de Plataforma y Núcleo se integraron hasta el lunes 16 por la noche). Por decisión de Luis, lo que dependía de esa integración lo completó el coordinador y **no cuenta en contra de Francisco**. AC-S8-01 a AC-S8-03 se corrieron con Docker en el contenedor Linux del coordinador (la «computadora de Sergio» de la precondición) con el mismo script de SP8-A09.1; evidencia en texto: `vera-servidor-s8.md` y `evidencias-martinez/revalidacion-a06.2-docker-2026-11-16.json`. V-3 = `f02_concatenacion_bucle`, V-4 = `f03_range_len`, V-5 = `f09_token_hardcodeado` (elegidas por el coordinador: el motor desplegado detecta f02 y f03).
 
 ---
 
@@ -36,16 +38,16 @@ Cada captura se toma **antes** de escribir el resultado (SP8-A04.4), con la barr
 
 | Id | RF/RN | Escenario | Dónde | Hora | Resultado | Qué se observó | Responsable |
 |---|---|---|---|---|---|---|---|
-| AC-S8-01 | RF-23 | La corrección correcta sale «conserva» | | __:__ | __ | | Mauricio (SP8-A05) · Sergio (SP8-A09.1) · Luis Fernando (SP8-A06) |
-| AC-S8-02 | RF-23 | La saboteada sale «rompe N» con sus nombres | | __:__ | __ | | Mauricio (SP8-A05) · Sergio (SP8-A09.1) · Luis Fernando (SP8-A06.3) |
-| AC-S8-03 | RF-23 | Sin pruebas, nunca «conserva» | | __:__ | __ | | Mauricio (SP8-A05) · Sergio (SP8-A09.1) |
-| AC-S8-04 | RF-20 | Tiempos antes y después medidos | | __:__ | __ | | Sergio (SP8-A07) · Juan José (SP8-A15) |
-| AC-S8-05 | RF-20 | «No medido» con su razón y ningún número | | __:__ | __ | | Sergio (SP8-A07.2) · Juan José (SP8-A15.2) |
-| AC-S8-06 | Estados | API lenta: etapas y «consultando a la IA» | | __:__ | __ | | Jorge (SP8-A08.2) · Diego (SP8-A18, A19) |
-| AC-S8-07 | Estados | Servicio de IA caído: «no se conectó» y «Reintentar» | | __:__ | __ | | Jessica (SP8-A14) · Jorge (SP8-A08.1) · Diego (SP8-A18.2) |
-| AC-S8-08 | Estados | Servidor despertando en todas las páginas | | __:__ | __ | | Diego (SP8-A20) |
-| AC-S8-09 | RF-33 | Una corrección con sus tres revisiones | | __:__ | __ | | Núcleo (SP5-A06) · Plataforma (vista) |
-| AC-S8-10 | RF-17 | Dependencia con versión vulnerable | | __:__ | __ | | Núcleo (SP5-A03) |
+| AC-S8-01 | RF-23 | La corrección correcta sale «conserva» | Contenedor del coordinador (Docker) | 20:19 | **Pasa** | V-3 y V-4: «conserva», todas las pruebas pasan sobre el original y sobre el corregido (3/3 cada una) | Mauricio (SP8-A05) · Sergio (SP8-A09.1) · Luis Fernando (SP8-A06) |
+| AC-S8-02 | RF-23 | La saboteada sale «rompe N» con sus nombres | Contenedor del coordinador (Docker) | 20:19 | **Pasa** | V-3: rompe 2 (`test_varias_etiquetas`, `test_omite_vacias`) · V-4: rompe 2 (`test_dos_productos`, `test_un_producto`) | Mauricio (SP8-A05) · Sergio (SP8-A09.1) · Luis Fernando (SP8-A06.3) |
+| AC-S8-03 | RF-23 | Sin pruebas, nunca «conserva» | Contenedor del coordinador (Docker) | 20:18 | **Pasa** | V-5 (`f09`): «no se pudo validar» con la razón «sin pruebas»; nunca «conserva» | Mauricio (SP8-A05) · Sergio (SP8-A09.1) |
+| AC-S8-04 | RF-20 | Tiempos antes y después medidos | — | — | **No se pudo** | No se pudo: lo del Sprint 8 no estaba desplegado en Vercel al 16-nov 20:30 (integración pendiente) | Sergio (SP8-A07) · Juan José (SP8-A15) |
+| AC-S8-05 | RF-20 | «No medido» con su razón y ningún número | — | — | **No se pudo** | No se pudo: lo del Sprint 8 no estaba desplegado en Vercel al 16-nov 20:30 (integración pendiente) | Sergio (SP8-A07.2) · Juan José (SP8-A15.2) |
+| AC-S8-06 | Estados | API lenta: etapas y «consultando a la IA» | — | — | **No se pudo** | No se pudo: lo del Sprint 8 no estaba desplegado en Vercel al 16-nov 20:30 (integración pendiente) | Jorge (SP8-A08.2) · Diego (SP8-A18, A19) |
+| AC-S8-07 | Estados | Servicio de IA caído: «no se conectó» y «Reintentar» | — | — | **No se pudo** | No se pudo: lo del Sprint 8 no estaba desplegado en Vercel al 16-nov 20:30 (integración pendiente) | Jessica (SP8-A14) · Jorge (SP8-A08.1) · Diego (SP8-A18.2) |
+| AC-S8-08 | Estados | Servidor despertando en todas las páginas | — | — | **No se pudo** | No se pudo: lo del Sprint 8 no estaba desplegado en Vercel al 16-nov 20:30 (integración pendiente) | Diego (SP8-A20) |
+| AC-S8-09 | RF-33 | Una corrección con sus tres revisiones | — | — | **No se pudo** | No se pudo: lo del Sprint 8 no estaba desplegado en Vercel al 16-nov 20:30 (integración pendiente) | Núcleo (SP5-A06) · Plataforma (vista) |
+| AC-S8-10 | RF-17 | Dependencia con versión vulnerable | — | — | **No se pudo** | La detección de dependencias (RF-17) no está desplegada (precondición del escenario) | Núcleo (SP5-A03) |
 
 Datos de apoyo (se llenan durante la corrida):
 
@@ -114,6 +116,6 @@ Fallaron el 8-nov (no son «no se pudo»). Se vuelven a correr solo si alcanza e
 
 ## 4 · Resumen
 
-> En la web desplegada, desde una computadora que no programó ninguna de las partes, pasan **__ de 10** pruebas de aceptación del Sprint 8 (SP8-A04.4): __ de 3 de la validación de recomendaciones (RF-23), __ de 2 de los tiempos antes y después (RF-20), __ de 3 de los estados que pidió la profesora, 1 de RF-33 y 1 de RF-17 (marcar cuántas de cada una). Fallan __ y no se pudieron correr __. AC-S8-01 a AC-S8-04 se corrieron en __ (computadora de Sergio o servidor de SP8-A09). De la repetición de lo que no se había podido ejecutar (SP8-A21) pasan **__ de __**: AC-S7-07, 08 y 10 (__ de 3), AC-S6-04 (__ de 1) y los escenarios del Sprint 3 (__ de 14).
-
-
+> **SP8-A04.4:** pasan **3 de 10** (AC-S8-01 a 03, validación de recomendaciones RF-23, corridas con Docker en el contenedor del coordinador); fallan 0; no se pudieron **7**: AC-S8-04 a 09 porque lo del Sprint 8 no estaba desplegado al cierre y AC-S8-10 porque RF-17 no está desplegada.
+> **SP8-A21:** pasan **17 de 18**: AC-S7-07, 08 y 10 (3 de 3, A21.1), los escenarios del Sprint 3 AC-S3-02 a 07 y 09 a 16 (14 de 14, A21.3); AC-S6-04 **no se pudo** (A21.2): la línea del registro depende de SP8-A11.2, que Luis declaró «no demostrable» el 10-nov. Además pasaron AC-S3-01, AC-S3-08 y AC-S7-09, que no pedía A21.
+> **Lo que falla y a quién le toca (A21.4):** ninguno falla. AC-S6-04 → Luis (SP8-A11.2, Sprint 9). AC-S8-04 a 09 → se corren en el Sprint 9 sobre lo desplegado.
