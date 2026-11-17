@@ -218,6 +218,40 @@ describe("AlternativasDialog (SP7-A19.1)", () => {
     expect(texto).not.toContain("Las 1 alternativas");
   });
 
+  // SP8-A17.1 (AC-S7-03): lo que ve Francisco en Vercel (sin entorno aislado) — ninguna con la
+  // insignia y un mensaje que dice por qué, sin decir que rompen.
+  const TITULO_NINGUNA_RECOMENDABLE = "Ninguna alternativa se puede recomendar";
+
+  it("AC-S7-03: con todas en «no se pudo validar» dice por qué ninguna se recomienda", () => {
+    const sinValidar: RespuestaAlternativas = {
+      ...dosAlternativas,
+      alternativas: dosAlternativas.alternativas.map((alternativa) => ({
+        ...alternativa,
+        validacion: noSePudoValidar,
+        recomendada: false,
+      })),
+    };
+    const markup = renderRespuesta(sinValidar);
+    const texto = textoVisible(markup);
+
+    expect(texto).toContain(TITULO_NINGUNA_RECOMENDABLE);
+    expect(texto).toContain("ninguna de las 2 se pudo validar");
+    expect(markup).not.toContain("★ Recomendada");
+    expect(texto).not.toContain("rompen al menos una prueba");
+  });
+
+  it("AC-S7-03: con una sola sin validar también dice por qué no es recomendada", () => {
+    const unaSinValidar: RespuestaAlternativas = {
+      ...unaAlternativa,
+      alternativas: [{ ...unaAlternativa.alternativas[0], validacion: noSePudoValidar, recomendada: false }],
+    };
+    const texto = textoVisible(renderRespuesta(unaSinValidar));
+
+    expect(texto).toContain(TITULO_NINGUNA_RECOMENDABLE);
+    expect(texto).toContain("esta no se pudo validar");
+    expect(texto).toContain("Por qué hay una sola");
+  });
+
   it("con una sola recomendada no avisa", () => {
     const texto = textoVisible(renderRespuesta(unaAlternativa));
 
