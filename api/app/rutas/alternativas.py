@@ -152,6 +152,7 @@ async def proponer_alternativas(
         "linea": linea,
         "regla": hallazgo["regla"],
         "severidad": severidad,
+        "rf": hallazgo.get("rf"),
     }
     servicio = AlternativesService(proveedor)
 

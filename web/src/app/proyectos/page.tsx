@@ -12,7 +12,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BotonBorrarProyecto } from '@/components/boton-borrar-proyecto';
 import { PaginaApp } from '@/components/sentinels/pagina-app';
-import { esperarServidor, TEXTO_DESPERTANDO } from '@/lib/servidor-dormido';
+import { EstadoServidorDespertando } from '@/components/sentinels/indicadores-estado';
+import { esperarServidor } from '@/lib/servidor-dormido';
 
 interface Proyecto {
   id: string;
@@ -191,11 +192,7 @@ export default function ProyectosPage() {
         {/* Listado de proyectos */}
         {cargando ? (
           <div className="grid gap-4" role="status" aria-label="Cargando proyectos" aria-live="polite">
-            {despertando ? (
-              <Alert estado="info">
-                <AlertDescription>{TEXTO_DESPERTANDO}</AlertDescription>
-              </Alert>
-            ) : null}
+            {despertando ? <EstadoServidorDespertando /> : null}
             {[1, 2, 3].map((i) => (
               <Card
                 key={i}
@@ -314,10 +311,10 @@ export default function ProyectosPage() {
                     {ultimo.estado === 'sin-analisis' && (
                       <Link
                         href={`/proyectos/${proyecto.id}/analisis`}
-                        aria-label={`Analizar «${proyecto.nombre}»`}
+                        aria-label={`Analizar código de «${proyecto.nombre}»`}
                         className="no-underline bg-acento hover:bg-acento-hover text-texto-sobre-acento px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
                       >
-                        Analizar
+                        Analizar código
                       </Link>
                     )}
                     <Link

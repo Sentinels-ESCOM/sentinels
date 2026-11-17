@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
+import { LoaderCircle } from "lucide-react";
+import { useRef, useState } from "react";
 import { BadgeIa } from "@/components/sentinels/badge-ia";
 import { BloqueCodigo } from "@/components/sentinels/bloque-codigo";
+import { EstadoConsultandoIa, EstadoError } from "@/components/sentinels/indicadores-estado";
 import { PorQueFunciona } from "@/components/sentinels/por-que-funciona";
 import { SelectorModeloIa } from "@/components/sentinels/selector-modelo-ia";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -24,9 +25,10 @@ import {
   type RespuestaAlternativas,
   type ResultadoAlternativas,
 } from "@/lib/alternativas";
+import { resumenTiempos } from "@/lib/tiempos";
 import { avisarConsultaIa, textoConsumoIa } from "@/lib/cuota-ia";
-import { enlaceParaResolver, TEXTO_ACEPTACION_POR_PROYECTO } from "@/lib/explicaciones";
-import { rutaHallazgo } from "@/lib/navegacion";
+import { ejecutarConsultaUnaVez } from "@/lib/consulta-ia-segura";
+import { razonSinRecomendada } from "@/lib/sin-recomendada";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 
 export type EstadoPanel =
@@ -65,6 +67,14 @@ function resumenValidacion(alternativa: Alternativa) {
   }
   if (validacion.estado === "rompe") return `Rompe ${validacion.rotas.length} pruebas`;
   return "No se pudo validar";
+}
+
+/** SP8-A15: «75 % menos» (`exito`), «18 % más lenta» (`aviso`) o «No medido» (neutro), sin cifras en este último. */
+function CeldaTiempo({ alternativa }: { alternativa: Alternativa }) {
+  if (!alternativa.tiempos) return null;
+  const resumen = resumenTiempos(alternativa.tiempos);
+  const color = resumen.tipo === "mejora" ? "text-exito" : resumen.tipo === "mas-lenta" ? "text-aviso" : "text-texto-secundario";
+  return <span className={`whitespace-nowrap ${color}`}>{resumen.columna}</span>;
 }
 
 function ExplicacionIa({
@@ -116,30 +126,13 @@ function ErrorAlternativas({
   hallazgo: Hallazgo;
   reintentar: () => void;
 }) {
-  // SP7-A20.1: la aceptación regresa a este hallazgo abierto.
-  const enlaceAceptacion = enlaceParaResolver(error.status, proyectoId, rutaHallazgo(proyectoId, hallazgo.id));
-
   return (
-    <Alert estado="error" aria-live="assertive">
-      <AlertDescription>
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-meta text-texto-terciario">{error.codigo}</span>
-          <strong>{error.titulo}</strong>
-        </div>
-        <p>{error.texto}</p>
-        {error.tipo === "sin-aceptacion" ? <p>{TEXTO_ACEPTACION_POR_PROYECTO}</p> : null}
-        {error.tipo === "sin-aceptacion" && enlaceAceptacion ? (
-          <Button asChild variant="secundario" size="sm">
-            <Link href={enlaceAceptacion.href}>{error.boton || "Revisar y aceptar"}</Link>
-          </Button>
-        ) : null}
-        {error.tipo !== "sin-aceptacion" && error.boton ? (
-          <Button type="button" variant="secundario" size="sm" onClick={reintentar}>
-            {error.boton}
-          </Button>
-        ) : null}
-      </AlertDescription>
-    </Alert>
+    <EstadoError
+      error={error.estadoError}
+      proyectoId={proyectoId}
+      volver={`/proyectos/${encodeURIComponent(proyectoId)}/analisis#hallazgo-${encodeURIComponent(hallazgo.id)}`}
+      onAccion={reintentar}
+    />
   );
 }
 
@@ -153,6 +146,8 @@ function Comparacion({
   seleccionar: (id: string) => void;
 }) {
   if (respuesta.alternativas.length === 1) return null;
+  // SP8-A15: la columna «Tiempo» solo en alternativas de optimización (las que traen `tiempos`).
+  const conTiempos = respuesta.alternativas.some((alternativa) => alternativa.tiempos);
 
   return (
     <div className="grid gap-3">
@@ -160,13 +155,24 @@ function Comparacion({
         <table className="w-full min-w-[720px] table-fixed text-left text-cuerpo">
           <caption className="sr-only">Comparación de alternativas de corrección</caption>
           <thead className="bg-superficie-suave text-meta text-texto-secundario">
-            <tr>
-              <th className="w-[22%] px-3 py-2 font-medium">Alternativa</th>
-              <th className="w-[22%] px-3 py-2 font-medium">Revisión sin ejecutar</th>
-              <th className="w-[28%] px-3 py-2 font-medium">Pruebas ejecutadas</th>
-              <th className="w-[12%] px-3 py-2 font-medium">Líneas</th>
-              <th className="w-[16%] px-3 py-2 font-medium" aria-label="Recomendación" />
-            </tr>
+            {conTiempos ? (
+              <tr>
+                <th className="w-[20%] px-3 py-2 font-medium">Alternativa</th>
+                <th className="w-[17%] px-3 py-2 font-medium">Revisión sin ejecutar</th>
+                <th className="w-[24%] px-3 py-2 font-medium">Pruebas ejecutadas</th>
+                <th className="w-[16%] px-3 py-2 font-medium">Tiempo</th>
+                <th className="w-[8%] px-3 py-2 font-medium">Líneas</th>
+                <th className="w-[15%] px-3 py-2 font-medium" aria-label="Recomendación" />
+              </tr>
+            ) : (
+              <tr>
+                <th className="w-[22%] px-3 py-2 font-medium">Alternativa</th>
+                <th className="w-[22%] px-3 py-2 font-medium">Revisión sin ejecutar</th>
+                <th className="w-[28%] px-3 py-2 font-medium">Pruebas ejecutadas</th>
+                <th className="w-[12%] px-3 py-2 font-medium">Líneas</th>
+                <th className="w-[16%] px-3 py-2 font-medium" aria-label="Recomendación" />
+              </tr>
+            )}
           </thead>
           <tbody>
             {respuesta.alternativas.map((alternativa, indice) => (
@@ -185,6 +191,11 @@ function Comparacion({
                 </td>
                 <td className="px-3 py-3 text-texto-secundario">{resumenRevision(alternativa)}</td>
                 <td className="px-3 py-3 text-texto-secundario">{resumenValidacion(alternativa)}</td>
+                {conTiempos ? (
+                  <td className="px-3 py-3">
+                    <CeldaTiempo alternativa={alternativa} />
+                  </td>
+                ) : null}
                 <td className="px-3 py-3 tabular-nums text-texto-secundario">{alternativa.lineas_cambiadas}</td>
                 <td className="px-3 py-3">
                   {alternativa.recomendada ? (
@@ -211,6 +222,7 @@ function Comparacion({
             <span className="flex flex-wrap gap-2 text-meta text-texto-secundario">
               <span>{resumenRevision(alternativa)}</span>
               <span>{resumenValidacion(alternativa)}</span>
+              {conTiempos ? <CeldaTiempo alternativa={alternativa} /> : null}
               <span>{alternativa.lineas_cambiadas} {alternativa.lineas_cambiadas === 1 ? "línea" : "líneas"}</span>
             </span>
           </button>
@@ -273,14 +285,9 @@ export function AlternativasPanel({
   const alternativaActiva = estado.tipo === "exito"
     ? estado.respuesta.alternativas.find((alternativa) => alternativa.id === activa) ?? estado.respuesta.alternativas[0]
     : null;
-  // N3 (S029-P4.1): el aviso solo cuando hay 2 o más y TODAS rompen; con «no se pudo validar»
-  // queda la franja gris de la evidencia activa, y con una sola, «Por qué hay una sola».
-  const cuantas = estado.tipo === "exito" ? estado.respuesta.alternativas.length : 0;
-  const todasRompen = estado.tipo === "exito" && cuantas >= 2 &&
-    estado.respuesta.alternativas.every((alternativa) => alternativa.validacion.estado === "rompe");
-  const textoRompen = cuantas === 1
-    ? "La alternativa rompe al menos una prueba."
-    : `Las ${cuantas} alternativas rompen al menos una prueba.`;
+  // SP8-A17.1 (AC-S7-03): sin recomendada, la pantalla dice por qué. N3 (S029-P4.1) sigue: con
+  // «no se pudo validar» nunca se dice que rompen (ver lib/sin-recomendada.ts).
+  const sinRecomendada = estado.tipo === "exito" ? razonSinRecomendada(estado.respuesta.alternativas) : null;
 
   return (
     <>
@@ -293,9 +300,10 @@ export function AlternativasPanel({
         </DialogDescription>
       </DialogHeader>
       {estado.tipo === "cargando" ? (
-        <p className="py-8 text-center text-cuerpo text-texto-secundario" role="status" aria-live="polite">
-          Proponiendo y probando alternativas… puede tardar hasta un minuto
-        </p>
+        <div className="grid gap-3 py-4">
+          <p className="text-cuerpo text-texto-secundario">Proponiendo alternativas…</p>
+          <EstadoConsultandoIa />
+        </div>
       ) : null}
       {estado.tipo === "error" ? (
         <ErrorAlternativas error={estado.error} proyectoId={proyectoId} hallazgo={hallazgo} reintentar={reintentar} />
@@ -306,11 +314,11 @@ export function AlternativasPanel({
             <span className="font-mono">{hallazgo.regla}</span>
             <span>{hallazgo.mensaje}</span>
           </div>
-          {todasRompen ? (
+          {sinRecomendada ? (
             <Alert estado="aviso">
               <AlertDescription>
-                <strong>Ninguna alternativa conserva el comportamiento</strong>
-                <p>{textoRompen} Revisa los cambios con cuidado o corrige el hallazgo a mano.</p>
+                <strong>{sinRecomendada.titulo}</strong>
+                <p>{sinRecomendada.texto}</p>
               </AlertDescription>
             </Alert>
           ) : null}
@@ -347,24 +355,32 @@ export function AlternativasDialog({
   const [estado, setEstado] = useState<EstadoPanel>({ tipo: "inactivo" });
   const [abierto, setAbierto] = useState(false);
   const [activa, setActiva] = useState<string | null>(null);
+  const solicitudEnCurso = useRef(false);
 
   async function proponer() {
-    setAbierto(true);
-    setEstado({ tipo: "cargando" });
-    const resultado = await solicitarAlternativas(proyectoId, hallazgo);
-    avisarConsultaIa();
-    if (resultado.ok) {
-      setActiva(resultado.alternativas.alternativas[0]?.id ?? null);
-      setEstado({ tipo: "exito", respuesta: resultado.alternativas });
-    } else {
-      setEstado({ tipo: "error", error: resultado });
-    }
+    await ejecutarConsultaUnaVez(solicitudEnCurso, async () => {
+      setAbierto(true);
+      setEstado({ tipo: "cargando" });
+      try {
+        const resultado = await solicitarAlternativas(proyectoId, hallazgo);
+        avisarConsultaIa();
+        if (resultado.ok) {
+          setActiva(resultado.alternativas.alternativas[0]?.id ?? null);
+          setEstado({ tipo: "exito", respuesta: resultado.alternativas });
+        } else {
+          setEstado({ tipo: "error", error: resultado });
+        }
+      } finally {
+        setEstado((actual) => actual.tipo === "cargando" ? { tipo: "inactivo" } : actual);
+      }
+    });
   }
 
   return (
     <Dialog open={abierto} onOpenChange={setAbierto}>
       <DialogTrigger asChild>
         <Button type="button" variant="secundario" onClick={proponer} disabled={estado.tipo === "cargando"} aria-busy={estado.tipo === "cargando"}>
+          {estado.tipo === "cargando" ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : null}
           {estado.tipo === "cargando" ? "Proponiendo alternativas…" : "Proponer alternativas"}
         </Button>
       </DialogTrigger>

@@ -1,5 +1,6 @@
 import { apiJson, ErrorApi } from '@/lib/api';
 import { limpiarMojibake } from '@/lib/alternativas';
+import { resolverEstadoError, type EstadoErrorResuelto } from '@/lib/estado-api';
 import type { Hallazgo } from '@/lib/tipos-hallazgo';
 
 export type PrioridadResumen = {
@@ -17,7 +18,7 @@ export type ResumenDiagnostico = {
 
 export type ResultadoResumen =
   | { ok: true; resumen: ResumenDiagnostico }
-  | { ok: false; status: number | null; detail: string };
+  | { ok: false; status: number | null; detail: string; estadoError: EstadoErrorResuelto };
 
 const MENSAJE_RESPUESTA_INVALIDA = 'La API devolvió una respuesta de resumen no válida.';
 
@@ -86,16 +87,31 @@ export async function solicitarResumen(
     const resumen = parsearResumen(respuesta);
     return resumen
       ? { ok: true, resumen }
-      : { ok: false, status: null, detail: MENSAJE_RESPUESTA_INVALIDA };
+      : {
+          ok: false,
+          status: null,
+          detail: MENSAJE_RESPUESTA_INVALIDA,
+          estadoError: resolverEstadoError({
+            status: null,
+            codigo: "error_interno",
+            mensaje: MENSAJE_RESPUESTA_INVALIDA,
+          }),
+        };
   } catch (error) {
     if (error instanceof ErrorApi) {
-      return { ok: false, status: error.status, detail: error.message };
+      return {
+        ok: false,
+        status: error.status,
+        detail: error.message,
+        estadoError: resolverEstadoError(error, { codigo403: "sin_aceptacion" }),
+      };
     }
+    const estadoError = resolverEstadoError(error, { codigo403: "sin_aceptacion" });
     return {
       ok: false,
       status: null,
       detail: error instanceof Error ? error.message : MENSAJE_RESPUESTA_INVALIDA,
+      estadoError,
     };
   }
 }
-

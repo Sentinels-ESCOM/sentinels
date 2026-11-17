@@ -62,16 +62,17 @@ describe("solicitarExplicacion", () => {
   });
 
   it.each([
-    [403, "Para usar la IA primero acepta el envío al proveedor."],
-    [429, "Llegaste al límite de hoy; intenta mañana."],
-    [503, "El servicio externo no respondió; lo demás sigue funcionando."],
-  ])("conserva el detail que devuelve la API para HTTP %i", async (status, detail) => {
+    [403, "Para usar la IA primero acepta el envío al proveedor.", "sin_aceptacion"],
+    [429, "Llegaste al límite de hoy; intenta mañana.", "sin_cuota"],
+    [503, "El servicio externo no respondió; lo demás sigue funcionando.", "error_interno"],
+  ])("conserva el detail que devuelve la API para HTTP %i", async (status, detail, codigo) => {
     vi.mocked(apiFetch).mockResolvedValue(respuesta({ detail }, status));
 
     await expect(solicitarExplicacion("proyecto-1", hallazgo)).resolves.toEqual({
       ok: false,
       status,
       detail,
+      estadoError: { codigo, mensajeRespaldo: detail },
     });
   });
 
@@ -85,6 +86,10 @@ describe("solicitarExplicacion", () => {
       status: null,
       detail:
         "No se pudo conectar con la API. Verifica que esté disponible e inténtalo de nuevo.",
+      estadoError: {
+        codigo: "sin_respuesta",
+        mensajeRespaldo: "No se pudo conectar con la API. Verifica que esté disponible e inténtalo de nuevo.",
+      },
     });
     expect(JSON.stringify(resultado)).not.toContain("Failed to fetch");
   });

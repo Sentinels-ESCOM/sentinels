@@ -146,3 +146,21 @@ Salida obtenida:
 2. **Entre una corrida con proveedor real (`claude-haiku-5-5`) y otra:**
    - Aun con `temperature=0`, las llamadas reales a la API de Anthropic presentan variaciones en `Tiempo (ms)` (`1,324 ms` a `2,867 ms` según la carga de red y longitud de salida) y ligeras diferencias de redacción o de número de línea en las cabeceras `@@ -l,s +l,s @@` de los diffs unificados, mientras que las columnas de `Tokens Prompt` (`945–1,282`) permanecen deterministas para el mismo prompt de entrada.
    - En relación con `gemini-3.5-flash-lite`, cuando no hay una llave `LLM_API_KEY` activa en el entorno del integrante (la llave de prueba de Sprint 7 fue revocada el 8 de noviembre tras el incidente `SP8-A11`), `resolver_proveedor()` degrada de forma segura y explícita a `simulado-para-gemini-3.5-flash-lite` sin abortar la tabla comparativa ni exponer secretos.
+
+---
+
+## Anexo S034 · La misma tabla en otra computadora (SP8-A12.2, coordinador, 16-nov)
+
+A12.2 pide que otra persona del equipo corra el comando en su computadora. Lo corrió el coordinador (para Luis) el
+16-nov en un contenedor Linux 6.18 x86_64 con Python 3.12.3, desde `api/`, sin llaves:
+
+```text
+python -m app.ia.benchmark --provider simulado --models gemini-3.5-flash-lite claude-haiku-5-5 --output corrida.json --md-output comparacion.md
+...
+**Resumen:** 120/120 con formato válido (100.0%), 104/120 con citas correctas / diffs aplicables (86.7%).
+```
+
+Sale **la misma tabla** que la Corrida 2 de Mauricio: 120/120 con formato válido, 104/120 con citas o diff aplicable, y
+`diff_no_aplica` en los mismos 8 hallazgos por modelo (`B-H05`, `I-H05`, `I-H06`, `P-H04`, `P-H06`, `R-H03`, `R-H05`,
+`R-H06`, 16 filas en total). Es una corrida con el proveedor simulado: comprueba que el comando se puede volver a
+correr y da lo mismo, no la calidad de los modelos reales (eso es la corrida en vivo de la sección 3).

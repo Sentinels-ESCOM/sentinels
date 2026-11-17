@@ -44,11 +44,14 @@ Sprint 8 · v1.1 del LEEME · diseño en `design/pantallas/sp08/` §10 · códig
 |---|---|
 | ![antes](evidencias-martinez/a32-analizar-antes.png) | ![después](evidencias-martinez/a32-analizar-despues.png) |
 
-**8 · Teléfono (390 px)**
+**8 · Teléfono (390 px)** — encabezado y botones; código abierto; un cambio sin guardar (punto en el archivo y en la pestaña)
 
-![teléfono](evidencias-martinez/a32-telefono.png)
+| Encabezado | Código | Cambio sin guardar |
+|---|---|---|
+| ![teléfono encabezado](evidencias-martinez/a32-telefono-encabezado.png) | ![teléfono código](evidencias-martinez/a32-telefono.png) | ![teléfono cambio](evidencias-martinez/a32-telefono-cambios.png) |
 
 **Quién tomó cada captura:** 1–4 y 6–7 las tomó el coordinador en el Chrome de Luis con la cuenta del equipo, 11-nov 17:44–17:47, a 1366 px.
+- La 8 la tomó el coordinador el 16-nov en Vercel con la cuenta del equipo, en un marco de 390 px; el cambio de prueba se descartó sin guardar. La 5 es el diálogo del navegador (`window.confirm`): la toma Luis.
 - La captura 1 es del proyecto «Aceptación S6 · reservas» (solo lectura, sin guardar).
 - Las capturas 2–4 y 6–7 son del proyecto de prueba «Prueba SP06». En `recetas.py` se cambió la línea 15 de `random.choice` a `secrets.token_hex(8)` y se agregó `import secrets`. Con «Guardar y analizar» se creó la versión 2 y el hallazgo alto `random-para-token` desapareció (de 2 a 1 en ese archivo).
 - Para el 409, una segunda pestaña guardó la versión 3; la primera, que seguía en la versión 2, recibió el aviso y conservó lo escrito, y después se descartó.

@@ -41,11 +41,13 @@ export type EstadoDominio = keyof typeof ESTADOS;
 export function Estado({
   estado,
   detalle,
+  texto,
   className,
 }: {
   estado: EstadoDominio;
   /** Motivo o fecha, en texto-secundario (p. ej. «logo.png no es .py»). */
   detalle?: ReactNode;
+  texto?: string;
   className?: string;
 }) {
   const e = ESTADOS[estado];
@@ -57,7 +59,7 @@ export function Estado({
           aria-hidden
           className={cn("size-3.5 shrink-0 stroke-[1.75]", "gira" in e && e.gira && "motion-safe:animate-spin")}
         />
-        {e.texto}
+        {texto ?? e.texto}
       </span>
       {detalle ? <span className="font-normal text-texto-secundario">{detalle}</span> : null}
     </span>
