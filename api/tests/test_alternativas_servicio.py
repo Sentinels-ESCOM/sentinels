@@ -111,7 +111,7 @@ def _alt(diff: str, **extra) -> dict:
     return {"diff": diff, "explicacion": dict(EXPLICACION), **extra}
 
 
-def _proponer(respuesta: dict, codigo: str = CODIGO) -> dict:
+def _proponer(respuesta: dict, codigo: str = CODIGO, hallazgo: dict | None = None) -> dict:
     proveedor = SimulatedProvider(alternatives_response=respuesta)
     solicitud = CorrectionRequest(
         finding_id="h-1", file_path="calculos.py", line=1, rule="ruff N802", severity="baja",
@@ -119,7 +119,7 @@ def _proponer(respuesta: dict, codigo: str = CODIGO) -> dict:
     )
     archivos = [{"ruta": "calculos.py", "contenido": codigo}]
     outcome = asyncio.run(
-        AlternativesService(proveedor).propose_alternatives(solicitud, archivos, dict(HALLAZGO))
+        AlternativesService(proveedor).propose_alternatives(solicitud, archivos, dict(hallazgo or HALLAZGO))
     )
     validar_alternativas(outcome.respuesta)
     assert proveedor.calls == 1
@@ -547,3 +547,18 @@ def test_p8_d_el_registro_trae_el_motivo_del_descarte(caplog):
     ) in mensajes
     # El motivo nunca lleva el diff.
     assert not any("resultado.rstrip" in m for m in mensajes)
+
+
+# --- SP8-A07.3 (S034): tiempos del contrato v0.8 en las alternativas de optimización ---------
+
+
+def test_optimizacion_trae_tiempos_no_medido_sin_numeros():
+    datos = _proponer({"alternativas": [_alt(DIFF_1_LINEA)]}, hallazgo={**HALLAZGO, "rf": "RF-18"})
+    t = datos["alternativas"][0]["tiempos"]
+    assert t["estado"] == "no medido" and t["motivo"] == "entorno aislado apagado"
+    assert t["original_ms"] is None and t["mejora_pct"] is None
+
+
+def test_otro_eje_no_trae_tiempos():
+    datos = _proponer({"alternativas": [_alt(DIFF_1_LINEA)]}, hallazgo={**HALLAZGO, "rf": "RF-12"})
+    assert "tiempos" not in datos["alternativas"][0]
