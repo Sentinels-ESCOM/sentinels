@@ -1,5 +1,6 @@
 import { CircleCheck, CircleHelp, CircleX } from "lucide-react";
 import { BloqueCodigo } from "@/components/sentinels/bloque-codigo";
+import { TiemposAlternativaCard } from "@/components/sentinels/tiempos-alternativa";
 import type { Alternativa, PruebasAlternativas, ValidacionAlternativa } from "@/lib/alternativas";
 import {
   contenidoPruebas,
@@ -40,6 +41,8 @@ export function PorQueFunciona({
         <RevisionSinEjecutar alternativa={alternativa} />
         <PruebasEjecutadas validacion={alternativa.validacion} pruebas={pruebas} />
       </div>
+      {/* SP8-A15: solo las alternativas de optimización traen `tiempos` (contrato v0.8). */}
+      {alternativa.tiempos ? <TiemposAlternativaCard tiempos={alternativa.tiempos} /> : null}
     </section>
   );
 }
