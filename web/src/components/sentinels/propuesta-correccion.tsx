@@ -27,6 +27,9 @@ import {
 } from "@/lib/alternativas";
 import { avisarConsultaIa, textoConsumoIa } from "@/lib/cuota-ia";
 import { ejecutarConsultaUnaVez } from "@/lib/consulta-ia-segura";
+import { enlaceParaResolver, TEXTO_ACEPTACION_POR_PROYECTO } from "@/lib/explicaciones";
+import { rutaHallazgo } from "@/lib/navegacion";
+import { razonSinRecomendada } from "@/lib/sin-recomendada";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 
 export type EstadoPanel =
@@ -256,14 +259,9 @@ export function AlternativasPanel({
   const alternativaActiva = estado.tipo === "exito"
     ? estado.respuesta.alternativas.find((alternativa) => alternativa.id === activa) ?? estado.respuesta.alternativas[0]
     : null;
-  // N3 (S029-P4.1): el aviso solo cuando hay 2 o más y TODAS rompen; con «no se pudo validar»
-  // queda la franja gris de la evidencia activa, y con una sola, «Por qué hay una sola».
-  const cuantas = estado.tipo === "exito" ? estado.respuesta.alternativas.length : 0;
-  const todasRompen = estado.tipo === "exito" && cuantas >= 2 &&
-    estado.respuesta.alternativas.every((alternativa) => alternativa.validacion.estado === "rompe");
-  const textoRompen = cuantas === 1
-    ? "La alternativa rompe al menos una prueba."
-    : `Las ${cuantas} alternativas rompen al menos una prueba.`;
+  // SP8-A17.1 (AC-S7-03): sin recomendada, la pantalla dice por qué. N3 (S029-P4.1) sigue: con
+  // «no se pudo validar» nunca se dice que rompen (ver lib/sin-recomendada.ts).
+  const sinRecomendada = estado.tipo === "exito" ? razonSinRecomendada(estado.respuesta.alternativas) : null;
 
   return (
     <>
@@ -290,11 +288,11 @@ export function AlternativasPanel({
             <span className="font-mono">{hallazgo.regla}</span>
             <span>{hallazgo.mensaje}</span>
           </div>
-          {todasRompen ? (
+          {sinRecomendada ? (
             <Alert estado="aviso">
               <AlertDescription>
-                <strong>Ninguna alternativa conserva el comportamiento</strong>
-                <p>{textoRompen} Revisa los cambios con cuidado o corrige el hallazgo a mano.</p>
+                <strong>{sinRecomendada.titulo}</strong>
+                <p>{sinRecomendada.texto}</p>
               </AlertDescription>
             </Alert>
           ) : null}
