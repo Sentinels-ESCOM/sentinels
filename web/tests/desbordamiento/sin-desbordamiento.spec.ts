@@ -2,6 +2,19 @@ import http from "node:http";
 import { test, expect } from "@playwright/test";
 import { tresAlternativasLargas } from "../../src/lib/__fixtures__/alternativas";
 import { crearMocksLocales } from "./mock-servers";
+import {
+  agregarCookieSesion,
+  API_ORIGIN,
+  HALLAZGO_ID,
+  iniciarSesion,
+  interceptarApi,
+  medirDesbordamientoHorizontal,
+  PROYECTO_ID,
+  esperarTextoSinRecorte,
+} from "./playwright-helpers";
+import { TEXTO_ACEPTACION_POR_PROYECTO } from "../../src/lib/explicaciones";
+import { EVENTO_CUOTA_IA } from "../../src/lib/cuota-ia";
+import { TEXTO_DESPERTANDO } from "../../src/lib/servidor-dormido";
 
 const ANCHOS = [390, 768, 1366, 1600] as const;
 
@@ -11,6 +24,7 @@ const RUTAS = [
   "/registro",
   "/ajustes",
   "/diseno",
+  "/inicio",
   "/proyectos",
   "/proyectos/mock-proj-1234",
   "/proyectos/mock-proj-1234/contexto",
@@ -46,19 +60,6 @@ const ANALISIS_ALTERNATIVAS = {
   ],
 };
 
-// @supabase/ssr guarda la sesión completa en base64url con el prefijo «base64-».
-function cookieDeSesion(): string {
-  const sesion = {
-    access_token: "token-falso-de-prueba-sin-secreto",
-    refresh_token: "r",
-    token_type: "bearer",
-    expires_in: 3600,
-    expires_at: Math.floor(Date.now() / 1000) + 3600,
-    user: { id: "usr-mock-1234", aud: "authenticated", role: "authenticated", email: "prueba@sentinels.test" },
-  };
-  return "base64-" + Buffer.from(JSON.stringify(sesion)).toString("base64url");
-}
-
 let serverSupabase: http.Server;
 let serverApi: http.Server;
 
@@ -83,14 +84,7 @@ test.describe("Prueba automática: ninguna pantalla se sale de la ventana (SP6-A
         await page.setViewportSize({ width: ancho, height: 900 });
 
         // Inyectar cookie de sesión simulada para rutas protegidas
-        await context.addCookies([
-          {
-            name: "sb-localhost-auth-token",
-            value: cookieDeSesion(),
-            domain: "localhost",
-            path: "/"
-          }
-        ]);
+        await agregarCookieSesion(context);
 
         await page.goto(`http://localhost:3000${ruta}`, { waitUntil: "networkidle" });
 
@@ -116,14 +110,7 @@ test.describe("Prueba automática: ninguna pantalla se sale de la ventana (SP6-A
     test(`Alternativas largas a ${ancho}px no desbordan el documento`, async ({ page, context }) => {
       await page.setViewportSize({ width: ancho, height: 900 });
 
-      await context.addCookies([
-        {
-          name: "sb-localhost-auth-token",
-          value: cookieDeSesion(),
-          domain: "localhost",
-          path: "/",
-        },
-      ]);
+      await agregarCookieSesion(context);
 
       await page.route(
         "http://localhost:8000/proyectos/mock-proj-1234/analisis/ultimo",
@@ -238,4 +225,360 @@ test.describe("Prueba automática: ninguna pantalla se sale de la ventana (SP6-A
       }
     });
   }
+
 });
+
+const MOTIVO_ENTRADA_INVALIDA =
+      "La ruta del archivo es demasiado larga para aceptarse en este análisis.";
+
+    const ESTADOS_DE_ERROR = [
+      {
+        codigo: "sin_respuesta",
+        nombre: "API sin respuesta",
+        status: null,
+        textos: [
+          "No se pudo conectar con la API. Verifica que esté disponible e inténtalo de nuevo.",
+        ],
+        accion: "Reintentar",
+      },
+      {
+        codigo: "sin_sesion",
+        nombre: "sesión terminada",
+        status: 401,
+        textos: ["Tu sesión terminó. Inicia sesión de nuevo para continuar."],
+        accion: "Iniciar sesión",
+      },
+      {
+        codigo: "sin_permiso",
+        nombre: "sin permiso",
+        status: 403,
+        textos: ["No tienes permiso para ver esto. Pídele acceso a quien lo compartió."],
+      },
+      {
+        codigo: "no_encontrado",
+        nombre: "no encontrado",
+        status: 404,
+        textos: ["Esto ya no existe; puede que se haya borrado."],
+        accion: "Volver a Proyectos",
+      },
+      {
+        codigo: "entrada_invalida",
+        nombre: "entrada inválida",
+        status: 422,
+        textos: ["Lo que enviaste no se puede analizar:", MOTIVO_ENTRADA_INVALIDA],
+      },
+      {
+        codigo: "sin_aceptacion",
+        nombre: "falta aceptar el envío a IA",
+        status: 403,
+        textos: [
+          "Para usar la IA en este proyecto, primero revisa qué se envía al proveedor y acéptalo. Sin eso, el tablero muestra solo lo que detectó el motor.",
+          TEXTO_ACEPTACION_POR_PROYECTO,
+        ],
+        accion: "Revisar y aceptar",
+      },
+      {
+        codigo: "sin_cuota",
+        nombre: "cuota agotada",
+        status: 429,
+        textos: [
+          "Usaste las 20 consultas de IA de hoy. Mañana vuelves a tener 20. Lo que detectó el motor sigue disponible.",
+        ],
+      },
+      {
+        codigo: "ia_no_responde",
+        nombre: "proveedor de IA no responde",
+        status: 503,
+        textos: [
+          "El proveedor del modelo no contestó. Inténtalo de nuevo en unos minutos; lo que detectó el motor sigue disponible.",
+        ],
+        accion: "Reintentar",
+      },
+      {
+        codigo: "entorno_no_disponible",
+        nombre: "entorno aislado no disponible",
+        status: 503,
+        textos: [
+          "Las pruebas no se ejecutaron: el entorno aislado no está disponible. Lo que Sentinels revisó sin ejecutar sigue aquí.",
+        ],
+      },
+      {
+        codigo: "tiempo_agotado",
+        nombre: "tiempo agotado",
+        status: 504,
+        textos: [
+          "Tardó más de lo permitido y se detuvo. Prueba con un archivo más pequeño o inténtalo de nuevo.",
+        ],
+        accion: "Reintentar",
+      },
+      {
+        codigo: "error_interno",
+        nombre: "error interno",
+        status: 500,
+        textos: [
+          "Algo falló de nuestro lado, no del tuyo. Inténtalo de nuevo; si sigue pasando, avísale al equipo.",
+        ],
+        accion: "Reintentar",
+      },
+    ] as const;
+
+    const ANCHOS_ESTADOS = [390, 1366] as const;
+    const OPERACIONES_IA = [
+      { nombre: "explicación", ruta: "explicacion" },
+      { nombre: "alternativas", ruta: "alternativas" },
+      { nombre: "resumen", ruta: "resumen" },
+    ] as const;
+    const TEXTO_CONSUMO_CUOTA = "Usa 1 de las 20 consultas de IA del día.";
+
+    test.describe("Estados largos del diseño (SP8-A16.3)", () => {
+      for (const ancho of ANCHOS_ESTADOS) {
+        test(`Inicio a ${ancho}px muestra despertar, cuota y entorno aislado sin recortes`, async ({
+          page,
+        }) => {
+          await page.setViewportSize({ width: ancho, height: 900 });
+          await page.clock.install();
+          await iniciarSesion(page);
+
+          let liberarRespuesta!: () => void;
+          const respuestaPendiente = new Promise<void>((resolve) => {
+            liberarRespuesta = resolve;
+          });
+
+          let indicarPeticion!: () => void;
+          const peticionRecibida = new Promise<void>((resolve) => {
+            indicarPeticion = resolve;
+          });
+
+          await page.route(`${API_ORIGIN}/inicio`, async (route) => {
+            indicarPeticion();
+            await respuestaPendiente;
+            await route.fulfill({
+              status: 200,
+              json: {
+                total_proyectos: 0,
+                ultimo_analisis_en: null,
+                hallazgos: { crítica: 0, alta: 0, media: 0, baja: 0 },
+                proyectos: [],
+                actividad: [],
+              },
+            });
+          });
+          await page.route(`${API_ORIGIN}/health`, async (route) => {
+            await route.fulfill({
+              status: 200,
+              json: {
+                motor: "0.1.0",
+                ia: { proveedor: "gemini", modelo: "gemini-flash" },
+                entorno_aislado: false,
+              },
+            });
+          });
+          await page.route(`${API_ORIGIN}/cuota`, async (route) => {
+            await route.fulfill({
+              status: 200,
+              json: { usadas: 0, limite: 20, restantes: 20 },
+            });
+          });
+
+          await page.goto("/inicio", { waitUntil: "domcontentloaded" });
+          await peticionRecibida;
+          await page.clock.fastForward(5_000);
+
+          await expect(page.getByText(TEXTO_DESPERTANDO, { exact: true })).toBeVisible();
+          await esperarTextoSinRecorte(page, TEXTO_DESPERTANDO);
+          liberarRespuesta();
+          await expect(page.getByText(TEXTO_DESPERTANDO, { exact: true })).toBeHidden();
+          await expect(page.getByText("20", { exact: true })).toBeVisible();
+          await expect(page.getByText("de 20 disponibles", { exact: true })).toBeVisible();
+          await expect(
+            page.getByText("Se reinician a las 00:00. Una consulta que falla no se cuenta.", {
+              exact: true,
+            }),
+          ).toBeVisible();
+          await expect(page.getByText("Entorno aislado no disponible.", { exact: true })).toBeVisible();
+          await expect(
+            page.getByText(
+              "Las correcciones se proponen, pero no se pueden validar ni medir tiempos.",
+              { exact: true },
+            ),
+          ).toBeVisible();
+
+          for (const texto of [
+            "Se reinician a las 00:00. Una consulta que falla no se cuenta.",
+            "Entorno aislado no disponible.",
+            "Las correcciones se proponen, pero no se pueden validar ni medir tiempos.",
+          ]) {
+            await esperarTextoSinRecorte(page, texto);
+          }
+
+          const medidas = await medirDesbordamientoHorizontal(page);
+          expect(medidas.documento.scrollWidth).toBeLessThanOrEqual(medidas.documento.clientWidth);
+          expect(medidas.cuerpo.scrollWidth).toBeLessThanOrEqual(medidas.cuerpo.clientWidth);
+        });
+
+        for (const operacion of OPERACIONES_IA) {
+          for (const estado of ESTADOS_DE_ERROR) {
+            test(`${operacion.nombre}: ${estado.nombre} a ${ancho}px no desborda ni corta texto`, async ({
+              page,
+            }) => {
+              await page.setViewportSize({ width: ancho, height: 900 });
+              await iniciarSesion(page);
+              await interceptarApi(page, async (route) => {
+                if (estado.status === null) {
+                  await route.abort("failed");
+                  return;
+                }
+                await route.fulfill({
+                  status: estado.status,
+                  json: {
+                    codigo: estado.codigo,
+                    ...(estado.codigo === "entrada_invalida"
+                      ? { detail: MOTIVO_ENTRADA_INVALIDA }
+                      : {}),
+                  },
+                });
+              });
+
+              const hash = operacion.nombre === "resumen" ? "" : `#hallazgo-${HALLAZGO_ID}`;
+              await page.goto(`/proyectos/${PROYECTO_ID}/analisis${hash}`);
+
+              if (operacion.nombre === "explicación") {
+                await page.getByRole("button", { name: "Explicar con IA", exact: true }).click();
+              } else if (operacion.nombre === "alternativas") {
+                await page
+                  .getByRole("button", { name: "Proponer alternativas", exact: true })
+                  .click();
+              } else {
+                await page.getByRole("button", { name: "Resumir con IA", exact: true }).click();
+              }
+
+              for (const texto of estado.textos) {
+                const mensaje = page.getByText(texto, { exact: true });
+                await expect(mensaje).toBeVisible();
+                await esperarTextoSinRecorte(page, texto);
+              }
+
+              if (estado.accion) {
+                const accion =
+                  estado.accion === "Reintentar"
+                    ? page.getByRole("button", { name: estado.accion, exact: true })
+                    : page.getByRole("link", { name: estado.accion, exact: true });
+                await expect(accion).toBeVisible();
+                await esperarTextoSinRecorte(page, estado.accion);
+              }
+
+              await expect(
+                page.getByText(TEXTO_CONSUMO_CUOTA, { exact: true }).filter({ visible: true }).first(),
+              ).toBeVisible();
+              await esperarTextoSinRecorte(page, TEXTO_CONSUMO_CUOTA);
+
+              const medidas = await medirDesbordamientoHorizontal(page);
+              expect(
+                medidas.documento.scrollWidth,
+                `${operacion.nombre}, ${estado.codigo}, ${ancho}px: desborda el documento`,
+              ).toBeLessThanOrEqual(medidas.documento.clientWidth);
+              expect(
+                medidas.cuerpo.scrollWidth,
+                `${operacion.nombre}, ${estado.codigo}, ${ancho}px: desborda el body`,
+              ).toBeLessThanOrEqual(medidas.cuerpo.clientWidth);
+            });
+          }
+        }
+      }
+    });
+
+    test.describe("Galería de estados SP8 en /diseno", () => {
+      for (const ancho of [390, 1366] as const) {
+        test(`los mensajes largos caben a ${ancho}px`, async ({ page }) => {
+          await page.setViewportSize({ width: ancho, height: 900 });
+          await page.clock.install();
+          let llamadasApi = 0;
+          await page.route(`${API_ORIGIN}/**`, async (route) => {
+            llamadasApi += 1;
+            await route.abort();
+          });
+          await page.goto("/diseno", { waitUntil: "domcontentloaded" });
+          await page.evaluate((eventoCuota) => {
+            document.documentElement.dataset.cuotaNotificada = "false";
+            window.addEventListener(eventoCuota, () => {
+              document.documentElement.dataset.cuotaNotificada = "true";
+            });
+          }, EVENTO_CUOTA_IA);
+
+          const anclas = [
+            "estado-cargando",
+            "estado-procesando-subiendo",
+            "estado-procesando-revisando",
+            "estado-procesando-analizando",
+            "estado-procesando-listo",
+            "estado-consultando-ia",
+            "estado-intentando-conectar",
+            "estado-sin-respuesta",
+            "estado-servidor-despertando",
+            "estado-entorno-no-disponible",
+            ...ESTADOS_DE_ERROR.filter(({ codigo }) => codigo !== "sin_respuesta").map(
+              ({ codigo }) => `estado-${codigo}`,
+            ),
+          ];
+          for (const ancla of anclas) {
+            await expect(page.locator(`#${ancla}`)).toHaveCount(1);
+          }
+
+          const textos = [
+            [
+              "#estado-sin_aceptacion",
+              "Para usar la IA en este proyecto, primero revisa qué se envía al proveedor y acéptalo. Sin eso, el tablero muestra solo lo que detectó el motor.",
+            ],
+            [
+              "#estado-sin_aceptacion",
+              TEXTO_ACEPTACION_POR_PROYECTO,
+            ],
+            [
+              "#estado-sin_cuota",
+              "Usaste las 20 consultas de IA de hoy. Mañana vuelves a tener 20. Lo que detectó el motor sigue disponible.",
+            ],
+            [
+              "#estado-error_interno",
+              "Algo falló de nuestro lado, no del tuyo. Inténtalo de nuevo; si sigue pasando, avísale al equipo.",
+            ],
+            [
+              "#estado-entorno_no_disponible",
+              "Las pruebas no se ejecutaron: el entorno aislado no está disponible. Lo que Sentinels revisó sin ejecutar sigue aquí.",
+            ],
+          ] as const;
+
+          for (const [ancla, texto] of textos) {
+            const estado = page.locator(ancla);
+            await expect(estado).toBeVisible();
+            await expect(estado.getByText(texto, { exact: true })).toBeVisible();
+            await esperarTextoSinRecorte(page, texto);
+          }
+
+          await page.clock.fastForward(5_000);
+          await expect(page.locator("#estado-servidor-despertando")).toContainText(TEXTO_DESPERTANDO);
+
+          const urlInicial = page.url();
+          await page
+            .locator("#estado-sin-respuesta")
+            .getByRole("button", { name: "Reintentar", exact: true })
+            .click();
+          await page
+            .locator("#estado-ia_no_responde")
+            .getByRole("button", { name: "Reintentar", exact: true })
+            .click();
+          await page
+            .locator("#estado-sin_aceptacion")
+            .getByRole("button", { name: "Revisar y aceptar", exact: true })
+            .click();
+          expect(page.url()).toBe(urlInicial);
+          expect(llamadasApi).toBe(0);
+          await expect(page.locator("html")).toHaveAttribute("data-cuota-notificada", "false");
+
+          const medidas = await medirDesbordamientoHorizontal(page);
+          expect(medidas.documento.scrollWidth).toBeLessThanOrEqual(
+            medidas.documento.clientWidth,
+          );
+          expect(medidas.cuerpo.scrollWidth).toBeLessThanOrEqual(medidas.cuerpo.clientWidth);
+        });
+      }
+    });
