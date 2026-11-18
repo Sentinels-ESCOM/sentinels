@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ReporteAnalisis",
+  "description": "Reporte consolidado de un análisis de código para exportación en JSON y PDF (SP9-A02, RF-26).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "proyecto",
+    "fecha",
+    "version_motor",
+    "reglas_evaluadas",
+    "conteos",
+    "hallazgos"
+  ],
+  "properties": {
+    "analisis_id": {
+      "type": "string",
+      "description": "Identificador único del análisis exportado."
+    },
+    "proyecto": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "nombre"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Identificador único del proyecto analizado."
+        },
+        "nombre": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Nombre del proyecto."
+        },
+        "descripcion": {
+          "type": ["string", "null"],
+          "description": "Descripción opcional del proyecto."
+        }
+      }
+    },
+    "fecha": {
+      "type": "string",
+      "description": "Fecha y hora del análisis en formato ISO 8601."
+    },
+    "version_motor": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Versión del motor de análisis con el que se generaron los hallazgos."
+    },
+    "reglas_evaluadas": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Lista de identificadores de reglas evaluadas en el análisis."
+    },
+    "conteos": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "por_severidad"],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Total de hallazgos detectados."
+        },
+        "por_severidad": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["crítica", "alta", "media", "baja"],
+          "properties": {
+            "crítica": { "type": "integer", "minimum": 0 },
+            "alta": { "type": "integer", "minimum": 0 },
+            "media": { "type": "integer", "minimum": 0 },
+            "baja": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "por_regla": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 },
+          "description": "Conteo opcional de hallazgos por cada regla."
+        }
+      }
+    },
+    "hallazgos": {
+      "type": "array",
+      "description": "Lista completa de hallazgos detectados en el código.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "archivo",
+          "linea",
+          "regla",
+          "rf",
+          "severidad",
+          "mensaje"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "archivo": { "type": "string", "minLength": 1 },
+          "linea": { "type": "integer", "minimum": 1 },
+          "regla": { "type": "string", "minLength": 1 },
+          "rf": { "type": "string", "minLength": 1 },
+          "severidad": {
+            "type": "string",
+            "enum": ["crítica", "alta", "media", "baja"]
+          },
+          "mensaje": { "type": "string", "minLength": 1 },
+          "instrumento": { "type": "object" },
+          "estado": { "type": "string" },
+          "version_motor": { "type": "string" }
+        }
+      }
+    }
+  }
+}
