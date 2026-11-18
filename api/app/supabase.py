@@ -842,6 +842,102 @@ class ClienteSupabase:
             raise self._fallo("leer los hallazgos", r)
         return r.json()
 
+    def obtener_analisis_reporte(
+        self, token: str, proyecto_id: str, analisis_id: str
+    ) -> dict | None:
+        """Obtiene el reporte consolidado de un análisis específico con su proyecto y hallazgos (SP9-A02, RF-26)."""
+        pid = _uuid_o_none(proyecto_id)
+        aid = _uuid_o_none(analisis_id)
+        if pid is None or aid is None:
+            return None
+
+        # 1. Proyecto (la RLS garantiza que solo el dueño lo lea)
+        r_p = self._peticion(
+            "GET",
+            "/rest/v1/proyectos",
+            token,
+            params={"id": f"eq.{pid}", "select": "id,nombre,descripcion"},
+        )
+        if r_p.status_code != 200:
+            raise self._fallo("leer el proyecto", r_p)
+        filas_p = r_p.json()
+        if not filas_p:
+            return None
+        proyecto = filas_p[0]
+
+        # 2. Análisis
+        r_a = self._peticion(
+            "GET",
+            "/rest/v1/analisis",
+            token,
+            params={
+                "id": f"eq.{aid}",
+                "proyecto_id": f"eq.{pid}",
+                "select": "id,total,por_severidad,por_regla,reglas_evaluadas,version_motor,created_at",
+                "limit": "1",
+            },
+        )
+        if r_a.status_code != 200:
+            raise self._fallo("leer el análisis para reporte", r_a)
+        filas_a = r_a.json()
+        if not filas_a:
+            return None
+        analisis = filas_a[0]
+
+        # 3. Hallazgos
+        r_h = self._peticion(
+            "GET",
+            "/rest/v1/hallazgos",
+            token,
+            params={
+                "analisis_id": f"eq.{aid}",
+                "proyecto_id": f"eq.{pid}",
+                "select": "id,archivo,linea,regla,rf,severidad,mensaje,instrumento,estado,version_motor",
+                "order": "archivo.asc,linea.asc",
+            },
+        )
+        if r_h.status_code != 200:
+            raise self._fallo("leer los hallazgos para reporte", r_h)
+        hallazgos = r_h.json()
+
+        por_severidad = analisis.get("por_severidad") or {}
+        return {
+            "analisis_id": str(analisis["id"]),
+            "proyecto": {
+                "id": str(proyecto["id"]),
+                "nombre": str(proyecto["nombre"]),
+                "descripcion": proyecto.get("descripcion"),
+            },
+            "fecha": str(analisis.get("created_at") or ""),
+            "version_motor": str(analisis.get("version_motor") or ""),
+            "reglas_evaluadas": list(analisis.get("reglas_evaluadas") or []),
+            "conteos": {
+                "total": int(analisis.get("total", len(hallazgos))),
+                "por_severidad": {
+                    "crítica": int(por_severidad.get("crítica", 0)),
+                    "alta": int(por_severidad.get("alta", 0)),
+                    "media": int(por_severidad.get("media", 0)),
+                    "baja": int(por_severidad.get("baja", 0)),
+                },
+                "por_regla": analisis.get("por_regla") or {},
+            },
+            "hallazgos": [
+                {
+                    "id": str(h["id"]),
+                    "archivo": str(h["archivo"]),
+                    "linea": int(h["linea"]),
+                    "regla": str(h["regla"]),
+                    "rf": str(h.get("rf") or "RF-07"),
+                    "severidad": str(h["severidad"]),
+                    "mensaje": str(h["mensaje"]),
+                    "instrumento": h.get("instrumento") or {"nombre": "ruff"},
+                    "estado": h.get("estado") or "detectado por regla",
+                    "version_motor": str(h.get("version_motor") or analisis.get("version_motor") or ""),
+                }
+                for h in hallazgos
+            ],
+        }
+
     # --- Conexión con GitHub (SP5-A10, ADR-0010) -----------------------------------------------
     # Tabla de supabase/migrations/20261024142528_sp5_a10_github_conexiones.sql: una fila por
     # usuario con installation_id, github_login y la firma de la API. Ningún token de GitHub.

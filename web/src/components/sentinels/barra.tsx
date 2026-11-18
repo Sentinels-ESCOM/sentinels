@@ -81,7 +81,7 @@ export function Barra({
   return (
     <header
       className={cn(
-        "flex min-h-12 flex-wrap items-center gap-3 bg-(--barra-fondo) px-4 py-2 text-cuerpo text-(--barra-texto) sm:gap-6 oscuro:border-b oscuro:border-borde",
+        "flex min-h-12 flex-wrap items-center gap-3 bg-(--barra-fondo) px-4 py-2 text-cuerpo text-(--barra-texto) sm:gap-6 oscuro:border-b oscuro:border-borde print:hidden",
         className,
       )}
     >

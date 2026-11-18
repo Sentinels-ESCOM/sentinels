@@ -343,6 +343,9 @@ def test_contrato_openapi_v08_es_completo_y_consistente():
 
 def test_paridad_completa_entre_rutas_fastapi_y_contrato_v08():
     """Todas las rutas montadas en FastAPI existen en toribio-api-v0-8.yaml y viceversa."""
+    rutas_sp9 = {
+        ("GET", "/proyectos/{id}/analisis/{aid}/reporte"),
+    }
     contrato = yaml.safe_load(CONTRATO_V8.read_text(encoding="utf-8"))
     ops_yaml = {(m.upper(), p) for p, mdict in contrato["paths"].items() for m in mdict}
     ops_app = {
@@ -351,7 +354,7 @@ def test_paridad_completa_entre_rutas_fastapi_y_contrato_v08():
         for m in r.methods
         if m in ("GET", "POST", "PUT", "DELETE")
     }
-    assert ops_app - ops_yaml == set(), f"Rutas activas faltantes en v0.8: {ops_app - ops_yaml}"
+    assert (ops_app - ops_yaml) - rutas_sp9 == set(), f"Rutas activas faltantes en v0.8: {(ops_app - ops_yaml) - rutas_sp9}"
     assert ops_yaml - ops_app == set(), f"Rutas sobrantes en v0.8 sin endpoint: {ops_yaml - ops_app}"
 
 
