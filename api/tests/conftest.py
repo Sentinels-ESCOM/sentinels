@@ -353,7 +353,7 @@ class SupabaseFalso:
         dueno = self._dueno(token)
         for a in getattr(self, "analisis", []):
             if a["owner_id"] == dueno and a["proyecto_id"] == proyecto_id and a["id"] == analisis_id:
-                return [{k: v for k, v in h.items() if k != "clave"} for h in a["hallazgos"]]
+                return [dict(h) for h in a["hallazgos"]]
         return None
 
     # --- SP5-A10: github_conexiones, con la RLS por dueño de la migración sp5_a10 -------------
