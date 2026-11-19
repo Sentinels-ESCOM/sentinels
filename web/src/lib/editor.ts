@@ -55,15 +55,69 @@ export function armarArbol(archivos: Pick<ArchivoProyecto, "ruta">[]): NodoArbol
 
 // --- Líneas cambiadas sin guardar ------------------------------------------------------------
 
+/** Tope de `a.length * b.length` para calcular por diferencias; arriba se usa el recorte de respaldo. */
+const TOPE_COSTO_DIFERENCIAS = 4_000_000;
+
 /**
  * Qué líneas del texto actual cambiaron respecto al guardado (1-based) y cuántas cuentan como
- * «cambiadas». Se recorta lo común al inicio y al final; lo de en medio cambió. Barato para
- * archivos de 200 KB (sin diff línea a línea).
+ * «cambiadas». Se calcula por diferencias: subsecuencia común más larga por líneas.
+ * `lineas` = líneas del actual que no están en la subsecuencia (agregadas o modificadas);
+ * `total` = máx(esas, las del guardado que no están en ella), así un cambio de una línea cuenta 1
+ * y una línea borrada cuenta 1 aunque no haya línea nueva que marcar.
+ *
+ * Si `a.length * b.length` pasa de TOPE_COSTO_DIFERENCIAS se conserva el cálculo anterior (recortar
+ * lo común al inicio y al final; todo lo de en medio cambió): menos exacto pero de costo lineal.
  */
 export function lineasCambiadas(guardado: string, actual: string): { lineas: number[]; total: number } {
   if (guardado === actual) return { lineas: [], total: 0 };
   const a = guardado.split("\n");
   const b = actual.split("\n");
+  if (a.length * b.length > TOPE_COSTO_DIFERENCIAS) return lineasCambiadasPorRecorte(a, b);
+
+  // Se recorta lo común en los extremos y la tabla se arma solo sobre lo de en medio.
+  let inicio = 0;
+  while (inicio < a.length && inicio < b.length && a[inicio] === b[inicio]) inicio += 1;
+  let finA = a.length;
+  let finB = b.length;
+  while (finA > inicio && finB > inicio && a[finA - 1] === b[finB - 1]) {
+    finA -= 1;
+    finB -= 1;
+  }
+  const n = finA - inicio;
+  const m = finB - inicio;
+  const ancho = m + 1;
+  // lcs[i * ancho + j] = largo de la subsecuencia común de a[inicio+i..finA) y b[inicio+j..finB).
+  const lcs = new Uint16Array((n + 1) * ancho);
+  for (let i = n - 1; i >= 0; i -= 1) {
+    for (let j = m - 1; j >= 0; j -= 1) {
+      lcs[i * ancho + j] =
+        a[inicio + i] === b[inicio + j]
+          ? lcs[(i + 1) * ancho + j + 1] + 1
+          : Math.max(lcs[(i + 1) * ancho + j], lcs[i * ancho + j + 1]);
+    }
+  }
+  const lineas: number[] = [];
+  let borradas = 0;
+  let i = 0;
+  let j = 0;
+  while (i < n && j < m) {
+    if (a[inicio + i] === b[inicio + j]) {
+      i += 1;
+      j += 1;
+    } else if (lcs[(i + 1) * ancho + j] >= lcs[i * ancho + j + 1]) {
+      borradas += 1;
+      i += 1;
+    } else {
+      lineas.push(inicio + j + 1);
+      j += 1;
+    }
+  }
+  borradas += n - i;
+  for (; j < m; j += 1) lineas.push(inicio + j + 1);
+  return { lineas, total: Math.max(lineas.length, borradas, 1) };
+}
+
+function lineasCambiadasPorRecorte(a: string[], b: string[]): { lineas: number[]; total: number } {
   let inicio = 0;
   while (inicio < a.length && inicio < b.length && a[inicio] === b[inicio]) inicio += 1;
   let finA = a.length - 1;
