@@ -7,7 +7,6 @@
 
 Definir los términos técnicos nuevos utilizados durante el Sprint 9 mediante explicaciones breves y claras, para facilitar la comprensión de la documentación del proyecto Sentinels.
 
-## Glosario
 
 ## Glosario
 
