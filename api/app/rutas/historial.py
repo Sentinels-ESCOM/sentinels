@@ -17,7 +17,8 @@ def listar_analisis(
     supabase: Annotated[ClienteSupabase, Depends(get_supabase)],
 ) -> list[dict]:
     """Los análisis del proyecto, del más nuevo al más viejo (SP9-A03.1)."""
-    return supabase.analisis_del_proyecto(sesion.token, proyecto_id)
+    filas = supabase.analisis_del_proyecto(sesion.token, proyecto_id)
+    return [{**f, "creado_en": f["created_at"]} for f in filas]
 
 
 def comparar_hallazgos(a, b):
