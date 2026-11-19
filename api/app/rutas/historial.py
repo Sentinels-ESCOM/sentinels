@@ -1,5 +1,24 @@
 """Historial y comparación de dos análisis (RF-27, SP9-A03)."""
 
+from typing import Annotated
+
+from fastapi import APIRouter, Depends
+
+from app.deps import Sesion, get_supabase, proyecto_propio, sesion_actual
+from app.supabase import ClienteSupabase
+
+router = APIRouter(prefix="/proyectos", tags=["historial"])
+
+
+@router.get("/{id}/analisis")
+def listar_analisis(
+    proyecto_id: Annotated[str, Depends(proyecto_propio)],
+    sesion: Annotated[Sesion, Depends(sesion_actual)],
+    supabase: Annotated[ClienteSupabase, Depends(get_supabase)],
+) -> list[dict]:
+    """Los análisis del proyecto, del más nuevo al más viejo (SP9-A03.1)."""
+    return supabase.analisis_del_proyecto(sesion.token, proyecto_id)
+
 
 def comparar_hallazgos(a, b):
     """Compara dos listas de hallazgos por su clave (no por el texto del mensaje)."""
