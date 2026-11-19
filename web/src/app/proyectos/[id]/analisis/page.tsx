@@ -232,7 +232,11 @@ function ContenidoTableroAnalisisPage() {
   const quitarFiltros = () => {
     actualizarEstadoTablero(limpiarFiltrosYBusqueda(estadoTablero));
   };
-  const hallazgosCompletos = analisis?.hallazgos ?? [];
+  const hallazgosDelAnalisis = analisis?.hallazgos;
+  const hallazgosCompletos = useMemo(
+    () => hallazgosDelAnalisis ?? [],
+    [hallazgosDelAnalisis],
+  );
   const filtrados = useMemo(
     () => filtrarPorFiltrosTablero(hallazgosCompletos, filtros),
     [hallazgosCompletos, filtros],
