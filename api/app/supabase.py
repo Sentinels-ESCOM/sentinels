@@ -748,6 +748,25 @@ class ClienteSupabase:
                 raise self._fallo("guardar los hallazgos", r)
         return analisis
 
+    def analisis_del_proyecto(self, token: str, proyecto_id: str) -> list[dict]:
+        """Todos los análisis de UN proyecto, del más nuevo al más viejo (SP9-A03.1).
+
+        La RLS ya filtra por dueño; el filtro por proyecto_id deja solo los de ese proyecto.
+        """
+        r = self._peticion(
+            "GET",
+            "/rest/v1/analisis",
+            token,
+            params={
+                "select": "id,proyecto_id,total,por_severidad,version_motor,version_codigo,created_at",
+                "proyecto_id": f"eq.{proyecto_id}",
+                "order": "created_at.desc",
+            },
+        )
+        if r.status_code != 200:
+            raise self._fallo("leer los análisis del proyecto", r)
+        return r.json()
+
     def analisis_recientes(self, token: str, limite: int = LIMITE_ANALISIS_INICIO) -> list[dict]:
         """Los análisis del dueño del token, del más reciente al más viejo, sin hallazgos (S033-P3).
 
