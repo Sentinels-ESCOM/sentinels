@@ -853,7 +853,7 @@ class ClienteSupabase:
             params={
                 "analisis_id": f"eq.{aid}",
                 "proyecto_id": f"eq.{pid}",
-                "select": "id,archivo,linea,regla,rf,severidad,mensaje",
+                "select": "id,clave,archivo,linea,regla,rf,severidad,mensaje",
                 "order": "archivo.asc,linea.asc",
             },
         )
