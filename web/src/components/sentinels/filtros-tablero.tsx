@@ -2,9 +2,15 @@
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Muescas, SEVERIDADES, type Severidad } from "@/components/sentinels/badge-severidad";
 import { ETIQUETA_TIPO, type ConteoTipo } from "@/lib/tipos-problema";
-import { FILTROS_TABLERO_VACIOS, ORDEN_SEVERIDAD, type FiltrosTablero as Filtros } from "@/lib/tablero";
+import {
+  esOrdenTablero,
+  ORDEN_SEVERIDAD,
+  type FiltrosTablero as Filtros,
+  type OrdenTablero,
+} from "@/lib/tablero";
 
 // Barra de filtros del tablero (SP6-A15, diseño «Tablero de hallazgos · laptop» y «· teléfono»).
 // Una sola barra: severidad (varias a la vez) y eje (uno o «Todos»); cada conteo es un botón con
@@ -18,20 +24,34 @@ export function FiltrosTablero({
   conteos,
   conteosTipo,
   total,
+  totalFiltrado,
   mostrando,
+  mostrarBotonQuitar,
   filtros,
   opcionesArchivos,
   opcionesReglas,
+  busqueda,
+  orden,
   onCambio,
+  onBusqueda,
+  onOrden,
+  onQuitarFiltros,
 }: {
   conteos: Record<Severidad, number>;
   conteosTipo: ConteoTipo[];
   total: number;
+  totalFiltrado: number;
   mostrando: number;
+  mostrarBotonQuitar: boolean;
   filtros: Filtros;
   opcionesArchivos: string[];
   opcionesReglas: string[];
+  busqueda: string;
+  orden: OrdenTablero;
   onCambio: (filtros: Filtros) => void;
+  onBusqueda: (busqueda: string) => void;
+  onOrden: (orden: OrdenTablero) => void;
+  onQuitarFiltros: () => void;
 }) {
   const alternar = (nivel: Severidad) =>
     onCambio({
@@ -42,7 +62,7 @@ export function FiltrosTablero({
     });
 
   const opcionesTipo = [
-    { tipo: null, texto: "Todos", total },
+    { tipo: null, texto: "Todos", total: totalFiltrado },
     ...conteosTipo.map((c) => ({ tipo: c.tipo, texto: ETIQUETA_TIPO[c.tipo], total: c.total })),
   ];
 
@@ -158,6 +178,35 @@ export function FiltrosTablero({
       </div>
       <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-4">
         <label className="grid min-w-0 gap-1 text-meta font-medium text-texto-secundario">
+          Buscar
+          <Input
+            type="search"
+            aria-label="Buscar por mensaje o archivo"
+            placeholder="Mensaje o archivo"
+            value={busqueda}
+            onChange={(evento) => onBusqueda(evento.currentTarget.value)}
+          />
+        </label>
+        <label className="grid min-w-0 gap-1 text-meta font-medium text-texto-secundario">
+          Ordenar por
+          <select
+            aria-label="Ordenar hallazgos"
+            className={cn(
+              "h-9 min-w-0 w-full truncate rounded-md border border-borde-control bg-superficie px-3 text-cuerpo text-texto",
+              FOCO,
+            )}
+            value={orden}
+            onChange={(evento) => {
+              const valor = evento.currentTarget.value;
+              if (esOrdenTablero(valor)) onOrden(valor);
+            }}
+          >
+            <option value="severidad">Severidad</option>
+            <option value="archivo">Archivo</option>
+            <option value="linea">Línea</option>
+          </select>
+        </label>
+        <label className="grid min-w-0 gap-1 text-meta font-medium text-texto-secundario">
           Archivo
           <select
             aria-label="Filtrar por archivo"
@@ -205,15 +254,17 @@ export function FiltrosTablero({
             ))}
           </select>
         </label>
-        <Button
-          type="button"
-          variant="fantasma"
-          size="sm"
-          className="h-9 self-end"
-          onClick={() => onCambio(FILTROS_TABLERO_VACIOS)}
-        >
-          Quitar filtros
-        </Button>
+        {mostrarBotonQuitar ? (
+          <Button
+            type="button"
+            variant="fantasma"
+            size="sm"
+            className="h-9 self-end"
+            onClick={onQuitarFiltros}
+          >
+            Quitar filtros
+          </Button>
+        ) : null}
       </div>
     </>
   );

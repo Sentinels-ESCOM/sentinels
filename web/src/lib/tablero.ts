@@ -10,12 +10,26 @@ export const POR_PAGINA = 25;
 
 export const ORDEN_SEVERIDAD: Severidad[] = ["critica", "alta", "media", "baja"];
 const SEVERIDADES_VALIDAS: ReadonlySet<string> = new Set(ORDEN_SEVERIDAD);
+export const ORDENES_TABLERO = ["severidad", "archivo", "linea"] as const;
+const ORDENES_TABLERO_VALIDOS: ReadonlySet<string> = new Set(ORDENES_TABLERO);
+
+export type OrdenTablero = (typeof ORDENES_TABLERO)[number];
+
+export function esOrdenTablero(valor: string): valor is OrdenTablero {
+  return ORDENES_TABLERO_VALIDOS.has(valor);
+}
 
 export type FiltrosTablero = {
   eje: TipoProblema | null;
   severidades: Severidad[];
   archivo: string | null;
   regla: string | null;
+};
+
+export type EstadoTablero = {
+  filtros: FiltrosTablero;
+  busqueda: string;
+  orden: OrdenTablero;
 };
 
 export const FILTROS_TABLERO_VACIOS: FiltrosTablero = {
@@ -25,7 +39,16 @@ export const FILTROS_TABLERO_VACIOS: FiltrosTablero = {
   regla: null,
 };
 
+export function limpiarFiltrosYBusqueda(estado: EstadoTablero): EstadoTablero {
+  return {
+    filtros: { ...FILTROS_TABLERO_VACIOS, severidades: [] },
+    busqueda: "",
+    orden: estado.orden,
+  };
+}
+
 const PARAMETROS_FILTRO = ["eje", "severidad", "archivo", "regla"] as const;
+const PARAMETROS_TABLERO = [...PARAMETROS_FILTRO, "q", "orden"] as const;
 
 export const A_SEVERIDAD: Record<Hallazgo["severidad"], Severidad> = {
   crítica: "critica",
@@ -92,13 +115,24 @@ export function leerFiltrosTablero(
   };
 }
 
-export function consultaConFiltrosTablero(
+export function leerEstadoTablero(
   consulta: string,
-  filtros: FiltrosTablero,
-): string {
+  hallazgos: Pick<Hallazgo, "archivo" | "regla">[],
+): EstadoTablero {
   const parametros = new URLSearchParams(consulta);
-  for (const parametro of PARAMETROS_FILTRO) parametros.delete(parametro);
+  const orden = parametros.get("orden");
 
+  return {
+    filtros: leerFiltrosTablero(consulta, hallazgos),
+    busqueda: parametros.get("q") ?? "",
+    orden: orden && esOrdenTablero(orden) ? orden : "severidad",
+  };
+}
+
+function agregarFiltrosAConsulta(
+  parametros: URLSearchParams,
+  filtros: FiltrosTablero,
+): void {
   if (filtros.eje !== null) parametros.set("eje", filtros.eje);
   if (filtros.severidades.length > 0) {
     const seleccionadas = ORDEN_SEVERIDAD.filter((nivel) =>
@@ -108,20 +142,79 @@ export function consultaConFiltrosTablero(
   }
   if (filtros.archivo !== null) parametros.set("archivo", filtros.archivo);
   if (filtros.regla !== null) parametros.set("regla", filtros.regla);
+}
+
+export function consultaConFiltrosTablero(
+  consulta: string,
+  filtros: FiltrosTablero,
+): string {
+  const parametros = new URLSearchParams(consulta);
+  for (const parametro of PARAMETROS_FILTRO) parametros.delete(parametro);
+  agregarFiltrosAConsulta(parametros, filtros);
 
   return parametros.toString();
 }
 
+export function consultaConEstadoTablero(consulta: string, estado: EstadoTablero): string {
+  const parametros = new URLSearchParams(consulta);
+  for (const parametro of PARAMETROS_TABLERO) parametros.delete(parametro);
+  agregarFiltrosAConsulta(parametros, estado.filtros);
+  if (estado.busqueda !== "") parametros.set("q", estado.busqueda);
+  parametros.set("orden", estado.orden);
+  return parametros.toString();
+}
+
+function normalizarTextoBusqueda(texto: string): string {
+  return texto
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("es-MX");
+}
+
+export function buscarHallazgos<T extends Pick<Hallazgo, "mensaje" | "archivo">>(
+  hallazgos: T[],
+  busqueda: string,
+): T[] {
+  const consulta = normalizarTextoBusqueda(busqueda.trim());
+  if (!consulta) return hallazgos;
+
+  return hallazgos.filter(
+    (hallazgo) =>
+      normalizarTextoBusqueda(hallazgo.mensaje).includes(consulta) ||
+      normalizarTextoBusqueda(hallazgo.archivo).includes(consulta),
+  );
+}
+
 /** Crítica primero («Severidad ↓» del diseño); dentro de una severidad respeta el orden de la API. */
 export function ordenarPorSeveridad<T extends Pick<Hallazgo, "severidad">>(hallazgos: T[]): T[] {
-  return hallazgos
-    .map((h, i) => ({ h, i }))
+  return ordenarEstable(
+    hallazgos,
+    (a, b) =>
+      ORDEN_SEVERIDAD.indexOf(A_SEVERIDAD[a.severidad]) -
+      ORDEN_SEVERIDAD.indexOf(A_SEVERIDAD[b.severidad]),
+  );
+}
+
+export function ordenarHallazgos<
+  T extends Pick<Hallazgo, "severidad" | "archivo" | "linea">,
+>(hallazgos: T[], orden: OrdenTablero): T[] {
+  if (orden === "severidad") return ordenarPorSeveridad(hallazgos);
+  if (orden === "archivo") {
+    return ordenarEstable(hallazgos, (a, b) =>
+      a.archivo.localeCompare(b.archivo, "es-MX", { numeric: true, sensitivity: "base" }),
+    );
+  }
+  return ordenarEstable(hallazgos, (a, b) => a.linea - b.linea);
+}
+
+function ordenarEstable<T>(elementos: T[], comparar: (a: T, b: T) => number): T[] {
+  return elementos
+    .map((elemento, indice) => ({ elemento, indice }))
     .sort(
       (a, b) =>
-        ORDEN_SEVERIDAD.indexOf(A_SEVERIDAD[a.h.severidad]) -
-          ORDEN_SEVERIDAD.indexOf(A_SEVERIDAD[b.h.severidad]) || a.i - b.i,
+        comparar(a.elemento, b.elemento) || a.indice - b.indice,
     )
-    .map(({ h }) => h);
+    .map(({ elemento }) => elemento);
 }
 
 export type Pagina<T> = {
