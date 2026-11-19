@@ -72,6 +72,56 @@ describe("lineasCambiadas", () => {
     expect(lineasCambiadas("a\nb\nc\nd", "a\nd")).toEqual({ lineas: [], total: 2 });
   });
 
+  it("dos líneas cambiadas separadas por 11 iguales cuentan 2, no el tramo de en medio", () => {
+    const guardado = Array.from({ length: 14 }, (_, i) => `linea ${i + 1}`);
+    const actual = [...guardado];
+    actual[1] = "linea 2 editada";
+    actual[13] = "linea 14 editada";
+
+    expect(lineasCambiadas(guardado.join("\n"), actual.join("\n"))).toEqual({ lineas: [2, 14], total: 2 });
+  });
+
+  it("una línea insertada en medio: cuenta 1 y marca esa línea", () => {
+    expect(lineasCambiadas("a\nb\nc\nd", "a\nb\nX\nc\nd")).toEqual({ lineas: [3], total: 1 });
+  });
+
+  it("una línea borrada: cuenta 1 y no hay línea nueva que marcar", () => {
+    expect(lineasCambiadas("a\nb\nc\nd", "a\nb\nd")).toEqual({ lineas: [], total: 1 });
+  });
+
+  it("una línea cambiada y otra insertada lejos: 2", () => {
+    const guardado = ["l1", "l2", "l3", "l4", "l5", "l6", "l7", "l8", "l9", "l10"].join("\n");
+    const actual = ["l1", "L2x", "l3", "l4", "l5", "l6", "l7", "l8", "l9", "nueva", "l10"].join("\n");
+
+    expect(lineasCambiadas(guardado, actual)).toEqual({ lineas: [2, 10], total: 2 });
+  });
+
+  it("un cambio de una sola línea cuenta 1 (no 2)", () => {
+    expect(lineasCambiadas("a\nb\nc", "a\nB\nc")).toEqual({ lineas: [2], total: 1 });
+  });
+
+  it("sobre el tope de costo (2001 x 2001 líneas) conserva el cálculo por prefijo y sufijo", () => {
+    const guardado = Array.from({ length: 2001 }, (_, i) => `l${i + 1}`);
+    const actual = [...guardado];
+    actual[1] = "cambio A";
+    actual[1999] = "cambio B";
+    const r = lineasCambiadas(guardado.join("\n"), actual.join("\n"));
+
+    // Con el cálculo de respaldo todo el tramo 2..2000 cuenta como cambiado.
+    expect(r.total).toBe(1999);
+    expect(r.lineas[0]).toBe(2);
+    expect(r.lineas[r.lineas.length - 1]).toBe(2000);
+  });
+
+  it("justo bajo el tope (2000 x 2000) sí cuenta por diferencias", () => {
+    const guardado = Array.from({ length: 2000 }, (_, i) => `l${i + 1}`);
+    const actual = [...guardado];
+    actual[1] = "cambio A";
+    actual[1998] = "cambio B";
+
+    expect(lineasCambiadas(guardado.join("\n"), actual.join("\n"))).toEqual({ lineas: [2, 1999], total: 2 });
+  });
+
   it("el texto de la barra de estado", () => {
     expect(textoCambiosSinGuardar(3)).toBe("3 líneas cambiadas sin guardar");
     expect(textoCambiosSinGuardar(1)).toBe("1 línea cambiada sin guardar");
