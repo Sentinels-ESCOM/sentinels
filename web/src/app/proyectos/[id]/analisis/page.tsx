@@ -200,6 +200,44 @@ function ContenidoTableroAnalisisPage() {
     () => leerEstadoTablero(consulta, analisis?.hallazgos ?? []),
     [analisis?.hallazgos, consulta],
   );
+  const [busquedaLocal, setBusquedaLocal] = useState(estadoTablero.busqueda);
+  const busquedaLocalRef = useRef(estadoTablero.busqueda);
+  const busquedasEmitidas = useRef(new Set<string>());
+  const limpiezaPendiente = useRef(false);
+
+  useEffect(() => {
+    const busquedaURL = estadoTablero.busqueda;
+    if (limpiezaPendiente.current) return;
+    if (busquedasEmitidas.current.has(busquedaURL)) {
+      busquedasEmitidas.current.delete(busquedaURL);
+      return;
+    }
+    busquedaLocalRef.current = busquedaURL;
+    setBusquedaLocal(busquedaURL);
+  }, [estadoTablero.busqueda]);
+
+  useEffect(() => {
+    if (!limpiezaPendiente.current) return;
+    const filtrosLimpios =
+      estadoTablero.filtros.eje === null &&
+      estadoTablero.filtros.severidades.length === 0 &&
+      estadoTablero.filtros.archivo === null &&
+      estadoTablero.filtros.regla === null;
+    if (estadoTablero.busqueda === '' && filtrosLimpios) limpiezaPendiente.current = false;
+  }, [estadoTablero]);
+
+  useEffect(() => {
+    const sincronizarDesdeHistorial = () => {
+      const busquedaURL = new URL(window.location.href).searchParams.get('q') ?? '';
+      busquedasEmitidas.current.clear();
+      limpiezaPendiente.current = false;
+      busquedaLocalRef.current = busquedaURL;
+      setBusquedaLocal(busquedaURL);
+    };
+    window.addEventListener('popstate', sincronizarDesdeHistorial);
+    return () => window.removeEventListener('popstate', sincronizarDesdeHistorial);
+  }, []);
+
   const filtros = estadoTablero.filtros;
   const opcionesArchivos = useMemo(
     () =>
@@ -215,23 +253,44 @@ function ContenidoTableroAnalisisPage() {
       ),
     [analisis],
   );
-  const actualizarEstadoTablero = (nuevoEstado: ConsultaTablero) => {
+  const actualizarEstadoTablero = useCallback((nuevoEstado: ConsultaTablero) => {
     const consultaNueva = consultaConEstadoTablero(consulta, nuevoEstado);
     const destino = `${pathname}${consultaNueva ? `?${consultaNueva}` : ''}${window.location.hash}`;
     router.replace(destino, { scroll: false });
-  };
+  }, [consulta, pathname, router]);
   const cambiarFiltros = (nuevosFiltros: EstadoFiltros) => {
     actualizarEstadoTablero({ ...estadoTablero, filtros: nuevosFiltros });
   };
   const cambiarBusqueda = (busqueda: string) => {
-    actualizarEstadoTablero({ ...estadoTablero, busqueda });
+    busquedaLocalRef.current = busqueda;
+    setBusquedaLocal(busqueda);
   };
   const cambiarOrden = (orden: OrdenTablero) => {
     actualizarEstadoTablero({ ...estadoTablero, orden });
   };
   const quitarFiltros = () => {
+    limpiezaPendiente.current =
+      estadoTablero.busqueda !== '' ||
+      estadoTablero.filtros.eje !== null ||
+      estadoTablero.filtros.severidades.length > 0 ||
+      estadoTablero.filtros.archivo !== null ||
+      estadoTablero.filtros.regla !== null;
+    busquedaLocalRef.current = '';
+    setBusquedaLocal('');
     actualizarEstadoTablero(limpiarFiltrosYBusqueda(estadoTablero));
   };
+  useEffect(() => {
+    if (limpiezaPendiente.current) return;
+    if (busquedaLocal === estadoTablero.busqueda) return;
+    const temporizador = window.setTimeout(() => {
+      const busquedaPendiente = busquedaLocalRef.current;
+      if (busquedaPendiente === estadoTablero.busqueda) return;
+      busquedasEmitidas.current.add(busquedaPendiente);
+      actualizarEstadoTablero({ ...estadoTablero, busqueda: busquedaPendiente });
+    }, 275);
+    return () => window.clearTimeout(temporizador);
+  }, [actualizarEstadoTablero, busquedaLocal, estadoTablero]);
+
   const hallazgosDelAnalisis = analisis?.hallazgos;
   const hallazgosCompletos = useMemo(
     () => hallazgosDelAnalisis ?? [],
@@ -242,8 +301,8 @@ function ContenidoTableroAnalisisPage() {
     [hallazgosCompletos, filtros],
   );
   const coincidentes = useMemo(
-    () => buscarHallazgos(filtrados, estadoTablero.busqueda),
-    [estadoTablero.busqueda, filtrados],
+    () => buscarHallazgos(filtrados, busquedaLocal),
+    [busquedaLocal, filtrados],
   );
   const visibles = useMemo(
     () => ordenarHallazgos(coincidentes, estadoTablero.orden),
@@ -268,7 +327,10 @@ function ContenidoTableroAnalisisPage() {
   // Con un hallazgo abierto, fuera de escritorio solo se ve su detalle
   const ocultarEnMovil = seleccionado ? 'hidden lg:block' : undefined;
   // La key reinicia la página de la tabla y el «Ver más» cuando cambia el filtro o el análisis
-  const claveLista = `${analisis?.analisis_id}|${JSON.stringify(estadoTablero)}`;
+  const claveLista = `${analisis?.analisis_id}|${JSON.stringify({
+    ...estadoTablero,
+    busqueda: busquedaLocal,
+  })}`;
 
   return (
     <div className="min-h-screen bg-fondo font-sans text-texto">
@@ -393,7 +455,7 @@ function ContenidoTableroAnalisisPage() {
                 filtros={filtros}
                 opcionesArchivos={opcionesArchivos}
                 opcionesReglas={opcionesReglas}
-                busqueda={estadoTablero.busqueda}
+                busqueda={busquedaLocal}
                 orden={estadoTablero.orden}
                 onCambio={cambiarFiltros}
                 onBusqueda={cambiarBusqueda}
