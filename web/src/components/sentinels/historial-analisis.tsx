@@ -30,6 +30,44 @@ const formatearFecha = (iso: string) => {
     : fecha.toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" });
 };
 
+export function PresentacionHistorial({
+  lista,
+  comparacion,
+  onA,
+  onB,
+  onComparar,
+}: {
+  lista: AnalisisHistorial[];
+  comparacion: Comparacion | null;
+  onA?: (id: string) => void;
+  onB?: (id: string) => void;
+  onComparar?: () => void;
+}) {
+  if (lista.length === 0) return <p>Este proyecto todavía no tiene análisis.</p>;
+  if (lista.length === 1) return <p>Hay un solo análisis. Analiza otra vez para comparar.</p>;
+  return (
+    <section aria-label="Historial de análisis">
+      <ul>
+        {lista.map((an) => (
+          <li key={an.id}>
+            {formatearFecha(an.creado_en)} · <Badge>{an.total} hallazgos</Badge>
+            <Button variant="outline" size="sm" onClick={() => onA?.(an.id)}>Usar como a</Button>
+            <Button variant="outline" size="sm" onClick={() => onB?.(an.id)}>Usar como b</Button>
+          </li>
+        ))}
+      </ul>
+      <Button onClick={() => onComparar?.()}>Comparar</Button>
+      {comparacion && (
+        <div>
+          <p>Nuevos: {comparacion.nuevos.length}</p>
+          <p>Resueltos: {comparacion.resueltos.length}</p>
+          <p>Persistentes: {comparacion.persistentes.length}</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function HistorialAnalisis({ proyectoId }: { proyectoId: string }) {
   const [lista, setLista] = useState<AnalisisHistorial[] | null>(null);
   const [error, setError] = useState<string | null>(null);
