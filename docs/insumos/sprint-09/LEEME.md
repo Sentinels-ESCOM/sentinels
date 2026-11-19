@@ -14,18 +14,26 @@ requerimientos. Aquí entrega cada integrante sus insumos; el commit es tu evide
 > 21-nov a las 20:00** vale 0 % en esa subactividad y nadie lo termina por ti. Si la profesora pide algo el miércoles 18, sale la
 > versión 1.1 ese mismo día y el grupo recibe qué cambió y para quién.
 
+> **Versión 1.1 · miércoles 18-nov (S036).** Lo que pidió la profesora en la clase del 18-nov: la **planeación de las pruebas**
+> de funcionalidad y de usabilidad (el «plan de calidad») va en el documento del Sprint 9. Entran **SP9-A32** (Francisco, plan
+> de pruebas de funcionalidad) y **SP9-A33** (Mariana, plan de pruebas de usabilidad); las pruebas **se ejecutan en el Sprint
+> 10**. Se agregan las fechas de las presentaciones finales. **Para los demás no cambia nada.**
+
 ## Fechas
 
 | Cuándo | Qué |
 |---|---|
 | **Martes 17-nov** | Revisión del Sprint 8. Se publica este reparto y la guía. Ya puedes empezar |
-| **Miércoles 18-nov** | Si la profesora pide algo en clase, versión 1.1 el mismo día |
+| **Miércoles 18-nov** | La profesora pidió la planeación de pruebas: sale esta versión 1.1 (SP9-A32 y SP9-A33) |
 | **Viernes 20-nov 18:00** | Reunión del equipo completo por Google Meet (20–30 min): qué llevas, qué te falta, % real. Convoca Luis; la registra María Fernanda (SP9-A30) |
 | **Sábado 21-nov 20:00** | **Fecha final, sin prórroga.** Cuenta lo que esté en GitHub a esa hora: tu `.md` commiteado y tu código en un PR abierto **con la CI en verde** |
 | Sábado 21-nov 22:00 | Luis integra los PR en verde y despliega web y API |
 | Domingo 22-nov 18:00 | Borrador del documento del Sprint 9 para María Fernanda (lo entrega Luis) |
 | Lunes 23-nov 18:00 | Revisión del documento (SP9-A29, María Fernanda). Te llega tu reporte prellenado |
 | **Martes 24-nov 07:00** | Documento en Teams (Luis) y **tu reporte individual en Teams (tú)**, con tu % de asistencia. *(Fecha provisional: la tarea del Sprint 9 no se ha verificado en Teams.)* |
+| Sprint 10 (24-nov al 1-dic) | Se **ejecutan** las pruebas de funcionalidad y de usabilidad que planean A32 y A33: cada integrante aplica la encuesta a 2 o 3 personas |
+| **Martes 1 y miércoles 2-dic** | Presentación del proyecto en clase: proyectos de prueba que corren, con su documentación, metidos en Sentinels en vivo y con una recomendación aplicada al código; repositorios listos para intercambiarse con otro equipo |
+| **Viernes 11-dic** | Presentación final de Sentinels con el equipo |
 
 **Sin prórroga.** Lo que llegue después del sábado 20:00 vale **0 %** en esa subactividad, aunque esté bien hecho, y ya no se
 completa por nadie (se acaba la regla del 16-nov). Si a las 20:00 tu PR está en rojo, esa subactividad no cuenta. *«Prefiero ver
@@ -59,6 +67,14 @@ un 0 % en una asignación que un 100 % que no es real»* (profesora, 29-sep).
 7. **Sigue vigente:** el código del usuario jamás se ejecuta ni se importa en la API; cero `dark:` y cero colores escritos a mano;
    `globals.css` no se edita a mano; dos cuentas = dos navegadores; capturas con la barra de direcciones y sin editar; los
    esperados se escriben antes de correr.
+8. **Lo que pidió la profesora el 18-nov** (`requerimientos/enunciado-de-la-maestra.md` §15): en el informe del Sprint 9, *«solo
+   la planeación»* de dos enfoques de pruebas. **Funcionalidad:** revisar primero que la documentación corresponda al sistema tal
+   como está hoy, y después evaluar *«cada caso de uso exhaustivamente, sus trayectorias principales, alternativas»* para darle a
+   cada uno *«una calificación, una métrica»* y al final *«una única calificación de su proyecto»*; incluye evaluar si las
+   recomendaciones salen bien o mal. **Usabilidad:** cada integrante prueba con *«mínimo dos, máximo tres personas»* que sepan
+   programar (público objetivo), con una encuesta; lo más importante del informe son *«esas áreas de mejora»*. Entra como
+   **SP9-A32** (Francisco) y **SP9-A33** (Mariana); se ejecutan en el Sprint 10. Para el 1 y 2 de diciembre hay que traer **al
+   menos tres proyectos sencillos que funcionen**, con su documentación (salen de los 11 de A08 a A18).
 
 ## Cómo se repartió (carga equitativa)
 
@@ -75,14 +91,15 @@ puntos por persona**. Luis lleva además la coordinación, la integración y el 
 | Juan José | Plataforma | A04 (C) · A24 (S) · A13 (M) | 6 |
 | Diego | Plataforma | A21 (M) · A22 (S) · A25 (S) · A14 (M) | 6 |
 | María Fernanda | Análisis y doc. | A29 (M) · A30 (S) · A15 (M) | 5 |
-| Francisco | Análisis y doc. | A07 (M) · A26 (S) · A16 (M) | 5 |
-| Mariana | Análisis y doc. | A27 (M) · A28 (S) · A17 (M) | 5 |
+| Francisco | Análisis y doc. | A07 (M) · A26 (S) · A16 (M) · A32 (M) | 7 |
+| Mariana | Análisis y doc. | A27 (M) · A28 (S) · A17 (M) · A33 (M) | 7 |
 | Hannia | Análisis y doc. | A05 (C) · A18 (M) | 5 |
 
 **No entra en este sprint:** bloquear o eliminar cuentas (RF-31) · cuota de análisis por día · el servidor del entorno aislado
 sin el voto del equipo · aplicar una corrección al proyecto del usuario desde la web: nunca (se muestra, no se aplica) ·
 ejecutar escenarios de aceptación de las funciones del Sprint 9 (se escriben ahora y se ejecutan en el Sprint 10) · aplicar la
-encuesta de usabilidad (Sprint 11) · pruebas de estrés y carga.
+encuesta de usabilidad y las pruebas de funcionalidad por caso de uso (se planean ahora en A32 y A33; se ejecutan en el
+Sprint 10) · pruebas de estrés y carga.
 
 ## Reglas de esta carpeta
 
@@ -256,6 +273,26 @@ Todo: sábado 21-nov 20:00, salvo que diga otra fecha.
 | A05.3 | Una persona fuera del equipo hace tres tareas siguiendo solo el manual; tabla de dónde se atoró (sí / no y qué pasó) y lo que corregiste por eso |
 | A05.4 | `ortiz-manual-s9.md` listo para pegarse en el documento (sin «yo», con los ids de requerimientos) |
 **No incluye:** las funciones del Sprint 9 que no estén desplegadas al viernes 20-nov (entran al manual en el Sprint 10).
+
+### Plan de calidad: planeación de las pruebas (profesora, 18-nov)
+
+**SP9-A32 · Plan de pruebas de funcionalidad por caso de uso** — Francisco · M · `santiago-illoldi-plan-funcionalidad-s9.md`
+| Sub | Se da por hecho cuando… |
+|---|---|
+| A32.1 | Tabla de los casos de uso del documento del Sprint 8 (id y nombre; di cuántos son), cada uno comparado con lo desplegado en Vercel: coincide / cambió (qué hay que corregir en su ficha) / ya no existe |
+| A32.2 | Por cada caso de uso, las trayectorias que se van a probar (la principal y cada alternativa o excepción de su ficha), cada una con sus datos de prueba y su resultado esperado escrito, incluido «la recomendación de la IA es correcta» donde aplique, con el criterio para decir bien o mal |
+| A32.3 | Cómo se califica, escrito antes de probar: % de cada caso de uso (por ejemplo, trayectorias que pasan ÷ trayectorias probadas), la calificación única del proyecto (promedio simple o ponderado, y por qué) y la plantilla de la tabla de resultados |
+| A32.4 | Calendario de ejecución en el Sprint 10: quién prueba qué casos de uso y cuándo, repartido entre los 11 |
+**No incluye:** ejecutar las pruebas (Sprint 10); corregir las fichas de los casos de uso (se listan en A32.1 y las corrige Luis en el documento).
+
+**SP9-A33 · Plan de pruebas de usabilidad (encuesta)** — Mariana · M · `flores-plan-usabilidad-s9.md`
+| Sub | Se da por hecho cuando… |
+|---|---|
+| A33.1 | Perfil de quién puede probar (personas que programan, el público de Sentinels; quién no cuenta y por qué) y cómo cada integrante consigue 2 o 3 personas: 22 a 33 en total. Sin nombres ni correos reales en el repo |
+| A33.2 | La encuesta: 3 a 5 tareas que la persona hace en la web desplegada, cada una con su criterio de éxito, y las preguntas (facilidad e intuición en escala de 1 a 5, y abiertas: qué no quedó claro, qué cambiaría), basada en los ejemplos que dio la profesora |
+| A33.3 | Cómo se registran y se resumen las respuestas (formulario y tabla), cómo se cuentan los resultados y la plantilla del informe de áreas de mejora (qué se observó, en qué pantalla, cómo lo cambiaríamos) |
+| A33.4 | Calendario de aplicación en el Sprint 10: cada integrante con su número de personas y su fecha límite |
+**No incluye:** aplicar la encuesta (Sprint 10); corregir la interfaz.
 
 **SP9-A29 · Revisión de coherencia y estilo del documento del Sprint 9** — María Fernanda · M · `olivares-revision-sprint9.md` · **lunes 23-nov 18:00** (el borrador te llega el domingo 22-nov 18:00)
 | Sub | Se da por hecho cuando… |
