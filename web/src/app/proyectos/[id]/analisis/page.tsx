@@ -20,13 +20,17 @@ import { apiJson, ErrorApi } from '@/lib/api';
 import type { Hallazgo } from '@/lib/tipos-hallazgo';
 import { contarPorTipo, ETIQUETA_TIPO, nombreRf } from '@/lib/tipos-problema';
 import {
+  buscarHallazgos,
   contarPorSeveridad,
-  consultaConFiltrosTablero,
+  consultaConEstadoTablero,
   fechaAnalisis,
   filtrarPorFiltrosTablero,
-  leerFiltrosTablero,
-  ordenarPorSeveridad,
+  limpiarFiltrosYBusqueda,
+  leerEstadoTablero,
+  ordenarHallazgos,
   type FiltrosTablero as EstadoFiltros,
+  type EstadoTablero as ConsultaTablero,
+  type OrdenTablero,
 } from '@/lib/tablero';
 import { hallazgoDesdeHash } from '@/lib/navegacion';
 import { esperarServidor } from '@/lib/servidor-dormido';
@@ -192,10 +196,11 @@ function ContenidoTableroAnalisisPage() {
 
   const analisis = estado.tipo === 'listo' ? estado.analisis : null;
   const consulta = searchParams.toString();
-  const filtros = useMemo(
-    () => leerFiltrosTablero(consulta, analisis?.hallazgos ?? []),
+  const estadoTablero = useMemo(
+    () => leerEstadoTablero(consulta, analisis?.hallazgos ?? []),
     [analisis?.hallazgos, consulta],
   );
+  const filtros = estadoTablero.filtros;
   const opcionesArchivos = useMemo(
     () =>
       [...new Set(analisis?.hallazgos.map((hallazgo) => hallazgo.archivo) ?? [])].sort((a, b) =>
@@ -210,24 +215,39 @@ function ContenidoTableroAnalisisPage() {
       ),
     [analisis],
   );
-  const cambiarFiltros = (nuevosFiltros: EstadoFiltros) => {
-    const consultaNueva = consultaConFiltrosTablero(consulta, nuevosFiltros);
+  const actualizarEstadoTablero = (nuevoEstado: ConsultaTablero) => {
+    const consultaNueva = consultaConEstadoTablero(consulta, nuevoEstado);
     const destino = `${pathname}${consultaNueva ? `?${consultaNueva}` : ''}${window.location.hash}`;
     router.replace(destino, { scroll: false });
   };
-  const ordenados = useMemo(
-    () => (analisis ? ordenarPorSeveridad(analisis.hallazgos) : []),
-    [analisis],
+  const cambiarFiltros = (nuevosFiltros: EstadoFiltros) => {
+    actualizarEstadoTablero({ ...estadoTablero, filtros: nuevosFiltros });
+  };
+  const cambiarBusqueda = (busqueda: string) => {
+    actualizarEstadoTablero({ ...estadoTablero, busqueda });
+  };
+  const cambiarOrden = (orden: OrdenTablero) => {
+    actualizarEstadoTablero({ ...estadoTablero, orden });
+  };
+  const quitarFiltros = () => {
+    actualizarEstadoTablero(limpiarFiltrosYBusqueda(estadoTablero));
+  };
+  const hallazgosCompletos = analisis?.hallazgos ?? [];
+  const filtrados = useMemo(
+    () => filtrarPorFiltrosTablero(hallazgosCompletos, filtros),
+    [hallazgosCompletos, filtros],
+  );
+  const coincidentes = useMemo(
+    () => buscarHallazgos(filtrados, estadoTablero.busqueda),
+    [estadoTablero.busqueda, filtrados],
   );
   const visibles = useMemo(
-    () => filtrarPorFiltrosTablero(ordenados, filtros),
-    [ordenados, filtros],
+    () => ordenarHallazgos(coincidentes, estadoTablero.orden),
+    [coincidentes, estadoTablero.orden],
   );
 
-  // Sobre la lista completa, no la filtrada: con un solo filtro elegido, el número de renglones
-  // es igual a su conteo (RF-25).
-  const conteos = useMemo(() => contarPorSeveridad(ordenados), [ordenados]);
-  const conteosTipo = useMemo(() => contarPorTipo(ordenados), [ordenados]);
+  const conteos = useMemo(() => contarPorSeveridad(visibles), [visibles]);
+  const conteosTipo = useMemo(() => contarPorTipo(visibles), [visibles]);
 
   if (estado.tipo === 'ajeno') {
     return (
@@ -244,7 +264,7 @@ function ContenidoTableroAnalisisPage() {
   // Con un hallazgo abierto, fuera de escritorio solo se ve su detalle
   const ocultarEnMovil = seleccionado ? 'hidden lg:block' : undefined;
   // La key reinicia la página de la tabla y el «Ver más» cuando cambia el filtro o el análisis
-  const claveLista = `${analisis?.analisis_id}|${JSON.stringify(filtros)}`;
+  const claveLista = `${analisis?.analisis_id}|${JSON.stringify(estadoTablero)}`;
 
   return (
     <div className="min-h-screen bg-fondo font-sans text-texto">
@@ -362,12 +382,19 @@ function ContenidoTableroAnalisisPage() {
               <FiltrosTablero
                 conteos={conteos}
                 conteosTipo={conteosTipo}
-                total={ordenados.length}
+                total={analisis.hallazgos.length}
+                totalFiltrado={visibles.length}
                 mostrando={visibles.length}
+                mostrarBotonQuitar={visibles.length > 0}
                 filtros={filtros}
                 opcionesArchivos={opcionesArchivos}
                 opcionesReglas={opcionesReglas}
+                busqueda={estadoTablero.busqueda}
+                orden={estadoTablero.orden}
                 onCambio={cambiarFiltros}
+                onBusqueda={cambiarBusqueda}
+                onOrden={cambiarOrden}
+                onQuitarFiltros={quitarFiltros}
               />
             </div>
 
@@ -376,9 +403,19 @@ function ContenidoTableroAnalisisPage() {
               lista={
                 <div className={ocultarEnMovil}>
                   {visibles.length === 0 ? (
-                    <p className="rounded-xl border border-borde bg-superficie p-6 text-cuerpo text-texto-suave">
-                      Sin hallazgos con este filtro.
-                    </p>
+                    <Alert estado="info">
+                      <AlertDescription className="gap-3">
+                        <p>Ningún hallazgo coincide con los filtros y la búsqueda.</p>
+                        <Button
+                          type="button"
+                          variant="secundario"
+                          size="sm"
+                          onClick={quitarFiltros}
+                        >
+                          Quitar filtros
+                        </Button>
+                      </AlertDescription>
+                    </Alert>
                   ) : (
                     <>
                       <TablaHallazgos
