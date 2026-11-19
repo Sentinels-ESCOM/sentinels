@@ -24,7 +24,7 @@ def test_la_lista_va_del_mas_nuevo_al_mas_viejo(cliente, falso):
 
     r = _listar(cliente, pid)
     assert r.status_code == 200
-    fechas = [a["created_at"] for a in r.json()]
+    fechas = [a["creado_en"] for a in r.json()]
     assert len(fechas) == 2
     assert fechas == sorted(fechas, reverse=True)
 
