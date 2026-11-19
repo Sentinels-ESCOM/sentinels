@@ -1,12 +1,24 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { FiltrosTablero } from "@/components/sentinels/filtros-tablero";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 import {
+  buscarHallazgos,
+  consultaConEstadoTablero,
   contarPorSeveridad,
   fechaAnalisis,
   filtrarHallazgos,
+  filtrarPorFiltrosTablero,
+  leerEstadoTablero,
+  limpiarFiltrosYBusqueda,
+  ordenarHallazgos,
   ordenarPorSeveridad,
   paginar,
   partirRuta,
+  FILTROS_TABLERO_VACIOS,
+  type EstadoTablero,
+  type FiltrosTablero as EstadoFiltrosTablero,
 } from "@/lib/tablero";
 import { contarPorTipo } from "@/lib/tipos-problema";
 
@@ -156,5 +168,270 @@ describe("fechaAnalisis", () => {
 
   it("una fecha inválida no se muestra", () => {
     expect(fechaAnalisis("no-es-fecha")).toBe("");
+  });
+});
+
+type HallazgoTablero = Pick<
+  Hallazgo,
+  "id" | "archivo" | "linea" | "regla" | "rf" | "severidad" | "mensaje" | "eje"
+>;
+
+const TABLERO_MANUAL: HallazgoTablero[] = [
+  {
+    id: "h-critica",
+    archivo: "src/tree/ruta-a.py",
+    linea: 20,
+    regla: "R01",
+    rf: "RF-13",
+    eje: "seguridad",
+    severidad: "crítica",
+    mensaje: "Inyección de SQL peligrosa",
+  },
+  {
+    id: "h-alta-a",
+    archivo: "src/b.py",
+    linea: 8,
+    regla: "R02",
+    rf: "RF-09",
+    eje: "buenas prácticas",
+    severidad: "alta",
+    mensaje: "Nombre poco descriptivo",
+  },
+  {
+    id: "h-alta-b",
+    archivo: "src/b.py",
+    linea: 8,
+    regla: "R01",
+    rf: "RF-18",
+    eje: "optimizacion",
+    severidad: "alta",
+    mensaje: "Optimización de la lista",
+  },
+  {
+    id: "h-media",
+    archivo: "src/z.py",
+    linea: 20,
+    regla: "R03",
+    rf: "RF-14",
+    severidad: "media",
+    mensaje: "Credencial expuesta",
+  },
+  {
+    id: "h-baja",
+    archivo: "src/a.py",
+    linea: 5,
+    regla: "R04",
+    rf: "RF-07",
+    severidad: "baja",
+    mensaje: "Docstring faltante",
+  },
+];
+
+const idsTablero = (hallazgos: HallazgoTablero[]) => hallazgos.map((hallazgo) => hallazgo.id);
+
+function calcularTira(filtros: EstadoFiltrosTablero, busqueda = "") {
+  const filtrados = filtrarPorFiltrosTablero(TABLERO_MANUAL, filtros);
+  const visibles = buscarHallazgos(filtrados, busqueda);
+  const conteos = contarPorSeveridad(visibles);
+  const conteosTipo = contarPorTipo(visibles);
+  const texto = renderToStaticMarkup(
+    createElement(FiltrosTablero, {
+      conteos,
+      conteosTipo,
+      total: TABLERO_MANUAL.length,
+      totalFiltrado: visibles.length,
+      mostrando: visibles.length,
+      mostrarBotonQuitar: visibles.length > 0,
+      filtros,
+      opcionesArchivos: [...new Set(TABLERO_MANUAL.map((hallazgo) => hallazgo.archivo))],
+      opcionesReglas: [...new Set(TABLERO_MANUAL.map((hallazgo) => hallazgo.regla))],
+      busqueda,
+      orden: "severidad",
+      onCambio: () => undefined,
+      onBusqueda: () => undefined,
+      onOrden: () => undefined,
+      onQuitarFiltros: () => undefined,
+    }),
+  )
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return { visibles, conteos, conteosTipo, texto };
+}
+
+describe("tablero completo (SP9-A01)", () => {
+  it("aplica eje, severidad, archivo y regla por separado y combinados", () => {
+    expect(
+      idsTablero(
+        filtrarPorFiltrosTablero(TABLERO_MANUAL, {
+          ...FILTROS_TABLERO_VACIOS,
+          eje: "seguridad",
+        }),
+      ),
+    ).toEqual(["h-critica", "h-media"]);
+    expect(
+      idsTablero(
+        filtrarPorFiltrosTablero(TABLERO_MANUAL, {
+          ...FILTROS_TABLERO_VACIOS,
+          severidades: ["alta"],
+        }),
+      ),
+    ).toEqual(["h-alta-a", "h-alta-b"]);
+    expect(
+      idsTablero(
+        filtrarPorFiltrosTablero(TABLERO_MANUAL, {
+          ...FILTROS_TABLERO_VACIOS,
+          archivo: "src/b.py",
+        }),
+      ),
+    ).toEqual(["h-alta-a", "h-alta-b"]);
+    expect(
+      idsTablero(
+        filtrarPorFiltrosTablero(TABLERO_MANUAL, {
+          ...FILTROS_TABLERO_VACIOS,
+          regla: "R01",
+        }),
+      ),
+    ).toEqual(["h-critica", "h-alta-b"]);
+    expect(
+      idsTablero(
+        filtrarPorFiltrosTablero(TABLERO_MANUAL, {
+          eje: "optimizacion",
+          severidades: ["alta"],
+          archivo: "src/b.py",
+          regla: "R01",
+        }),
+      ),
+    ).toEqual(["h-alta-b"]);
+  });
+
+  it("lee severidades múltiples e ignora valores desconocidos en la URL", () => {
+    const estado = leerEstadoTablero(
+      "eje=no-existe&severidad=alta,desconocida,baja&archivo=no.py&regla=R99&orden=no-existe",
+      TABLERO_MANUAL,
+    );
+
+    expect(estado).toEqual({
+      filtros: {
+        eje: null,
+        severidades: ["alta", "baja"],
+        archivo: null,
+        regla: null,
+      },
+      busqueda: "",
+      orden: "severidad",
+    });
+    expect(
+      idsTablero(filtrarPorFiltrosTablero(TABLERO_MANUAL, estado.filtros)),
+    ).toEqual(["h-alta-a", "h-alta-b", "h-baja"]);
+  });
+
+  it("busca por mensaje y archivo sin distinguir mayúsculas ni acentos", () => {
+    const rutaAcentuada: HallazgoTablero = {
+      id: "h-ruta-acento",
+      archivo: "src/Árbol/ruta-a.py",
+      linea: 1,
+      regla: "R05",
+      rf: "RF-07",
+      severidad: "baja",
+      mensaje: "Archivo de prueba",
+    };
+
+    expect(idsTablero(buscarHallazgos(TABLERO_MANUAL, "INYECCION DE SQL"))).toEqual(["h-critica"]);
+    expect(idsTablero(buscarHallazgos([rutaAcentuada], "ARBOL"))).toEqual(["h-ruta-acento"]);
+    expect(idsTablero(buscarHallazgos(TABLERO_MANUAL, "sin coincidencias"))).toEqual([]);
+  });
+
+  it("ordena por severidad, archivo y línea con empates estables", () => {
+    expect(idsTablero(ordenarHallazgos(TABLERO_MANUAL, "severidad"))).toEqual([
+      "h-critica",
+      "h-alta-a",
+      "h-alta-b",
+      "h-media",
+      "h-baja",
+    ]);
+    expect(idsTablero(ordenarHallazgos(TABLERO_MANUAL, "archivo"))).toEqual([
+      "h-baja",
+      "h-alta-a",
+      "h-alta-b",
+      "h-critica",
+      "h-media",
+    ]);
+    expect(idsTablero(ordenarHallazgos(TABLERO_MANUAL, "linea"))).toEqual([
+      "h-baja",
+      "h-alta-a",
+      "h-alta-b",
+      "h-critica",
+      "h-media",
+    ]);
+  });
+
+  it("mantiene los conteos de la tira iguales a la lista, con y sin filtros y búsqueda", () => {
+    const completa = calcularTira(FILTROS_TABLERO_VACIOS);
+    const filtrada = calcularTira(
+      { ...FILTROS_TABLERO_VACIOS, eje: "seguridad", severidades: ["media"] },
+      "CREDENCIAL",
+    );
+
+    expect(completa.visibles).toHaveLength(5);
+    expect(Object.values(completa.conteos).reduce((suma, total) => suma + total, 0)).toBe(5);
+    expect(completa.conteosTipo.reduce((suma, conteo) => suma + conteo.total, 0)).toBe(5);
+    expect(completa.texto).toContain("Mostrando 5 de 5");
+
+    expect(idsTablero(filtrada.visibles)).toEqual(["h-media"]);
+    expect(Object.values(filtrada.conteos).reduce((suma, total) => suma + total, 0)).toBe(1);
+    expect(filtrada.conteosTipo.reduce((suma, conteo) => suma + conteo.total, 0)).toBe(1);
+    expect(filtrada.texto).toContain("Mostrando 1 de 5");
+  });
+
+  it("representa cero resultados y quitar filtros conserva el orden", () => {
+    const estado: EstadoTablero = {
+      filtros: {
+        eje: "seguridad",
+        severidades: ["alta"],
+        archivo: "src/a.py",
+        regla: "R99",
+      },
+      busqueda: "texto inexistente",
+      orden: "archivo",
+    };
+    const vacia = calcularTira(estado.filtros, estado.busqueda);
+    const limpio = limpiarFiltrosYBusqueda(estado);
+
+    expect(vacia.visibles).toEqual([]);
+    expect(Object.values(vacia.conteos).reduce((suma, total) => suma + total, 0)).toBe(0);
+    expect(vacia.conteosTipo.reduce((suma, conteo) => suma + conteo.total, 0)).toBe(0);
+    expect(vacia.texto).toContain("Mostrando 0 de 5");
+    expect(limpio).toEqual({
+      filtros: FILTROS_TABLERO_VACIOS,
+      busqueda: "",
+      orden: "archivo",
+    });
+  });
+
+  it("serializa y restaura filtros, búsqueda y orden conservando otros parámetros", () => {
+    const estado: EstadoTablero = {
+      filtros: {
+        eje: "seguridad",
+        severidades: ["critica", "alta"],
+        archivo: "src/tree/ruta-a.py",
+        regla: "R01",
+      },
+      busqueda: "inyección SQL",
+      orden: "linea",
+    };
+    const consulta = consultaConEstadoTablero("proyecto=42&origen=tablero", estado);
+    const parametros = new URLSearchParams(consulta);
+
+    expect(parametros.get("proyecto")).toBe("42");
+    expect(parametros.get("origen")).toBe("tablero");
+    expect(parametros.get("eje")).toBe("seguridad");
+    expect(parametros.get("severidad")).toBe("critica,alta");
+    expect(parametros.get("archivo")).toBe("src/tree/ruta-a.py");
+    expect(parametros.get("regla")).toBe("R01");
+    expect(parametros.get("q")).toBe("inyección SQL");
+    expect(parametros.get("orden")).toBe("linea");
+    expect(leerEstadoTablero(consulta, TABLERO_MANUAL)).toEqual(estado);
   });
 });
