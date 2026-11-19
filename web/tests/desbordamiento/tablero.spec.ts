@@ -180,7 +180,9 @@ for (const tema of ["light", "dark"] as const) {
       await expect(
         page.getByRole("group", { name: "Eje" }).getByRole("button", { name: /Seguridad/ }),
       ).toHaveAttribute("aria-pressed", "true");
-      await expect(page.getByText("Diagnóstico de seguridad:", { exact: false })).toBeVisible();
+      await expect(
+        page.getByText("Diagnóstico de seguridad:", { exact: false }).filter({ visible: true }),
+      ).toBeVisible();
 
       if (ancho === 1366) {
         await expect(page.getByText("Mostrando 1 de 4", { exact: true })).toBeVisible();
@@ -213,6 +215,12 @@ test("filtros, búsqueda y orden se manejan con teclado y actualizan la URL", as
   await page.keyboard.press("Space");
   await expect.poll(() => new URL(page.url()).searchParams.get("severidad")).toBe("alta");
 
+  const baja = grupoSeveridad.getByRole("button", { name: /Baja/ });
+  await tabularHasta(page, baja);
+  await esperarFocoVisible(baja);
+  await page.keyboard.press("Space");
+  await expect.poll(() => new URL(page.url()).searchParams.get("severidad")).toBe("alta,baja");
+
   const seguridad = page
     .getByRole("group", { name: "Eje" })
     .getByRole("button", { name: /Seguridad/ });
@@ -225,25 +233,58 @@ test("filtros, búsqueda y orden se manejan con teclado y actualizan la URL", as
   await tabularHasta(page, busqueda);
   await esperarFocoVisible(busqueda);
   await busqueda.pressSequentially("diagnostico", { delay: 10 });
-  await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("diagnostico");
+  await expect(busqueda).toHaveValue("diagnostico");
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get("q"), { timeout: 5000 })
+    .toBe("diagnostico");
 
   const orden = page.getByRole("combobox", { name: "Ordenar hallazgos" });
   await tabularHasta(page, orden);
   await esperarFocoVisible(orden);
-  await page.keyboard.press("ArrowDown");
-  await expect(orden).toHaveValue("archivo");
+  // Las flechas abren el menú nativo en macOS; selectOption evita depender de ese comportamiento.
+  await orden.selectOption("archivo");
   await expect.poll(() => {
     const url = new URL(page.url());
     return {
       orden: url.searchParams.get("orden"),
+      eje: url.searchParams.get("eje"),
+      severidad: url.searchParams.get("severidad"),
+      q: url.searchParams.get("q"),
       origen: url.searchParams.get("origen"),
       hash: url.hash,
     };
   }).toEqual({
     orden: "archivo",
+    eje: "seguridad",
+    severidad: "alta,baja",
+    q: "diagnostico",
     origen: "teclado",
     hash: "#ancla-conservada",
   });
+  await expect(orden).toHaveValue("archivo");
+  const normalizar = (texto: string) =>
+    texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es-MX");
+  const consultaNormalizada = normalizar("diagnostico");
+  const hallazgosEsperados = HALLAZGOS_TABLERO.filter(
+    (hallazgo) =>
+      ["alta", "baja"].includes(hallazgo.severidad) &&
+      hallazgo.eje === "seguridad" &&
+      [hallazgo.mensaje, hallazgo.archivo].some((texto) =>
+        normalizar(texto).includes(consultaNormalizada),
+      ),
+  );
+  const filas = page.getByRole("region", { name: "Hallazgos" }).locator("tbody tr");
+  await expect(filas).toHaveCount(hallazgosEsperados.length);
+  const textoMostrando = page.getByText(/^Mostrando \d+ de \d+$/);
+  await expect(textoMostrando).toHaveText(
+    `Mostrando ${hallazgosEsperados.length} de ${HALLAZGOS_TABLERO.length}`,
+  );
+  const cantidadMostrando = Number(
+    (await textoMostrando.textContent())?.match(/^Mostrando (\d+) de \d+$/)?.[1],
+  );
+  expect(await filas.count()).toBe(cantidadMostrando);
+  await expect(filas.nth(0)).toContainText("modulo_principal.py");
+  await expect(filas.nth(1)).toContainText("segundo_archivo_con_nombre_extenso.py");
 
   await busqueda.fill("sin-coincidencias");
   await expect(
@@ -273,4 +314,21 @@ test("filtros, búsqueda y orden se manejan con teclado y actualizan la URL", as
   });
   await expect(busqueda).toHaveValue("");
   await expect(orden).toHaveValue("archivo");
+});
+
+test("la escritura rápida conserva completa la búsqueda en la URL", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await agregarCookieSesion(page.context());
+  await simularApiTablero(page);
+  await page.goto(`/proyectos/${PROYECTO_ID}/analisis?origen=escritura-rapida`, {
+    waitUntil: "domcontentloaded",
+  });
+
+  const busqueda = page.getByRole("searchbox", { name: "Buscar por mensaje o archivo" });
+  await expect(busqueda).toBeVisible();
+  await busqueda.pressSequentially("diagnostico", { delay: 10 });
+  await expect(busqueda).toHaveValue("diagnostico");
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get("q"), { timeout: 5000 })
+    .toBe("diagnostico");
 });
