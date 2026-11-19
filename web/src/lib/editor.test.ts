@@ -218,7 +218,7 @@ describe("guardarArchivo", () => {
 });
 
 describe("reducirEditor", () => {
-  const base: EstadoEditor = { version: 3, abiertos: [], activo: null, conflicto: null };
+  const base: EstadoEditor = { version: 3, abiertos: [], activo: null, conflicto: null, vista: null };
   const conCambio = reducirEditor(
     reducirEditor(base, { tipo: "abrir", ruta: "app.py", contenido: "x = 1\n" }),
     { tipo: "editar", ruta: "app.py", contenido: "x = 2\n" },

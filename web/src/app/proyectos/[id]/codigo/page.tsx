@@ -16,13 +16,16 @@ import type { PosicionCursor } from "@/components/sentinels/editor-codemirror";
 import { apiJson, ErrorApi } from "@/lib/api";
 import {
   armarArbol,
+  compararConVigente,
   debeAvisarAlSalir,
   guardarArchivo,
   hallazgosPorArchivo,
   hayCambiosSinGuardar,
+  leerVersionArchivo,
   lineasCambiadas,
   reducirEditor,
   textoCambiosSinGuardar,
+  textoComparacion,
   tieneCambios,
   TEXTO_SALIR,
   type ArchivoProyecto,
@@ -57,7 +60,7 @@ export default function PaginaCodigo() {
   const [hallazgos, setHallazgos] = useState<Hallazgo[]>([]);
   const [analisisEn, setAnalisisEn] = useState<string | null>(null);
   const [versiones, setVersiones] = useState<Version[]>([]);
-  const [estado, despachar] = useReducer(reducirEditor, { version: 1, abiertos: [], activo: null, conflicto: null });
+  const [estado, despachar] = useReducer(reducirEditor, { version: 1, abiertos: [], activo: null, conflicto: null, vista: null });
   const [cursor, setCursor] = useState<PosicionCursor>({ linea: 1, columna: 1 });
   const [irA, setIrA] = useState<{ linea: number; pedido: number } | null>(null);
   const [ocupado, setOcupado] = useState<null | "guardando" | "analizando" | "abriendo">(null);
@@ -83,6 +86,17 @@ export default function PaginaCodigo() {
     const lista = (await apiJson(`/proyectos/${id}/versiones`)) as { versiones?: Version[] };
     setVersiones(Array.isArray(lista?.versiones) ? lista.versiones : []);
   }, [id]);
+
+  // Ver una versión anterior del archivo abierto, en solo lectura (SP9-A20.2). Sirve también para «Reintentar».
+  const verVersion = useCallback(
+    async (version: number, ruta: string, guardadoEn: string) => {
+      setVerVersiones(false);
+      despachar({ tipo: "ver_version", version, ruta, guardadoEn });
+      const resultado = await leerVersionArchivo(apiJson, { proyectoId, version, ruta });
+      despachar({ tipo: "version_leida", version, ruta, resultado });
+    },
+    [proyectoId],
+  );
 
   const abrir = useCallback(
     async (ruta: string) => {
@@ -167,6 +181,11 @@ export default function PaginaCodigo() {
   }, [sucio, pathname]);
 
   const activo = estado.abiertos.find((a) => a.ruta === estado.activo);
+  const vista = estado.vista;
+  const comparacion = useMemo(
+    () => (vista?.carga.tipo === "listo" && activo ? compararConVigente(activo.guardado, vista.carga.contenido) : null),
+    [vista, activo],
+  );
   const porArchivo = useMemo(() => hallazgosPorArchivo(hallazgos), [hallazgos]);
   const arbol = useMemo(() => armarArbol(archivos), [archivos]);
   const conCambios = useMemo(() => new Set(estado.abiertos.filter(tieneCambios).map((a) => a.ruta)), [estado.abiertos]);
@@ -257,7 +276,7 @@ export default function PaginaCodigo() {
 
   const ultimaVersion = versiones[0];
   const siguiente = estado.version + 1;
-  const bloqueado = ocupado !== null;
+  const bloqueado = ocupado !== null || vista !== null;
 
   return (
     <main className="mx-auto flex w-full max-w-[1320px] flex-col gap-4 px-4 pt-4 pb-8 sm:px-6">
@@ -371,8 +390,51 @@ export default function PaginaCodigo() {
             })}
           </div>
 
+          {vista ? (
+            <div
+              role="status"
+              className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-codigo-borde px-3 py-2 text-meta text-codigo-texto"
+            >
+              <span className="font-medium">
+                Versión {vista.version} · guardada {fechaRelativa(vista.guardadoEn)} · solo lectura
+              </span>
+              {comparacion ? <span className="text-codigo-numero">{textoComparacion(comparacion.total, estado.version)}</span> : null}
+              <Button variant="secundario" className="ml-auto" onClick={() => despachar({ tipo: "volver" })}>
+                Volver a la actual
+              </Button>
+            </div>
+          ) : null}
+
           <div className="min-h-[420px] flex-1">
-            {activo ? (
+            {vista && vista.carga.tipo === "cargando" ? (
+              <div role="status" aria-live="polite" className="p-4">
+                <span className="sr-only">Cargando la versión {vista.version}…</span>
+                <Skeleton className="h-[380px] w-full rounded-none" />
+              </div>
+            ) : vista && vista.carga.tipo === "error" ? (
+              <div className="space-y-3 p-4">
+                <Alert estado="error">
+                  <AlertDescription>{vista.carga.mensaje}</AlertDescription>
+                </Alert>
+                <Button variant="secundario" onClick={() => void verVersion(vista.version, vista.ruta, vista.guardadoEn)}>
+                  <RefreshCw aria-hidden /> Reintentar
+                </Button>
+              </div>
+            ) : vista && vista.carga.tipo === "sin_archivo" ? (
+              <p className="p-6 text-codigo-numero">Esta versión no tiene este archivo.</p>
+            ) : vista && vista.carga.tipo === "listo" ? (
+              <EditorCodeMirror
+                key={`version-${vista.version}-${vista.ruta}`}
+                valor={vista.carga.contenido}
+                etiqueta={`Versión ${vista.version} de ${vista.ruta}, solo lectura`}
+                marcas={[]}
+                cambiadas={comparacion?.lineas ?? []}
+                irA={null}
+                soloLectura
+                onCambio={() => {}}
+                onCursor={setCursor}
+              />
+            ) : activo ? (
               <EditorCodeMirror
                 key={activo.ruta}
                 valor={activo.actual}
@@ -396,7 +458,11 @@ export default function PaginaCodigo() {
             <span>
               Lín. {cursor.linea}, col. {cursor.columna}
             </span>
-            {cambios.total > 0 ? <span className="text-codigo-agregado">● {textoCambiosSinGuardar(cambios.total)}</span> : null}
+            {vista ? (
+              <span>Versión {vista.version} · solo lectura</span>
+            ) : cambios.total > 0 ? (
+              <span className="text-codigo-agregado">● {textoCambiosSinGuardar(cambios.total)}</span>
+            ) : null}
             <span className="ml-auto">
               {delArchivo.length} {delArchivo.length === 1 ? "hallazgo" : "hallazgos"} en este archivo
             </span>
@@ -447,7 +513,10 @@ export default function PaginaCodigo() {
           <DialogHeader>
             <DialogTitle>Versiones del código</DialogTitle>
             <DialogDescription>
-              La versión vigente es la {estado.version}. Cada guardado desde el editor conserva aquí lo que había antes.
+              La versión vigente es la {estado.version}. Cada guardado desde el editor conserva aquí lo que había antes.{" "}
+              {rutaActiva
+                ? `«Ver» abre ${rutaActiva} como estaba en esa versión, en solo lectura.`
+                : "Abre un archivo para ver cómo estaba en cada versión."}
             </DialogDescription>
           </DialogHeader>
           {versiones.length === 0 ? (
@@ -459,6 +528,19 @@ export default function PaginaCodigo() {
                   <span className="w-24 shrink-0 font-medium">Versión {v.version}</span>
                   <span className="min-w-0 flex-1 truncate font-mono text-meta text-texto-terciario">{v.archivos.join(", ")}</span>
                   <span className="text-meta whitespace-nowrap text-texto-terciario">{fechaRelativa(v.guardado_en)}</span>
+                  {rutaActiva ? (
+                    v.archivos.includes(rutaActiva) ? (
+                      <Button
+                        variant="secundario"
+                        aria-label={`Ver la versión ${v.version} de ${rutaActiva}`}
+                        onClick={() => void verVersion(v.version, rutaActiva, v.guardado_en)}
+                      >
+                        Ver
+                      </Button>
+                    ) : (
+                      <span className="text-meta whitespace-nowrap text-texto-terciario">No tiene este archivo</span>
+                    )
+                  ) : null}
                 </li>
               ))}
             </ul>

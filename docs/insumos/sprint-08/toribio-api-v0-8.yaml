@@ -579,6 +579,48 @@ paths:
           $ref: '#/components/responses/ErrorInterno'
         '503':
           $ref: '#/components/responses/ServicioExterno'
+  /proyectos/{id}/versiones/{version}/contenido:
+    get:
+      tags:
+      - editor
+      summary: Leer lo que tenía un archivo en una versión anterior del código (SP9-A20.2)
+      description: Solo lectura; devuelve el texto como dato (nunca se importa ni ejecuta en la API). 404
+        con el mismo mensaje si la versión o la ruta no existen o el proyecto es ajeno. La versión vigente
+        no tiene copia (se lee con `GET /proyectos/{id}/archivos/contenido`).
+      operationId: leerVersionArchivo
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      - name: version
+        in: path
+        required: true
+        description: Número de versión del código (de `GET /proyectos/{id}/versiones`).
+        schema:
+          type: integer
+      - name: ruta
+        in: query
+        required: true
+        description: Ruta relativa del archivo dentro del proyecto.
+        schema:
+          type: string
+          minLength: 1
+      responses:
+        '200':
+          description: Contenido del archivo en esa versión.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContenidoVersion'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/Invalido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
   /proyectos/{id}/contexto:
     get:
       tags:
@@ -2429,6 +2471,27 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/VersionGuardada'
+    ContenidoVersion:
+      type: object
+      required:
+      - version
+      - ruta
+      - contenido
+      - lineas
+      - guardado_en
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        ruta:
+          type: string
+        contenido:
+          type: string
+        lineas:
+          type: integer
+          minimum: 0
+        guardado_en:
+          type: string
     ElementosGuardados:
       allOf:
       - $ref: '#/components/schemas/ListaElementos'

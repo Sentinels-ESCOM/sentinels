@@ -299,6 +299,31 @@ class ClienteSupabase:
             raise self._fallo("listar las versiones", r)
         return r.json()
 
+    def leer_version_archivo(self, token: str, proyecto_id: str, version: int, ruta: str) -> dict | None:
+        """El contenido que tenía `ruta` en la `version` del código (SP9-A20.2), o None si no se ve (RLS).
+
+        Con el token del usuario: la RLS de `archivos_versiones` deja pasar solo al dueño.
+        """
+        pid = _uuid_o_none(proyecto_id)
+        if pid is None:
+            return None
+        r = self._peticion(
+            "GET",
+            "/rest/v1/archivos_versiones",
+            token,
+            params={
+                "proyecto_id": f"eq.{pid}",
+                "version": f"eq.{version}",
+                "ruta": f"eq.{ruta}",
+                "select": "version,ruta,contenido,lineas,guardado_en",
+                "limit": "1",
+            },
+        )
+        if r.status_code != 200:
+            raise self._fallo("leer la versión del archivo", r)
+        filas = r.json()
+        return filas[0] if filas else None
+
     def listar_archivos(self, token: str, proyecto_id: str) -> list[dict]:
         """Ruta, líneas y si es analizable. No trae el contenido."""
         pid = _uuid_o_none(proyecto_id)
