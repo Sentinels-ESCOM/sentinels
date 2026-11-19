@@ -1,5 +1,5 @@
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
-import { tipoDe, type TipoProblema } from "@/lib/tipos-problema";
+import { TIPOS_PROBLEMA, tipoDe, type TipoProblema } from "@/lib/tipos-problema";
 import type { Severidad } from "@/components/sentinels/badge-severidad";
 
 // Lógica del tablero rediseñado (SP6-A15). Todo se calcula sobre la misma lista que se muestra,
@@ -9,6 +9,23 @@ import type { Severidad } from "@/components/sentinels/badge-severidad";
 export const POR_PAGINA = 25;
 
 export const ORDEN_SEVERIDAD: Severidad[] = ["critica", "alta", "media", "baja"];
+const SEVERIDADES_VALIDAS: ReadonlySet<string> = new Set(ORDEN_SEVERIDAD);
+
+export type FiltrosTablero = {
+  eje: TipoProblema | null;
+  severidades: Severidad[];
+  archivo: string | null;
+  regla: string | null;
+};
+
+export const FILTROS_TABLERO_VACIOS: FiltrosTablero = {
+  eje: null,
+  severidades: [],
+  archivo: null,
+  regla: null,
+};
+
+const PARAMETROS_FILTRO = ["eje", "severidad", "archivo", "regla"] as const;
 
 export const A_SEVERIDAD: Record<Hallazgo["severidad"], Severidad> = {
   crítica: "critica",
@@ -31,11 +48,68 @@ export function filtrarHallazgos<T extends Pick<Hallazgo, "severidad" | "rf" | "
   severidades: Severidad[],
   tipo: TipoProblema | null,
 ): T[] {
+  return filtrarPorFiltrosTablero(hallazgos, {
+    ...FILTROS_TABLERO_VACIOS,
+    severidades,
+    eje: tipo,
+  });
+}
+
+export function filtrarPorFiltrosTablero<
+  T extends Pick<Hallazgo, "severidad" | "rf" | "eje"> &
+    Partial<Pick<Hallazgo, "archivo" | "regla">>,
+>(hallazgos: T[], filtros: FiltrosTablero): T[] {
   return hallazgos.filter(
     (h) =>
-      (severidades.length === 0 || severidades.includes(A_SEVERIDAD[h.severidad])) &&
-      (tipo === null || tipoDe(h) === tipo),
+      (filtros.severidades.length === 0 ||
+        filtros.severidades.includes(A_SEVERIDAD[h.severidad])) &&
+      (filtros.eje === null || tipoDe(h) === filtros.eje) &&
+      (filtros.archivo === null || h.archivo === filtros.archivo) &&
+      (filtros.regla === null || h.regla === filtros.regla),
   );
+}
+
+export function leerFiltrosTablero(
+  consulta: string,
+  hallazgos: Pick<Hallazgo, "archivo" | "regla">[],
+): FiltrosTablero {
+  const parametros = new URLSearchParams(consulta);
+  const archivos = new Set(hallazgos.map((hallazgo) => hallazgo.archivo));
+  const reglas = new Set(hallazgos.map((hallazgo) => hallazgo.regla));
+  const eje = parametros.get("eje");
+  const severidades = parametros
+    .get("severidad")
+    ?.split(",")
+    .filter((valor): valor is Severidad => SEVERIDADES_VALIDAS.has(valor));
+  const archivo = parametros.get("archivo");
+  const regla = parametros.get("regla");
+
+  return {
+    eje: TIPOS_PROBLEMA.find((tipo) => tipo === eje) ?? null,
+    severidades: [...new Set(severidades ?? [])],
+    archivo: archivo && archivos.has(archivo) ? archivo : null,
+    regla: regla && reglas.has(regla) ? regla : null,
+  };
+}
+
+export function consultaConFiltrosTablero(
+  consulta: string,
+  filtros: FiltrosTablero,
+): string {
+  const parametros = new URLSearchParams(consulta);
+  for (const parametro of PARAMETROS_FILTRO) parametros.delete(parametro);
+
+  if (filtros.eje !== null) parametros.set("eje", filtros.eje);
+  if (filtros.severidades.length > 0) {
+    const seleccionadas = ORDEN_SEVERIDAD.filter((nivel) =>
+      filtros.severidades.includes(nivel),
+    );
+    parametros.set("severidad", seleccionadas.join(","));
+  }
+  if (filtros.archivo !== null) parametros.set("archivo", filtros.archivo);
+  if (filtros.regla !== null) parametros.set("regla", filtros.regla);
+
+  return parametros.toString();
 }
 
 /** Crítica primero («Severidad ↓» del diseño); dentro de una severidad respeta el orden de la API. */

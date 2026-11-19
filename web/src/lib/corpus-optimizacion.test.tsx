@@ -3,7 +3,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { FiltrosTablero } from "@/components/sentinels/filtros-tablero";
 import { hallazgosCorpusOptimizacion as CORPUS } from "@/lib/__fixtures__/corpus-optimizacion";
-import { contarPorSeveridad, filtrarHallazgos, ordenarPorSeveridad } from "@/lib/tablero";
+import {
+  contarPorSeveridad,
+  FILTROS_TABLERO_VACIOS,
+  filtrarHallazgos,
+  ordenarPorSeveridad,
+} from "@/lib/tablero";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 import { contarPorTipo } from "@/lib/tipos-problema";
 
@@ -34,10 +39,10 @@ function tablero(hallazgos: Hallazgo[]) {
       conteosTipo={conteosTipo}
       total={ordenados.length}
       mostrando={visibles.length}
-      severidades={[]}
-      tipo="optimizacion"
-      onSeveridades={() => undefined}
-      onTipo={() => undefined}
+      filtros={{ ...FILTROS_TABLERO_VACIOS, eje: "optimizacion" }}
+      opcionesArchivos={[...new Set(hallazgos.map((hallazgo) => hallazgo.archivo))]}
+      opcionesReglas={[...new Set(hallazgos.map((hallazgo) => hallazgo.regla))]}
+      onCambio={() => undefined}
     />,
   );
   return { visibles, conteosTipo, texto: textoVisible(markup) };
