@@ -1,13 +1,14 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { Muescas, SEVERIDADES, type Severidad } from "@/components/sentinels/badge-severidad";
-import { ETIQUETA_TIPO, type ConteoTipo, type TipoProblema } from "@/lib/tipos-problema";
-import { ORDEN_SEVERIDAD } from "@/lib/tablero";
+import { ETIQUETA_TIPO, type ConteoTipo } from "@/lib/tipos-problema";
+import { FILTROS_TABLERO_VACIOS, ORDEN_SEVERIDAD, type FiltrosTablero as Filtros } from "@/lib/tablero";
 
 // Barra de filtros del tablero (SP6-A15, diseño «Tablero de hallazgos · laptop» y «· teléfono»).
-// Una sola barra: severidad (varias a la vez) y tipo (uno o «Todos»); cada conteo es un botón con
-// aria-pressed. En teléfono los conteos van en rejilla de 4 y los tipos como chips con su propio
+// Una sola barra: severidad (varias a la vez) y eje (uno o «Todos»); cada conteo es un botón con
+// aria-pressed. En teléfono los conteos van en rejilla de 4 y los ejes como chips con su propio
 // desplazamiento horizontal. Sin transición, igual que la tira de conteo (sistema.md §10).
 
 const FOCO = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco";
@@ -18,24 +19,27 @@ export function FiltrosTablero({
   conteosTipo,
   total,
   mostrando,
-  severidades,
-  tipo,
-  onSeveridades,
-  onTipo,
+  filtros,
+  opcionesArchivos,
+  opcionesReglas,
+  onCambio,
 }: {
   conteos: Record<Severidad, number>;
   conteosTipo: ConteoTipo[];
   total: number;
   mostrando: number;
-  severidades: Severidad[];
-  tipo: TipoProblema | null;
-  onSeveridades: (seleccion: Severidad[]) => void;
-  onTipo: (tipo: TipoProblema | null) => void;
+  filtros: Filtros;
+  opcionesArchivos: string[];
+  opcionesReglas: string[];
+  onCambio: (filtros: Filtros) => void;
 }) {
   const alternar = (nivel: Severidad) =>
-    onSeveridades(
-      severidades.includes(nivel) ? severidades.filter((s) => s !== nivel) : [...severidades, nivel],
-    );
+    onCambio({
+      ...filtros,
+      severidades: filtros.severidades.includes(nivel)
+        ? filtros.severidades.filter((severidad) => severidad !== nivel)
+        : [...filtros.severidades, nivel],
+    });
 
   const opcionesTipo = [
     { tipo: null, texto: "Todos", total },
@@ -52,7 +56,7 @@ export function FiltrosTablero({
       >
         <div role="group" aria-label="Severidad" className="flex flex-wrap gap-0.5">
           {ORDEN_SEVERIDAD.map((nivel) => {
-            const activa = severidades.includes(nivel);
+            const activa = filtros.severidades.includes(nivel);
             const s = SEVERIDADES[nivel];
             return (
               <button
@@ -74,15 +78,15 @@ export function FiltrosTablero({
           })}
         </div>
         <span aria-hidden="true" className="h-6 w-px bg-borde" />
-        <div role="group" aria-label="Tipo de problema" className="flex flex-wrap gap-0.5">
+        <div role="group" aria-label="Eje" className="flex flex-wrap gap-0.5">
           {opcionesTipo.map((op) => {
-            const activa = tipo === op.tipo;
+            const activa = filtros.eje === op.tipo;
             return (
               <button
                 key={op.texto}
                 type="button"
                 aria-pressed={activa}
-                onClick={() => onTipo(op.tipo)}
+                onClick={() => onCambio({ ...filtros, eje: op.tipo })}
                 className={cn(
                   "inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-texto",
                   FOCO,
@@ -107,7 +111,7 @@ export function FiltrosTablero({
           className="grid grid-cols-4 gap-1 rounded-xl border border-borde bg-superficie p-1 tabular-nums"
         >
           {ORDEN_SEVERIDAD.map((nivel) => {
-            const activa = severidades.includes(nivel);
+            const activa = filtros.severidades.includes(nivel);
             const s = SEVERIDADES[nivel];
             return (
               <button
@@ -129,17 +133,17 @@ export function FiltrosTablero({
         </div>
         <div
           role="group"
-          aria-label="Tipo de problema"
+          aria-label="Eje"
           className="flex min-w-0 gap-1 overflow-x-auto tabular-nums"
         >
           {opcionesTipo.map((op) => {
-            const activa = tipo === op.tipo;
+            const activa = filtros.eje === op.tipo;
             return (
               <button
                 key={op.texto}
                 type="button"
                 aria-pressed={activa}
-                onClick={() => onTipo(op.tipo)}
+                onClick={() => onCambio({ ...filtros, eje: op.tipo })}
                 className={cn(
                   "h-9 flex-none rounded-full border px-3 text-texto",
                   FOCO,
@@ -151,6 +155,65 @@ export function FiltrosTablero({
             );
           })}
         </div>
+      </div>
+      <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-4">
+        <label className="grid min-w-0 gap-1 text-meta font-medium text-texto-secundario">
+          Archivo
+          <select
+            aria-label="Filtrar por archivo"
+            className={cn(
+              "h-9 min-w-0 w-full truncate rounded-md border border-borde-control bg-superficie px-3 text-cuerpo text-texto",
+              FOCO,
+            )}
+            value={filtros.archivo ?? ""}
+            onChange={(evento) =>
+              onCambio({
+                ...filtros,
+                archivo: evento.currentTarget.value || null,
+              })
+            }
+          >
+            <option value="">Todos los archivos</option>
+            {opcionesArchivos.map((archivo) => (
+              <option key={archivo} value={archivo}>
+                {archivo}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="grid min-w-0 gap-1 text-meta font-medium text-texto-secundario">
+          Regla
+          <select
+            aria-label="Filtrar por regla"
+            className={cn(
+              "h-9 min-w-0 w-full truncate rounded-md border border-borde-control bg-superficie px-3 text-cuerpo text-texto",
+              FOCO,
+            )}
+            value={filtros.regla ?? ""}
+            onChange={(evento) =>
+              onCambio({
+                ...filtros,
+                regla: evento.currentTarget.value || null,
+              })
+            }
+          >
+            <option value="">Todas las reglas</option>
+            {opcionesReglas.map((regla) => (
+              <option key={regla} value={regla}>
+                {regla}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button
+          type="button"
+          variant="fantasma"
+          size="sm"
+          className="h-9 self-end"
+          onClick={() => onCambio(FILTROS_TABLERO_VACIOS)}
+        >
+          Quitar filtros
+        </Button>
       </div>
     </>
   );

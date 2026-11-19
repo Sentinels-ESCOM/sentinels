@@ -12,18 +12,21 @@
 // SP7-A20: `#hallazgo-<id>` abre ese hallazgo al cargar; es a donde regresa la aceptación de IA.
 // SP8-A20: si la API tarda más de 5 s, avisa que el servidor despierta; a los 90 s, «Reintentar».
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ChevronLeft, FileSearch, LoaderCircle } from 'lucide-react';
 import { apiJson, ErrorApi } from '@/lib/api';
 import type { Hallazgo } from '@/lib/tipos-hallazgo';
-import { contarPorTipo, ETIQUETA_TIPO, nombreRf, type TipoProblema } from '@/lib/tipos-problema';
+import { contarPorTipo, ETIQUETA_TIPO, nombreRf } from '@/lib/tipos-problema';
 import {
   contarPorSeveridad,
+  consultaConFiltrosTablero,
   fechaAnalisis,
-  filtrarHallazgos,
+  filtrarPorFiltrosTablero,
+  leerFiltrosTablero,
   ordenarPorSeveridad,
+  type FiltrosTablero as EstadoFiltros,
 } from '@/lib/tablero';
 import { hallazgoDesdeHash } from '@/lib/navegacion';
 import { esperarServidor } from '@/lib/servidor-dormido';
@@ -34,7 +37,6 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
-import type { Severidad } from '@/components/sentinels/badge-severidad';
 import { Empty } from '@/components/sentinels/empty';
 import { DetalleHallazgo } from '@/components/sentinels/detalle-hallazgo';
 import { ExplicacionHallazgo } from '@/components/sentinels/explicacion-hallazgo';
@@ -91,16 +93,17 @@ async function contarAnalizables(proyectoId: string): Promise<number | null> {
 const COLUMNAS = 'gap-4 lg:grid-cols-[minmax(0,1fr)_400px]';
 const ES_ESCRITORIO = '(min-width: 1024px)';
 
-export default function TableroAnalisisPage() {
+function ContenidoTableroAnalisisPage() {
   const params = useParams();
   const proyectoId = params.id as string;
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
   const [nombreProyecto, setNombreProyecto] = useState<string | null>(null);
   const [proceso, setProceso] = useState<ProcesoAnalisis | null>(null);
   const analizando = proceso?.etapa === 'analizando' && proceso.error === null;
-  const [filtro, setFiltro] = useState<Severidad[]>([]);
-  const [filtroTipo, setFiltroTipo] = useState<TipoProblema | null>(null);
   const [seleccionado, setSeleccionado] = useState<Hallazgo | null>(null);
   const scrollAntes = useRef(0);
   const hashAtendido = useRef(false);
@@ -188,13 +191,37 @@ export default function TableroAnalisisPage() {
   };
 
   const analisis = estado.tipo === 'listo' ? estado.analisis : null;
+  const consulta = searchParams.toString();
+  const filtros = useMemo(
+    () => leerFiltrosTablero(consulta, analisis?.hallazgos ?? []),
+    [analisis?.hallazgos, consulta],
+  );
+  const opcionesArchivos = useMemo(
+    () =>
+      [...new Set(analisis?.hallazgos.map((hallazgo) => hallazgo.archivo) ?? [])].sort((a, b) =>
+        a.localeCompare(b),
+      ),
+    [analisis],
+  );
+  const opcionesReglas = useMemo(
+    () =>
+      [...new Set(analisis?.hallazgos.map((hallazgo) => hallazgo.regla) ?? [])].sort((a, b) =>
+        a.localeCompare(b),
+      ),
+    [analisis],
+  );
+  const cambiarFiltros = (nuevosFiltros: EstadoFiltros) => {
+    const consultaNueva = consultaConFiltrosTablero(consulta, nuevosFiltros);
+    const destino = `${pathname}${consultaNueva ? `?${consultaNueva}` : ''}${window.location.hash}`;
+    router.replace(destino, { scroll: false });
+  };
   const ordenados = useMemo(
     () => (analisis ? ordenarPorSeveridad(analisis.hallazgos) : []),
     [analisis],
   );
   const visibles = useMemo(
-    () => filtrarHallazgos(ordenados, filtro, filtroTipo),
-    [ordenados, filtro, filtroTipo],
+    () => filtrarPorFiltrosTablero(ordenados, filtros),
+    [ordenados, filtros],
   );
 
   // Sobre la lista completa, no la filtrada: con un solo filtro elegido, el número de renglones
@@ -217,7 +244,7 @@ export default function TableroAnalisisPage() {
   // Con un hallazgo abierto, fuera de escritorio solo se ve su detalle
   const ocultarEnMovil = seleccionado ? 'hidden lg:block' : undefined;
   // La key reinicia la página de la tabla y el «Ver más» cuando cambia el filtro o el análisis
-  const claveLista = `${analisis?.analisis_id}|${filtro.join(',')}|${filtroTipo}`;
+  const claveLista = `${analisis?.analisis_id}|${JSON.stringify(filtros)}`;
 
   return (
     <div className="min-h-screen bg-fondo font-sans text-texto">
@@ -337,10 +364,10 @@ export default function TableroAnalisisPage() {
                 conteosTipo={conteosTipo}
                 total={ordenados.length}
                 mostrando={visibles.length}
-                severidades={filtro}
-                tipo={filtroTipo}
-                onSeveridades={setFiltro}
-                onTipo={setFiltroTipo}
+                filtros={filtros}
+                opcionesArchivos={opcionesArchivos}
+                opcionesReglas={opcionesReglas}
+                onCambio={cambiarFiltros}
               />
             </div>
 
@@ -470,5 +497,13 @@ export default function TableroAnalisisPage() {
         ) : null}
       </PaginaApp>
     </div>
+  );
+}
+
+export default function TableroAnalisisPage() {
+  return (
+    <Suspense fallback={<div className="min-h-dvh bg-fondo" />}>
+      <ContenidoTableroAnalisisPage />
+    </Suspense>
   );
 }
