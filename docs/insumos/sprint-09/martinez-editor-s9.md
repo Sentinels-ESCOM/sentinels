@@ -53,4 +53,4 @@ En modo claro se repitieron dos cambios sin guardarlos y se descartaron con «De
 
 ## Qué hice, con mis palabras
 
-…
+El contador de cambios del editor contaba mal: si insertabas una línea, marcaba como cambiadas todas las de abajo. Le encargué a Claude Code que comparara por diferencias y que el editor guardara y mostrara las versiones anteriores de cada archivo; revisé las pruebas, lo integré y lo publiqué. Después lo probé en la web: con una línea insertada y otra modificada el contador dice 2, la versión 2 queda guardada y la versión 1 se abre en solo lectura diciendo cuántas líneas cambian respecto a la actual.
