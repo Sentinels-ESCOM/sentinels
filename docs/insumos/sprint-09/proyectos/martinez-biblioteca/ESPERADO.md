@@ -46,7 +46,7 @@ ninguno» cuentan como error si Sentinels los clasifica como alguno de los tres 
 
 - **Defecto de la lista cerrada:** RF-18, concatenación de cadenas dentro de un bucle.
 - **Dónde:** función `resumen_socio` de `biblioteca/prestamos.py` (líneas 92 a 102 de este repo), que
-  está cubierta por `test_resumen_socio`. En la copia, se cambia el `", ".join(...)` (líneas 98 a 101)
+  está cubierta por `test_resumen_del_socio`. En la copia, se cambia el `", ".join(...)` (líneas 98 a 101)
   por un bucle que va armando una cadena con `+=` sobre la variable `detalle`.
 - **Qué espero que diga Sentinels:** un hallazgo de optimización en `prestamos.py`, en esa función, sobre
   concatenar cadenas en un bucle, con la alternativa de armar una lista y usar `", ".join(...)`.
