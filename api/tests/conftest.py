@@ -239,6 +239,18 @@ class SupabaseFalso:
         mias.sort(key=lambda v: (-v["version"], v["ruta"]))
         return [{"version": v["version"], "ruta": v["ruta"], "guardado_en": v["guardado_en"]} for v in mias]
 
+    def leer_version_archivo(self, token, proyecto_id, version, ruta):
+        dueno = self._dueno(token)  # como la RLS de archivos_versiones: solo filas del dueño
+        return next(
+            (
+                {k: v[k] for k in ("version", "ruta", "contenido", "lineas", "guardado_en")}
+                for v in self.archivos_versiones
+                if v["proyecto_id"] == proyecto_id and v["owner_id"] == dueno
+                and v["version"] == version and v["ruta"] == ruta
+            ),
+            None,
+        )
+
     def listar_archivos(self, token, proyecto_id):
         self._dueno(token)
         filas = self.archivos.get(proyecto_id, [])
