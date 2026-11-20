@@ -8,6 +8,17 @@ Las 13 capturas son de **localhost**, tomadas en la rama `feat/plataforma/tabler
 
 ## A01.1 · Filtros combinables en la URL
 
+**Parámetros que usa el tablero en la URL:**
+
+| Nombre exacto | Qué filtro controla | Valores válidos | Separador si admite varios | Valor por defecto |
+|---|---|---|---|---|
+| `eje` | Filtra por eje del hallazgo. | `buenas-practicas`, `seguridad`, `optimizacion`; cualquier otro valor se ignora. | No admite varios valores. | Sin parámetro: todos los ejes (`null`). |
+| `severidad` | Filtra por severidad; conserva hallazgos de cualquiera de las severidades seleccionadas. | `critica`, `alta`, `media`, `baja`; se descartan valores no válidos. | Coma (`,`), por ejemplo `critica,alta`. | Sin parámetro o sin valores válidos: todas las severidades (`[]`). |
+| `archivo` | Filtra por archivo. | Un valor exacto de `hallazgo.archivo` presente en el análisis; un valor que no exista se ignora. | No admite varios valores. | Sin parámetro: todos los archivos (`null`). |
+| `regla` | Filtra por regla. | Un valor exacto de `hallazgo.regla` presente en el análisis; un valor que no exista se ignora. | No admite varios valores. | Sin parámetro: todas las reglas (`null`). |
+| `q` | Busca texto en el mensaje o el archivo del hallazgo. | Cualquier texto; la búsqueda se recorta y normaliza para comparar. | No admite varios valores. | Sin parámetro: texto vacío (`""`). |
+| `orden` | Determina el orden de los hallazgos. | `severidad`, `archivo`, `linea`; cualquier otro valor vuelve al valor por defecto. | No admite varios valores. | `severidad`. |
+
 - **Resultado:** Evidencia documentada.
 - **Validación automatizada:** Validaciones documentadas. Comandos desde `web/`: `npm run lint`, `npm test` y `npm run build`.
 - **Evidencia:**
