@@ -40,6 +40,3 @@ El proyecto usa únicamente la biblioteca estándar de Python y pytest para prue
 - `main.py`: compra completa de demostración.
 - `tests/test_tienda.py`: pruebas de reglas y del flujo de compra.
 
-## Qué hice, con mis palabras
-
-<!-- Escribe aquí tus 3–5 líneas. -->

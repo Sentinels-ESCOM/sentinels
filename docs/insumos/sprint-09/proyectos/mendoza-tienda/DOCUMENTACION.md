@@ -2,6 +2,16 @@
 
 **Nivel:** A (completa): reglas de negocio, requerimientos funcionales y caso de uso.
 
+## Introducción
+
+Esta demostración presenta una tienda pequeña con un flujo de compra que puede recorrerse localmente.
+Los productos de ejemplo representan artículos cotidianos de papelería y lectura.
+
+## Contexto
+
+Los importes se expresan en centavos dentro de los datos y se muestran en pesos en la consola.
+Los nombres de productos y códigos incluidos son datos ilustrativos del entorno local.
+
 ## Dominio
 
 La tienda mantiene un catálogo de productos con precios en centavos y existencias enteras. El cliente agrega productos a un carrito, puede aplicar un cupón que cumpla sus condiciones y confirma el pedido. El sistema calcula el envío, registra las partidas y descuenta el inventario.
@@ -17,8 +27,9 @@ La tienda mantiene un catálogo de productos con precios en centavos y existenci
 | R05 | El envío cuesta 99 pesos cuando el subtotal previo al descuento es menor a 500 pesos y es gratis desde 500 pesos. |
 | R06 | No se puede confirmar un pedido con el carrito vacío. |
 | R07 | Al confirmar un pedido, se validan de nuevo todas las existencias antes de descontar ninguna; si una partida no tiene existencias suficientes, el inventario no cambia y el carrito se conserva. |
+| R08 | Cada pedido confirmado debe registrar la fecha y hora de confirmación. |
 
-Cada regla está identificada también en el código mediante el mismo ID y tiene cobertura en `tests/test_tienda.py`.
+Las reglas R01–R07 están identificadas en el código mediante el mismo ID y tienen cobertura en tests/test_tienda.py.
 
 ## Requerimientos funcionales
 
@@ -33,7 +44,3 @@ Cada regla está identificada también en el código mediante el mismo ID y tien
 | ID | Caso de uso |
 |---|---|
 | CU-01 | El cliente agrega productos disponibles del catálogo a su carrito, aplica un cupón vigente y confirma un pedido con número y total. |
-
-## Qué hice, con mis palabras
-
-<!-- Escribe aquí tus 3–5 líneas. -->
