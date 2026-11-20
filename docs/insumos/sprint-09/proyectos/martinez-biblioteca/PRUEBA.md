@@ -68,8 +68,11 @@ Alternativa aplicada a mano en la copia, tal como la propuso. Después de aplica
 **20 passed, 0 failed** · demo igual: **sí** (las mismas 5 secciones y líneas que antes) · Python 3.12, laptop de Luis,
 viernes 20-nov 16:00. (captura: `capturas/3-despues.png`)
 
-Conclusión (3 líneas): …
+Conclusión (3 líneas):
+1. Sentinels sí encontró el defecto sembrado (`concatenacion-en-bucle` en `prestamos.py:101-102`) en el primer análisis; con el contexto completo clasificó bien los 17 elementos y señaló la regla sembrada.
+2. La alternativa de la IA arregla el hallazgo y conserva el comportamiento (20 pruebas en verde y la misma demostración), pero Sentinels no la recomendó: agregó una línea demasiado larga (`E501`) y el entorno aislado está apagado. La apliqué a mano sabiendo que no era «recomendada».
+3. Falta mejorar dos cosas: el motor marca como código muerto las funciones de `tests/` (21 de los 45 hallazgos), y «Probar una regla» no da siempre la misma lista (3 lugares el jueves, 5 el viernes, todos correctos).
 
 ## Qué hice, con mis palabras
 
-…
+Armé el proyecto Biblioteca con Claude Code: tres módulos (catálogo, préstamos y multas) con 6 reglas de negocio, una demostración de 5 pasos y 20 pruebas. Escribí la documentación completa (nivel A) y el `ESPERADO.md` antes de subirlo, para que la comparación fuera honesta. Lo subí a la web publicada y corrí las tres pruebas: la clasificación del contexto, una regla que el código no cumple (máximo 2 libros) y un defecto sembrado en una copia, que corregí con la alternativa de la IA y volví a probar con Python 3.12. Al probar encontré dos fallas de la web que impedían hacerlo (la portada con la sesión vencida y el error de la API que hacía ver un proyecto nuevo como ajeno); se corrigieron y se publicaron antes de terminar la prueba 3.
