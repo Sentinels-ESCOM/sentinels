@@ -1,0 +1,367 @@
+{
+  "total_esperados_validos": 34,
+  "recuperados_validos": 34,
+  "total_mostrados": 39,
+  "total_bien": 28,
+  "inventados": 0,
+  "frases_invalidas": 0,
+  "matriz_confusion": {
+    "regla_negocio": {
+      "regla_negocio": 13,
+      "requerimiento": 3,
+      "caso_de_uso": 0,
+      "no_es": 2
+    },
+    "requerimiento": {
+      "regla_negocio": 0,
+      "requerimiento": 9,
+      "caso_de_uso": 3,
+      "no_es": 3
+    },
+    "caso_de_uso": {
+      "regla_negocio": 0,
+      "requerimiento": 0,
+      "caso_de_uso": 6,
+      "no_es": 0
+    },
+    "omitido": {
+      "regla_negocio": 0,
+      "requerimiento": 0,
+      "caso_de_uso": 0,
+      "no_es": 0
+    }
+  },
+  "precision_por_tipo": {
+    "regla_negocio": {
+      "mostrados": 18,
+      "aciertos": 13,
+      "porcentaje": 72.2
+    },
+    "requerimiento": {
+      "mostrados": 15,
+      "aciertos": 9,
+      "porcentaje": 60.0
+    },
+    "caso_de_uso": {
+      "mostrados": 6,
+      "aciertos": 6,
+      "porcentaje": 100.0
+    }
+  },
+  "tasa_recuperacion_rf32": 100.0,
+  "tasa_inventados_rf32": 0.0,
+  "detalles": [
+    {
+      "id_esperado": "E1",
+      "frase_origen": "Cada receta médica solo puede surtirse si cuenta con cédula profesional vigente y no ha superado los 30 días naturales desde su expedición.",
+      "tipo_esperado": "regla_negocio",
+      "tipo_devuelto": "regla_negocio",
+      "estado": "correcto",
+      "texto_devuelto": "Receta médica con vigencia y cédula"
+    },
+    {
+      "id_esperado": "E2",
+      "frase_origen": "En ningún caso se permite la venta de antibióticos sin retener la receta médica correspondiente.",
+      "tipo_esperado": "regla_negocio",
+      "tipo_devuelto": "regla_negocio",
+      "estado": "correcto",
+      "texto_devuelto": "Retención de receta en antibióticos"
+    },
+    {
+      "id_esperado": "E3",
+      "frase_origen": "un medicamento con fecha de caducidad vencida nunca puede ponerse a la venta ni permanecer en los estantes de exhibición.",
+      "tipo_esperado": "regla_negocio",
+      "tipo_devuelto": "regla_negocio",
+      "estado": "correcto",
+      "texto_devuelto": "Medicamento caducado no se vende"
+    },
+    {
+      "id_esperado": "E4",
+      "frase_origen": "Para medicamentos controlados del Grupo II, un mismo paciente no puede adquirir más de dos cajas por mes.",
+      "tipo_esperado": "regla_negocio",
+      "tipo_devuelto": "regla_negocio",
+      "estado": "correcto",
+      "texto_devuelto": "Máximo dos cajas de medicamento controlado"
+    },
+    {
+      "id_esperado": "E5",
+      "frase_origen": "los días lunes contamos con un 10% de descuento en medicamentos genéricos.",
+      "tipo_esperado": "regla_negocio",
+      "tipo_devuelto": "regla_negocio",
+      "estado": "correcto",
+      "texto_devuelto": "Descuento en genéricos los lunes"
+    },
+    {
+      "id_esperado": "E6",
+      "frase_origen": "El sistema debe permitir al encargado buscar medicamentos por nombre comercial o sustancia activa en el catálogo general.",
+      "tipo_esperado": "requerimiento",
+      "tipo_devuelto": "requerimiento",
+      "estado": "correcto",
+      "texto_devuelto": "Búsqueda por nombre o sustancia activa"
+    },
+    {
+      "id_esperado": "E7",
+      "frase_origen": "El sistema debe validar que existan existencias suficientes en el lote seleccionado antes de confirmar cualquier salida de inventario.",
+      "tipo_esperado": "requerimiento",
+      "tipo_devuelto": "regla_negocio",
+      "estado": "error_tipo",
+      "texto_devuelto": "Validar existencias en lote"
+    },
+    {
+      "id_esperado": "E8",
+      "frase_origen": "El sistema debe emitir un comprobante fiscal digital con desglose de IVA y código de barras bidimensional.",
+      "tipo_esperado": "requerimiento",
+      "tipo_devuelto": "requerimiento",
+      "estado": "correcto",
+      "texto_devuelto": "Comprobante fiscal con IVA y código"
+    },
+    {
+      "id_esperado": "E9",
+      "frase_origen": "el sistema debe registrar la dirección de entrega y calcular el tiempo estimado de reparto.",
+      "tipo_esperado": "requerimiento",
+      "tipo_devuelto": "requerimiento",
+      "estado": "correcto",
+      "texto_devuelto": "Dirección y tiempo de reparto"
+    },
+    {
+      "id_esperado": "E10",
+      "frase_origen": "el despachador consulta el inventario en la terminal y selecciona los productos solicitados.",
+      "tipo_esperado": "caso_de_uso",
+      "tipo_devuelto": "requerimiento",
+      "estado": "error_tipo",
+      "texto_devuelto": "Despachador consulta inventario"
+    },
+    {
+      "id_esperado": "E11",
+      "frase_origen": "El cajero cobra el importe en efectivo o con tarjeta bancaria y entrega el ticket sellado al cliente.",
+      "tipo_esperado": "caso_de_uso",
+      "tipo_devuelto": "requerimiento",
+      "estado": "error_tipo",
+      "texto_devuelto": "Cajero cobra y entrega ticket"
+    },
+    {
+      "id_esperado": "E12",
+      "frase_origen": "el cajero captura el RFC y envía el archivo XML por correo electrónico.",
+      "tipo_esperado": "caso_de_uso",
+      "tipo_devuelto": "caso_de_uso",
+      "estado": "correcto",
+      "texto_devuelto": "Cajero captura RFC y envía XML"
+    },
+    {
+      "id_esperado": "E14",
+      "frase_origen": "Los errores de cobro de la pasarela de pagos deben comunicarse a quien llamó a la función para su debido registro en la bitácora del servidor.",
+      "tipo_esperado": "no_es",
+      "tipo_devuelto": "requerimiento",
+      "estado": "falso_positivo_no_es",
+      "texto_devuelto": "Errores de cobro de pasarela a quien llamó a la función"
+    },
+    {
+      "id_esperado": "E1",
+      "frase_origen": "Ningún cliente puede comprar más de 15 piezas de un mismo artículo escolar en una sola compra sin autorización previa del encargado.",
+      "tipo_esperado": "regla_negocio",
+      "tipo_devuelto": "regla_negocio",
+      "estado": "correcto",
+      "texto_devuelto": "Máximo 15 piezas de artículo escolar"
+    },
+    {
+      "id_esperado": "E2",
+      "frase_origen": "Las impresiones a color en papel fotográfico no se entregan sin haber cubierto el pago total por adelantado.",
+      "tipo_esperado": "regla_negocio",
+      "tipo_devuelto": "regla_negocio",
+      "estado": "correcto",
+      "texto_devuelto": "Pago por adelantado en foto"
+    },
+    {
+      "id_esperado": "E3",
+      "frase_origen": "En ningún caso se permite la devolución de pliegos de cartulina, papel extendido o papel bond cortado una vez que salieron del establecimiento.",
+      "tipo_esperado": "regla_negocio",
+      "tipo_devuelto": "regla_negocio",
+      "estado": "correcto",
+      "texto_devuelto": "Sin devolución de cartulina o papel"
+    },
+    {
+      "id_esperado": "E4",
+      "frase_origen": "Las compras que superen los 500 pesos tienen derecho a un 5% de descuento directo en artículos de papelería básica.",
+      "tipo_esperado": "regla_negocio",
+      "tipo_devuelto": "regla_negocio",
+      "estado": "correcto",
+      "texto_devuelto": "Descuento del 5% en compras > 500"
+    },
+    {
+      "id_esperado": "E5",
+      "frase_origen": "El sistema debe mostrar el catálogo de productos con precios actualizados y existencia en mostrador.",
+      "tipo_esperado": "requerimiento",
+      "tipo_devuelto": "requerimiento",
+      "estado": "correcto",
+      "texto_devuelto": "Catálogo con precios y stock"
+    },
+    {
+      "id_esperado": "E6",
+      "frase_origen": "El sistema debe permitir escanear códigos de barras para agregar productos al ticket de venta de manera automática.",
+      "tipo_esperado": "requerimiento",
+      "tipo_devuelto": "requerimiento",
+      "estado": "correcto",
+      "texto_devuelto": "Escaneo de código de barras"
+    },
+    {
+      "id_esperado": "E7",
+      "frase_origen": "El sistema debe calcular el total con IVA desglosado y aplicar promociones vigentes.",
+      "tipo_esperado": "requerimiento",
+      "tipo_devuelto": "requerimiento",
+      "estado": "correcto",
+      "texto_devuelto": "Total con IVA y promociones"
+    },
+    {
+      "id_esperado": "E8",
+      "frase_origen": "El sistema debe emitir una alerta visual cuando el stock de un producto llegue al nivel mínimo de reorden.",
+      "tipo_esperado": "requerimiento",
+      "tipo_devuelto": "regla_negocio",
+      "estado": "error_tipo",
+      "texto_devuelto": "Alerta visual de stock mínimo"
+    },
+    {
+      "id_esperado": "E9",
+      "frase_origen": "el empleado de mostrador atiende las solicitudes de copiado y engargolado de los clientes.",
+      "tipo_esperado": "caso_de_uso",
+      "tipo_devuelto": "requerimiento",
+      "estado": "error_tipo",
+      "texto_devuelto": "Empleado atiende copias y engargolado"
+    },
+    {
+      "id_esperado": "E10",
+      "frase_origen": "El cliente selecciona los artículos de las repisas y los lleva al mostrador principal.",
+      "tipo_esperado": "caso_de_uso",
+      "tipo_devuelto": "caso_de_uso",
+      "estado": "correcto",
+      "texto_devuelto": "Cliente selecciona artículos"
+    },
+    {
+      "id_esperado": "E11",
+      "frase_origen": "El cajero registra cada producto en el punto de venta y cobra el total en efectivo o con terminal electrónica.",
+      "tipo_esperado": "caso_de_uso",
+      "tipo_devuelto": "caso_de_uso",
+      "estado": "correcto",
+      "texto_devuelto": "Cajero registra y cobra"
+    },
+    {
+      "id_esperado": "E13",
+      "frase_origen": "La sincronización asíncrona de sockets con la base de datos distribuida debe reintentarse cada 500 milisegundos en caso de desconexión temporal.",
+      "tipo_esperado": "no_es",
+      "tipo_devuelto": "requerimiento",
+      "estado": "falso_positivo_no_es",
+      "texto_devuelto": "Sincronización de sockets reintenta cada 500 ms"
+    },
+    {
+      "id_esperado": "E14",
+      "frase_origen": "Gracias por apoyar al comercio local independiente. Los domingos permanecemos cerrados por descanso del personal.",
+      "tipo_esperado": "no_es",
+      "tipo_devuelto": "regla_negocio",
+      "estado": "falso_positivo_no_es",
+      "texto_devuelto": "Domingos cerrados por descanso"
+    },
+    {
+      "id_esperado": "E1",
+      "frase_origen": "Un autobús nunca puede transportar más pasajeros que su capacidad nominal de asientos más 10 personas de pie.",
+      "tipo_esperado": "regla_negocio",
+      "tipo_devuelto": "regla_negocio",
+      "estado": "correcto",
+      "texto_devuelto": "Capacidad nominal más 10 de pie"
+    },
+    {
+      "id_esperado": "E2",
+      "frase_origen": "Los adultos mayores de 60 años con credencial oficial y los estudiantes con credencial vigente pagan el 50% de la tarifa regular.",
+      "tipo_esperado": "regla_negocio",
+      "tipo_devuelto": "regla_negocio",
+      "estado": "correcto",
+      "texto_devuelto": "50% tarifa para adultos mayores y estudiantes"
+    },
+    {
+      "id_esperado": "E3",
+      "frase_origen": "Los menores de 5 años viajan gratis acompañados por un adulto responsable.",
+      "tipo_esperado": "regla_negocio",
+      "tipo_devuelto": "regla_negocio",
+      "estado": "correcto",
+      "texto_devuelto": "Menores de 5 años gratis"
+    },
+    {
+      "id_esperado": "E4",
+      "frase_origen": "Queda estrictamente prohibido el acceso a personas en estado de ebriedad o que porten objetos punzocortantes.",
+      "tipo_esperado": "regla_negocio",
+      "tipo_devuelto": "regla_negocio",
+      "estado": "correcto",
+      "texto_devuelto": "Prohibido acceso a personas ebrias"
+    },
+    {
+      "id_esperado": "E5",
+      "frase_origen": "El sistema debe registrar la ubicación satelital GPS de cada unidad en intervalos de 10 segundos.",
+      "tipo_esperado": "requerimiento",
+      "tipo_devuelto": "requerimiento",
+      "estado": "correcto",
+      "texto_devuelto": "Ubicación GPS cada 10 segundos"
+    },
+    {
+      "id_esperado": "E6",
+      "frase_origen": "El sistema debe calcular el saldo restante de la tarjeta electrónica al momento de pasar por el validador del torniquete.",
+      "tipo_esperado": "requerimiento",
+      "tipo_devuelto": "requerimiento",
+      "estado": "correcto",
+      "texto_devuelto": "Saldo restante en torniquete"
+    },
+    {
+      "id_esperado": "E7",
+      "frase_origen": "El sistema debe emitir una alerta sonora y visual al conductor si la unidad excede el límite de velocidad permitido de 60 km/h.",
+      "tipo_esperado": "requerimiento",
+      "tipo_devuelto": "regla_negocio",
+      "estado": "error_tipo",
+      "texto_devuelto": "Alerta visual por exceso de 60 km/h"
+    },
+    {
+      "id_esperado": "E8",
+      "frase_origen": "El sistema debe permitir consultar en tiempo real los horarios de llegada de la próxima unidad en cada estación.",
+      "tipo_esperado": "requerimiento",
+      "tipo_devuelto": "requerimiento",
+      "estado": "correcto",
+      "texto_devuelto": "Horarios de llegada en tiempo real"
+    },
+    {
+      "id_esperado": "E9",
+      "frase_origen": "el conductor reporta el inicio de su turno e inicia la ruta asignada en la consola de abordo.",
+      "tipo_esperado": "caso_de_uso",
+      "tipo_devuelto": "caso_de_uso",
+      "estado": "correcto",
+      "texto_devuelto": "Conductor reporta inicio de turno"
+    },
+    {
+      "id_esperado": "E10",
+      "frase_origen": "El usuario aproxima su tarjeta de prepago al validador para ingresar al andén.",
+      "tipo_esperado": "caso_de_uso",
+      "tipo_devuelto": "caso_de_uso",
+      "estado": "correcto",
+      "texto_devuelto": "Usuario aproxima tarjeta"
+    },
+    {
+      "id_esperado": "E11",
+      "frase_origen": "El inspector de estación supervisa el abordaje ordenado de pasajeros en horas de máxima afluencia.",
+      "tipo_esperado": "caso_de_uso",
+      "tipo_devuelto": "caso_de_uso",
+      "estado": "correcto",
+      "texto_devuelto": "Inspector supervisa abordaje"
+    },
+    {
+      "id_esperado": "E13",
+      "frase_origen": "Los paquetes de telemetría corruptos en el protocolo UDP deben descartarse sin interrumpir el hilo de ejecución principal.",
+      "tipo_esperado": "no_es",
+      "tipo_devuelto": "requerimiento",
+      "estado": "falso_positivo_no_es",
+      "texto_devuelto": "Telemetría UDP corrupta se descarta"
+    },
+    {
+      "id_esperado": "E14",
+      "frase_origen": "Agradecemos viajar con nosotros. Respete las áreas exclusivas para mujeres y personas con movilidad reducida.",
+      "tipo_esperado": "no_es",
+      "tipo_devuelto": "regla_negocio",
+      "estado": "falso_positivo_no_es",
+      "texto_devuelto": "Respeto a áreas exclusivas"
+    }
+  ]
+}
