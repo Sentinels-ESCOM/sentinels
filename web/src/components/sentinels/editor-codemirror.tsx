@@ -16,6 +16,7 @@ import {
 } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import type { Severidad } from "@/components/sentinels/badge-severidad";
+import { extensionesSoloLectura } from "@/lib/editor-solo-lectura";
 
 // Editor de código (SP8-A32.2; design/pantallas/sp08 §10). CodeMirror 6 sin temas de terceros: los
 // colores son las variables de los tokens de globals.css (codigo-*, severidades), nunca el hex, así
@@ -160,6 +161,7 @@ export default function EditorCodeMirror({
   marcas,
   cambiadas,
   irA,
+  soloLectura = false,
   onCambio,
   onCursor,
 }: {
@@ -170,6 +172,8 @@ export default function EditorCodeMirror({
   cambiadas: number[];
   /** Cada vez que cambia `pedido`, se va a `linea` y se enfoca el editor. */
   irA: { linea: number; pedido: number } | null;
+  /** Visor de una versión anterior (SP9-A20.2): no se puede editar. Se fija al crear; el padre cambia `key`. */
+  soloLectura?: boolean;
   onCambio: (texto: string) => void;
   onCursor: (posicion: PosicionCursor) => void;
 }) {
@@ -191,6 +195,7 @@ export default function EditorCodeMirror({
       python(),
       syntaxHighlighting(resaltado),
       tema,
+      ...(soloLectura ? extensionesSoloLectura() : []),
       EditorView.contentAttributes.of({ "aria-label": etiqueta }),
       EditorView.updateListener.of((u) => {
         if (u.docChanged) callbacks.current.onCambio(u.state.doc.toString());

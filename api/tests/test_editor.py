@@ -142,6 +142,66 @@ def test_exactamente_200_kb_si_se_guarda(cliente, con_codigo):
     assert guardar(cliente, contenido="a" * (200 * 1024)).status_code == 200
 
 
+# --- Leer una versión anterior (SP9-A20.2) ------------------------------------------------------
+
+
+def ruta_version(version, pid=PA):
+    return f"/proyectos/{pid}/versiones/{version}/contenido"
+
+
+def test_el_dueno_lee_la_version_1_tras_un_guardado(cliente, con_codigo):
+    assert guardar(cliente).status_code == 200
+
+    r = cliente.get(ruta_version(1), params={"ruta": "app.py"}, headers=ANA)
+
+    assert r.status_code == 200
+    assert r.json() == {
+        "version": 1, "ruta": "app.py", "contenido": ORIGINAL, "lineas": 1,
+        "guardado_en": "2026-11-11T20:00:00Z",
+    }
+
+
+def test_cada_version_devuelve_lo_que_habia_en_ella(cliente, con_codigo):
+    assert guardar(cliente, contenido=NUEVO, version=1).status_code == 200
+    assert guardar(cliente, contenido="x = 3\n", version=2).status_code == 200
+
+    v1 = cliente.get(ruta_version(1), params={"ruta": "app.py"}, headers=ANA).json()
+    v2 = cliente.get(ruta_version(2), params={"ruta": "app.py"}, headers=ANA).json()
+
+    assert (v1["contenido"], v1["lineas"]) == (ORIGINAL, 1)
+    assert (v2["contenido"], v2["lineas"]) == (NUEVO, 2)
+
+
+@pytest.mark.parametrize(
+    "version, ruta",
+    [(99, "app.py"), (1, "otro.py"), (1, "notas.txt"), (3, "app.py"), (0, "app.py")],
+    ids=["version_inexistente", "ruta_inexistente", "ruta_sin_copia", "version_actual_sin_copia", "version_cero"],
+)
+def test_version_o_ruta_inexistente_da_404(cliente, con_codigo, version, ruta):
+    guardar(cliente, version=1)
+    guardar(cliente, contenido="x = 3\n", version=2)
+
+    r = cliente.get(ruta_version(version), params={"ruta": ruta}, headers=ANA)
+
+    assert r.status_code == 404
+    assert r.json() == {"codigo": "no_encontrado", "mensaje": "Esa versión del archivo no existe en el proyecto."}
+
+
+def test_leer_una_version_sin_sesion_da_401_y_sin_ruta_422(cliente, con_codigo):
+    assert cliente.get(ruta_version(1), params={"ruta": "app.py"}).status_code == 401
+    assert cliente.get(ruta_version(1), headers=ANA).status_code == 422
+    assert cliente.get(ruta_version("abc"), params={"ruta": "app.py"}, headers=ANA).status_code == 422
+
+
+def test_leer_una_version_no_cambia_ninguna_fila(cliente, con_codigo):
+    guardar(cliente)
+    antes = foto(con_codigo)
+
+    cliente.get(ruta_version(1), params={"ruta": "app.py"}, headers=ANA)
+
+    assert foto(con_codigo) == antes
+
+
 # --- Negativa con dos cuentas -------------------------------------------------------------------
 
 
@@ -168,6 +228,31 @@ def test_beto_tampoco_lo_logra_saltandose_la_ruta(con_codigo):
         con_codigo.guardar_archivo_editor("token-beto", PA, "app.py", "robado = 1\n", 1, 1)
     assert con_codigo.archivos[PA][0]["contenido"] == ORIGINAL
     assert con_codigo.archivos_versiones == []
+
+
+def test_negativa_beto_pide_la_version_del_proyecto_de_ana_y_da_404_sin_cambiar_nada(cliente, con_codigo):
+    assert guardar(cliente).status_code == 200  # Ana guarda: existe la copia de la versión 1
+    antes = foto(con_codigo)
+
+    r = cliente.get(ruta_version(1, PA), params={"ruta": "app.py"}, headers=BETO)
+    # El mismo mensaje que una versión inexistente de su propio proyecto: no revela que exista.
+    propia = cliente.get(ruta_version(99, PB), params={"ruta": "beto.py"}, headers=BETO)
+
+    assert r.status_code == 404
+    assert r.json()["codigo"] == "no_encontrado"
+    assert "x = 1" not in r.text
+    assert propia.status_code == 404
+    assert foto(con_codigo) == antes
+    assert len(con_codigo.archivos_versiones) == 1  # la copia de Ana sigue ahí, intacta
+    assert con_codigo.archivos_versiones[0]["contenido"] == ORIGINAL
+
+
+def test_beto_tampoco_lee_la_version_de_ana_saltandose_la_ruta(cliente, con_codigo):
+    """Aunque la API no revisara el dueño, el filtro por dueño de la RLS no le deja ver la copia."""
+    guardar(cliente)
+
+    assert con_codigo.leer_version_archivo("token-beto", PA, 1, "app.py") is None
+    assert con_codigo.leer_version_archivo("token-ana", PA, 1, "app.py")["contenido"] == ORIGINAL
 
 
 # --- El análisis lee lo guardado ----------------------------------------------------------------
@@ -287,7 +372,8 @@ def test_lo_nuevo_de_supabase_py_no_ejecuta_el_contenido():
 
     from app.supabase import ClienteSupabase
 
-    for nombre in ("version_codigo", "guardar_archivo_editor", "registrar_carga_codigo", "listar_versiones"):
+    for nombre in ("version_codigo", "guardar_archivo_editor", "registrar_carga_codigo", "listar_versiones",
+                   "leer_version_archivo"):
         assert lineas_peligrosas(inspect.getsource(getattr(ClienteSupabase, nombre))) == [], nombre
 
 
@@ -372,3 +458,44 @@ def test_registrar_carga_y_leer_version_y_versiones():
     assert dict(parse_qsl(vistas[2].url.query.decode())) == {
         "proyecto_id": f"eq.{PA}", "select": "version,ruta,guardado_en", "order": "version.desc,ruta.asc",
     }
+
+
+def test_control_positivo_el_grep_ve_una_lectura_de_version_que_ejecuta_el_contenido():
+    """La ruta nueva se vigila con el mismo grep: una variante que interpretara el texto sí sale."""
+    sembrado = (
+        "def leer_version(version, ruta):\n"
+        "    fila = supabase.leer_version_archivo(t, p, version, ruta)\n"
+        "    return eval(fila['contenido'])\n"
+    )
+
+    assert lineas_peligrosas(sembrado) == ["return eval(fila['contenido'])"]
+
+
+def test_leer_version_archivo_pide_version_y_ruta_con_el_token_del_usuario():
+    from urllib.parse import parse_qsl
+
+    import httpx
+
+    vistas = []
+    fila = {"version": 1, "ruta": "app.py", "contenido": ORIGINAL, "lineas": 1, "guardado_en": "2026-11-11T20:00:00Z"}
+    c = _cliente(lambda r: httpx.Response(200, json=[fila]), vistas)
+
+    assert c.leer_version_archivo("tok-ana", PA, 1, "app.py") == fila
+    p = vistas[0]
+    assert (p.method, p.url.path) == ("GET", "/rest/v1/archivos_versiones")
+    assert p.headers["Authorization"] == "Bearer tok-ana"
+    assert dict(parse_qsl(p.url.query.decode())) == {
+        "proyecto_id": f"eq.{PA}", "version": "eq.1", "ruta": "eq.app.py",
+        "select": "version,ruta,contenido,lineas,guardado_en", "limit": "1",
+    }
+
+
+def test_leer_version_archivo_sin_filas_es_none_y_con_otro_error_es_error_supabase():
+    import httpx
+
+    from app.supabase import ErrorSupabase
+
+    assert _cliente(lambda r: httpx.Response(200, json=[]), []).leer_version_archivo("tok", PA, 1, "app.py") is None
+    with pytest.raises(ErrorSupabase) as error:
+        _cliente(lambda r: httpx.Response(500, text="detalle interno"), []).leer_version_archivo("tok", PA, 1, "a.py")
+    assert "detalle interno" not in str(error.value)
