@@ -86,7 +86,12 @@ export class ErrorApi extends Error {
   }
 }
 
+// Contrato v0.8: la API responde {codigo, mensaje} (api/app/errores.py); `detail` queda como respaldo.
 function detalle(payload: unknown, status: number): string {
+  if (typeof payload === "object" && payload !== null && "mensaje" in payload) {
+    const mensaje = (payload as { mensaje: unknown }).mensaje;
+    if (typeof mensaje === "string" && mensaje.trim()) return mensaje;
+  }
   if (typeof payload === "object" && payload !== null && "detail" in payload) {
     const d = (payload as { detail: unknown }).detail;
     if (typeof d === "string" && d.trim()) return d;

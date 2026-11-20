@@ -16,7 +16,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ChevronLeft, FileSearch, LoaderCircle } from 'lucide-react';
-import { apiJson, ErrorApi } from '@/lib/api';
+import { apiJson } from '@/lib/api';
+import { estadoDesdeErrorAnalisis } from '@/lib/estado-analisis';
 import type { Hallazgo } from '@/lib/tipos-hallazgo';
 import { contarPorTipo, ETIQUETA_TIPO, nombreRf, type TipoProblema } from '@/lib/tipos-problema';
 import {
@@ -119,17 +120,8 @@ export default function TableroAnalisisPage() {
       )) as Analisis;
       setEstado({ tipo: 'listo', analisis: datos });
     } catch (error) {
-      if (error instanceof ErrorApi && error.status === 404 && /analizado/.test(error.message)) {
-        setEstado({ tipo: 'sin-analisis' });
-      } else if (error instanceof ErrorApi && error.status === 404) {
-        // Cualquier otro 404 es un proyecto que no existe o es de otra cuenta (SP5-A17.2)
-        setEstado({ tipo: 'ajeno' });
-      } else {
-        setEstado({
-          tipo: 'error',
-          mensaje: error instanceof Error ? error.message : 'No se pudo leer el análisis.',
-        });
-      }
+      // 404 «sin análisis» o «ajeno» por código + texto (S036-P6); el resto, el mensaje de la API
+      setEstado(estadoDesdeErrorAnalisis(error));
     }
   }, [proyectoId]);
 
