@@ -42,4 +42,4 @@ la segunda página se tomó al día siguiente, con el servidor dormido otra vez.
 
 ## Qué hice, con mis palabras
 
-(Pendiente: 3 a 5 líneas escritas por Diego.)
+Tomé en Vercel las capturas de lo que programé en el Sprint 8: las etapas al subir un zip y al analizarlo, los botones con sus nombres nuevos y el aviso de cuando el servidor está dormido. Para que las etapas duraran lo suficiente usé un zip con muchos archivos. El aviso del servidor dormido tuve que capturarlo dos veces, porque la primera vez las dos capturas salieron de la misma página.
