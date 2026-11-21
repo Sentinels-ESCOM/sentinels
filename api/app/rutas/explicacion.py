@@ -21,7 +21,7 @@ from app.ia.candado import (
     PREFIJO_FALLIDA,
     CandadoConsultas,
     Consumo,
-    cuota_diaria_desde_entorno,
+    cuota_diaria_vigente,
     tope_fallidas_desde_entorno,
 )
 from app.ia.contracts import ContextItem, ExplanationRequest
@@ -79,7 +79,7 @@ def candado_de_la_sesion(
 ) -> CandadoConsultas:
     return CandadoConsultas(
         repositorio,
-        cuota_diaria=cuota_diaria_desde_entorno(),
+        cuota_diaria=cuota_diaria_vigente(),
         tope_fallidas=tope_fallidas_desde_entorno(),
     )
 

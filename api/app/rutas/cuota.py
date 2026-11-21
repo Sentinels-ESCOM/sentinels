@@ -16,7 +16,7 @@ from pydantic import BaseModel
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
 from app.errores import error_http
-from app.ia.candado import ahora_utc, cuota_diaria_desde_entorno, limites_del_dia
+from app.ia.candado import ahora_utc, cuota_diaria_vigente, limites_del_dia
 from app.supabase import ClienteSupabase, ErrorSupabase, get_supabase
 
 router = APIRouter(tags=["ia"])
@@ -48,7 +48,7 @@ def ver_cuota(
     supabase: Annotated[ClienteSupabase, Depends(get_supabase)],
     ahora: Annotated[datetime, Depends(reloj_de_la_cuota)],
 ) -> CuotaIa:
-    limite = cuota_diaria_desde_entorno()
+    limite = cuota_diaria_vigente()
     desde, hasta = limites_del_dia(ahora)
     try:
         contadas = supabase.contar_consultas(sesion.token, desde, hasta)

@@ -934,6 +934,82 @@ class ClienteSupabase:
         raise self._fallo("borrar la conexión con GitHub", r)
 
 
+    # --- SP9-A04 · Administración (RF-28) -------------------------------------------------------
+    # Migración 20261121120000_sp9_a04_administracion.sql. Todo con el token del usuario: la RLS
+    # decide. Quien no es administrador no ve filas de configuracion ni la puede escribir.
+
+    def configuracion_vigente(self, token: str) -> dict | None:
+        """Los tres valores vigentes (cuota, reglas apagadas, proveedor), para cualquier sesión.
+
+        Función security definer configuracion_vigente(): no devuelve nada más que esos tres.
+        None si todavía no hay fila (se usan las variables de entorno).
+        """
+        r = self._peticion("POST", "/rest/v1/rpc/configuracion_vigente", token, json={})
+        if r.status_code != 200:
+            raise self._fallo("leer la configuración vigente", r)
+        filas = r.json()
+        if isinstance(filas, list):
+            return filas[0] if filas else None
+        return filas if isinstance(filas, dict) else None
+
+    def es_administrador(self, token: str, usuario_id: str) -> bool:
+        """True si el usuario de la sesión está en administradores (la RLS solo deja ver la propia)."""
+        uid = _uuid_o_none(usuario_id)
+        if uid is None:
+            return False
+        r = self._peticion(
+            "GET",
+            "/rest/v1/administradores",
+            token,
+            params={"select": "usuario_id", "usuario_id": f"eq.{uid}"},
+        )
+        if r.status_code != 200:
+            raise self._fallo("saber si es administrador", r)
+        return bool(r.json())
+
+    def leer_configuracion(self, token: str) -> dict | None:
+        """La fila de configuracion; solo la ve un administrador (para los demás, None)."""
+        r = self._peticion(
+            "GET",
+            "/rest/v1/configuracion",
+            token,
+            params={
+                "select": "consultas_ia_por_dia,reglas_apagadas,proveedor,actualizado_en",
+                "id": "eq.1",
+            },
+        )
+        if r.status_code != 200:
+            raise self._fallo("leer la configuración", r)
+        filas = r.json()
+        return filas[0] if filas else None
+
+    def guardar_configuracion(self, token: str, datos: dict) -> dict | None:
+        """Crea o reemplaza la única fila (id = 1). None si la RLS no lo permitió."""
+        cuerpo = {
+            "id": 1,
+            "consultas_ia_por_dia": datos["consultas_ia_por_dia"],
+            "reglas_apagadas": list(datos["reglas_apagadas"]),
+            "proveedor": datos["proveedor"],
+        }
+        r = self._peticion(
+            "POST",
+            "/rest/v1/configuracion",
+            token,
+            params={
+                "on_conflict": "id",
+                "select": "consultas_ia_por_dia,reglas_apagadas,proveedor,actualizado_en",
+            },
+            json=cuerpo,
+            extra={"Prefer": "resolution=merge-duplicates,return=representation"},
+        )
+        if r.status_code in (401, 403):
+            return None
+        if r.status_code not in (200, 201):
+            raise self._fallo("guardar la configuración", r)
+        filas = r.json()
+        return filas[0] if filas else None
+
+
 class AceptacionDuplicadaError(ErrorSupabase):
     """Otra petición creó la aceptación vigente al mismo tiempo (índice único parcial)."""
 
