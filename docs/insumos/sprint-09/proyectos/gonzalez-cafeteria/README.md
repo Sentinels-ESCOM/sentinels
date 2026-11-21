@@ -51,4 +51,6 @@ repositorio. Todos los nombres de personas y productos son inventados.
 
 ## Qué hice, con mis palabras
 
-(Pendiente: 3 a 5 líneas escritas por Diego.)
+Es un programa que lleva los pedidos de una cafetería: arma el pedido, revisa que haya existencias, aplica los combos y el 2x1 y cobra el empaque si es para llevar.
+Puse las reglas del negocio en un solo archivo (reglas.py) para que fuera fácil encontrarlas y probarlas.
+Para saber que funciona corro demo.py, que imprime varios pedidos, y pytest, que revisa cada regla con totales que calculé anteriormente.
