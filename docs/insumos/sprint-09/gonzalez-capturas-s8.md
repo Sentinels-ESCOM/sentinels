@@ -11,7 +11,7 @@
 | Sub | Estado | Evidencia |
 |---|---|---|
 | A25.1 | Hecha: las cuatro etapas y los botones, en claro y en oscuro | Sección 1 |
-| A25.2 | **Incompleta: una página de dos** | Sección 2 |
+| A25.2 | Hecha: el aviso en dos páginas distintas (proyecto e inicio) | Sección 2 |
 
 ## 1. Etapas y botones (A25.1)
 
@@ -36,11 +36,10 @@ Lo que se vio de más:
 |---|---|
 | Proyecto (`/proyectos/{id}`): «El servidor estaba en reposo y está despertando. Puede tardar hasta un minuto; no cierres la página.» sobre «Comprobando el proyecto…», 20-nov 22:22 | ![dormido proyecto](capturas-gonzalez/a25-dormido-proyecto.png) |
 
-**Lo que falta y por qué:** A25.2 pide el aviso en **dos páginas distintas**. Las dos capturas tomadas a las 22:22
-salieron de la misma página (las dos pestañas quedaron en `/proyectos/{id}`), así que solo cuenta una. Para la segunda
-hay que dejar la aplicación otros 15 a 20 minutos sin uso; se decidió no repetirla. El aviso en las demás páginas
-(inicio, lista de proyectos y tablero) está comprobado con pruebas de navegador en `servidor-dormido-paginas.spec.ts`
-(SP8-A20.2), pero eso no sustituye la captura en Vercel que pide esta subactividad.
+| Inicio (`/inicio`): el mismo aviso sobre el esqueleto de carga, 21-nov 13:40, después de más de 15 minutos sin usar la aplicación | ![dormido inicio](capturas-gonzalez/a25-dormido-inicio.png) |
+
+La primera vez (20-nov 22:22) se abrieron dos pestañas a la vez, pero las dos quedaron en la página del proyecto, así que
+la segunda página se tomó al día siguiente, con el servidor dormido otra vez.
 
 ## Qué hice, con mis palabras
 
