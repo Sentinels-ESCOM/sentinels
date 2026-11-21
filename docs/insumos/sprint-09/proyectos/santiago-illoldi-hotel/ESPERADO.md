@@ -1,7 +1,7 @@
 # ESPERADO.md · Hotel · Francisco Javier Santiago Illoldi
 
 Escrito **antes** de subir el proyecto a Sentinels. La hora del commit de este archivo es la prueba.
-Commit: ______ · Fecha y hora del commit: ______ · Hora de la primera prueba en Sentinels: ______
+Commit: Documento de lo ESPERADO · Fecha y hora del commit: 21/11/2026 a las 00:49 · Hora de la primera prueba en Sentinels: ______
 
 Nivel de documentación: **B** (solo reglas de negocio). Se pega todo `DOCUMENTACION.md` en el contexto.
 
