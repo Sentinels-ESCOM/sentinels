@@ -1,37 +1,78 @@
 # Prueba manual · Cafetería · Diego González Hernández
 
-Web: https://sentinels-web-phi.vercel.app · Fecha y hora: (pendiente) · Computadora: laptop de Diego
-(Windows 11) · Modelo: (lo que dice «Proveedor:» en la aceptación de IA)
+Web: https://sentinels-web-phi.vercel.app · Fecha y hora: 21-nov-2026, de 13:57 a 14:45 · Computadora: laptop de
+Diego (Windows 11, Python 3.11; el proyecto no usa nada propio de 3.12) · Modelo: `gemini-3.5-flash-lite` (lo que
+dicen «Probar una regla» y «Proponer alternativas»)
 
 ## 0. El proyecto corre
 
-Comando: `python demo.py` · `python -m pytest -q` → (pendiente) passed (captura: `capturas/0-corre.png`)
+Comando: `python demo.py` · `python -m pytest -q` → **13 passed** (1 aviso de una librería de pytest instalada en la
+computadora, no del proyecto) (captura: `capturas/0-corre.png`, 13:57)
 
 ## 1. Clasificación del contexto
 
-Contexto pegado: todo `DOCUMENTACION.md` (nivel C).
+Contexto pegado: todo `DOCUMENTACION.md` (nivel C). «Procesar con IA» a las 14:09; la lista se contó tal como la dio el
+modelo, sin editarla ni guardarla.
 
 | # | Lo que mostró Sentinels | Tipo que dio | Tipo correcto | ¿La frase existe? | ¿Bien? |
 |---|---|---|---|---|---|
-| | | | | | |
+| E1 | El sistema debe permitir armar un pedido escogiendo productos del menú y cuántas piezas de cada uno | Requerimiento | Requerimiento funcional (ESPERADO 1) | Sí | Bien |
+| E2 | Se debe poder quitar un producto del pedido antes de cobrarlo | Caso de uso | Requerimiento funcional (ESPERADO 2) | Sí | **Mal** |
+| E3 | El sistema debe avisar en el momento que no está disponible un producto cuando ya no hay | Requerimiento | Requerimiento funcional (ESPERADO 3) | Sí | Bien |
+| E4 | Hay que poder marcar si el pedido es para comer aquí o para llevar | Requerimiento | Requerimiento funcional (ESPERADO 4) | Sí | Bien |
+| E5 | El sistema debe aplicar solo las promociones que correspondan al momento de pagar | Regla de negocio | Requerimiento funcional (ESPERADO 5) | Sí | **Mal** |
+| E6 | El sistema debe descontar de las existencias lo que se vendió cuando se cobra | Requerimiento | Requerimiento funcional (ESPERADO 6) | Sí | Bien |
+| E7 | El sistema debe imprimir el ticket con cada producto, el subtotal, lo que se descontó por promociones, el empaque si es para llevar y el total | Requerimiento | Requerimiento funcional (ESPERADO 7) | Sí | Bien |
 
-Bien ÷ mostrados = … · Esperados encontrados ÷ esperados = … ÷ 7 (captura: `capturas/1-contexto.png`)
+**Bien ÷ mostrados = 5 ÷ 7 = 71 %.** **Esperados encontrados ÷ esperados = 7 ÷ 7 = 100 %** (los 7 requerimientos
+salieron, aunque 2 con el tipo equivocado; con el tipo correcto, 5 ÷ 7 = 71 %). Ninguna de las 5 frases que no son
+elemento salió en la lista: ni el relleno, ni «Abrimos de lunes a domingo», ni la frase técnica de los errores (la del
+ejemplo de la clase), ni «que todo fuera rápido». Las 7 frases de origen existen en `DOCUMENTACION.md` (el modelo a veces
+la recortó o la empezó desde «Lo primero es que…», pero el texto es el del documento).
+
+Los dos errores: E2 no tiene sujeto («se debe poder…») y el modelo lo leyó como una acción de una persona; E5 dice
+«solo las promociones que correspondan» y el modelo tomó el «solo» como un límite del negocio. Las dos frases son algo
+que hace el sistema.
+
+(capturas: `capturas/1-contexto.png` con E1 a E3 y `capturas/2-contexto.png` con E4 a E7)
 
 ## 2. Regla sembrada
 
 Regla: «Un pedido no puede llevar más de 10 artículos.» · Lo que la viola: `cafeteria/reglas.py`, línea 7
-(y su uso en `cafeteria/pedidos.py`, línea 32) · ¿La señaló? sí / no / a medias (captura:
-`capturas/2-regla.png`)
+(`MAX_ARTICULOS_POR_PEDIDO = 15`) y su uso en `cafeteria/pedidos.py`, línea 32 · **¿La señaló? Sí** (14:14)
+
+Sentinels mostró «2 lugares donde la regla podría no cumplirse», marcados `[IA] sin validar`, con 15,738 tokens y 9
+archivos revisados:
+
+- `cafeteria\reglas.py:7`: «La constante define un límite de 15 artículos por pedido en lugar de 10.» Es justo la línea
+  esperada.
+- `tests\test_pedidos.py:15`: «La prueba verifica el límite anterior de 15 artículos en lugar de la nueva regla de 10.»
+  También es cierto: esa prueba agrega 15 artículos y espera que se acepten.
+
+No señaló `cafeteria/pedidos.py:32`, donde se usa la constante; con la línea 7 basta para encontrar el problema.
+
+(captura: `capturas/3-regla.png`)
 
 ## 3. Defecto sembrado
 
-Defecto: `import os` sin usar en `cafeteria/pedidos.py`, línea 3 (en la copia) · ¿Lo encontró? sí / no ·
-Alternativa aplicada: …
+Defecto: `import os` sin usar en `cafeteria/pedidos.py` de la copia. `ESPERADO.md` decía línea 3; en la copia quedó en
+la **línea 2** (justo después del docstring, sin la línea en blanco), y así lo reportó Sentinels.
 
-Después de aplicarla: pytest … passed / … failed · demo igual: sí / no (capturas: `capturas/3-hallazgo.png`,
-`capturas/3-despues.png`)
+**¿Lo encontró? Sí** (14:40): `cafeteria\pedidos.py:2`, regla `ruff F401`, «`os` imported but unused», severidad baja,
+buenas prácticas, instrumento ruff 0.15.1 (captura: `capturas/4-hallazgo.png`).
 
-Conclusión (3 líneas): …
+**Alternativa:** «Proponer alternativas» dio una sola, `alt-1`, que borra la línea `import os`. Sentinels dijo «Ninguna
+alternativa se puede recomendar» porque las pruebas no se pudieron ejecutar («El entorno aislado no está disponible en el
+servidor»); las tres revisiones sin ejecutar pasaron: sintaxis, `regla_resuelta` («ruff F401 en cafeteria\pedidos.py: 1
+antes, 0 después») y `sin_hallazgos_nuevos`. La explicación del modelo: «Solo existe una forma directa de resolver una
+importación no utilizada, que es removiendo la sentencia de importación correspondiente.»
+
+**Alternativa aplicada:** a mano, se borró la línea `import os` en la copia.
+
+Después de aplicarla: **pytest 13 passed / 0 failed** · **demo igual: sí** (los mismos totales, 122.55, 177.55 y 123.20,
+y los mismos cuatro rechazos) (captura: `capturas/5-despues.png`, 14:45)
+
+Conclusión (3 líneas): (pendiente, escrita por Diego)
 
 ## Qué hice, con mis palabras
 
