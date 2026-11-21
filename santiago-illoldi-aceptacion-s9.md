@@ -200,4 +200,4 @@ Total: 4 escenarios de RF-25 y 5 de RF-26.
 
 ## Qué hice, con mis palabras
 
-(3 a 5 líneas escritas por ti, sin IA.)
+Para esta actividad, escribí 9, con el criterio de los requerimientos citado en cada uno, antes de ver la pantalla terminada. Los 4 del tablero (AC-S9-01 a 04) cubren filtros combinados, búsqueda sin resultados, que el conteo coincida con la lista y que los filtros se conserven al recargar. Los 5 de la exportación (AC-S9-05 a 09) cubren el JSON contra el esquema, el PDF con los mismos hallazgos que la pantalla, el reporte de un proyecto ajeno (404), que exportar no gaste cuota y el análisis de otro proyecto, como los hallazgos reales dependen del motor, el resultado esperado se calcula de una tabla de referencia que se llena antes de correr.
