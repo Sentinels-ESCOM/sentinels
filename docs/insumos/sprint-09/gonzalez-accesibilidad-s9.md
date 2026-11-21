@@ -10,7 +10,7 @@
 |---|---|---|
 | A21.1 | Hecha: «antes» medido el 20-nov en las tres pantallas (el proyecto, en su página y en su tablero) | Sección 1 |
 | A21.2 | Hecha: corregida la única falla (tablero sin `<main>`); 100 en las cuatro mediciones del «después» | Secciones 2 y 3 |
-| A21.3 | Pendiente: recorrido solo con teclado | Sección 4 |
+| A21.3 | Hecha: recorrido solo con teclado, los 8 pasos se alcanzan y el foco se ve | Sección 4 |
 
 ## 1. Antes (A21.1)
 
@@ -73,18 +73,24 @@ página abrió el mismo proyecto que en el «antes» (mismo id, 42 archivos), as
 
 ## 4. Recorrido con teclado (A21.3)
 
-Pendiente. Solo con Tab, Shift+Tab, Enter y Espacio: subir un proyecto, analizarlo y abrir un hallazgo.
+Hecho el 21-nov entre las 15:55 y las 16:01, en la misma web local (`localhost:3000`, rama `fix/plataforma/accesibilidad`)
+y en Edge InPrivate, solo con Tab, Shift+Tab, Enter y Espacio. Se subió el zip de la Cafetería (SP9-A14) a un proyecto,
+se analizó y se abrió un hallazgo.
 
 | # | Paso | ¿Se alcanza con el teclado? | ¿Se ve el foco? | Nota |
 |---|---|---|---|---|
-| 1 | En `/proyectos`, llegar a «Cargar código / Configurar» de un proyecto y abrirlo | | | |
-| 2 | Elegir la pestaña «Archivo ZIP» | | | |
-| 3 | Llegar a «Elegir archivo .zip» y abrir el selector de archivos | | | |
-| 4 | Llegar a «Subir archivo ZIP» y subirlo | | | |
-| 5 | Llegar a «Analizar código» del mensaje de éxito | | | |
-| 6 | En el tablero, llegar a «Analizar código» y analizar | | | |
-| 7 | Llegar a un hallazgo de la tabla y abrirlo | | | |
-| 8 | En el detalle, llegar a «Explicar con IA» | | | |
+| 1 | En `/proyectos`, llegar a «Cargar código / Configurar» de un proyecto y abrirlo | Sí | Sí | |
+| 2 | Elegir la pestaña «Archivo ZIP» | Sí | Sí | |
+| 3 | Llegar a «Elegir archivo .zip» y abrir el selector de archivos | Sí | Sí | El selector de Windows se usa con el teclado |
+| 4 | Llegar a «Subir archivo ZIP» y subirlo | Sí | Sí | Se ven todas las etapas de la subida (SP8-A18) |
+| 5 | Llegar a «Analizar código» del mensaje de éxito | Sí | Sí | ![paso 5](capturas-gonzalez/a21-teclado-5.png) |
+| 6 | En el tablero, llegar a «Analizar código» y analizar | Sí | Sí | Llega a «Listo» |
+| 7 | Llegar a un hallazgo de la tabla y abrirlo | Sí | Sí | Se abre el detalle |
+| 8 | En el detalle, llegar a «Explicar con IA» (sin activarlo, para no gastar consulta) | Sí | Sí | ![paso 8](capturas-gonzalez/a21-teclado-8.png) |
+
+**Resultado: 8 de 8 pasos se alcanzan con el teclado y en los 8 se ve el foco.** En las capturas el foco se ve como el
+anillo alrededor de «Analizar código» (paso 5) y de «Explicar con IA» (paso 8). El orden de Tab siguió el orden visual
+de la página en todo el recorrido; no hubo ningún lugar donde el foco se quedara atrapado.
 
 ## Qué hice, con mis palabras
 
