@@ -35,7 +35,6 @@ Lo que se vio de más:
 | Página | Captura |
 |---|---|
 | Proyecto (`/proyectos/{id}`): «El servidor estaba en reposo y está despertando. Puede tardar hasta un minuto; no cierres la página.» sobre «Comprobando el proyecto…», 20-nov 22:22 | ![dormido proyecto](capturas-gonzalez/a25-dormido-proyecto.png) |
-
 | Inicio (`/inicio`): el mismo aviso sobre el esqueleto de carga, 21-nov 13:40, después de más de 15 minutos sin usar la aplicación | ![dormido inicio](capturas-gonzalez/a25-dormido-inicio.png) |
 
 La primera vez (20-nov 22:22) se abrieron dos pestañas a la vez, pero las dos quedaron en la página del proyecto, así que
