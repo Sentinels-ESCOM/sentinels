@@ -196,11 +196,11 @@ export default function TableroAnalisisPage() {
 
   if (estado.tipo === 'ajeno') {
     return (
-      <div className="min-h-screen bg-fondo font-sans text-texto">
+      <main className="min-h-screen bg-fondo font-sans text-texto">
         <PaginaApp ancho="tablero">
           <ProyectoNoDisponible />
         </PaginaApp>
-      </div>
+      </main>
     );
   }
 
@@ -211,8 +211,9 @@ export default function TableroAnalisisPage() {
   // La key reinicia la página de la tabla y el «Ver más» cuando cambia el filtro o el análisis
   const claveLista = `${analisis?.analisis_id}|${filtro.join(',')}|${filtroTipo}`;
 
+  // SP9-A21: <main> y no <div>: Lighthouse marcaba «landmark-one-main» (la única falla, 98 → 100)
   return (
-    <div className="min-h-screen bg-fondo font-sans text-texto">
+    <main className="min-h-screen bg-fondo font-sans text-texto">
       <PaginaApp ancho="tablero" className="space-y-4">
         <div className={cn('flex flex-wrap items-end gap-4', ocultarEnMovil)}>
           <div className="min-w-0 flex-[1_1_480px]">
@@ -310,7 +311,7 @@ export default function TableroAnalisisPage() {
         {estado.tipo === 'sin-analisis' ? (
           <Card>
             <Empty icono={FileSearch} titulo="Este proyecto todavía no se ha analizado.">
-              Sube el código en la página del proyecto y presiona «Analizar».
+              Sube el código en la página del proyecto y presiona «Analizar código».
             </Empty>
           </Card>
         ) : null}
@@ -461,6 +462,6 @@ export default function TableroAnalisisPage() {
           </div>
         ) : null}
       </PaginaApp>
-    </div>
+    </main>
   );
 }
