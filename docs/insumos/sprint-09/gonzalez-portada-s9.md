@@ -8,7 +8,7 @@
 | Sub | Estado | Evidencia |
 |---|---|---|
 | A22.1 | Hecha: cuarto eje «Reglas de negocio y requerimientos» en `web/src/components/sentinels/portada.tsx` | Sección 1 |
-| A22.2 | Prueba hecha (vitest); capturas pendientes | Secciones 2 y 3 |
+| A22.2 | Hecha: prueba (vitest) y 4 capturas en `localhost` (20-nov) | Secciones 2 y 3 |
 
 ## 1. El cambio (A22.1)
 
@@ -48,10 +48,20 @@ desplegado. Cada una muestra la barra de direcciones y va sin editar.
 
 | Captura | Qué muestra | Estado |
 |---|---|---|
-| `capturas-gonzalez/a22-computadora-claro.png` | «Qué revisa» con los cuatro ejes, 1366 px, claro | Pendiente |
-| `capturas-gonzalez/a22-computadora-oscuro.png` | Lo mismo en oscuro | Pendiente |
-| `capturas-gonzalez/a22-telefono-claro.png` | «Qué revisa» en 390 px, claro | Pendiente |
-| `capturas-gonzalez/a22-telefono-oscuro.png` | Lo mismo en oscuro | Pendiente |
+| `capturas-gonzalez/a22-computadora-claro.png` | «Qué revisa» con los cuatro ejes, 1366 px, claro | Tomada |
+| `capturas-gonzalez/a22-computadora-oscuro.png` | Lo mismo en oscuro | Tomada |
+| `capturas-gonzalez/a22-telefono-claro.png` | «Qué revisa» en 390 px, claro | Tomada |
+| `capturas-gonzalez/a22-telefono-oscuro.png` | Lo mismo en oscuro | Tomada |
+
+Tomadas el 20-nov entre las 20:46 y las 20:51 en Edge InPrivate, sin sesión (con sesión la portada redirige a
+`/inicio`). El oscuro se emuló con «Emulate CSS prefers-color-scheme: dark» de las herramientas del navegador y el
+teléfono con la barra de dispositivo a 390 px. En teléfono, «Reglas de negocio y requerimientos» se parte en tres
+renglones y la tabla no se desborda.
+
+| Computadora, claro | Teléfono, oscuro |
+|---|---|
+| ![computadora claro](capturas-gonzalez/a22-computadora-claro.png) | ![teléfono oscuro](capturas-gonzalez/a22-telefono-oscuro.png) |
+| ![computadora oscuro](capturas-gonzalez/a22-computadora-oscuro.png) | ![teléfono claro](capturas-gonzalez/a22-telefono-claro.png) |
 
 ## Qué hice, con mis palabras
 
