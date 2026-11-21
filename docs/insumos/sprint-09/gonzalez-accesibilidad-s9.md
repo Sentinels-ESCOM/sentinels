@@ -93,4 +93,4 @@ anillo alrededor de «Analizar código» (paso 5) y de «Explicar con IA» (paso
 
 ## Qué hice, con mis palabras
 
-(Pendiente: 3 a 5 líneas escritas por Diego.)
+Medí con Lighthouse cuatro pantallas de Sentinels: el inicio, la lista de proyectos, la página de un proyecto y el tablero. Tres ya tenían 100 y el tablero tenía 98, porque le faltaba la etiqueta `<main>` que le dice al lector de pantalla dónde está el contenido principal. Se corrigió eso y volví a medir: las cuatro dieron 100. Después recorrí con puro teclado el flujo de subir, analizar y abrir un hallazgo, y en los 8 pasos llegué con Tab y se veía dónde estaba el foco.
