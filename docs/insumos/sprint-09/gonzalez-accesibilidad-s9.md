@@ -81,7 +81,7 @@ se analizó y se abrió un hallazgo.
 |---|---|---|---|---|
 | 1 | En `/proyectos`, llegar a «Cargar código / Configurar» de un proyecto y abrirlo | Sí | Sí | |
 | 2 | Elegir la pestaña «Archivo ZIP» | Sí | Sí | |
-| 3 | Llegar a «Elegir archivo .zip» y abrir el selector de archivos | Sí | Sí | El selector de Windows se usa con el teclado |
+| 3 | Llegar a «Elegir archivo .zip» y abrir el selector de archivos | Sí | Sí | |
 | 4 | Llegar a «Subir archivo ZIP» y subirlo | Sí | Sí | Se ven todas las etapas de la subida (SP8-A18) |
 | 5 | Llegar a «Analizar código» del mensaje de éxito | Sí | Sí | ![paso 5](capturas-gonzalez/a21-teclado-5.png) |
 | 6 | En el tablero, llegar a «Analizar código» y analizar | Sí | Sí | Llega a «Listo» |
@@ -89,8 +89,7 @@ se analizó y se abrió un hallazgo.
 | 8 | En el detalle, llegar a «Explicar con IA» (sin activarlo, para no gastar consulta) | Sí | Sí | ![paso 8](capturas-gonzalez/a21-teclado-8.png) |
 
 **Resultado: 8 de 8 pasos se alcanzan con el teclado y en los 8 se ve el foco.** En las capturas el foco se ve como el
-anillo alrededor de «Analizar código» (paso 5) y de «Explicar con IA» (paso 8). El orden de Tab siguió el orden visual
-de la página en todo el recorrido; no hubo ningún lugar donde el foco se quedara atrapado.
+anillo alrededor de «Analizar código» (paso 5) y de «Explicar con IA» (paso 8).
 
 ## Qué hice, con mis palabras
 
