@@ -48,10 +48,10 @@ donde la regla podría no cumplirse», marcados `[IA] sin validar`, con 15,952 t
 
 | Lugar | Lo que dijo Sentinels | ¿Es cierto? |
 |---|---|---|
-| `cafeteriaeglas.py:7` | «La constante MAX_ARTICULOS_POR_PEDIDO está configurada en 15 en lugar de 10.» | Sí: es la línea esperada |
+| `cafeteria\reglas.py:7` | «La constante MAX_ARTICULOS_POR_PEDIDO está configurada en 15 en lugar de 10.» | Sí: es la línea esperada |
 | `demo.py:57` | «Se intenta y verifica un límite de 16 artículos en lugar de 10.» | Sí: la demo prueba el rechazo del artículo 16 |
-| `tests	est_pedidos.py:15` | «La prueba verifica que se permitan hasta 15 artículos en vez del límite de 10 solicitado.» | Sí |
-| `tests	est_pedidos.py:18` | «Se agregan 5 artículos adicionales asumiendo un máximo de 15 en lugar de 10.» | Sí |
+| `tests\test_pedidos.py:15` | «La prueba verifica que se permitan hasta 15 artículos en vez del límite de 10 solicitado.» | Sí |
+| `tests\test_pedidos.py:18` | «Se agregan 5 artículos adicionales asumiendo un máximo de 15 en lugar de 10.» | Sí |
 
 La primera vez dio 2 lugares (`reglas.py:7` y `test_pedidos.py:15`): el mismo hallazgo principal, con otra cantidad de
 lugares extra. Ninguna de las dos señaló `cafeteria/pedidos.py:32`, donde se usa la constante; con la línea 7 basta para
@@ -74,13 +74,21 @@ servidor»); las tres revisiones sin ejecutar pasaron: sintaxis, `regla_resuelta
 antes, 0 después») y `sin_hallazgos_nuevos`. La explicación del modelo: «Solo existe una forma directa de resolver una
 importación no utilizada, que es removiendo la sentencia de importación correspondiente.»
 
+(captura de la alternativa: `capturas/6-alternativa.png`; es la ventana de «Proponer alternativas» recortada, sin la
+barra de direcciones; la dirección del proyecto se ve en `capturas/4-hallazgo.png`)
+
 **Alternativa aplicada:** a mano, se borró la línea `import os` en la copia.
 
 Después de aplicarla: **pytest 13 passed / 0 failed** · **demo igual: sí** (los mismos totales, 122.55, 177.55 y 123.20,
 y los mismos cuatro rechazos) (captura: `capturas/5-despues.png`, 14:45)
 
-Conclusión (3 líneas): (pendiente, escrita por Diego)
+Conclusión: Funcionó lo que depende del código: Sentinels encontró la regla de 10 artículos en la constante de reglas.py y detectó el import os; al borrarlo como propuso, las 13 pruebas siguieron pasando y la demo salió igual.
+Falló la clasificación de 2 de 7 frases: «se debe poder quitar un producto» salió como caso de uso y «aplicar solo las promociones que correspondan» salió como regla de negocio, aunque las dos las hace el sistema.
+Creo que falló porque la primera no dice quién hace la acción y el modelo pensó en una persona, y en la segunda la palabra «solo» suena a un límite del negocio.
 
 ## Qué hice, con mis palabras
 
-(Pendiente: 3 a 5 líneas escritas por Diego.)
+Hice un programa pequeño de una cafetería con 6 reglas, como el máximo de 15 artículos, el combo con descuento y el 2x1 de lunes a jueves, y sus pruebas.
+Escribí la documentación como si fuera el dueño, solo con lo que debe hacer el sistema, y antes de probar anoté qué esperaba en ESPERADO.md.
+Lo subí a Sentinels y clasificó bien 5 de 7 frases; también encontró la regla que puse a propósito y el import que no se usaba.
+Lo que más me sirvió fue ver que el modelo se confunde cuando la frase no tiene sujeto.
