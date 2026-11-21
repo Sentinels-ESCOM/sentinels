@@ -65,4 +65,4 @@ renglones y la tabla no se desborda.
 
 ## Qué hice, con mis palabras
 
-(Pendiente: 3 a 5 líneas escritas por Diego.)
+La profesora preguntó por qué en «Qué revisa» de la portada no aparecían las reglas de negocio. Agregué un cuarto renglón, «Reglas de negocio y requerimientos», que explica que Sentinels lee lo que escribes del negocio, lo ordena en una lista que tú revisas y con IA señala las líneas relacionadas. Cuidé que no prometiera algo que el sistema no hace, como garantizar que el código cumple las reglas. Lo revisé en computadora y en teléfono, en claro y en oscuro.
