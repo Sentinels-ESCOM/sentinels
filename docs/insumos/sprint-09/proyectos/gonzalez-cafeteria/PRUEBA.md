@@ -74,8 +74,9 @@ servidor»); las tres revisiones sin ejecutar pasaron: sintaxis, `regla_resuelta
 antes, 0 después») y `sin_hallazgos_nuevos`. La explicación del modelo: «Solo existe una forma directa de resolver una
 importación no utilizada, que es removiendo la sentencia de importación correspondiente.»
 
-(captura de la alternativa: `capturas/6-alternativa.png`; es la ventana de «Proponer alternativas» recortada, sin la
-barra de direcciones; la dirección del proyecto se ve en `capturas/4-hallazgo.png`)
+(captura de la alternativa: `capturas/6-alternativa.png`, tomada otra vez con la barra de direcciones; la segunda vez el
+modelo propuso el mismo cambio, borrar `import os`, y lo explicó con otras palabras: «Solo existe una manera lógica de
+resolver una importación no utilizada, que es eliminándola del código.»)
 
 **Alternativa aplicada:** a mano, se borró la línea `import os` en la copia.
 
