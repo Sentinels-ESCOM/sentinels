@@ -9,7 +9,7 @@
 | Sub | Estado | Evidencia |
 |---|---|---|
 | A21.1 | Hecha: «antes» medido el 20-nov en las tres pantallas (el proyecto, en su página y en su tablero) | Sección 1 |
-| A21.2 | Corregida la única falla (tablero sin `<main>`); falta medir el «después» | Secciones 2 y 3 |
+| A21.2 | Hecha: corregida la única falla (tablero sin `<main>`); 100 en las cuatro mediciones del «después» | Secciones 2 y 3 |
 | A21.3 | Pendiente: recorrido solo con teclado | Sección 4 |
 
 ## 1. Antes (A21.1)
@@ -57,14 +57,19 @@ Comandos corridos el 20-nov (desde `web/`, Node 20):
 
 ## 3. Después (A21.2)
 
-Pendiente de medir con esta rama compilada, en las mismas cuatro direcciones y con la misma configuración.
+Medido el 21-nov con la rama `fix/plataforma/accesibilidad` (`e866215`) compilada en modo producción en `localhost:3000`
+(la corrección todavía no está desplegada en Vercel), con la misma computadora, navegador y configuración de Lighthouse
+que el «antes» y los mismos proyectos. En ninguna de las cuatro hay fallas.
 
-| Pantalla | Puntaje antes | Puntaje después | Captura |
-|---|---|---|---|
-| Inicio | 100 | | `capturas-gonzalez/a21-despues-inicio.png` |
-| Proyectos | 100 | | `capturas-gonzalez/a21-despues-proyectos.png` |
-| Tablero de un proyecto | 98 | | `capturas-gonzalez/a21-despues-tablero.png` |
-| Página de un proyecto | 100 | | `capturas-gonzalez/a21-despues-id-proyecto.png` |
+| Pantalla | Dirección | Hora (21-nov) | Antes | Después | Captura |
+|---|---|---|---|---|---|
+| Inicio | `localhost:3000/inicio` | 15:41 | 100 | **100** | ![inicio](capturas-gonzalez/a21-despues-inicio.png) |
+| Página de un proyecto | `localhost:3000/proyectos/4c4bb360-…` | 15:49 | 100 | **100** | ![proyecto](capturas-gonzalez/a21-despues-id-proyecto.png) |
+| Tablero de un proyecto | `localhost:3000/proyectos/cb03ee05-…/analisis` | 15:50 | 98 | **100** | ![tablero](capturas-gonzalez/a21-despues-tablero.png) |
+| Proyectos | `localhost:3000/proyectos` | 15:53 | 100 | **100** | ![proyectos](capturas-gonzalez/a21-despues-proyectos.png) |
+
+En la medición de la página del proyecto la dirección quedó escrita con un guion de más (`…-9151--bd38d304230b`); la
+página abrió el mismo proyecto que en el «antes» (mismo id, 42 archivos), así que la medición es de la misma pantalla.
 
 ## 4. Recorrido con teclado (A21.3)
 
