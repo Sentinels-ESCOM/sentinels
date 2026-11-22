@@ -1,6 +1,9 @@
 # Prueba manual · Gimnasio: membresías, accesos y congelamientos · Juan José Valois Domínguez
 
-Web: <dirección de Vercel> · Fecha y hora: <…> · Computadora: <…> · Modelo: <lo que dice «Proveedor:»>
+Web: `https://sentinels-web-phi.vercel.app` · Fecha y hora: 21-nov-2026. La aceptación para usar
+IA se otorgó a las 19:28:04 y el contexto se procesó entre las 19:28 y las 19:33 · Computadora:
+laptop de Juan José (Windows 11) · Modelo: Proveedor: **gemini** (Google Gemini, capa gratuita)
+(captura: `capturas/1-proveedor.png`)
 
 Nivel de documentación: **D** (sin documento; el contexto es el texto de `ESPERADO.md`).
 
