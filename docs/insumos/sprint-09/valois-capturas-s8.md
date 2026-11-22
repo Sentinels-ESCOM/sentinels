@@ -47,7 +47,7 @@ mano por Mariana, y del análisis estático local del 21-nov, que solo lee el c�
 | Proyecto | Esperado |
 |---|---|
 | `f02_concatenacion_bucle` | Un hallazgo de **Optimización**, `regla propia concatenacion-en-bucle` (RF-18), en `original.py`, **línea 9** (`resultado += etiqueta + ","`). También sale un hallazgo de código muerto (RF-11) en la línea 4, que no se usa aquí. `esperado.json`: 2 alternativas razonables («generador en join» y «filter(None, etiquetas) en join»). |
-| Alternativas de f02 en Vercel | Cada una tiene **«No medido»** en la columna «Tiempo». En «¿Por qué funciona?», la tarjeta «Tiempos» dice «No medido» y la razón que manda la API: **«entorno aislado apagado»** (`api/app/tiempos.py`, con `SANDBOX_ENABLED=false`). No hay ninguna cifra, «0 ms», «—» ni barras. La validación dice «no se pudo validar». **Ninguna** alternativa lleva «★ Recomendada», y está el aviso **«Ninguna alternativa se puede recomendar»**. |
+| Alternativas de `rf18_concatenacion_bucle.py:7` en Vercel (o de f02, si se usa el respaldo) | Cada una tiene **«No medido»** en la columna «Tiempo». En «¿Por qué funciona?», la tarjeta «Tiempos» dice «No medido» y la razón que manda la API: **«entorno aislado apagado»** (`api/app/tiempos.py`, con `SANDBOX_ENABLED=false`). No hay ninguna cifra, «0 ms», «—» ni barras. La validación dice «no se pudo validar». **Ninguna** alternativa lleva «★ Recomendada», y está el aviso **«Ninguna alternativa se puede recomendar»**. |
 | `corpus-rf18-vercel` | **4 de Optimización**, una por archivo de patrón: `rf18_concatenacion_bucle.py:7`, `rf18_range_len.py:6`, `rf18_in_lista_bucle.py:7` y `rf18_append_bucle.py:7` (`esperados.json`). **`limpio.py`: 0** de Optimización. En total, 14 hallazgos en el análisis estático local del Sprint 8 (`valois-arrastres-s8.md` §2). |
 
 ---
@@ -56,9 +56,12 @@ mano por Mariana, y del análisis estático local del 21-nov, que solo lee el c�
 
 Pasos:
 
-1. Crea el proyecto `Capturas S8 · f02`, sube `f02_concatenacion_bucle.zip`, acepta el envío a la
-   IA si te lo pide y pulsa «Analizar código».
-2. En el tablero, filtra por «Optimización». Debe salir el hallazgo de la línea 9. Ábrelo.
+1. Usa el proyecto del corpus de optimización de §3, caso 2 (la guía pide AC-S7-03 con ese corpus).
+   El de `f02_concatenacion_bucle.zip` queda solo como respaldo: su hallazgo de optimización está en
+   la línea 9.
+2. En el tablero, filtra por «Optimización» y abre `rf18_concatenacion_bucle.py:7` (concatenación
+   de cadenas en un bucle). Cualquiera de los 4 hallazgos de optimización sirve, pero ese admite
+   varias alternativas razonables («join» sobre una lista o sobre un generador).
 3. Pulsa «Proponer alternativas» y espera.
 4. **Captura 1:** la comparación de alternativas, donde se ve la columna «Tiempo» con «No medido».
 5. Abre «¿Por qué funciona?» en una alternativa. **Captura 2:** la tarjeta «Tiempos» con «No medido»
