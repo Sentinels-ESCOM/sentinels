@@ -66,4 +66,4 @@ como «Requerimiento» o «Caso de uso» está mal.
 
 ## Qué hice, con mis palabras
 
-<!-- 3 a 5 líneas escritas por Juan José, sin IA -->
+crear un proyecto en python de un Gimnasio con sus reglas de negocio para procesar con el modelo, asi, al hacer las pruebas se comprueban que el modelo nos diga cuando la regla no se cumple dentro del proyecto y además, las alternativas dadas se corrigen a mano. El modelo no respondió a la hora de hacer las consultas de alternativas, queda fuera del alcance de sentinels

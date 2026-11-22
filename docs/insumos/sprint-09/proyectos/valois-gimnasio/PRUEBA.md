@@ -83,10 +83,8 @@ Defecto: contraseña escrita en el código (`contrasena_recepcion = "gym1234"`) 
   `pytest` sobre una corrección de Sentinels. Sin la línea sembrada, la copia es igual al original,
   que da 21 passed (sección 0).
 
-Conclusión (3 líneas):
 
-<!-- escritas por Juan José -->
 
 ## Qué hice, con mis palabras
 
-<!-- 3 a 5 líneas escritas por Juan José, sin IA -->
+El proyecto gimnasio se realizó con el rpopósito de encontrar hallazgos de todo tipo, como se seguridad dejando contraseñas al descubierto, asi se puede probar de manera local y posteriormente pasarlo por el analizador de codigo.
