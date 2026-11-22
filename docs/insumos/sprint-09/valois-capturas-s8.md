@@ -12,8 +12,8 @@ Faltaban las capturas en Vercel de dos entregas del Sprint 8 que ya están despl
 
 | Sub | Se da por hecha cuando... | Estado | Evidencia |
 |---|---|---|---|
-| A24.1 | En Vercel, una alternativa de optimización con «no medido» y su razón (sin entorno aislado no hay tiempos), en claro y oscuro | Pendiente | §2 |
-| A24.2 | En Vercel, los dos casos de SP8-A17: «ninguna recomendable» y los conteos de «Optimización» que coinciden con la lista | Pendiente | §3 |
+| A24.1 | En Vercel, una alternativa de optimización con «no medido» y su razón (sin entorno aislado no hay tiempos), en claro y oscuro | **Parcial:** en oscuro sí; en claro no (ver §2) | §2 |
+| A24.2 | En Vercel, los dos casos de SP8-A17: «ninguna recomendable» y los conteos de «Optimización» que coinciden con la lista | **Hecha** | §3 |
 
 **No incluye:** medir tiempos. En Vercel no hay entorno aislado (Render no ejecuta Docker), así que
 lo correcto es «No medido». Un tiempo en pantalla sería inventado.
@@ -72,16 +72,22 @@ Si no aparecen ni la columna «Tiempo» ni la tarjeta, la API desplegada no est�
 (SP8-A07, Sergio). Eso no se arregla en la web, porque la web nunca inventa un tiempo. Captúralo
 así y escríbelo en «Resultado».
 
-| Captura | Archivo |
-|---|---|
-| Comparación con «No medido», claro | `capturas-valois-s8/a24-1-comparacion-claro.png` |
-| «¿Por qué funciona?» con «No medido» y su razón, claro | `capturas-valois-s8/a24-1-razon-claro.png` |
-| Comparación con «No medido», oscuro | `capturas-valois-s8/a24-1-comparacion-oscuro.png` |
-| «¿Por qué funciona?» con «No medido» y su razón, oscuro | `capturas-valois-s8/a24-1-razon-oscuro.png` |
+**Resultado.** Vercel (`sentinels-web-phi.vercel.app`), 21-nov-2026 a las 19:04, en el proyecto del
+corpus de optimización (análisis de las 18:47). El hallazgo fue `rf18_concatenacion_bucle.py:7`.
+La alternativa la escribió `gemini-3.5-flash-lite`.
 
-**Resultado** (fecha y hora, qué se vio y si coincide con el esperado):
+- La IA propuso **1 alternativa** (`" ".join(palabras)`), con la explicación «Por qué hay una sola»
+  marcada [IA]. Con una sola alternativa la web no muestra la tabla de comparación, así que la
+  columna «Tiempo» no aparece. La captura 1 no se pudo tomar, y es lo esperado con una alternativa.
+- La tarjeta «**Tiempos** · los midió Sentinels en el entorno aislado, no el modelo» dice «**No
+  medido** · entorno aislado apagado». No tiene cifras, ni «0 ms», ni «—», ni barras. **Coincide con
+  el esperado.**
+- Las pruebas ejecutadas dicen «No se pudo validar. El entorno aislado no está disponible en el
+  servidor».
+- **Modo claro: no se tomó.** Para ver de nuevo la alternativa en claro había que pedir otra
+  consulta a la IA, y se decidió no gastarla. Solo queda la captura en oscuro.
 
-<!-- Lo llena Juan José después de tomar las capturas -->
+![A24.1: «No medido · entorno aislado apagado», oscuro](capturas-valois-s8/a24-1-no-medido-oscuro.jpg)
 
 ---
 
@@ -108,15 +114,37 @@ ninguna puede decir «conserva». Por eso ninguna se recomienda (ADR-0011).
 4. Comprueba que `limpio.py` no tiene ningún renglón de Optimización (con el filtro de archivo, si
    lo hay, o en la misma lista).
 
-| Captura | Archivo |
-|---|---|
-| AC-S7-03: aviso «Ninguna alternativa se puede recomendar», sin «★ Recomendada» | `capturas-valois-s8/a24-2-ninguna-recomendable.png` |
-| AC-S7-10: tablero sin filtro, tira de tipos | `capturas-valois-s8/a24-2-tablero.png` |
-| AC-S7-10: filtro «Optimización», 4 en la tira y 4 en la lista | `capturas-valois-s8/a24-2-optimizacion.png` |
+**Resultado.** Vercel, 21-nov-2026, en el mismo proyecto del corpus de optimización.
 
-**Resultado** (fecha y hora; para AC-S7-10, el número de la tira, el de la lista y el total N):
+**Caso 1 · AC-S7-03 (19:01, oscuro): pasa.**
 
-<!-- Lo llena Juan José después de tomar las capturas -->
+- Aparece el aviso «**Ninguna alternativa se puede recomendar**: La recomendada debe cumplir las
+  tres revisiones y conservar el comportamiento con pruebas ejecutadas; esta no se pudo validar.
+  Revisa los cambios con cuidado o corrige el hallazgo a mano.»
+- La alternativa (`alt-1`) **no** lleva «★ Recomendada».
+- Pasa las tres revisiones sin ejecutar (sintaxis, regla resuelta y sin hallazgos nuevos), pero la
+  validación dice «No se pudo validar». Por eso no se recomienda (ADR-0011).
+- El texto [IA] no la llama «la mejor».
+- Diferencia con el esperado: salió 1 alternativa, no varias. El caso se cumple igual, porque la
+  regla es la misma con una alternativa o con varias.
+
+![A24.2 caso 1: «Ninguna alternativa se puede recomendar», oscuro](capturas-valois-s8/a24-2-ninguna-recomendable-oscuro.jpg)
+
+**Caso 2 · AC-S7-10 (19:05 en oscuro, 19:06 en claro): pasa.**
+
+- **Tira:** «14 Todos · 10 Buenas prácticas · 0 Seguridad · **4 Optimización**». Con el filtro
+  «Optimización» dice «Mostrando **4** de 14».
+- **Lista filtrada:** «1–4 de 4», con un renglón por archivo de patrón: `rf18_append_bucle.py:7`,
+  `rf18_concatenacion_bucle.py:7`, `rf18_in_lista_bucle.py:7` y `rf18_range_len.py:6`. **Coinciden
+  con la tira y con `esperados.json`.**
+- **Panel «Por tipo de problema»:** Optimización 4 (RF-18 Patrones ineficientes 4).
+- **`limpio.py`:** sin filtro solo tiene `limpio.py:4` y `limpio.py:10`, los dos de **Buenas
+  prácticas** (código muerto). **0 de Optimización.**
+- El total de 14 coincide con el análisis estático local del Sprint 8.
+
+![A24.2 caso 2: tablero completo, 14 hallazgos, oscuro](capturas-valois-s8/a24-2-tablero-oscuro.jpg)
+
+![A24.2 caso 2: filtro «Optimización», 4 de 14, claro](capturas-valois-s8/a24-2-optimizacion-claro.jpg)
 
 ---
 
@@ -130,3 +158,4 @@ ninguna puede decir «conserva». Por eso ninguna se recomienda (ADR-0011).
 ## Qué hice, con mis palabras
 
 <!-- 3 a 5 líneas escritas por Juan José, sin IA -->
+Se hicieron las capturas en vercel sobre las alternativas propuestas por el modelo de IA en los hallazgos de optimización, el hallazgo en concreto admite varias alternativas, entonces sirve en el caso de "Ninguna recomendable", y al ser un conteo de optimizacion, al no estar el entorno aislado sale como "No medido".
