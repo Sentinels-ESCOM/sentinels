@@ -49,7 +49,7 @@ El modelo clasificó 2 requerimientos como 'Caso de uso' modificando la frase de
 
 - **Regla evaluada:** «Cada bloque adicional de hasta 30 minutos debe costar $10.00.»
 - **Lo que la viola:** `bicicletas/tarifas.py` tiene programado `cargo_por_bloque = 12.0`, por lo que cobra $12.00 en vez de $10.00.
-- **¿La señaló?:** **Sí **.
+- **¿La señaló?:** `Sí`
 - **Archivo o líneas que señaló:** `bicicletas/tarifas.py:14`
 - **Explicación que mostró Sentinels:** El cargo por bloque está definido como 12.0 en lugar de 10.0 según la regla de negocio.
 
