@@ -147,6 +147,26 @@ Pasos (API y web locales, sección 6.6 de la guía):
 | Tablero antes de apagar `ruff E501` | `capturas-admin/regla-antes.png` |
 | Tablero después de apagar `ruff E501` | `capturas-admin/regla-despues.png` |
 
+### Capturas tomadas (21-nov-2026, 19:55, localhost)
+
+La migración **no estaba aplicada** a la hora de la captura y no había `api/.env` para levantar la
+API en local. Por eso la web local (`npm run dev`, `http://localhost:3000/admin`) usó la API de
+Render, que todavía no tiene las rutas `/admin` (esta rama no está desplegada). Lo que se ve:
+
+- `/admin` muestra el **estado de error con «Reintentar»** en claro y en oscuro, con el título y la
+  descripción de la página y solo tokens del sistema.
+- El mensaje es «Not Found», el 404 de la API desplegada. No es un mensaje del diseño: sale así
+  porque la ruta no existe en Render.
+- La barra **no** tiene el enlace «Administración»: `GET /admin/sesion` falla y, como está
+  programado, ante un error el enlace no aparece.
+- Las capturas de la tabla de arriba (administradora, «Sin permiso» y regla antes y después)
+  **no se pudieron tomar** hasta que Luis aplique la migración y la API con `/admin` esté
+  desplegada o corra en local.
+
+![/admin con error y Reintentar, claro](capturas-admin/admin-error-claro.png)
+
+![/admin con error y Reintentar, oscuro](capturas-admin/admin-error-oscuro.png)
+
 ## Lo que no incluye
 
 Bloquear o eliminar cuentas (RF-31), la cuota de análisis por día, y escribir o ver llaves desde la
