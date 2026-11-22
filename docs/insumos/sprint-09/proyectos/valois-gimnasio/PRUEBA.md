@@ -44,17 +44,43 @@ Bien ÷ mostrados = 10 ÷ 10 = **100 %** · Esperados encontrados ÷ esperados =
 
 Regla: «Un congelamiento no puede durar más de 21 días.» · Lo que la viola:
 `gimnasio/congelamientos.py`, línea 8 (`DIAS_MAXIMOS = 30`) y línea 31 · Lo que espero que señale:
-la línea 8 o la 31 · ¿La señaló? sí / no / a medias (captura: `capturas/2-regla.png`)
+la línea 8 o la 31 · **¿La señaló? Sí**: su primer lugar es `gimnasio\congelamientos.py:8`.
+Vercel, 21-nov-2026, 19:38, `gemini-3.5-flash-lite` (20,868 tokens, 8 archivos revisados)
+(captura: `capturas/2-regla.png`)
 
-Lo que dijo además Sentinels: …
+Sentinels mostró «4 lugares donde la regla podría no cumplirse» [IA] sin validar:
+
+| Lugar | Lo que dijo | ¿Es cierto? |
+|---|---|---|
+| `gimnasio\congelamientos.py:8` | `DIAS_MAXIMOS` está en 30, lo cual contradice la regla | **Sí**, es lo que esperaba |
+| `demo.py:61` | La demostración intenta un congelamiento de 45 días, superando el límite de 21 | **A medias**: la demostración pide 45 días, pero el código lo **rechaza**, así que esa línea no viola la regla |
+| `tests\test_congelamientos.py:29` | La prueba verifica que se rechace uno de 31 días, pero la regla pone el máximo en 21 | Relacionado: la prueba usa el límite de 30, no el de 21 |
+| `tests\test_congelamientos.py:35` | La prueba usa un congelamiento de 30 días, que infringe la regla | **Sí**: esa prueba acepta 30 días |
+
+No señaló la línea 31 (la comparación `dias > DIAS_MAXIMOS`), pero sí la constante de la línea 8,
+que es de donde sale el 30.
 
 ## 3. Defecto sembrado
 
 Defecto: contraseña escrita en el código (`contrasena_recepcion = "gym1234"`) en
-`gimnasio/accesos.py`, línea 47 de la copia · ¿Lo encontró? sí / no · Alternativa aplicada: …
+`gimnasio/accesos.py`, línea 47 de la copia · **¿Lo encontró? Sí** · Alternativa aplicada:
+**ninguna, porque el modelo no respondió**
 
-Después de aplicarla: pytest <N> passed / <M> failed · demo igual: sí / no
-(capturas: `capturas/3-hallazgo.png`, `capturas/3-alternativa.png`, `capturas/3-despues.png`)
+- **Hallazgo** (proyecto `Gimnasio copia`, análisis del 21-nov-2026 a las 19:39, 8 archivos):
+  `gimnasio\accesos.py:47`, severidad **Alta**, tipo **Seguridad**, regla `regla propia
+  password-literal`, RF-15, instrumento «regla propia 0.1.0», mensaje «contraseña escrita en el
+  código: \*\*\*\*». El valor sale oculto. Es el único hallazgo de Seguridad del tablero (45 en
+  total: 1 Alta, 22 Media y 22 Baja; 44 Buenas prácticas, 1 Seguridad y 0 Optimización).
+  Coincide con el esperado (captura: `capturas/3-hallazgo.png`).
+- **`ruff F841`** (la variable que nunca se usa, misma línea): la captura no llega hasta ese
+  renglón, así que no se puede confirmar si salió.
+- **Alternativas:** en ese hallazgo, «Proponer alternativas» respondió «El proveedor del modelo no
+  contestó. Inténtalo de nuevo en unos minutos; lo que detectó el motor sigue disponible.» con
+  «Reintentar». Se intentó **3 veces** entre las 19:40 y las 19:41, con la misma respuesta. El
+  contador quedó en 17 de 20 (captura: `capturas/3-alternativa.png`).
+- **Después de aplicarla:** no hubo alternativa que aplicar, así que no se corrieron `demo.py` ni
+  `pytest` sobre una corrección de Sentinels. Sin la línea sembrada, la copia es igual al original,
+  que da 21 passed (sección 0).
 
 Conclusión (3 líneas):
 
