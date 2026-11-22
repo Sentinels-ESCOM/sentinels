@@ -9,7 +9,8 @@ Nivel de documentación: **D** (sin documento; el contexto es el texto de `ESPER
 
 ## 0. El proyecto corre
 
-Comando: `python demo.py` · `python -m pytest -q` → <N> passed (captura: `capturas/0-corre.png`)
+Comando: `python demo.py` · `python -m pytest -q` → **21 passed** in 0.17s, con el `.venv` del repo en la
+laptop de Juan José (captura: `capturas/0-corre.jpg`)
 
 ## 1. Clasificación del contexto
 
