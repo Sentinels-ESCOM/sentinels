@@ -18,7 +18,7 @@ from app.errores import error_del_candado, error_http
 from app.ia.candado import (
     CandadoConsultas,
     Consumo,
-    cuota_diaria_desde_entorno,
+    cuota_diaria_vigente,
     tope_fallidas_desde_entorno,
 )
 from app.ia.contracts import CorrectionRequest, extraer_funcion_afectada
@@ -76,7 +76,7 @@ def candado_de_la_sesion(
 ) -> CandadoConsultas:
     return CandadoConsultas(
         repositorio,
-        cuota_diaria=cuota_diaria_desde_entorno(),
+        cuota_diaria=cuota_diaria_vigente(),
         tope_fallidas=tope_fallidas_desde_entorno(),
     )
 
