@@ -8,6 +8,7 @@ Este módulo no habla con ningún proveedor por su cuenta: recibe uno que cumpla
 
 import asyncio
 import json
+import os
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -20,7 +21,9 @@ from .contracts import ResponseValidationError
 from .provider import LlmProvider, ProviderUnavailableError
 
 RUTA_ESQUEMA = Path(__file__).with_name("contexto.schema.json")
-RUTA_INSTRUCCIONES = Path(__file__).with_name("prompts") / "contexto-v1.md"
+RUTA_INSTRUCCIONES_V1 = Path(__file__).with_name("prompts") / "contexto-v1.md"
+RUTA_INSTRUCCIONES_V2 = Path(__file__).with_name("prompts") / "contexto-v2.md"
+RUTA_INSTRUCCIONES = RUTA_INSTRUCCIONES_V2
 
 TIPOS_ELEMENTO = ("regla_negocio", "requerimiento", "caso_de_uso")
 MAX_CARACTERES_CONTEXTO = 20_000  # contrato de la API, sección 7 de la guía
@@ -39,10 +42,17 @@ def esquema_contexto() -> dict[str, Any]:
     return esquema
 
 
-@lru_cache(maxsize=1)
+def obtener_ruta_instrucciones() -> Path:
+    """Devuelve la ruta al prompt según la variable SENTINELS_CONTEXTO_PROMPT_VERSION (por omisión v2)."""
+    ver = os.environ.get("SENTINELS_CONTEXTO_PROMPT_VERSION", "v2").strip().lower()
+    if ver in ("v1", "1", "contexto-v1"):
+        return RUTA_INSTRUCCIONES_V1
+    return RUTA_INSTRUCCIONES_V2
+
+
 def instrucciones_contexto() -> str:
-    """Las instrucciones v1 (prompts/contexto-v1.md) tal como se envían al modelo."""
-    return RUTA_INSTRUCCIONES.read_text(encoding="utf-8").strip()
+    """Las instrucciones del analizador de contexto (por omisión prompts/contexto-v2.md) enviadas al modelo."""
+    return obtener_ruta_instrucciones().read_text(encoding="utf-8").strip()
 
 
 def delimitar_contexto(texto: str) -> str:

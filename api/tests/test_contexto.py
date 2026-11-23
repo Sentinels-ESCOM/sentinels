@@ -289,3 +289,12 @@ def test_contexto_sin_token_da_401(cliente, metodo):
 def test_frase_origen_ignora_acentos_y_mayusculas():
     from app.ia.contexto import frase_aparece_en
     assert frase_aparece_en("Éxito en la auditoría", "el exito en la AUDITORIA es claro")
+
+
+def test_instrucciones_contexto_v2_incluye_heuristica_y_contraejemplo():
+    """SP9-A06.4: contexto-v2.md incorpora la heurística de acción y el contraejemplo de la clase."""
+    texto = instrucciones_contexto()
+    assert "quién hace la acción" in texto.lower()
+    assert "errores de cobro de la pasarela de pagos" in texto.lower()
+    assert "no es elemento" in texto.lower()
+    assert "<contexto>" in texto and "</contexto>" in texto

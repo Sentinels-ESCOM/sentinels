@@ -64,6 +64,7 @@ export function Barra({
   cuota,
   cuotaMenu,
   acciones,
+  administrador = false,
   className,
 }: {
   migas?: Miga[];
@@ -76,12 +77,14 @@ export function Barra({
   cuotaMenu?: ReactNode;
   /** A la derecha, en la barra pública: «Iniciar sesión» y «Crear cuenta» (§7). */
   acciones?: ReactNode;
+  /** SP9-A04: muestra «Administración» en la navegación (solo a una cuenta administradora). */
+  administrador?: boolean;
   className?: string;
 }) {
   return (
     <header
       className={cn(
-        "flex min-h-12 flex-wrap items-center gap-3 bg-(--barra-fondo) px-4 py-2 text-cuerpo text-(--barra-texto) sm:gap-6 oscuro:border-b oscuro:border-borde",
+        "flex min-h-12 flex-wrap items-center gap-3 bg-(--barra-fondo) px-4 py-2 text-cuerpo text-(--barra-texto) sm:gap-6 oscuro:border-b oscuro:border-borde print:hidden",
         className,
       )}
     >
@@ -99,7 +102,7 @@ export function Barra({
         Sentinels
       </Link>
 
-      {rutaSesion ? <NavegacionSesion ruta={rutaSesion} /> : null}
+      {rutaSesion ? <NavegacionSesion ruta={rutaSesion} administrador={administrador} /> : null}
 
       <nav aria-label="Migas" className="min-w-0 flex-1">
         <ol className="flex min-w-0 items-center gap-2 text-(--barra-texto-suave)">
@@ -149,7 +152,13 @@ export function Barra({
       ) : null}
 
       {rutaSesion ? (
-        <MenuSesionTelefono ruta={rutaSesion} correo={correo} cuota={cuotaMenu} onSalir={onSalir} />
+        <MenuSesionTelefono
+          ruta={rutaSesion}
+          correo={correo}
+          cuota={cuotaMenu}
+          onSalir={onSalir}
+          administrador={administrador}
+        />
       ) : null}
     </header>
   );
