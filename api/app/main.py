@@ -19,6 +19,7 @@ from app.ia.candado import (
 from app.ia.factory import modelo_de_proveedor
 from app.motor import VERSION_MOTOR
 from app.rutas.aceptacion_ia import router as aceptacion_ia_router
+from app.rutas.admin import router as admin_router
 from app.rutas.alternativas import router as alternativas_router
 from app.rutas.analisis import router as analisis_router
 from app.rutas.contexto_ia import router as contexto_ia_router
@@ -77,6 +78,7 @@ app.include_router(resumen_router)
 app.include_router(reglas_router)
 app.include_router(inicio_router)
 app.include_router(editor_router)
+app.include_router(admin_router)
 registrar_manejadores_error(app)
 
 

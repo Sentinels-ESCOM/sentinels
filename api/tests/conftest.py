@@ -6,6 +6,7 @@ from dataclasses import replace
 import pytest
 from fastapi.testclient import TestClient
 
+from app import configuracion
 from app.main import app
 from app.supabase import (
     AceptacionDuplicadaError,
@@ -35,6 +36,8 @@ class SupabaseFalso:
         self.conexiones_github = {}  # owner_id -> fila de github_conexiones (SP5-A10)
         self.elementos = []  # filas de elementos_contexto (SP6-A21), con owner_id
         self.archivos_versiones = []  # S033-P4: copias de lo que había antes de cada guardado
+        self.administradores = set()  # SP9-A04: ids de usuario administradores
+        self.configuracion = None  # SP9-A04: la única fila de configuracion, o None
         self.texto_crudo = 'PGRST301 {"code":"42501","message":"permission denied for table x"}'
 
     def usuario_de_token(self, token):
@@ -387,6 +390,38 @@ class SupabaseFalso:
             return 0
         return 1 if self.conexiones_github.pop(dueno, None) is not None else 0
 
+    # --- SP9-A04: administradores y configuracion, con la RLS de la migración 20261121120000 ---
+    # Cada quien solo ve su propia fila de administradores; la fila de configuracion solo la lee y
+    # la escribe un administrador; configuracion_vigente() da los tres valores a cualquier sesión.
+
+    def configuracion_vigente(self, token):
+        self._dueno(token)
+        if self.configuracion is None:
+            return None
+        return {k: self.configuracion[k] for k in ("consultas_ia_por_dia", "reglas_apagadas", "proveedor")}
+
+    def es_administrador(self, token, usuario_id):
+        dueno = self._dueno(token)
+        return dueno == usuario_id and dueno in self.administradores
+
+    def leer_configuracion(self, token):
+        dueno = self._dueno(token)
+        if dueno not in self.administradores or self.configuracion is None:
+            return None  # RLS: 0 filas para quien no es administrador
+        return dict(self.configuracion)
+
+    def guardar_configuracion(self, token, datos):
+        dueno = self._dueno(token)
+        if dueno not in self.administradores:
+            return None  # RLS: el upsert no pasa
+        self.configuracion = {
+            "consultas_ia_por_dia": datos["consultas_ia_por_dia"],
+            "reglas_apagadas": list(datos["reglas_apagadas"]),
+            "proveedor": datos["proveedor"],
+            "actualizado_en": "2026-11-21T12:00:00Z",
+        }
+        return dict(self.configuracion)
+
     def agregar_proyecto(self, owner_id, proyecto_id):
         """Proyecto con id uuid, como en la base real (crear_proyecto usa p1, p2…)."""
         self.filas.append(
@@ -399,6 +434,14 @@ class SupabaseFalso:
 def tope_fallidas_por_defecto(monkeypatch):
     """S033-P2: ninguna prueba hereda CUOTA_TOPE_FALLIDAS del entorno de quien la corre (20)."""
     monkeypatch.delenv("CUOTA_TOPE_FALLIDAS", raising=False)
+
+
+@pytest.fixture(autouse=True)
+def configuracion_vacia():
+    """SP9-A04: ninguna prueba hereda la configuración en caché que dejó otra."""
+    configuracion.olvidar()
+    yield
+    configuracion.olvidar()
 
 
 @pytest.fixture

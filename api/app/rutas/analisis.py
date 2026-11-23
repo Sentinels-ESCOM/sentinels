@@ -11,6 +11,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
+from app import configuracion
 from app.auth import Sesion, sesion_actual
 from app.deps import proyecto_propio
 from app.errores import error_http
@@ -53,7 +54,7 @@ class AnalisisUltimo(ResumenAnalisis):
     hallazgos: list[HallazgoGuardado]
 
 
-def resumir(hallazgos: list[dict]) -> dict:
+def resumir(hallazgos: list[dict], reglas_evaluadas: list[str] | None = None) -> dict:
     """Conteos por severidad y por regla; los dos suman el total (criterio de RF-25)."""
     por_severidad = {s: 0 for s in SEVERIDADES}
     por_severidad.update(Counter(h["severidad"] for h in hallazgos))
@@ -63,8 +64,24 @@ def resumir(hallazgos: list[dict]) -> dict:
         "total": len(hallazgos),
         "por_severidad": por_severidad,
         "por_regla": por_regla,
-        "reglas_evaluadas": list(REGLAS_EVALUADAS),
+        "reglas_evaluadas": list(REGLAS_EVALUADAS if reglas_evaluadas is None else reglas_evaluadas),
     }
+
+
+def quitar_reglas_apagadas(
+    hallazgos: list[dict], apagadas: tuple[str, ...]
+) -> tuple[list[dict], list[str]]:
+    """SP9-A04 (RF-28): sin las reglas que apagó un administrador, ni en la lista ni en las evaluadas.
+
+    RN-06: lo que no está en reglas_evaluadas no se evaluó; una regla apagada no se evaluó.
+    """
+    if not apagadas:
+        return hallazgos, list(REGLAS_EVALUADAS)
+    fuera = set(apagadas)
+    return (
+        [h for h in hallazgos if h["regla"] not in fuera],
+        [r for r in REGLAS_EVALUADAS if r not in fuera],
+    )
 
 
 def _resumen(fila: dict) -> dict:
@@ -97,7 +114,10 @@ def lanzar_analisis(
             validar_hallazgo(h)
     except HallazgoInvalido as error:
         raise error_http(503, "error_interno", MENSAJE_MOTOR_NO_DISPONIBLE) from error
-    resumen = resumir(hallazgos)
+    hallazgos, evaluadas = quitar_reglas_apagadas(
+        hallazgos, configuracion.vigente().reglas_apagadas
+    )
+    resumen = resumir(hallazgos, evaluadas)
     fila = supabase.guardar_analisis(
         sesion.token, sesion.usuario_id, proyecto_id, resumen, hallazgos
     )
