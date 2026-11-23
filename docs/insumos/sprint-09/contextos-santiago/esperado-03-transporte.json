@@ -1,0 +1,90 @@
+{
+  "dominio": "Transporte",
+  "archivo_contexto": "contexto-03-transporte.txt",
+  "elementos": [
+    {
+      "id": "E1",
+      "tipo": "regla_negocio",
+      "texto": "Un autobús no puede transportar más que su capacidad de asientos más 10 personas de pie.",
+      "frase_origen": "Un autobús nunca puede transportar más pasajeros que su capacidad nominal de asientos más 10 personas de pie."
+    },
+    {
+      "id": "E2",
+      "tipo": "regla_negocio",
+      "texto": "Adultos mayores y estudiantes pagan 50% de la tarifa con credencial.",
+      "frase_origen": "Los adultos mayores de 60 años con credencial oficial y los estudiantes con credencial vigente pagan el 50% de la tarifa regular."
+    },
+    {
+      "id": "E3",
+      "tipo": "regla_negocio",
+      "texto": "Menores de 5 años viajan gratis con adulto responsable.",
+      "frase_origen": "Los menores de 5 años viajan gratis acompañados por un adulto responsable."
+    },
+    {
+      "id": "E4",
+      "tipo": "regla_negocio",
+      "texto": "Prohibido acceso a personas en estado de ebriedad o con objetos punzocortantes.",
+      "frase_origen": "Queda estrictamente prohibido el acceso a personas en estado de ebriedad o que porten objetos punzocortantes."
+    },
+    {
+      "id": "E5",
+      "tipo": "requerimiento",
+      "texto": "El sistema debe registrar la ubicación GPS de cada unidad cada 10 segundos.",
+      "frase_origen": "El sistema debe registrar la ubicación satelital GPS de cada unidad en intervalos de 10 segundos."
+    },
+    {
+      "id": "E6",
+      "tipo": "requerimiento",
+      "texto": "El sistema debe calcular el saldo restante de la tarjeta en el validador.",
+      "frase_origen": "El sistema debe calcular el saldo restante de la tarjeta electrónica al momento de pasar por el validador del torniquete."
+    },
+    {
+      "id": "E7",
+      "tipo": "requerimiento",
+      "texto": "El sistema debe emitir alerta sonora y visual al exceder 60 km/h.",
+      "frase_origen": "El sistema debe emitir una alerta sonora y visual al conductor si la unidad excede el límite de velocidad permitido de 60 km/h."
+    },
+    {
+      "id": "E8",
+      "tipo": "requerimiento",
+      "texto": "El sistema debe permitir consultar horarios de llegada en tiempo real en cada estación.",
+      "frase_origen": "El sistema debe permitir consultar en tiempo real los horarios de llegada de la próxima unidad en cada estación."
+    },
+    {
+      "id": "E9",
+      "tipo": "caso_de_uso",
+      "texto": "El conductor reporta inicio de turno e inicia la ruta en la consola de abordo.",
+      "frase_origen": "el conductor reporta el inicio de su turno e inicia la ruta asignada en la consola de abordo."
+    },
+    {
+      "id": "E10",
+      "tipo": "caso_de_uso",
+      "texto": "El usuario aproxima su tarjeta de prepago al validador para ingresar al andén.",
+      "frase_origen": "El usuario aproxima su tarjeta de prepago al validador para ingresar al andén."
+    },
+    {
+      "id": "E11",
+      "tipo": "caso_de_uso",
+      "texto": "El inspector de estación supervisa el abordaje ordenado en horas pico.",
+      "frase_origen": "El inspector de estación supervisa el abordaje ordenado de pasajeros en horas de máxima afluencia."
+    },
+    {
+      "id": "E12",
+      "tipo": "no_es",
+      "texto": "Lema institucional y bienvenida (relleno).",
+      "frase_origen": "Sistema de Transporte Metropolitano Línea Verde. Cuidamos tu tiempo y tu seguridad en cada trayecto."
+    },
+    {
+      "id": "E13",
+      "tipo": "no_es",
+      "texto": "Detalle técnico interno de descarte de paquetes UDP corruptos.",
+      "frase_origen": "Los paquetes de telemetría corruptos en el protocolo UDP deben descartarse sin interrumpir el hilo de ejecución principal."
+    },
+    {
+      "id": "E14",
+      "tipo": "no_es",
+      "texto": "Agradecimiento y exhorto de cortesía (relleno).",
+      "frase_origen": "Agradecemos viajar con nosotros. Respete las áreas exclusivas para mujeres y personas con movilidad reducida."
+    }
+  ]
+}
