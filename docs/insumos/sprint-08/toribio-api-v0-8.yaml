@@ -68,6 +68,79 @@ tags:
 - name: reglas
   description: Reglas de negocio y evaluación ad-hoc con IA
 paths:
+  # --- SP9-A04 (RF-28) · Juan José Valois: administración. Agregado sin cambiar lo demás. ---
+  /admin/sesion:
+    get:
+      tags:
+      - administracion
+      summary: Dice si la cuenta de la sesión es administradora
+      description: Para mostrar o no el enlace «Administración» en la barra. Lo decide la base (RLS de
+        `administradores`, cada usuario solo ve su propia fila).
+      operationId: estadoAdministrador
+      x-estado: implementado
+      responses:
+        '200':
+          description: Si la cuenta es administradora.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstadoAdministrador'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+  /admin/configuracion:
+    get:
+      tags:
+      - administracion
+      summary: Lee la cuota de consultas de IA, las reglas apagadas y el proveedor del modelo
+      description: Solo para administradores (RF-28). Con `origen = entorno` nadie la ha guardado y se
+        usan las variables del servidor. Nunca devuelve llaves.
+      operationId: leerConfiguracion
+      x-estado: implementado
+      responses:
+        '200':
+          description: La configuración vigente con sus opciones.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfiguracionAdmin'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+    put:
+      tags:
+      - administracion
+      summary: Cambia la cuota de consultas de IA, las reglas apagadas y el proveedor del modelo
+      description: Solo para administradores (RF-28). La cuota va de 0 a 1000, las reglas apagadas salen
+        de `reglas_disponibles` y el proveedor es `gemini` o `claude` (nunca `simulado`). Aplica desde el
+        siguiente análisis o consulta.
+      operationId: guardarConfiguracion
+      x-estado: implementado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfiguracionAdminEntrada'
+      responses:
+        '200':
+          description: La configuración guardada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfiguracionAdmin'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '422':
+          $ref: '#/components/responses/Invalido'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
   /health:
     get:
       tags:
@@ -1431,6 +1504,54 @@ components:
             codigo: error_interno
             mensaje: Algo falló de nuestro lado; intenta de nuevo más tarde.
   schemas:
+    # --- SP9-A04 (RF-28) · administración ---
+    EstadoAdministrador:
+      type: object
+      required: [administrador]
+      properties:
+        administrador:
+          type: boolean
+    ConfiguracionAdminEntrada:
+      type: object
+      required: [consultas_ia_por_dia, proveedor]
+      properties:
+        consultas_ia_por_dia:
+          type: integer
+          minimum: 0
+          maximum: 1000
+        reglas_apagadas:
+          type: array
+          items:
+            type: string
+        proveedor:
+          type: string
+          enum: [gemini, claude]
+    ConfiguracionAdmin:
+      type: object
+      required: [consultas_ia_por_dia, reglas_apagadas, proveedor, origen, reglas_disponibles,
+        proveedores_disponibles]
+      properties:
+        consultas_ia_por_dia:
+          type: integer
+        reglas_apagadas:
+          type: array
+          items:
+            type: string
+        proveedor:
+          type: string
+        origen:
+          type: string
+          enum: [administrador, entorno]
+        actualizado_en:
+          type: [string, 'null']
+        reglas_disponibles:
+          type: array
+          items:
+            type: string
+        proveedores_disponibles:
+          type: array
+          items:
+            type: string
     HealthResponse:
       type: object
       description: Estado del servicio y configuración activa sin exponer secretos (SP8-A31).

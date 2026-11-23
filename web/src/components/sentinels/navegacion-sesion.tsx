@@ -25,15 +25,28 @@ export const ENLACES_SESION = [
   { href: "/ajustes", texto: "Ajustes" },
 ] as const;
 
+// SP9-A04 (RF-28): «Administración» solo para una cuenta administradora (lo decide la API/base).
+export const ENLACE_ADMINISTRACION = { href: "/admin", texto: "Administración" } as const;
+
+export function enlacesSesion(administrador = false) {
+  return administrador ? [...ENLACES_SESION, ENLACE_ADMINISTRACION] : [...ENLACES_SESION];
+}
+
 export function esRutaActual(ruta: string, href: string): boolean {
   return ruta === href || ruta.startsWith(`${href}/`);
 }
 
-export function NavegacionSesion({ ruta }: { ruta: string }) {
+export function NavegacionSesion({
+  ruta,
+  administrador = false,
+}: {
+  ruta: string;
+  administrador?: boolean;
+}) {
   return (
     <nav aria-label="Navegación principal" className="hidden sm:block">
       <ul className="flex items-center gap-1 text-cuerpo">
-        {ENLACES_SESION.map(({ href, texto }) => {
+        {enlacesSesion(administrador).map(({ href, texto }) => {
           const actual = esRutaActual(ruta, href);
           return (
             <li key={href}>
@@ -62,11 +75,13 @@ export function MenuSesionTelefono({
   correo,
   cuota,
   onSalir,
+  administrador = false,
 }: {
   ruta: string;
   correo?: string;
   cuota?: ReactNode;
   onSalir?: () => void;
+  administrador?: boolean;
 }) {
   return (
     <DropdownMenu>
@@ -89,7 +104,7 @@ export function MenuSesionTelefono({
         ) : null}
         {cuota ? <div className="px-2 pb-2">{cuota}</div> : null}
         {correo || cuota ? <DropdownMenuSeparator /> : null}
-        {ENLACES_SESION.map(({ href, texto }) => (
+        {enlacesSesion(administrador).map(({ href, texto }) => (
           <DropdownMenuItem key={href} asChild className="min-h-11">
             <Link href={href} aria-current={esRutaActual(ruta, href) ? "page" : undefined}>
               {texto}

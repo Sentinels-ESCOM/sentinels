@@ -1,0 +1,96 @@
+{
+  "dominio": "Farmacia",
+  "archivo_contexto": "contexto-01-farmacia.txt",
+  "elementos": [
+    {
+      "id": "E1",
+      "tipo": "regla_negocio",
+      "texto": "Una receta médica solo se surte con cédula profesional vigente y máximo 30 días de expedición.",
+      "frase_origen": "Cada receta médica solo puede surtirse si cuenta con cédula profesional vigente y no ha superado los 30 días naturales desde su expedición."
+    },
+    {
+      "id": "E2",
+      "tipo": "regla_negocio",
+      "texto": "No se permite la venta de antibióticos sin retener la receta médica correspondiente.",
+      "frase_origen": "En ningún caso se permite la venta de antibióticos sin retener la receta médica correspondiente."
+    },
+    {
+      "id": "E3",
+      "tipo": "regla_negocio",
+      "texto": "Un medicamento caducado nunca se vende ni permanece en exhibición.",
+      "frase_origen": "un medicamento con fecha de caducidad vencida nunca puede ponerse a la venta ni permanecer en los estantes de exhibición."
+    },
+    {
+      "id": "E4",
+      "tipo": "regla_negocio",
+      "texto": "Un mismo paciente no puede adquirir más de dos cajas por mes de medicamentos controlados del Grupo II.",
+      "frase_origen": "Para medicamentos controlados del Grupo II, un mismo paciente no puede adquirir más de dos cajas por mes."
+    },
+    {
+      "id": "E5",
+      "tipo": "regla_negocio",
+      "texto": "Descuento del 10% en medicamentos genéricos los días lunes.",
+      "frase_origen": "los días lunes contamos con un 10% de descuento en medicamentos genéricos."
+    },
+    {
+      "id": "E6",
+      "tipo": "requerimiento",
+      "texto": "El sistema debe permitir buscar medicamentos por nombre comercial o sustancia activa.",
+      "frase_origen": "El sistema debe permitir al encargado buscar medicamentos por nombre comercial o sustancia activa en el catálogo general."
+    },
+    {
+      "id": "E7",
+      "tipo": "requerimiento",
+      "texto": "El sistema debe validar existencias suficientes en el lote antes de confirmar la salida de inventario.",
+      "frase_origen": "El sistema debe validar que existan existencias suficientes en el lote seleccionado antes de confirmar cualquier salida de inventario."
+    },
+    {
+      "id": "E8",
+      "tipo": "requerimiento",
+      "texto": "El sistema debe emitir comprobante fiscal digital con desglose de IVA y código de barras bidimensional.",
+      "frase_origen": "El sistema debe emitir un comprobante fiscal digital con desglose de IVA y código de barras bidimensional."
+    },
+    {
+      "id": "E9",
+      "tipo": "requerimiento",
+      "texto": "El sistema debe registrar la dirección de entrega y calcular tiempo estimado de reparto a domicilio.",
+      "frase_origen": "el sistema debe registrar la dirección de entrega y calcular el tiempo estimado de reparto."
+    },
+    {
+      "id": "E10",
+      "tipo": "caso_de_uso",
+      "texto": "El despachador consulta el inventario en la terminal y selecciona los productos solicitados.",
+      "frase_origen": "el despachador consulta el inventario en la terminal y selecciona los productos solicitados."
+    },
+    {
+      "id": "E11",
+      "tipo": "caso_de_uso",
+      "texto": "El cajero cobra el importe y entrega el ticket sellado al cliente.",
+      "frase_origen": "El cajero cobra el importe en efectivo o con tarjeta bancaria y entrega el ticket sellado al cliente."
+    },
+    {
+      "id": "E12",
+      "tipo": "caso_de_uso",
+      "texto": "El cajero captura el RFC y envía el archivo XML de factura por correo electrónico.",
+      "frase_origen": "el cajero captura el RFC y envía el archivo XML por correo electrónico."
+    },
+    {
+      "id": "E13",
+      "tipo": "no_es",
+      "texto": "Mensaje de bienvenida y agradecimiento (relleno de cortesía).",
+      "frase_origen": "Bienvenidos a Farmacia Santa Lucía. Agradecemos su preferencia y confianza en nuestros servicios de salud."
+    },
+    {
+      "id": "E14",
+      "tipo": "no_es",
+      "texto": "Detalle técnico interno de comunicación de errores en pasarela de pagos (la frase de la clase).",
+      "frase_origen": "Los errores de cobro de la pasarela de pagos deben comunicarse a quien llamó a la función para su debido registro en la bitácora del servidor."
+    },
+    {
+      "id": "E15",
+      "tipo": "no_es",
+      "texto": "Mensaje informativo de atención telefónica (relleno).",
+      "frase_origen": "Para quejas y sugerencias, favor de comunicarse a nuestra línea de atención telefónica."
+    }
+  ]
+}

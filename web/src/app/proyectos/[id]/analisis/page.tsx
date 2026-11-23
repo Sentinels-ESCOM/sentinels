@@ -12,30 +12,37 @@
 // SP7-A20: `#hallazgo-<id>` abre ese hallazgo al cargar; es a donde regresa la aceptación de IA.
 // SP8-A20: si la API tarda más de 5 s, avisa que el servidor despierta; a los 90 s, «Reintentar».
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { ChevronLeft, FileSearch, LoaderCircle } from 'lucide-react';
+import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { ChevronLeft, Download, FileSearch, LoaderCircle, Printer } from 'lucide-react';
 import { apiJson } from '@/lib/api';
 import { estadoDesdeErrorAnalisis } from '@/lib/estado-analisis';
 import type { Hallazgo } from '@/lib/tipos-hallazgo';
-import { contarPorTipo, ETIQUETA_TIPO, nombreRf, type TipoProblema } from '@/lib/tipos-problema';
+import { contarPorTipo, ETIQUETA_TIPO, nombreRf } from '@/lib/tipos-problema';
 import {
+  buscarHallazgos,
   contarPorSeveridad,
+  consultaConEstadoTablero,
   fechaAnalisis,
-  filtrarHallazgos,
-  ordenarPorSeveridad,
+  filtrarPorFiltrosTablero,
+  limpiarFiltrosYBusqueda,
+  leerEstadoTablero,
+  ordenarHallazgos,
+  type FiltrosTablero as EstadoFiltros,
+  type EstadoTablero as ConsultaTablero,
+  type OrdenTablero,
 } from '@/lib/tablero';
 import { hallazgoDesdeHash } from '@/lib/navegacion';
 import { esperarServidor } from '@/lib/servidor-dormido';
 import { resolverEstadoError, type EstadoErrorResuelto } from '@/lib/estado-api';
+import { descargarReporteJson, obtenerReporte } from '@/lib/reporte';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
-import type { Severidad } from '@/components/sentinels/badge-severidad';
 import { Empty } from '@/components/sentinels/empty';
 import { DetalleHallazgo } from '@/components/sentinels/detalle-hallazgo';
 import { ExplicacionHallazgo } from '@/components/sentinels/explicacion-hallazgo';
@@ -92,16 +99,18 @@ async function contarAnalizables(proyectoId: string): Promise<number | null> {
 const COLUMNAS = 'gap-4 lg:grid-cols-[minmax(0,1fr)_400px]';
 const ES_ESCRITORIO = '(min-width: 1024px)';
 
-export default function TableroAnalisisPage() {
+function ContenidoTableroAnalisisPage() {
   const params = useParams();
   const proyectoId = params.id as string;
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
   const [nombreProyecto, setNombreProyecto] = useState<string | null>(null);
   const [proceso, setProceso] = useState<ProcesoAnalisis | null>(null);
+  const [exportandoJson, setExportandoJson] = useState(false);
   const analizando = proceso?.etapa === 'analizando' && proceso.error === null;
-  const [filtro, setFiltro] = useState<Severidad[]>([]);
-  const [filtroTipo, setFiltroTipo] = useState<TipoProblema | null>(null);
   const [seleccionado, setSeleccionado] = useState<Hallazgo | null>(null);
   const scrollAntes = useRef(0);
   const hashAtendido = useRef(false);
@@ -165,6 +174,22 @@ export default function TableroAnalisisPage() {
     }
   };
 
+  const exportarJson = async () => {
+    if (!analisis) return;
+    setExportandoJson(true);
+    try {
+      const reporte = await obtenerReporte(proyectoId, analisis.analisis_id);
+      descargarReporteJson(reporte, nombreProyecto ?? undefined);
+    } catch (error) {
+      setEstado({
+        tipo: 'error',
+        mensaje: error instanceof Error ? error.message : 'No se pudo exportar el reporte en JSON.',
+      });
+    } finally {
+      setExportandoJson(false);
+    }
+  };
+
   // En teléfono y tableta el detalle ocupa la pantalla; al volver se regresa a donde estaba la lista.
   const seleccionar = (h: Hallazgo) => {
     setSeleccionado(h);
@@ -180,27 +205,130 @@ export default function TableroAnalisisPage() {
   };
 
   const analisis = estado.tipo === 'listo' ? estado.analisis : null;
-  const ordenados = useMemo(
-    () => (analisis ? ordenarPorSeveridad(analisis.hallazgos) : []),
+  const consulta = searchParams.toString();
+  const estadoTablero = useMemo(
+    () => leerEstadoTablero(consulta, analisis?.hallazgos ?? []),
+    [analisis?.hallazgos, consulta],
+  );
+  const [busquedaLocal, setBusquedaLocal] = useState(estadoTablero.busqueda);
+  const busquedaLocalRef = useRef(estadoTablero.busqueda);
+  const busquedasEmitidas = useRef(new Set<string>());
+  const limpiezaPendiente = useRef(false);
+
+  useEffect(() => {
+    const busquedaURL = estadoTablero.busqueda;
+    if (limpiezaPendiente.current) return;
+    if (busquedasEmitidas.current.has(busquedaURL)) {
+      busquedasEmitidas.current.delete(busquedaURL);
+      return;
+    }
+    busquedaLocalRef.current = busquedaURL;
+    setBusquedaLocal(busquedaURL);
+  }, [estadoTablero.busqueda]);
+
+  useEffect(() => {
+    if (!limpiezaPendiente.current) return;
+    const filtrosLimpios =
+      estadoTablero.filtros.eje === null &&
+      estadoTablero.filtros.severidades.length === 0 &&
+      estadoTablero.filtros.archivo === null &&
+      estadoTablero.filtros.regla === null;
+    if (estadoTablero.busqueda === '' && filtrosLimpios) limpiezaPendiente.current = false;
+  }, [estadoTablero]);
+
+  useEffect(() => {
+    const sincronizarDesdeHistorial = () => {
+      const busquedaURL = new URL(window.location.href).searchParams.get('q') ?? '';
+      busquedasEmitidas.current.clear();
+      limpiezaPendiente.current = false;
+      busquedaLocalRef.current = busquedaURL;
+      setBusquedaLocal(busquedaURL);
+    };
+    window.addEventListener('popstate', sincronizarDesdeHistorial);
+    return () => window.removeEventListener('popstate', sincronizarDesdeHistorial);
+  }, []);
+
+  const filtros = estadoTablero.filtros;
+  const opcionesArchivos = useMemo(
+    () =>
+      [...new Set(analisis?.hallazgos.map((hallazgo) => hallazgo.archivo) ?? [])].sort((a, b) =>
+        a.localeCompare(b),
+      ),
     [analisis],
   );
+  const opcionesReglas = useMemo(
+    () =>
+      [...new Set(analisis?.hallazgos.map((hallazgo) => hallazgo.regla) ?? [])].sort((a, b) =>
+        a.localeCompare(b),
+      ),
+    [analisis],
+  );
+  const actualizarEstadoTablero = useCallback((nuevoEstado: ConsultaTablero) => {
+    const consultaNueva = consultaConEstadoTablero(consulta, nuevoEstado);
+    const destino = `${pathname}${consultaNueva ? `?${consultaNueva}` : ''}${window.location.hash}`;
+    router.replace(destino, { scroll: false });
+  }, [consulta, pathname, router]);
+  const cambiarFiltros = (nuevosFiltros: EstadoFiltros) => {
+    actualizarEstadoTablero({ ...estadoTablero, filtros: nuevosFiltros });
+  };
+  const cambiarBusqueda = (busqueda: string) => {
+    busquedaLocalRef.current = busqueda;
+    setBusquedaLocal(busqueda);
+  };
+  const cambiarOrden = (orden: OrdenTablero) => {
+    actualizarEstadoTablero({ ...estadoTablero, orden });
+  };
+  const quitarFiltros = () => {
+    limpiezaPendiente.current =
+      estadoTablero.busqueda !== '' ||
+      estadoTablero.filtros.eje !== null ||
+      estadoTablero.filtros.severidades.length > 0 ||
+      estadoTablero.filtros.archivo !== null ||
+      estadoTablero.filtros.regla !== null;
+    busquedaLocalRef.current = '';
+    setBusquedaLocal('');
+    actualizarEstadoTablero(limpiarFiltrosYBusqueda(estadoTablero));
+  };
+  useEffect(() => {
+    if (limpiezaPendiente.current) return;
+    if (busquedaLocal === estadoTablero.busqueda) return;
+    const temporizador = window.setTimeout(() => {
+      const busquedaPendiente = busquedaLocalRef.current;
+      if (busquedaPendiente === estadoTablero.busqueda) return;
+      busquedasEmitidas.current.add(busquedaPendiente);
+      actualizarEstadoTablero({ ...estadoTablero, busqueda: busquedaPendiente });
+    }, 275);
+    return () => window.clearTimeout(temporizador);
+  }, [actualizarEstadoTablero, busquedaLocal, estadoTablero]);
+
+  const hallazgosDelAnalisis = analisis?.hallazgos;
+  const hallazgosCompletos = useMemo(
+    () => hallazgosDelAnalisis ?? [],
+    [hallazgosDelAnalisis],
+  );
+  const filtrados = useMemo(
+    () => filtrarPorFiltrosTablero(hallazgosCompletos, filtros),
+    [hallazgosCompletos, filtros],
+  );
+  const coincidentes = useMemo(
+    () => buscarHallazgos(filtrados, busquedaLocal),
+    [busquedaLocal, filtrados],
+  );
   const visibles = useMemo(
-    () => filtrarHallazgos(ordenados, filtro, filtroTipo),
-    [ordenados, filtro, filtroTipo],
+    () => ordenarHallazgos(coincidentes, estadoTablero.orden),
+    [coincidentes, estadoTablero.orden],
   );
 
-  // Sobre la lista completa, no la filtrada: con un solo filtro elegido, el número de renglones
-  // es igual a su conteo (RF-25).
-  const conteos = useMemo(() => contarPorSeveridad(ordenados), [ordenados]);
-  const conteosTipo = useMemo(() => contarPorTipo(ordenados), [ordenados]);
+  const conteos = useMemo(() => contarPorSeveridad(visibles), [visibles]);
+  const conteosTipo = useMemo(() => contarPorTipo(visibles), [visibles]);
 
   if (estado.tipo === 'ajeno') {
     return (
-      <div className="min-h-screen bg-fondo font-sans text-texto">
+      <main className="min-h-screen bg-fondo font-sans text-texto">
         <PaginaApp ancho="tablero">
           <ProyectoNoDisponible />
         </PaginaApp>
-      </div>
+      </main>
     );
   }
 
@@ -209,10 +337,14 @@ export default function TableroAnalisisPage() {
   // Con un hallazgo abierto, fuera de escritorio solo se ve su detalle
   const ocultarEnMovil = seleccionado ? 'hidden lg:block' : undefined;
   // La key reinicia la página de la tabla y el «Ver más» cuando cambia el filtro o el análisis
-  const claveLista = `${analisis?.analisis_id}|${filtro.join(',')}|${filtroTipo}`;
+  const claveLista = `${analisis?.analisis_id}|${JSON.stringify({
+    ...estadoTablero,
+    busqueda: busquedaLocal,
+  })}`;
 
+  // SP9-A21: <main> y no <div>: Lighthouse marcaba «landmark-one-main» (la única falla, 98 → 100)
   return (
-    <div className="min-h-screen bg-fondo font-sans text-texto">
+    <main className="min-h-screen bg-fondo font-sans text-texto">
       <PaginaApp ancho="tablero" className="space-y-4">
         <div className={cn('flex flex-wrap items-end gap-4', ocultarEnMovil)}>
           <div className="min-w-0 flex-[1_1_480px]">
@@ -233,17 +365,48 @@ export default function TableroAnalisisPage() {
             ) : null}
           </div>
           {puedeAnalizar ? (
-            <Button
-              type="button"
-              variant="primario"
-              className="max-sm:h-11 max-sm:flex-1"
-              onClick={analizar}
-              disabled={analizando}
-              aria-busy={analizando}
-            >
-              {analizando ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : null}
-              Analizar código
-            </Button>
+            <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+              {analisis ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="secundario"
+                    className="max-sm:flex-1"
+                    onClick={exportarJson}
+                    disabled={exportandoJson || analizando}
+                    aria-busy={exportandoJson}
+                  >
+                    {exportandoJson ? (
+                      <LoaderCircle aria-hidden className="size-4 motion-safe:animate-spin" />
+                    ) : (
+                      <Download aria-hidden="true" className="size-4" />
+                    )}
+                    Exportar JSON
+                  </Button>
+                  <Button
+                    variant="secundario"
+                    className="max-sm:flex-1"
+                    asChild
+                  >
+                    <Link href={`/proyectos/${proyectoId}/reporte?aid=${analisis.analisis_id}`}>
+                      <Printer aria-hidden="true" className="size-4" />
+                      Exportar PDF
+                    </Link>
+                  </Button>
+                </>
+              ) : null}
+              <Button
+                type="button"
+                variant="primario"
+                className="max-sm:h-11 max-sm:flex-1"
+                onClick={analizar}
+                disabled={analizando}
+                aria-busy={analizando}
+              >
+                {analizando ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : null}
+                Analizar código
+              </Button>
+            </div>
           ) : null}
         </div>
 
@@ -310,7 +473,7 @@ export default function TableroAnalisisPage() {
         {estado.tipo === 'sin-analisis' ? (
           <Card>
             <Empty icono={FileSearch} titulo="Este proyecto todavía no se ha analizado.">
-              Sube el código en la página del proyecto y presiona «Analizar».
+              Sube el código en la página del proyecto y presiona «Analizar código».
             </Empty>
           </Card>
         ) : null}
@@ -327,12 +490,19 @@ export default function TableroAnalisisPage() {
               <FiltrosTablero
                 conteos={conteos}
                 conteosTipo={conteosTipo}
-                total={ordenados.length}
+                total={analisis.hallazgos.length}
+                totalFiltrado={visibles.length}
                 mostrando={visibles.length}
-                severidades={filtro}
-                tipo={filtroTipo}
-                onSeveridades={setFiltro}
-                onTipo={setFiltroTipo}
+                mostrarBotonQuitar={visibles.length > 0}
+                filtros={filtros}
+                opcionesArchivos={opcionesArchivos}
+                opcionesReglas={opcionesReglas}
+                busqueda={busquedaLocal}
+                orden={estadoTablero.orden}
+                onCambio={cambiarFiltros}
+                onBusqueda={cambiarBusqueda}
+                onOrden={cambiarOrden}
+                onQuitarFiltros={quitarFiltros}
               />
             </div>
 
@@ -341,9 +511,19 @@ export default function TableroAnalisisPage() {
               lista={
                 <div className={ocultarEnMovil}>
                   {visibles.length === 0 ? (
-                    <p className="rounded-xl border border-borde bg-superficie p-6 text-cuerpo text-texto-suave">
-                      Sin hallazgos con este filtro.
-                    </p>
+                    <Alert estado="info">
+                      <AlertDescription className="gap-3">
+                        <p>Ningún hallazgo coincide con los filtros y la búsqueda.</p>
+                        <Button
+                          type="button"
+                          variant="secundario"
+                          size="sm"
+                          onClick={quitarFiltros}
+                        >
+                          Quitar filtros
+                        </Button>
+                      </AlertDescription>
+                    </Alert>
                   ) : (
                     <>
                       <TablaHallazgos
@@ -461,6 +641,14 @@ export default function TableroAnalisisPage() {
           </div>
         ) : null}
       </PaginaApp>
-    </div>
+    </main>
+  );
+}
+
+export default function TableroAnalisisPage() {
+  return (
+    <Suspense fallback={<div className="min-h-dvh bg-fondo" />}>
+      <ContenidoTableroAnalisisPage />
+    </Suspense>
   );
 }

@@ -8,6 +8,7 @@ import { CuotaSesion } from "@/components/sentinels/cuota-sesion";
 import { Pie } from "@/components/sentinels/pie";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { cerrarSesion } from "@/lib/supabase/cerrar-sesion";
+import { esAdministrador } from "@/lib/administracion";
 
 type EstadoSesion =
   | { tipo: "oculto" }
@@ -96,6 +97,23 @@ export function MarcoSesion() {
   const router = useRouter();
   const estado = useEstadoSesion(pathname);
   const [errorSalir, setErrorSalir] = useState(false);
+  const [administrador, setAdministrador] = useState(false);
+  const autenticado = estado.tipo === "autenticado";
+
+  // SP9-A04: el enlace «Administración» solo si la API dice que la cuenta lo es (si falla, no sale).
+  useEffect(() => {
+    if (!autenticado) {
+      setAdministrador(false);
+      return;
+    }
+    let activo = true;
+    void esAdministrador().then((resultado) => {
+      if (activo) setAdministrador(resultado);
+    });
+    return () => {
+      activo = false;
+    };
+  }, [autenticado]);
 
   async function salir() {
     setErrorSalir(false);
@@ -128,6 +146,7 @@ export function MarcoSesion() {
         correo={estado.correo}
         onSalir={salir}
         rutaSesion={pathname}
+        administrador={administrador}
         cuota={<CuotaSesion key={pathname} />}
         cuotaMenu={<CuotaSesion key={`menu-${pathname}`} variante="menu" />}
       />
