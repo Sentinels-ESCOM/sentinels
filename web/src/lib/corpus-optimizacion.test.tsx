@@ -3,7 +3,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { FiltrosTablero } from "@/components/sentinels/filtros-tablero";
 import { hallazgosCorpusOptimizacion as CORPUS } from "@/lib/__fixtures__/corpus-optimizacion";
-import { contarPorSeveridad, filtrarHallazgos, ordenarPorSeveridad } from "@/lib/tablero";
+import {
+  contarPorSeveridad,
+  FILTROS_TABLERO_VACIOS,
+  filtrarHallazgos,
+  ordenarPorSeveridad,
+} from "@/lib/tablero";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 import { contarPorTipo } from "@/lib/tipos-problema";
 
@@ -24,20 +29,28 @@ function textoVisible(markup: string) {
 }
 
 function tablero(hallazgos: Hallazgo[]) {
-  // Mismo cálculo que proyectos/[id]/analisis/page.tsx: conteos sobre la lista completa.
+  // La tira usa la lista filtrada; los conteos completos conservan la aserción RF-25.
   const ordenados = ordenarPorSeveridad(hallazgos);
   const visibles = filtrarHallazgos(ordenados, [], "optimizacion");
   const conteosTipo = contarPorTipo(ordenados);
+  const conteosTipoVisibles = contarPorTipo(visibles);
   const markup = renderToStaticMarkup(
     <FiltrosTablero
-      conteos={contarPorSeveridad(ordenados)}
-      conteosTipo={conteosTipo}
+      conteos={contarPorSeveridad(visibles)}
+      conteosTipo={conteosTipoVisibles}
       total={ordenados.length}
+      totalFiltrado={visibles.length}
       mostrando={visibles.length}
-      severidades={[]}
-      tipo="optimizacion"
-      onSeveridades={() => undefined}
-      onTipo={() => undefined}
+      filtros={{ ...FILTROS_TABLERO_VACIOS, eje: "optimizacion" }}
+      opcionesArchivos={[...new Set(hallazgos.map((hallazgo) => hallazgo.archivo))]}
+      opcionesReglas={[...new Set(hallazgos.map((hallazgo) => hallazgo.regla))]}
+      busqueda=""
+      orden="severidad"
+      onCambio={() => undefined}
+      onBusqueda={() => undefined}
+      onOrden={() => undefined}
+      onQuitarFiltros={() => undefined}
+      mostrarBotonQuitar={visibles.length > 0}
     />,
   );
   return { visibles, conteosTipo, texto: textoVisible(markup) };
