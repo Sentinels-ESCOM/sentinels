@@ -366,6 +366,59 @@ class SupabaseFalso:
                 return [{k: v for k, v in h.items() if k != "clave"} for h in a["hallazgos"]]
         return None
 
+    def obtener_analisis_reporte(self, token, proyecto_id, analisis_id):
+        dueno = self._dueno(token)
+        proyecto = self._proyecto_propio(token, proyecto_id)
+        if proyecto is None:
+            return None
+        analisis = next(
+            (
+                a for a in getattr(self, "analisis", [])
+                if a["owner_id"] == dueno and a["proyecto_id"] == proyecto_id and str(a["id"]) == str(analisis_id)
+            ),
+            None,
+        )
+        if analisis is None:
+            return None
+        hallazgos = [{k: v for k, v in h.items() if k != "clave"} for h in analisis.get("hallazgos", [])]
+        por_severidad = analisis.get("por_severidad") or {}
+        return {
+            "analisis_id": str(analisis["id"]),
+            "proyecto": {
+                "id": str(proyecto["id"]),
+                "nombre": str(proyecto.get("nombre") or "Proyecto"),
+                "descripcion": proyecto.get("descripcion"),
+            },
+            "fecha": str(analisis.get("created_at") or "2026-11-17T12:00:00Z"),
+            "version_motor": str(analisis.get("version_motor") or "0.1.0"),
+            "reglas_evaluadas": list(analisis.get("reglas_evaluadas") or []),
+            "conteos": {
+                "total": int(analisis.get("total", len(hallazgos))),
+                "por_severidad": {
+                    "crítica": int(por_severidad.get("crítica", 0)),
+                    "alta": int(por_severidad.get("alta", 0)),
+                    "media": int(por_severidad.get("media", 0)),
+                    "baja": int(por_severidad.get("baja", 0)),
+                },
+                "por_regla": analisis.get("por_regla") or {},
+            },
+            "hallazgos": [
+                {
+                    "id": str(h["id"]),
+                    "archivo": str(h["archivo"]),
+                    "linea": int(h["linea"]),
+                    "regla": str(h["regla"]),
+                    "rf": str(h.get("rf") or "RF-07"),
+                    "severidad": str(h["severidad"]),
+                    "mensaje": str(h["mensaje"]),
+                    "instrumento": h.get("instrumento") or {"nombre": "ruff"},
+                    "estado": h.get("estado") or "detectado por regla",
+                    "version_motor": str(h.get("version_motor") or "0.1.0"),
+                }
+                for h in hallazgos
+            ],
+        }
+
     # --- SP5-A10: github_conexiones, con la RLS por dueño de la migración sp5_a10 -------------
 
     def leer_conexion_github(self, token, owner_id):

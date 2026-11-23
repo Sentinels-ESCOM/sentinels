@@ -15,6 +15,7 @@ from app import configuracion
 from app.auth import Sesion, sesion_actual
 from app.deps import proyecto_propio
 from app.errores import error_http
+from app.esquemas_s9 import validar_reporte
 from app.hallazgos import HallazgoInvalido, validar_hallazgo
 from app.motor import REGLAS_EVALUADAS, VERSION_MOTOR, MotorNoDisponible, analizar
 from app.supabase import ClienteSupabase, get_supabase
@@ -135,3 +136,47 @@ def ultimo_analisis(
         raise error_http(404, "no_encontrado", MENSAJE_SIN_ANALISIS)
     hallazgos = [dict(h, id=str(h["id"])) for h in fila.get("hallazgos", [])]
     return AnalisisUltimo(**_resumen(fila), hallazgos=hallazgos)
+
+
+class ProyectoReporte(BaseModel):
+    id: str
+    nombre: str
+    descripcion: str | None = None
+
+
+class SeveridadConteos(BaseModel):
+    crítica: int = 0
+    alta: int = 0
+    media: int = 0
+    baja: int = 0
+
+
+class ConteosReporte(BaseModel):
+    total: int
+    por_severidad: SeveridadConteos
+    por_regla: dict[str, int] = {}
+
+
+class ReporteRespuesta(BaseModel):
+    analisis_id: str
+    proyecto: ProyectoReporte
+    fecha: str
+    version_motor: str
+    reglas_evaluadas: list[str]
+    conteos: ConteosReporte
+    hallazgos: list[HallazgoGuardado]
+
+
+@router.get("/{id}/analisis/{aid}/reporte", response_model=ReporteRespuesta)
+def obtener_reporte_analisis(
+    proyecto_id: Annotated[str, Depends(proyecto_propio)],
+    aid: str,
+    sesion: Annotated[Sesion, Depends(sesion_actual)],
+    supabase: Annotated[ClienteSupabase, Depends(get_supabase)],
+) -> ReporteRespuesta:
+    """Devuelve el reporte estructurado de un análisis en JSON cumpliendo reporte.schema.json (SP9-A02, RF-26)."""
+    datos = supabase.obtener_analisis_reporte(sesion.token, proyecto_id, aid)
+    if datos is None:
+        raise error_http(404, "no_encontrado", "Análisis no encontrado.")
+    validar_reporte(datos)
+    return ReporteRespuesta(**datos)
