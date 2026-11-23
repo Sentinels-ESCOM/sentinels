@@ -32,7 +32,7 @@ export function EnlaceProximamente({ children, className }: { children: string; 
 export function ContenidoPie({ motor, conSesion = false }: { motor: string | null; conSesion?: boolean }) {
   const versiones = textoVersiones(VERSION_WEB, motor);
   return (
-    <footer className="border-t border-borde bg-superficie">
+    <footer className="border-t border-borde bg-superficie print:hidden">
       <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4 text-meta text-texto-terciario">
         <span>{TEXTO_EQUIPO}</span>
         {versiones ? <span className="font-mono">{versiones}</span> : null}

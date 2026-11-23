@@ -15,7 +15,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ChevronLeft, FileSearch, LoaderCircle } from 'lucide-react';
+import { ChevronLeft, Download, FileSearch, LoaderCircle, Printer } from 'lucide-react';
 import { apiJson } from '@/lib/api';
 import { estadoDesdeErrorAnalisis } from '@/lib/estado-analisis';
 import type { Hallazgo } from '@/lib/tipos-hallazgo';
@@ -36,6 +36,7 @@ import {
 import { hallazgoDesdeHash } from '@/lib/navegacion';
 import { esperarServidor } from '@/lib/servidor-dormido';
 import { resolverEstadoError, type EstadoErrorResuelto } from '@/lib/estado-api';
+import { descargarReporteJson, obtenerReporte } from '@/lib/reporte';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -108,6 +109,7 @@ function ContenidoTableroAnalisisPage() {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
   const [nombreProyecto, setNombreProyecto] = useState<string | null>(null);
   const [proceso, setProceso] = useState<ProcesoAnalisis | null>(null);
+  const [exportandoJson, setExportandoJson] = useState(false);
   const analizando = proceso?.etapa === 'analizando' && proceso.error === null;
   const [seleccionado, setSeleccionado] = useState<Hallazgo | null>(null);
   const scrollAntes = useRef(0);
@@ -169,6 +171,22 @@ function ContenidoTableroAnalisisPage() {
     } catch (error) {
       // La etapa se queda a la vista para saber dónde se cortó (A18.2)
       setProceso({ etapa: 'analizando', totalArchivos, error: resolverEstadoError(error) });
+    }
+  };
+
+  const exportarJson = async () => {
+    if (!analisis) return;
+    setExportandoJson(true);
+    try {
+      const reporte = await obtenerReporte(proyectoId, analisis.analisis_id);
+      descargarReporteJson(reporte, nombreProyecto ?? undefined);
+    } catch (error) {
+      setEstado({
+        tipo: 'error',
+        mensaje: error instanceof Error ? error.message : 'No se pudo exportar el reporte en JSON.',
+      });
+    } finally {
+      setExportandoJson(false);
     }
   };
 
@@ -347,17 +365,48 @@ function ContenidoTableroAnalisisPage() {
             ) : null}
           </div>
           {puedeAnalizar ? (
-            <Button
-              type="button"
-              variant="primario"
-              className="max-sm:h-11 max-sm:flex-1"
-              onClick={analizar}
-              disabled={analizando}
-              aria-busy={analizando}
-            >
-              {analizando ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : null}
-              Analizar código
-            </Button>
+            <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+              {analisis ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="secundario"
+                    className="max-sm:flex-1"
+                    onClick={exportarJson}
+                    disabled={exportandoJson || analizando}
+                    aria-busy={exportandoJson}
+                  >
+                    {exportandoJson ? (
+                      <LoaderCircle aria-hidden className="size-4 motion-safe:animate-spin" />
+                    ) : (
+                      <Download aria-hidden="true" className="size-4" />
+                    )}
+                    Exportar JSON
+                  </Button>
+                  <Button
+                    variant="secundario"
+                    className="max-sm:flex-1"
+                    asChild
+                  >
+                    <Link href={`/proyectos/${proyectoId}/reporte?aid=${analisis.analisis_id}`}>
+                      <Printer aria-hidden="true" className="size-4" />
+                      Exportar PDF
+                    </Link>
+                  </Button>
+                </>
+              ) : null}
+              <Button
+                type="button"
+                variant="primario"
+                className="max-sm:h-11 max-sm:flex-1"
+                onClick={analizar}
+                disabled={analizando}
+                aria-busy={analizando}
+              >
+                {analizando ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : null}
+                Analizar código
+              </Button>
+            </div>
           ) : null}
         </div>
 
