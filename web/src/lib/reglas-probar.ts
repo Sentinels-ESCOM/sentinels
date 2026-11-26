@@ -79,9 +79,36 @@ export const ESTADOS_DISEÑO = {
 } as const;
 
 function extraerDetalle(payload: unknown): string | null {
-  if (typeof payload === "object" && payload !== null && "detail" in payload) {
-    const d = (payload as { detail: unknown }).detail;
-    if (typeof d === "string" && d.trim()) return d.trim();
+  if (typeof payload === "object" && payload !== null) {
+    const obj = payload as Record<string, unknown>;
+    if (typeof obj.mensaje === "string" && obj.mensaje.trim()) {
+      return obj.mensaje.trim();
+    }
+    if (typeof obj.detail === "string" && obj.detail.trim()) {
+      return obj.detail.trim();
+    }
+    if (typeof obj.detail === "object" && obj.detail !== null) {
+      const d = obj.detail as Record<string, unknown>;
+      if (typeof d.mensaje === "string" && d.mensaje.trim()) {
+        return d.mensaje.trim();
+      }
+    }
+  }
+  return null;
+}
+
+function extraerCodigo(payload: unknown): string | null {
+  if (typeof payload === "object" && payload !== null) {
+    const obj = payload as Record<string, unknown>;
+    if (typeof obj.codigo === "string" && obj.codigo.trim()) {
+      return obj.codigo.trim();
+    }
+    if (typeof obj.detail === "object" && obj.detail !== null) {
+      const d = obj.detail as Record<string, unknown>;
+      if (typeof d.codigo === "string" && d.codigo.trim()) {
+        return d.codigo.trim();
+      }
+    }
   }
   return null;
 }
@@ -161,13 +188,14 @@ export async function probarReglaEnProyecto(
 
     if (!respuesta.ok) {
       const detalle = extraerDetalle(payload);
+      const codigoResp = extraerCodigo(payload);
 
       if (respuesta.status === 403) {
         return {
           ok: false,
           status: 403,
           tipo: "sin-aceptacion",
-          codigo: ESTADOS_DISEÑO["403"].codigo,
+          codigo: codigoResp || ESTADOS_DISEÑO["403"].codigo,
           titulo: ESTADOS_DISEÑO["403"].titulo,
           texto: detalle || ESTADOS_DISEÑO["403"].texto,
           boton: ESTADOS_DISEÑO["403"].boton,
@@ -179,7 +207,7 @@ export async function probarReglaEnProyecto(
           ok: false,
           status: 429,
           tipo: "cuota-agotada",
-          codigo: ESTADOS_DISEÑO["429"].codigo,
+          codigo: codigoResp || ESTADOS_DISEÑO["429"].codigo,
           titulo: ESTADOS_DISEÑO["429"].titulo,
           texto: detalle || ESTADOS_DISEÑO["429"].texto,
         };
@@ -190,7 +218,7 @@ export async function probarReglaEnProyecto(
           ok: false,
           status: 503,
           tipo: "servicio-ia",
-          codigo: ESTADOS_DISEÑO["503"].codigo,
+          codigo: codigoResp || ESTADOS_DISEÑO["503"].codigo,
           titulo: ESTADOS_DISEÑO["503"].titulo,
           texto: detalle || ESTADOS_DISEÑO["503"].texto,
           boton: ESTADOS_DISEÑO["503"].boton,
@@ -202,7 +230,7 @@ export async function probarReglaEnProyecto(
           ok: false,
           status: 422,
           tipo: "no-procesable",
-          codigo: "422",
+          codigo: codigoResp || "422",
           titulo: "No fue posible probar la regla",
           texto: detalle || "El proyecto no contiene archivos analizables o la regla no es válida.",
         };
@@ -213,7 +241,7 @@ export async function probarReglaEnProyecto(
           ok: false,
           status: 404,
           tipo: "no-encontrado",
-          codigo: "404",
+          codigo: codigoResp || "404",
           titulo: "Proyecto no encontrado",
           texto: detalle || "El proyecto solicitado no existe o no tienes acceso a él.",
         };
@@ -223,7 +251,7 @@ export async function probarReglaEnProyecto(
         ok: false,
         status: respuesta.status,
         tipo: "desconocido",
-        codigo: String(respuesta.status),
+        codigo: codigoResp || String(respuesta.status),
         titulo: "Error al probar la regla",
         texto: detalle || `La API respondió con el estado ${respuesta.status}.`,
       };
