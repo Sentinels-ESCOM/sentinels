@@ -8,6 +8,7 @@ import { AlertCircle, CircleCheck, Info, Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { avisarConsultaIa, textoConsumoIa } from "@/lib/cuota-ia";
 import { TEXTO_ACEPTACION_POR_PROYECTO } from "@/lib/explicaciones";
+import { extraerMensajeError } from "@/lib/error-lector";
 import { cn } from "@/lib/utils";
 import { sanitizarRutaRetorno, obtenerTextoRetorno } from "@/lib/navegacion";
 import { Button } from "@/components/ui/button";
@@ -143,7 +144,7 @@ function ContextReviewContent() {
       } else {
         const err = await res.json().catch(() => ({}));
         setNotice({
-          mensaje: err.detail ?? "No se pudo registrar la aceptación.",
+          mensaje: extraerMensajeError(err, "No se pudo registrar la aceptación."),
           tipo: "error",
         });
       }
@@ -172,7 +173,7 @@ function ContextReviewContent() {
       } else {
         const err = await res.json().catch(() => ({}));
         setNotice({
-          mensaje: err.detail ?? "No se pudo revocar la aceptación.",
+          mensaje: extraerMensajeError(err, "No se pudo revocar la aceptación."),
           tipo: "error",
         });
       }
@@ -236,18 +237,20 @@ function ContextReviewContent() {
           });
         } else if (res.status === 422) {
           setNotice({
-            mensaje: err.detail ?? "Primero guarda el contexto del proyecto.",
+            mensaje: extraerMensajeError(err, "Primero guarda el contexto del proyecto."),
             tipo: "aviso",
           });
         } else if (res.status === 503) {
           setNotice({
-            mensaje:
-              "El proveedor del modelo no respondió. Tu contexto sigue guardado; intenta de nuevo en unos minutos.",
+            mensaje: extraerMensajeError(
+              err,
+              "El proveedor del modelo no respondió. Tu contexto sigue guardado; intenta de nuevo en unos minutos."
+            ),
             tipo: "error",
           });
         } else {
           setNotice({
-            mensaje: err.detail ?? "No se pudo procesar el contexto.",
+            mensaje: extraerMensajeError(err, "No se pudo procesar el contexto."),
             tipo: "error",
           });
         }
@@ -314,7 +317,7 @@ function ContextReviewContent() {
         setSaveStatus("idle");
         const err = await res.json().catch(() => ({}));
         setNotice({
-          mensaje: err.detail ?? "Error al guardar la lista de elementos.",
+          mensaje: extraerMensajeError(err, "Error al guardar la lista de elementos."),
           tipo: "error",
         });
       }
