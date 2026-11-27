@@ -357,15 +357,16 @@ export default function PaginaCodigo() {
           aria-label={activo ? `Editor de ${activo.ruta}` : "Editor"}
           className="flex min-w-0 flex-[999_1_520px] flex-col overflow-hidden rounded-xl border border-codigo-borde bg-codigo-fondo"
         >
-          <div role="tablist" aria-label="Archivos abiertos" className="flex overflow-x-auto border-b border-codigo-borde">
+          {/* SP10-A20: grupo de botones y no tablist, porque cada pestaña lleva su botón «Cerrar» y un
+              tablist solo admite hijos role="tab" (Lighthouse aria-required-children). */}
+          <div role="group" aria-label="Archivos abiertos" className="flex overflow-x-auto border-b border-codigo-borde">
             {estado.abiertos.map((a) => {
               const elegida = a.ruta === estado.activo;
               return (
                 <div key={a.ruta} className="flex items-center">
                   <button
                     type="button"
-                    role="tab"
-                    aria-selected={elegida}
+                    aria-current={elegida ? "true" : undefined}
                     onClick={() => despachar({ tipo: "activar", ruta: a.ruta })}
                     className={
                       "flex h-9 items-center gap-2 border-t-2 px-3.5 font-mono text-codigo focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-foco " +
@@ -380,7 +381,7 @@ export default function PaginaCodigo() {
                       type="button"
                       aria-label={`Cerrar ${a.ruta}`}
                       onClick={() => despachar({ tipo: "cerrar", ruta: a.ruta })}
-                      className="mr-1 rounded p-1 text-codigo-numero hover:text-codigo-texto focus-visible:outline-2 focus-visible:outline-foco [&_svg]:size-3.5"
+                      className="mr-1 grid size-6 place-items-center rounded text-codigo-numero hover:text-codigo-texto focus-visible:outline-2 focus-visible:outline-foco [&_svg]:size-3.5"
                     >
                       <X aria-hidden />
                     </button>

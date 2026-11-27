@@ -335,7 +335,7 @@ function ContextReviewContent() {
   const acceptedCount = elements.filter((el) => el.accepted).length;
 
   return (
-    <div className="min-h-dvh bg-fondo text-texto font-sans">
+    <main className="min-h-dvh bg-fondo text-texto font-sans">
       <PaginaApp ancho="formulario">
         {/* Encabezado */}
         <header className="mb-8">
@@ -616,7 +616,7 @@ function ContextReviewContent() {
           </section>
         )}
       </PaginaApp>
-    </div>
+    </main>
   );
 }
 
