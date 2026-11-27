@@ -62,7 +62,11 @@ En ninguna de las cuatro hay fallas.
 | Administración | `localhost:3000/admin` | 22:30 | 98 | **100** | ![admin](capturas-gonzalez/a20-despues-admin.png) |
 | Reporte para imprimir | `localhost:3000/proyectos/31f3e6f8-…/reporte` | 22:33 | 98 | **100** | ![reporte](capturas-gonzalez/a20-despues-reporte.png) |
 | Editor | `localhost:3000/proyectos/31f3e6f8-…/codigo` | 22:34 | 91 | **100** | ![editor](capturas-gonzalez/a20-despues-editor.png) |
-| Contexto | `localhost:3000/proyectos/31f3e6f8-…/contexto` | 22:35 | 98 | **100** | ![contexto](capturas-gonzalez/a20-despues-contexto.png) |
+| Contexto | `localhost:3000/proyectos/31f3e6f8-…/contexto` | 23:12 | 98 | **100** | ![contexto](capturas-gonzalez/a20-despues-contexto.png) |
+
+El contexto se midió primero a las 22:35 (también 100), pero Lighthouse corrió antes de que la página terminara de
+cargar (decía «Sin aceptación» y «cargando…»), así que no era la misma pantalla que el «antes». Se repitió a las 23:12
+con la página completa («Aceptación vigente»), y esa es la captura que cuenta.
 
 ## 4. A 390 px en claro y oscuro (A20.3)
 
@@ -86,4 +90,4 @@ el diseño):
 
 ## Qué hice, con mis palabras
 
-<!-- Escríbelo tú. -->
+Medí con Lighthouse las cuatro pantallas nuevas: administración, reporte, editor y contexto. Tres tenían 98 porque les faltaba la etiqueta `<main>`, y el editor tenía 91 porque las pestañas de archivos estaban mal marcadas y el botón de cerrar era muy chico. Se corrigió y las cuatro quedaron en 100. Después revisé las cuatro a 390 px en tema claro y oscuro y ninguna se desborda.
