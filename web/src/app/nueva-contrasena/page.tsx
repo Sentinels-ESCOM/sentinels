@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { PasswordUpdateForm } from "@/components/password-recovery-form";
 import {
@@ -7,6 +8,11 @@ import {
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const PASSWORD_RECOVERY_COOKIE = "sentinels-password-recovery";
+
+export const metadata: Metadata = {
+  title: "Nueva contraseña",
+  description: "Actualiza la contraseña de tu cuenta mediante el enlace de recuperación.",
+};
 
 type NuevaContrasenaPageProps = {
   searchParams: Promise<{ error?: string }>;
