@@ -198,6 +198,50 @@ describe("reglas-probar (SP6-A18)", () => {
         expect(res.boton).toBe("Reintentar");
       }
     });
+
+    it("lee el mensaje del formato {codigo, mensaje} de la API (SP10-A17.1, PA-036.4)", async () => {
+      vi.mocked(apiFetch).mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            codigo: "cuota_agotada",
+            mensaje: "Se agotaron las consultas de IA asignadas para el día de hoy.",
+          }),
+          { status: 429, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+      const res = await probarReglaEnProyecto(proyectoId, "Regla de prueba");
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.status).toBe(429);
+        expect(res.tipo).toBe("cuota-agotada");
+        expect(res.codigo).toBe("cuota_agotada");
+        expect(res.texto).toBe(
+          "Se agotaron las consultas de IA asignadas para el día de hoy."
+        );
+      }
+    });
+
+    it("prioriza mensaje sobre detail si ambos están presentes en el payload", async () => {
+      vi.mocked(apiFetch).mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            codigo: "sin_aceptacion",
+            mensaje: "Falta el consentimiento de envío a la IA.",
+            detail: "Internal detail string",
+          }),
+          { status: 403, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+      const res = await probarReglaEnProyecto(proyectoId, "Regla de prueba");
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.status).toBe(403);
+        expect(res.codigo).toBe("sin_aceptacion");
+        expect(res.texto).toBe("Falta el consentimiento de envío a la IA.");
+      }
+    });
   });
 
   describe("formatearTokens", () => {
