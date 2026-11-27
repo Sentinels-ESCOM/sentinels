@@ -43,7 +43,7 @@ import { TiraConteo } from "@/components/sentinels/tira-conteo";
 import { DemoAceptacionIa, DemoBorrarProyecto, DemoEstadosSp8, DemoToasts } from "./demos";
 
 export const metadata: Metadata = {
-  title: "Muestrario · Sentinels",
+  title: "Muestrario del sistema de diseño",
   description: "Componentes y estados del sistema de diseño de Sentinels en claro y oscuro.",
 };
 
