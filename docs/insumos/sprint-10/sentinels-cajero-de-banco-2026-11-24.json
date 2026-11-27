@@ -1,0 +1,864 @@
+{
+  "analisis_id": "a5e8eb65-ec03-45cd-bb15-009651680c6e",
+  "proyecto": {
+    "id": "96624b60-f96c-4fc1-b2ab-686cccb89780",
+    "nombre": "Cajero de banco",
+    "descripcion": ""
+  },
+  "fecha": "2026-11-24T03:10:30.880382+00:00",
+  "version_motor": "0.1.0",
+  "reglas_evaluadas": [
+    "ruff N801",
+    "ruff N802",
+    "ruff N803",
+    "ruff N806",
+    "ruff N815",
+    "ruff N816",
+    "ruff D100",
+    "ruff D101",
+    "ruff D102",
+    "ruff D103",
+    "ruff E501",
+    "ruff F401",
+    "ruff F841",
+    "regla propia constante-minuscula",
+    "regla propia complejidad-ciclomatica",
+    "regla propia funcion-larga",
+    "regla propia anidamiento-excesivo",
+    "regla propia codigo-muerto",
+    "regla propia codigo-duplicado",
+    "regla propia except-sin-tipo",
+    "regla propia except-silencioso",
+    "regla propia concatenacion-en-bucle",
+    "regla propia append-a-comprension"
+  ],
+  "conteos": {
+    "total": 54,
+    "por_severidad": {
+      "crítica": 0,
+      "alta": 0,
+      "media": 22,
+      "baja": 32
+    },
+    "por_regla": {
+      "ruff D101": 3,
+      "ruff D103": 21,
+      "ruff E501": 6,
+      "ruff F401": 2,
+      "regla propia codigo-muerto": 20,
+      "regla propia funcion-larga": 2
+    }
+  },
+  "hallazgos": [
+    {
+      "id": "92ce163d-396b-47b4-9f20-e8a6cf6bda7a",
+      "archivo": "toribio-cajero/cajero/cuenta.py",
+      "linea": 8,
+      "regla": "ruff D101",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public class",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "87376ec5-3881-4ea2-9bbd-4ed4be7045df",
+      "archivo": "toribio-cajero/cajero/cuenta.py",
+      "linea": 14,
+      "regla": "ruff D101",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public class",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "4b0fb863-71b7-4502-a1b2-ee7ee5a43caa",
+      "archivo": "toribio-cajero/cajero/cuenta.py",
+      "linea": 39,
+      "regla": "ruff E501",
+      "rf": "RF-09",
+      "severidad": "baja",
+      "mensaje": "Line too long (104 > 99)",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "6c76bdad-53f9-4e32-af5a-bb5871f5be16",
+      "archivo": "toribio-cajero/cajero/operaciones.py",
+      "linea": 16,
+      "regla": "ruff D101",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public class",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "1c51071f-3c39-4ef2-86a0-bfeccc656e84",
+      "archivo": "toribio-cajero/cajero/operaciones.py",
+      "linea": 49,
+      "regla": "ruff E501",
+      "rf": "RF-09",
+      "severidad": "baja",
+      "mensaje": "Line too long (104 > 99)",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "9234345e-5737-4ba6-861b-3329ecfbcc1d",
+      "archivo": "toribio-cajero/cajero/operaciones.py",
+      "linea": 71,
+      "regla": "regla propia funcion-larga",
+      "rf": "RF-10",
+      "severidad": "media",
+      "mensaje": "La funcion 'retirar_efectivo' tiene 67 lineas (umbral: 50)",
+      "instrumento": {
+        "nombre": "regla propia",
+        "version": "0.1.0"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "29e7884e-7eee-48dc-82b7-e8e3842d3dd8",
+      "archivo": "toribio-cajero/cajero/operaciones.py",
+      "linea": 102,
+      "regla": "ruff E501",
+      "rf": "RF-09",
+      "severidad": "baja",
+      "mensaje": "Line too long (108 > 99)",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "de4a401b-0f46-4e09-b07f-12e794f81cc9",
+      "archivo": "toribio-cajero/cajero/operaciones.py",
+      "linea": 116,
+      "regla": "ruff E501",
+      "rf": "RF-09",
+      "severidad": "baja",
+      "mensaje": "Line too long (104 > 99)",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "13a0a972-03f6-4bb2-8c07-510f27c1a589",
+      "archivo": "toribio-cajero/demo.py",
+      "linea": 14,
+      "regla": "regla propia funcion-larga",
+      "rf": "RF-10",
+      "severidad": "media",
+      "mensaje": "La funcion 'ejecutar_demostracion' tiene 51 lineas (umbral: 50)",
+      "instrumento": {
+        "nombre": "regla propia",
+        "version": "0.1.0"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "d48a8c2f-b87e-4522-b9cc-13132030ab6d",
+      "archivo": "toribio-cajero/demo.py",
+      "linea": 14,
+      "regla": "ruff D103",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public function",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "9e31d61f-c06a-4867-95f6-fd74fd512785",
+      "archivo": "toribio-cajero/demo.py",
+      "linea": 44,
+      "regla": "ruff E501",
+      "rf": "RF-09",
+      "severidad": "baja",
+      "mensaje": "Line too long (102 > 99)",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "c7f60473-c063-4418-89e8-991339f7d4e8",
+      "archivo": "toribio-cajero/tests/test_cuenta.py",
+      "linea": 4,
+      "regla": "ruff E501",
+      "rf": "RF-09",
+      "severidad": "baja",
+      "mensaje": "Line too long (103 > 99)",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "ccc02eda-54ec-4a79-acf7-260927308a12",
+      "archivo": "toribio-cajero/tests/test_cuenta.py",
+      "linea": 7,
+      "regla": "ruff D103",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public function",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "7de2b3e7-d9d1-486c-9939-1b5ef0b8148f",
+      "archivo": "toribio-cajero/tests/test_cuenta.py",
+      "linea": 7,
+      "regla": "regla propia codigo-muerto",
+      "rf": "RF-11",
+      "severidad": "media",
+      "mensaje": "La funcion 'test_cuenta_creacion_exitosa' no se llama en ningun lugar del proyecto",
+      "instrumento": {
+        "nombre": "regla propia",
+        "version": "0.1.0"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "158dd0d4-0a1f-4d53-8f93-fc7814ea12ef",
+      "archivo": "toribio-cajero/tests/test_cuenta.py",
+      "linea": 16,
+      "regla": "regla propia codigo-muerto",
+      "rf": "RF-11",
+      "severidad": "media",
+      "mensaje": "La funcion 'test_verificar_nip_correcto_resetea_intentos' no se llama en ningun lugar del proyecto",
+      "instrumento": {
+        "nombre": "regla propia",
+        "version": "0.1.0"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "072a73cc-94d2-4491-8ecd-9b096748a844",
+      "archivo": "toribio-cajero/tests/test_cuenta.py",
+      "linea": 16,
+      "regla": "ruff D103",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public function",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "1e3a5b9b-faf0-4915-893c-f2fc17f7eb45",
+      "archivo": "toribio-cajero/tests/test_cuenta.py",
+      "linea": 28,
+      "regla": "ruff D103",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public function",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "6ebe049f-60ba-4bfd-80b1-a68500eee6ea",
+      "archivo": "toribio-cajero/tests/test_cuenta.py",
+      "linea": 28,
+      "regla": "regla propia codigo-muerto",
+      "rf": "RF-11",
+      "severidad": "media",
+      "mensaje": "La funcion 'test_cuenta_bloqueada_tras_tres_intentos_fallidos' no se llama en ningun lugar del proyecto",
+      "instrumento": {
+        "nombre": "regla propia",
+        "version": "0.1.0"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "c3623383-9e05-4ddd-a863-3210de531987",
+      "archivo": "toribio-cajero/tests/test_cuenta.py",
+      "linea": 47,
+      "regla": "ruff D103",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public function",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "646caad1-8c1b-43ab-b397-a9b4f82c5c80",
+      "archivo": "toribio-cajero/tests/test_cuenta.py",
+      "linea": 47,
+      "regla": "regla propia codigo-muerto",
+      "rf": "RF-11",
+      "severidad": "media",
+      "mensaje": "La funcion 'test_descontar_saldo_valido' no se llama en ningun lugar del proyecto",
+      "instrumento": {
+        "nombre": "regla propia",
+        "version": "0.1.0"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "02db60ef-82e4-46e4-8fd6-951860256a55",
+      "archivo": "toribio-cajero/tests/test_cuenta.py",
+      "linea": 53,
+      "regla": "ruff D103",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public function",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "41e90c06-5698-41c6-9a97-87367598c9af",
+      "archivo": "toribio-cajero/tests/test_cuenta.py",
+      "linea": 53,
+      "regla": "regla propia codigo-muerto",
+      "rf": "RF-11",
+      "severidad": "media",
+      "mensaje": "La funcion 'test_descontar_saldo_insuficiente_falla' no se llama en ningun lugar del proyecto",
+      "instrumento": {
+        "nombre": "regla propia",
+        "version": "0.1.0"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "f806f956-55ae-446b-9a2e-f4d837f4628c",
+      "archivo": "toribio-cajero/tests/test_cuenta.py",
+      "linea": 60,
+      "regla": "regla propia codigo-muerto",
+      "rf": "RF-11",
+      "severidad": "media",
+      "mensaje": "La funcion 'test_descontar_saldo_monto_negativo_falla' no se llama en ningun lugar del proyecto",
+      "instrumento": {
+        "nombre": "regla propia",
+        "version": "0.1.0"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "094c41ca-452f-464a-8e04-17a5d1509a72",
+      "archivo": "toribio-cajero/tests/test_cuenta.py",
+      "linea": 60,
+      "regla": "ruff D103",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public function",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "ef8baa37-d84c-4d5c-9073-109f40143d8a",
+      "archivo": "toribio-cajero/tests/test_cuenta.py",
+      "linea": 66,
+      "regla": "ruff D103",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public function",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "ed65f243-0d4a-40a6-95d2-395bd5520d5b",
+      "archivo": "toribio-cajero/tests/test_cuenta.py",
+      "linea": 66,
+      "regla": "regla propia codigo-muerto",
+      "rf": "RF-11",
+      "severidad": "media",
+      "mensaje": "La funcion 'test_abonar_saldo' no se llama en ningun lugar del proyecto",
+      "instrumento": {
+        "nombre": "regla propia",
+        "version": "0.1.0"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "48249c32-d266-48b2-8006-7a548dbe4dc1",
+      "archivo": "toribio-cajero/tests/test_cuenta.py",
+      "linea": 72,
+      "regla": "regla propia codigo-muerto",
+      "rf": "RF-11",
+      "severidad": "media",
+      "mensaje": "La funcion 'test_abonar_cuenta_bloqueada_falla' no se llama en ningun lugar del proyecto",
+      "instrumento": {
+        "nombre": "regla propia",
+        "version": "0.1.0"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "b5be25c9-6a2e-4adf-a3e5-bcab0ec9e727",
+      "archivo": "toribio-cajero/tests/test_cuenta.py",
+      "linea": 72,
+      "regla": "ruff D103",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public function",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "aa4a7a64-c275-4c51-b34f-bdf98181756d",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 8,
+      "regla": "ruff F401",
+      "rf": "RF-09",
+      "severidad": "baja",
+      "mensaje": "`cajero.EstadoCuenta` imported but unused",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "bf0260a4-8652-4865-8f60-34a980dfcb67",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 9,
+      "regla": "ruff F401",
+      "rf": "RF-09",
+      "severidad": "baja",
+      "mensaje": "`cajero.CuentaBloqueadaError` imported but unused",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "6759feb6-fd49-4766-9f9c-7094033f87f5",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 18,
+      "regla": "regla propia codigo-muerto",
+      "rf": "RF-11",
+      "severidad": "media",
+      "mensaje": "La funcion 'cajero' no se llama en ningun lugar del proyecto",
+      "instrumento": {
+        "nombre": "regla propia",
+        "version": "0.1.0"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "e4f47775-c5d2-4552-bfda-af8463239ff3",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 18,
+      "regla": "ruff D103",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public function",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "60438fc5-4ae9-445b-ad22-b909a1a2d6f8",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 30,
+      "regla": "regla propia codigo-muerto",
+      "rf": "RF-11",
+      "severidad": "media",
+      "mensaje": "La funcion 'test_retiro_exitoso_y_desglose_billetes' no se llama en ningun lugar del proyecto",
+      "instrumento": {
+        "nombre": "regla propia",
+        "version": "0.1.0"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "8c8f4d59-1208-4154-aaf5-73f0e30f2a3b",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 30,
+      "regla": "ruff D103",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public function",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "2edb65b2-194d-494c-82c2-f0052199e6e4",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 38,
+      "regla": "ruff D103",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public function",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "f96fef3b-7a3a-47e5-83b3-5fae7117afef",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 38,
+      "regla": "regla propia codigo-muerto",
+      "rf": "RF-11",
+      "severidad": "media",
+      "mensaje": "La funcion 'test_retiro_monto_menor_al_minimo_rechazado' no se llama en ningun lugar del proyecto",
+      "instrumento": {
+        "nombre": "regla propia",
+        "version": "0.1.0"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "0c47ae10-86ea-4b85-af98-11637d78de79",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 44,
+      "regla": "ruff D103",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public function",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "2e28e6c6-3732-4a61-91f8-297ab608a0fd",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 44,
+      "regla": "regla propia codigo-muerto",
+      "rf": "RF-11",
+      "severidad": "media",
+      "mensaje": "La funcion 'test_retiro_monto_no_multiplo_de_cien_rechazado' no se llama en ningun lugar del proyecto",
+      "instrumento": {
+        "nombre": "regla propia",
+        "version": "0.1.0"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "15e7eecf-5ebe-4973-82c0-666bece220ad",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 50,
+      "regla": "regla propia codigo-muerto",
+      "rf": "RF-11",
+      "severidad": "media",
+      "mensaje": "La funcion 'test_retiro_excede_limite_por_operacion_rechazado' no se llama en ningun lugar del proyecto",
+      "instrumento": {
+        "nombre": "regla propia",
+        "version": "0.1.0"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "7823913e-c672-4b86-b795-a2bc5c9f1b2a",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 50,
+      "regla": "ruff D103",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public function",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "d216cc93-6cec-4693-9220-2b632d4cc3f9",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 56,
+      "regla": "ruff D103",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public function",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "06492f00-167d-4ea3-977f-bbb8101b094e",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 56,
+      "regla": "regla propia codigo-muerto",
+      "rf": "RF-11",
+      "severidad": "media",
+      "mensaje": "La funcion 'test_retiro_excede_limite_diario_acumulado' no se llama en ningun lugar del proyecto",
+      "instrumento": {
+        "nombre": "regla propia",
+        "version": "0.1.0"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "56ca1cfd-08c1-4ea7-9f00-3480d5fa513d",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 68,
+      "regla": "regla propia codigo-muerto",
+      "rf": "RF-11",
+      "severidad": "media",
+      "mensaje": "La funcion 'test_limite_diario_se_reinicia_al_siguiente_dia' no se llama en ningun lugar del proyecto",
+      "instrumento": {
+        "nombre": "regla propia",
+        "version": "0.1.0"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "c7bb7d4f-aa32-4591-a974-eccb796222ac",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 68,
+      "regla": "ruff D103",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public function",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "54748663-7e5d-4bdc-9aaa-4f55eeefcca1",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 82,
+      "regla": "regla propia codigo-muerto",
+      "rf": "RF-11",
+      "severidad": "media",
+      "mensaje": "La funcion 'test_retiro_saldo_insuficiente' no se llama en ningun lugar del proyecto",
+      "instrumento": {
+        "nombre": "regla propia",
+        "version": "0.1.0"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "c002e3a2-73f0-409c-bb8c-40545a2b8217",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 82,
+      "regla": "ruff D103",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public function",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "7a5cce88-e4aa-45a4-9753-9efa40525c9b",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 89,
+      "regla": "regla propia codigo-muerto",
+      "rf": "RF-11",
+      "severidad": "media",
+      "mensaje": "La funcion 'test_deposito_exitoso' no se llama en ningun lugar del proyecto",
+      "instrumento": {
+        "nombre": "regla propia",
+        "version": "0.1.0"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "1e88e35a-039c-48f3-93ae-c50caf648ac2",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 89,
+      "regla": "ruff D103",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public function",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "9cd85136-57e8-422a-abd2-555d80968b2b",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 95,
+      "regla": "ruff D103",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public function",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "a19c33f2-49d5-4539-b8b0-9d296041b939",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 95,
+      "regla": "regla propia codigo-muerto",
+      "rf": "RF-11",
+      "severidad": "media",
+      "mensaje": "La funcion 'test_deposito_menor_al_minimo_falla' no se llama en ningun lugar del proyecto",
+      "instrumento": {
+        "nombre": "regla propia",
+        "version": "0.1.0"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "0c99f3b9-e6c6-451d-bbd2-629aa8b4d303",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 100,
+      "regla": "ruff D103",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public function",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "f70866bb-a99d-4356-9fe9-0963e4875f21",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 100,
+      "regla": "regla propia codigo-muerto",
+      "rf": "RF-11",
+      "severidad": "media",
+      "mensaje": "La funcion 'test_deposito_mayor_al_maximo_falla' no se llama en ningun lugar del proyecto",
+      "instrumento": {
+        "nombre": "regla propia",
+        "version": "0.1.0"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "e6fe7191-5e27-425d-843b-ae61d2af6158",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 105,
+      "regla": "regla propia codigo-muerto",
+      "rf": "RF-11",
+      "severidad": "media",
+      "mensaje": "La funcion 'test_operacion_cuenta_inexistente_falla' no se llama en ningun lugar del proyecto",
+      "instrumento": {
+        "nombre": "regla propia",
+        "version": "0.1.0"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "b85738d2-20bd-4308-8397-818f1169e4b0",
+      "archivo": "toribio-cajero/tests/test_operaciones.py",
+      "linea": 105,
+      "regla": "ruff D103",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public function",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    }
+  ]
+}
