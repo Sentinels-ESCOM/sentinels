@@ -38,7 +38,7 @@ export default function AdministracionPage() {
   }
 
   return (
-    <div className="min-h-screen bg-fondo font-sans text-texto">
+    <main className="min-h-screen bg-fondo font-sans text-texto">
       <PaginaApp ancho="lista">
         <div className="border-b border-borde pb-4">
           <h1 className="text-h1 font-bold text-marca">Administración</h1>
@@ -48,6 +48,6 @@ export default function AdministracionPage() {
         </div>
         <PanelAdministracion estado={estado} onReintentar={cargar} onGuardar={guardar} />
       </PaginaApp>
-    </div>
+    </main>
   );
 }

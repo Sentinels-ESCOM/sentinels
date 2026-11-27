@@ -12,6 +12,11 @@ const PAGINAS = [
   `/proyectos/${PROYECTO_ID}`,
   `/proyectos/${PROYECTO_ID}/analisis`,
   `/proyectos/${PROYECTO_ID}/analisis#hallazgo-${HALLAZGO_ID}`,
+  // SP10-A20: las cuatro pantallas nuevas (administración, reporte para imprimir, editor y contexto).
+  "/admin",
+  `/proyectos/${PROYECTO_ID}/reporte`,
+  `/proyectos/${PROYECTO_ID}/codigo`,
+  `/proyectos/${PROYECTO_ID}/contexto`,
 ];
 
 const servidorSupabase = crearServidorSupabase();
