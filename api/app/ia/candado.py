@@ -79,10 +79,11 @@ T = TypeVar("T")
 
 
 def proveedor_configurado() -> str:
-    """El proveedor vigente, con la misma regla que factory.py (LLM_PROVEEDOR; simulado por defecto)."""
-    from .factory import environment_setting
+    """El proveedor vigente, con la misma regla que factory.py: el que eligió un administrador
+    (SP9-A04) o, si no hay, LLM_PROVEEDOR (simulado por defecto)."""
+    from .factory import proveedor_base
 
-    return environment_setting("LLM_PROVEEDOR", "LLM_PROVIDER", "simulado").strip().lower()
+    return proveedor_base()
 
 
 class ConfiguracionInvalidaError(ValueError):
@@ -105,6 +106,14 @@ def cuota_diaria_desde_entorno() -> int:
             f"{VARIABLE_CUOTA} no puede ser negativa; se recibió {cuota}. Usa 0 para no permitir consultas."
         )
     return cuota
+
+
+def cuota_diaria_vigente() -> int:
+    """La cuota diaria que aplica ahora: la que fijó un administrador (SP9-A04) o la del entorno."""
+    from app import configuracion
+
+    fijada = configuracion.vigente().consultas_ia_por_dia
+    return fijada if fijada is not None else cuota_diaria_desde_entorno()
 
 
 def tope_fallidas_desde_entorno() -> int:

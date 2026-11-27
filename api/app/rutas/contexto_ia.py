@@ -23,7 +23,7 @@ from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
 from app.errores import error_del_candado, error_http
 from app.ia.candado import (
     CandadoConsultas,
-    cuota_diaria_desde_entorno,
+    cuota_diaria_vigente,
     tope_fallidas_desde_entorno,
 )
 from app.ia.contexto import (
@@ -94,7 +94,7 @@ def candado_de_la_sesion(
     repositorio: Annotated[RepositorioConsultasSupabase, Depends(repositorio_de_la_sesion)],
 ) -> CandadoConsultas:
     return CandadoConsultas(
-        repositorio, cuota_diaria_desde_entorno(), tope_fallidas=tope_fallidas_desde_entorno()
+        repositorio, cuota_diaria_vigente(), tope_fallidas=tope_fallidas_desde_entorno()
     )
 
 

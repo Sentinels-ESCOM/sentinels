@@ -2,6 +2,8 @@
 
 import os
 
+from app import configuracion
+
 from .claude import ClaudeProvider
 from .gemini import GeminiProvider
 from .provider import ProviderUnavailableError
@@ -11,6 +13,17 @@ from .simulated import SimulatedProvider
 def environment_setting(spanish_name: str, legacy_name: str, default: str) -> str:
     """Compatibilidad con las variables acordadas en SP2-A14 y las de Sprint 1."""
     return os.getenv(spanish_name) or os.getenv(legacy_name) or default
+
+
+def proveedor_base() -> str:
+    """El proveedor vigente: el que eligió un administrador (SP9-A04) o, si no, LLM_PROVEEDOR.
+
+    El del administrador solo puede ser uno de PROVEEDORES_ELEGIBLES (nunca «simulado»).
+    """
+    elegido = configuracion.vigente().proveedor
+    if elegido in configuracion.PROVEEDORES_ELEGIBLES:
+        return elegido
+    return environment_setting("LLM_PROVEEDOR", "LLM_PROVIDER", "simulado").strip().lower()
 
 
 def proveedores_permitidos_por_cabecera() -> set[str]:
@@ -27,8 +40,7 @@ def proveedores_permitidos_por_cabecera() -> set[str]:
     if env_permitidos is not None:
         permitidos = {p.strip().lower() for p in env_permitidos.split(",") if p.strip()}
     else:
-        configurado = environment_setting("LLM_PROVEEDOR", "LLM_PROVIDER", "simulado").strip().lower()
-        permitidos = {configurado}
+        permitidos = {proveedor_base()}
 
     # 'simulado' jamás se permite elegir por cabecera cliente
     permitidos.discard("simulado")
@@ -53,7 +65,7 @@ def modelo_de_proveedor(provider_name: str) -> str:
 
 
 def provider_from_environment(provider_override: str | None = None):
-    configurado = environment_setting("LLM_PROVEEDOR", "LLM_PROVIDER", "simulado").strip().lower()
+    configurado = proveedor_base()
 
     if provider_override:
         prov_candidato = provider_override.strip().lower()
