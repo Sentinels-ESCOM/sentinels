@@ -13,7 +13,7 @@ roja.
 | Sub | Qué | Dónde | Estado |
 |---|---|---|---|
 | A19.1 | Tabla de las 38 rutas, **generada por un comando** que lee `/openapi.json`, con lo que debe pasar con la cuenta dueña, con otra cuenta y sin sesión | `herramientas/sp10/tabla_autorizacion.py` · tabla en «A19.1» de este archivo | Hecho |
-| A19.2 | Pruebas pytest por ruta: otra cuenta da 404 en las 26 rutas de proyecto; sin sesión da 401 en todas; las de `/admin` dan 403 a quien no es administrador | `api/tests/test_autorizacion_barrido.py` | Hecho: 135 pruebas en verde en local; **CI: pendiente**, se agrega el enlace al abrir el PR |
+| A19.2 | Pruebas pytest por ruta: otra cuenta da 404 en las 26 rutas de proyecto; sin sesión da 401 en todas; las de `/admin` dan 403 a quien no es administrador | `api/tests/test_autorizacion_barrido.py` | Hecho: 135 pruebas en verde en local y la CI en verde en el [PR #373](https://github.com/luisfernandomtzg/sentinels/pull/373/checks) |
 | A19.3 | Ruta que deje ver o cambiar algo ajeno | Este archivo | **Ninguna** |
 
 ## Cómo funciona
@@ -181,8 +181,17 @@ quitarla.
 
 ### CI
 
-Pendiente: aquí va el enlace a la CI en verde del PR `SP10-A19 · Barrido de autorización con dos
-cuentas` en cuanto esté abierto.
+PR [#373](https://github.com/luisfernandomtzg/sentinels/pull/373) a `develop`, sobre el commit
+`7031cc2`. La CI de GitHub Actions pasó con las dos revisiones en verde
+([checks](https://github.com/luisfernandomtzg/sentinels/pull/373/checks)), el 26-nov-2026 antes del
+cierre de las 20:00:
+
+| Revisión | Resultado |
+|---|---|
+| CI / API (pytest) (pull_request) | Pasó, en 1 min |
+| CI / Web (lint, build y test) (pull_request) | Pasó, en 3 min |
+
+GitHub también indica que no hay conflictos con `develop`.
 
 ## A19.3 · Rutas que dejan ver o cambiar algo ajeno
 
