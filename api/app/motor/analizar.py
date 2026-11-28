@@ -271,14 +271,39 @@ def _es_except_pass(nodo: ast.ExceptHandler) -> bool:
     return tipo_generico and cuerpo_vacio
 
 
+def _es_archivo_o_funcion_de_prueba(ruta: str, nombre_funcion: str = "") -> bool:
+    """Identifica si una ruta o función corresponde a pruebas de pytest/unittest (PA-036.5)."""
+    ruta_norm = ruta.replace("\\", "/").lower()
+    nombre_archivo = ruta_norm.rsplit("/", 1)[-1]
+    es_archivo_test = (
+        "tests/" in ruta_norm
+        or ruta_norm.startswith("tests/")
+        or "/tests/" in ruta_norm
+        or nombre_archivo.startswith("test_")
+        or nombre_archivo.endswith("_test.py")
+    )
+    if es_archivo_test:
+        return True
+    if nombre_funcion and nombre_funcion.startswith("test_"):
+        return True
+    return False
+
+
 def _funciones_sin_uso(ruta: str, tree: ast.AST, arboles: dict) -> list[Hallazgo]:
     """Funciones definidas en este archivo que nadie llama en TODO el proyecto."""
+    if _es_archivo_o_funcion_de_prueba(ruta):
+        return []
+
     hallazgos = []
     definidas = {}
 
     for nodo in ast.walk(tree):
         if isinstance(nodo, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            if not nodo.name.startswith("_") and nodo.name not in ("analizar", "main"):
+            if (
+                not nodo.name.startswith("_")
+                and nodo.name not in ("analizar", "main")
+                and not _es_archivo_o_funcion_de_prueba(ruta, nodo.name)
+            ):
                 definidas[nodo.name] = nodo.lineno
 
     llamadas = set()

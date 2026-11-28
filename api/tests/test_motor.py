@@ -218,3 +218,31 @@ def test_e501_se_reporta_desde_100_caracteres():
                 if h["regla"].endswith("E501")]
     assert not e501_99, "una línea de 99 caracteres no debe marcarse"
     assert e501_100, "una línea de 100 caracteres sí debe marcarse"
+
+
+def test_funciones_de_prueba_no_se_reportan_como_codigo_muerto():
+    """PA-036.5 / SP10-A01.1: El motor no marca como código muerto las funciones de prueba."""
+    archivos = [
+        {
+            "ruta": "tests/test_operaciones.py",
+            "contenido": "def test_suma():\n    assert 1 + 1 == 2\n",
+        },
+        {
+            "ruta": "test_calculadora.py",
+            "contenido": "def test_resta():\n    assert 2 - 1 == 1\n",
+        },
+        {
+            "ruta": "modulo.py",
+            "contenido": "def test_auxiliar():\n    assert True\n\ndef funcion_sin_uso():\n    pass\n",
+        },
+    ]
+    hallazgos = analizar(archivos)
+    muertos = [h for h in hallazgos if "codigo-muerto" in h["regla"]]
+    
+    # Solo funcion_sin_uso en modulo.py debe marcarse
+    assert len(muertos) == 1
+    assert muertos[0]["archivo"] == "modulo.py"
+    assert "funcion_sin_uso" in muertos[0]["mensaje"]
+    assert not any("test_suma" in h["mensaje"] for h in muertos)
+    assert not any("test_resta" in h["mensaje"] for h in muertos)
+    assert not any("test_auxiliar" in h["mensaje"] for h in muertos)
