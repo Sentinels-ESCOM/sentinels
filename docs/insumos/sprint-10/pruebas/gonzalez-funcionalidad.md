@@ -6,11 +6,11 @@ Los datos de prueba y el **resultado esperado** de cada trayectoria están en el
 
 | Id | Trayectoria | Fecha y hora | Computadora | Resultado | Qué pasó (con la captura) | Quién lo corrige |
 |---|---|---|---|---|---|---|
-| T05.1 | P · Análisis completo |  |  |  |  |  |
-| T05.2 | Postcondición · Cuota |  |  |  |  |  |
+| T05.1 | P · Análisis completo | 28-nov 16:46 | Diego (Windows 11) | Pasa | Proyecto HOTEL-COPIA con su zip (8 archivos). Al presionar «Analizar código» se vieron las etapas en la misma pantalla (Subiendo, Revisando el archivo, Analizando 8 archivos, Listo) y al terminar se abrió el Tablero de hallazgos con el reporte: 55 hallazgos, 23 reglas evaluadas. [captura](capturas/gonzalez/T05.1-T05.2-despues.webp) | — |
+| T05.2 | Postcondición · Cuota | 28-nov 16:46 | Diego (Windows 11) | Cambió la ficha | No existe una cuota de análisis en ninguna pantalla; la única cuota es la de consultas de IA. Antes de analizar HOTEL-COPIA decía «Consultas de IA hoy: 19 de 20» y después del análisis seguía en 19 de 20: analizar no gasta cuota. La ficha describe una cuota de análisis que el sistema no tiene (quedó fuera del alcance, LEEME del Sprint 10). [antes](capturas/gonzalez/T05.2-antes.webp) · [después](capturas/gonzalez/T05.1-T05.2-despues.webp) | Luis (decide si se corrige la ficha) |
 | T05.3 | A1 · Con contexto y sin contexto |  |  |  |  |  |
 | T05.4 | A2 · Servidor despertando |  |  |  |  |  |
-| T05.5 | E1 · Cuota agotada |  |  |  |  |  |
+| T05.5 | E1 · Cuota agotada | 28-nov 16:47 | Diego (Windows 11) | Cambió la ficha | En Administración solo se configura la «Cuota de consultas de IA» (consultas por día, 0 a 1000); no hay cuota de análisis, así que no se puede agotar ni aparece el mensaje «Llegaste a tu cuota diaria de análisis». [captura](capturas/gonzalez/T05.5.webp) | Luis (decide si se corrige la ficha) |
 | T05.6 | E2 · Sin archivos analizables |  |  |  |  |  |
 | T05.7 | E3 · Error de conexión |  |  |  |  |  |
 | T15.1 | P · Buscar cómo generarlas |  |  |  |  |  |
