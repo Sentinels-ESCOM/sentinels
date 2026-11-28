@@ -387,6 +387,7 @@ class GeminiProvider:
             ],
             "generationConfig": {
                 "temperature": 0,
+                "seed": 42,
                 "maxOutputTokens": max_output_tokens,
                 "responseMimeType": "application/json",
                 "responseJsonSchema": RULE_MATCHES_SCHEMA,

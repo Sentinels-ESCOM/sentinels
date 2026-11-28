@@ -224,6 +224,48 @@ def test_diff_que_no_aplica_responde_sin_correccion(cliente, falso, monkeypatch)
     assert datos["veredicto"]["resumen"].startswith("no aplica:")
 
 
+def test_correccion_con_funcion_inventada_se_descarta(cliente, falso, monkeypatch):
+    """PA-027.6 / SP10-A01.2: Alternativa con función no definida ni importada se descarta."""
+    falso.otorgar_aceptacion(
+        "token-ana", "ana-id", PROYECTO_ANA, "simulado", USO_DE_DATOS_POR_PROVEEDOR["simulado"]
+    )
+
+    codigo_original = "def calcular(x):\n    return x * 2\n"
+    diff_con_inventada = (
+        "--- a/calc.py\n"
+        "+++ b/calc.py\n"
+        "@@ -1,2 +1,2 @@\n"
+        " def calcular(x):\n"
+        "-    return x * 2\n"
+        "+    return funcion_no_existente_inventada(x)\n"
+    )
+
+    class ProveedorInventado(SimulatedProvider):
+        async def generate_correction(self, req, max_output_tokens=2048, **kwargs):
+            return {"diff": diff_con_inventada}
+
+    monkeypatch.setattr("app.rutas.correccion.provider_from_environment", lambda: ProveedorInventado())
+
+    cuerpo = {
+        "archivo": "calc.py",
+        "linea": 2,
+        "regla": "RF-10",
+        "severidad": "media",
+        "codigo_fuente": codigo_original,
+        "archivos_proyecto": [{"ruta": "calc.py", "contenido": codigo_original}],
+    }
+
+    r = cliente.post(ruta_correccion(hid="h-inventada"), json=cuerpo, headers=ANA)
+    assert r.status_code == 200
+    datos = r.json()
+
+    assert datos["diff"] is None
+    assert datos["estado"] == "sin corrección"
+    assert datos["veredicto"]["cumple"] is False
+    assert "descartada: llama a función no definida ni importada" in datos["veredicto"]["resumen"]
+    assert "funcion_no_existente_inventada" in datos["veredicto"]["resumen"]
+
+
 def test_proveedor_caido_retorna_503(cliente, falso, monkeypatch):
     """A06.4, RNF-12: Si el proveedor falla o no responde -> 503 con aviso oficial."""
     falso.otorgar_aceptacion(
