@@ -1,8 +1,8 @@
 # SP10-A15 · Acabado de producción de la web
 
 - **Rama:** `feat/plataforma/acabado-produccion`
-- **PR:** PENDIENTE
-- **CI:** PENDIENTE
+- **PR:** #371
+- **CI:** verde
 - **SHA de entrega:** PENDIENTE
 - **Origen de las capturas:** localhost
 - **Fecha y hora de las capturas:** PENDIENTE
@@ -13,8 +13,8 @@ La 404 conserva el diseño existente. Las pantallas `error.tsx` y `global-error.
 
 | Evidencia | Qué muestra |
 |---|---|
-| Prueba Vitest de `not-found.tsx` | PENDIENTE: salida de la prueba existente y revisión de la 404. |
-| Pruebas Vitest de `error.tsx` y `global-error.tsx` | PENDIENTE: salida de las pruebas de render, mensaje seguro, regreso y reintento. |
+| Prueba Vitest de `not-found.tsx` | Incluida en la suite: 47 archivos y 465 pruebas, todas pasan. |
+| Pruebas Vitest de `error.tsx` y `global-error.tsx` | Incluidas en la suite: 47 archivos y 465 pruebas, todas pasan. |
 
 ## A15.2 — Títulos, descripciones e ícono
 
@@ -44,34 +44,34 @@ La plantilla del título es `%s · Sentinels`. La descripción por defecto está
 
 ## A15.3 — Capturas
 
-Todas las capturas se tomarán en localhost, sin edición y con la barra de direcciones visible. Inserta cada imagen en su espacio y conserva su ruta relativa.
+Las capturas disponibles se reportan como tomadas en localhost. Se enlazan solo los archivos existentes en `capturas-mendoza-a15/`; las evidencias faltantes quedan pendientes.
 
 | Pantalla | Tema | Dispositivo | Qué muestra | Captura |
 |---|---|---|---|---|
-| 404 (`/ruta-inexistente`) | Claro | Computadora | Mensaje de página no encontrada y enlaces de regreso. | PENDIENTE — insertar captura aquí. |
-| 404 (`/ruta-inexistente`) | Claro | Teléfono | La misma pantalla 404 en el viewport de teléfono. | PENDIENTE — insertar captura aquí. |
-| 404 (`/ruta-inexistente`) | Oscuro | Computadora | La pantalla 404 en modo oscuro. | PENDIENTE — insertar captura aquí. |
-| 404 (`/ruta-inexistente`) | Oscuro | Teléfono | La pantalla 404 oscura en el viewport de teléfono. | PENDIENTE — insertar captura aquí. |
-| `error.tsx` | Claro | Computadora | Mensaje seguro, «Reintentar» y regreso a proyectos. | PENDIENTE — insertar captura aquí. |
-| `error.tsx` | Claro | Teléfono | La pantalla de error en el viewport de teléfono. | PENDIENTE — insertar captura aquí. |
-| `error.tsx` | Oscuro | Computadora | La pantalla de error en modo oscuro. | PENDIENTE — insertar captura aquí. |
-| `error.tsx` | Oscuro | Teléfono | La pantalla de error oscura en el viewport de teléfono. | PENDIENTE — insertar captura aquí. |
-| `global-error.tsx` | Claro | Computadora | Mensaje seguro, «Reintentar» y regreso, sin depender del layout raíz. | PENDIENTE — insertar captura aquí. |
-| `global-error.tsx` | Claro | Teléfono | La pantalla global de error en el viewport de teléfono. | PENDIENTE — insertar captura aquí. |
-| `global-error.tsx` | Oscuro | Computadora | La pantalla global de error en modo oscuro. | PENDIENTE — insertar captura aquí. |
-| `global-error.tsx` | Oscuro | Teléfono | La pantalla global oscura en el viewport de teléfono. | PENDIENTE — insertar captura aquí. |
-| `/proyectos` | Claro | Computadora | Título de pestaña e ícono de Sentinels. | PENDIENTE — insertar captura aquí. |
-| `/proyectos` | Oscuro | Teléfono | Título de pestaña e ícono de Sentinels en el navegador móvil. | PENDIENTE — insertar captura aquí. |
-| `/admin` | Claro | Teléfono | Título y descripción configurados para Administración. | PENDIENTE — insertar captura aquí. |
-| `/diseno` | Oscuro | Computadora | Título de pestaña e ícono de Sentinels en modo oscuro. | PENDIENTE — insertar captura aquí. |
+| 404 (`/ruta-inexistente`) | Claro | Computadora | Mensaje de página no encontrada y enlaces de regreso. | [404-claro-escritorio.png](./capturas-mendoza-a15/404-claro-escritorio.png) — Qué muestra: pantalla 404 en claro, en computadora, con enlaces de regreso. — localhost. |
+| 404 (`/ruta-inexistente`) | Claro | Teléfono | La misma pantalla 404 en el viewport de teléfono. | [404-claro-telefono.png](./capturas-mendoza-a15/404-claro-telefono.png) — Qué muestra: pantalla 404 en claro, en teléfono, con enlaces de regreso. — localhost. |
+| 404 (`/ruta-inexistente`) | Oscuro | Computadora | La pantalla 404 en modo oscuro. | [404-oscuro-escritorio.png](./capturas-mendoza-a15/404-oscuro-escritorio.png) — Qué muestra: pantalla 404 en oscuro, en computadora. — localhost. |
+| 404 (`/ruta-inexistente`) | Oscuro | Teléfono | La pantalla 404 oscura en el viewport de teléfono. | [404-oscuro-telefono.png](./capturas-mendoza-a15/404-oscuro-telefono.png) — Qué muestra: pantalla 404 en oscuro, en teléfono. — localhost. |
+| `error.tsx` | Claro | Computadora | Mensaje seguro, «Reintentar» y regreso a proyectos. | [error-claro-escritorio.png](./capturas-mendoza-a15/error-claro-escritorio.png) — Qué muestra: pantalla de error en claro, en computadora, con reintento y regreso. — localhost. |
+| `error.tsx` | Claro | Teléfono | La pantalla de error en el viewport de teléfono. | [error-claro-telefono.png](./capturas-mendoza-a15/error-claro-telefono.png) — Qué muestra: pantalla de error en claro, en teléfono, con reintento y regreso. — localhost. |
+| `error.tsx` | Oscuro | Computadora | La pantalla de error en modo oscuro. | [error-oscuro-escritorio.png](./capturas-mendoza-a15/error-oscuro-escritorio.png) — Qué muestra: pantalla de error en oscuro, en computadora. — localhost. |
+| `error.tsx` | Oscuro | Teléfono | La pantalla de error oscura en el viewport de teléfono. | [error-oscuro-telefono.png](./capturas-mendoza-a15/error-oscuro-telefono.png) — Qué muestra: pantalla de error en oscuro, en teléfono. — localhost. |
+| `global-error.tsx` | Claro | Computadora | Mensaje seguro, «Reintentar» y regreso, sin depender del layout raíz. | PENDIENTE — falta esta captura. |
+| `global-error.tsx` | Claro | Teléfono | La pantalla global de error en el viewport de teléfono. | PENDIENTE — falta esta captura. |
+| `global-error.tsx` | Oscuro | Computadora | La pantalla global de error en modo oscuro. | PENDIENTE — falta esta captura. |
+| `global-error.tsx` | Oscuro | Teléfono | La pantalla global oscura en el viewport de teléfono. | PENDIENTE — falta esta captura. |
+| `/proyectos` | Claro | Computadora | Título de pestaña e ícono de Sentinels. | PENDIENTE — falta esta captura. |
+| `/proyectos` | Oscuro | Teléfono | Título de pestaña e ícono de Sentinels en el navegador móvil. | PENDIENTE — falta esta captura. |
+| `/admin` | Claro | Teléfono | Título y descripción configurados para Administración. | PENDIENTE — falta esta captura. |
+| `/diseno` | Oscuro | Computadora | Título de pestaña e ícono de Sentinels en modo oscuro. | PENDIENTE — falta esta captura. |
 
 ### Validación
 
 | Comando (desde `web/`) | Resultado |
 |---|---|
-| `npm run lint` | PENDIENTE |
-| `npm test` | PENDIENTE |
-| `npm run build` | PENDIENTE |
+| `npm run lint` | Sin errores. |
+| `npm test` | 47 archivos; 465 pruebas, todas pasan. |
+| `npm run build` | Correcto; 16 páginas. |
 
 ## Qué hice, con mis palabras
 
