@@ -3,9 +3,9 @@
 - **Rama:** `feat/plataforma/acabado-produccion`
 - **PR:** #371
 - **CI:** verde
-- **SHA de entrega:** PENDIENTE
+- **SHA de entrega:** 80dda4f
 - **Origen de las capturas:** localhost
-- **Fecha y hora de las capturas:** PENDIENTE
+- **Fecha y hora de las capturas:** 2026-11-28 13:00
 
 ## A15.1 — Páginas de error
 
@@ -75,5 +75,6 @@ Las capturas disponibles se reportan como tomadas en localhost. Se enlazan solo 
 
 ## Qué hice, con mis palabras
 
+Hice lo que distingue una web profesional: una página 404 propia, una pantalla de error que no muestra el error crudo, el título correcto en cada pestaña y el ícono de Sentinels.
 
 
