@@ -12,9 +12,9 @@ Los datos de prueba y el **resultado esperado** de cada trayectoria están en el
 | T05.4 | A2 · Servidor despertando |  |  |  |  |  |
 | T05.5 | E1 · Cuota agotada | 28-nov 16:47 | Diego (Windows 11) | Cambió la ficha | En Administración solo se configura la «Cuota de consultas de IA» (consultas por día, 0 a 1000); no hay cuota de análisis, así que no se puede agotar ni aparece el mensaje «Llegaste a tu cuota diaria de análisis». [captura](capturas/gonzalez/T05.5.webp) | Luis (decide si se corrige la ficha) |
 | T05.6 | E2 · Sin archivos analizables |  |  |  |  |  |
-| T05.7 | E3 · Error de conexión |  |  |  |  |  |
-| T15.1 | P · Buscar cómo generarlas |  |  |  |  |  |
-| T15.2 | A · Sin aceptación |  |  |  |  |  |
+| T05.7 | E3 · Error de conexión | 28-nov | Diego (Windows 11) | Pasa | En HOTEL-COPIA, con la pestaña Red de las herramientas del navegador en «Desconectado», se presionó «Analizar código». Las etapas se detuvieron en «Analizando los archivos» y apareció «No se pudo conectar con la API. Verifica que esté disponible e inténtalo de nuevo.» con el botón «Reintentar». El proyecto y su análisis anterior (55 hallazgos) siguen en el tablero. [captura](capturas/gonzalez/T05.7.webp) | — |
+| T15.1 | P · Buscar cómo generarlas | 28-nov | Diego (Windows 11) | Cambió la ficha | Se recorrió el tablero y el detalle de un hallazgo de HOTEL-COPIA (`tests	est_reservas.py:28`, código muerto). Las únicas acciones de IA son «Proponer alternativas» y «Explicar con IA»; no hay ninguna opción ni resultado para generar pruebas pytest marcadas [IA]. Igual que lo observado en el Sprint 8. [captura](capturas/gonzalez/T15.1.webp) | Luis (decide si se corrige la ficha o se pide la opción) |
+| T15.2 | A · Sin aceptación | 28-nov | Diego (Windows 11) | No se pudo | El plan dice que se corre solo si T15.1 encontró la opción para generar pruebas; T15.1 no la encontró, así que no hay qué probar sin aceptación. Sin captura propia: la evidencia es la de T15.1. | — |
 
 ## Re-prueba del lunes 30-nov (16:00 a 20:00)
 
