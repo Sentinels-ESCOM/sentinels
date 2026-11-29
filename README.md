@@ -25,7 +25,7 @@ verificado para crear o publicar en Vercel o Render; este README no prescribe pa
 - Node.js 22 y npm. Node 22 es la versión usada por CI.
 - Python 3.12 y pip.
 
-Comprueba las herramientas desde la raíz del repositorio:
+Antes de clonar, comprueba que las herramientas estén instaladas:
 
 ```bash
 node --version
@@ -40,12 +40,41 @@ En Windows PowerShell, comprueba Python con:
 py -3.12 --version
 ```
 
-## Obtener el proyecto
+Si Python 3.12 no está instalado, sigue las instrucciones de la sección siguiente y vuelve a
+comprobar la versión.
 
-Clona el repositorio y entra a su carpeta. No cambies de rama como parte de esta guía.
+### Instalar Python 3.12
+
+La API requiere Python 3.12; CI configura esa versión en
+[ci.yml](.github/workflows/ci.yml) y `api/LEEME.md` también la declara como requisito.
+
+macOS, con Homebrew instalado:
 
 ```bash
-git clone https://github.com/luisfernandomtzg/sentinels.git
+brew install python@3.12
+```
+
+Consulta la [fórmula de Homebrew para Python 3.12](https://formulae.brew.sh/formula/python@3.12).
+
+Windows PowerShell, con WinGet disponible:
+
+```powershell
+winget install --id Python.Python.3.12 --exact
+```
+
+El comando usa las opciones `--id` y `--exact` del [comando install de WinGet](https://learn.microsoft.com/en-us/windows/package-manager/winget/install).
+Después de instalar, verifica Python con `python3.12 --version` en macOS o `py -3.12 --version`
+en Windows.
+
+## Obtener el proyecto
+
+Esta versión del README está en `docs/plataforma/readme-final`. Para obtenerla antes de integrarla,
+clona esa rama. La guía de instalación no depende de una rama concreta y no requiere cambiar a
+`develop`. [docs/convenciones.md](docs/convenciones.md) describe `develop` como integración y
+`main` como liberación; no declara cuál es la rama por defecto.
+
+```bash
+git clone --branch develop https://github.com/luisfernandomtzg/sentinels.git
 cd sentinels
 ```
 
@@ -119,7 +148,7 @@ Nunca pongas `SUPABASE_SERVICE_ROLE_KEY` ni `LLM_API_KEY` en `web/.env.local`.
 | Seleccionar IA simulada en la API | `LLM_PROVEEDOR` | `api/.env` | El valor `simulado` está en la plantilla. Si no se define, [la fábrica de IA](api/app/ia/factory.py) usa `simulado` por defecto. No necesita llave de proveedor. Una configuración de proveedor guardada por una persona administradora en Supabase puede prevalecer. |
 | Autenticación y datos desde la API | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | `api/.env` | Se requieren valores válidos de un proyecto Supabase autorizado. Sin ellos, las rutas que los necesitan responden con servicio no disponible. |
 | Cliente web y middleware | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `web/.env.local` | Se requieren valores válidos del proyecto Supabase para autenticación, rutas protegidas y funciones de datos. Son públicos y no sustituyen una llave secreta. |
-| Llamadas de la web a la API local | `NEXT_PUBLIC_API_URL` | `web/.env.local` | Debe apuntar a la API local iniciada abajo. |
+| Llamadas de la web a la API local | `NEXT_PUBLIC_API_URL` | `web/.env.local` | Para uso local, usa `http://localhost:8000`. |
 
 Para comprobar únicamente que la API está viva, Supabase no es necesario: `GET /health` no accede a
 la base ni al proveedor. La API usa el proveedor simulado por defecto; no hacen falta `LLM_API_KEY`
