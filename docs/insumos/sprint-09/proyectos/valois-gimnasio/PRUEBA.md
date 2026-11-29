@@ -84,6 +84,34 @@ Defecto: contraseña escrita en el código (`contrasena_recepcion = "gym1234"`) 
   que da 21 passed (sección 0).
 
 
+## 3. Defecto sembrado: repetida en el Sprint 10 (SP10-A18.3)
+
+En el Sprint 9 el proveedor de IA no respondió y no hubo alternativa que aplicar. Aquí se repite
+igual: misma copia, mismo defecto.
+
+Copia: `docs/insumos/sprint-10/pruebas/datos-valois/gimnasio-copia.zip` (la arma
+`herramientas/sp10/datos_valois.py`): `contrasena_recepcion = "gym1234"` en `gimnasio/accesos.py`,
+línea 47.
+
+Web: `https://sentinels-web-phi.vercel.app` · Fecha y hora: ______ · Computadora: ______ ·
+Proveedor y modelo: ______
+
+- **Hallazgo:** ¿salió `password-literal` en `gimnasio/accesos.py:47`? ______ (captura:
+  `capturas/s10-3-hallazgo.png`)
+- **Alternativas:** ¿respondió «Proponer alternativas»? ¿Cuántas y cuál es la recomendada? ______
+  (captura: `capturas/s10-3-alternativa.png`)
+- **Aplicada a mano** en una carpeta aparte (descomprimir `gimnasio-copia.zip` fuera del
+  repositorio y cambiar solo lo que dice la alternativa recomendada):
+  - `python demo.py`: ¿imprime lo mismo que el original? ______
+  - `python -m pytest -q`: ______ (el original da **21 passed**)
+  - (captura: `capturas/s10-3-despues.png`)
+
+**Conclusión (tres líneas):**
+
+1. ______
+2. ______
+3. ______
+
 
 ## Qué hice, con mis palabras
 
