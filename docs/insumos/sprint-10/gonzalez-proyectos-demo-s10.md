@@ -1,0 +1,62 @@
+# SP10-A11 · Tres proyectos de prueba listos para el 1 y 2 de diciembre
+
+- **Responsable:** Diego González Hernández (Plataforma)
+- **Rama:** `docs/insumos/sprint-10/pruebas/gonzalez` · **Padre:** `567f08c` (develop, 27-nov)
+- **Proyectos:** Biblioteca (nivel A, Luis Fernando), Cafetería (nivel C, Diego) y Veterinaria (nivel D, Hannia), los
+  tres del Sprint 9 (`docs/insumos/sprint-09/proyectos/`).
+
+| Sub | Estado | Evidencia |
+|---|---|---|
+| A11.1 | PENDIENTE | Sección 1 |
+| A11.2 | Hecha: los tres zips en `proyectos-demo/`, sin `ESPERADO.md`, `PRUEBA.md` ni capturas | Sección 2 |
+| A11.3 | PENDIENTE | Sección 3 |
+
+## 1. Cada uno corrido desde cero con su README (A11.1)
+
+Cada proyecto se descargó limpio desde `develop` (`git archive`, sin `__pycache__` ni archivos de otra computadora) a
+una carpeta nueva, y se corrió solo con los comandos de su `README.md`. Computadora de Diego (Windows 11), Python 3.11.0,
+pytest 9.2.0.
+
+| Proyecto | Comandos del README | Demostración | pytest | Captura |
+|---|---|---|---|---|
+| Biblioteca | `python demo.py` · `python -m pytest -q` | PENDIENTE | PENDIENTE | ![biblioteca](capturas-gonzalez/a11-biblioteca.png) |
+| Cafetería | `python demo.py` · `python -m pytest -q` | PENDIENTE | PENDIENTE | ![cafeteria](capturas-gonzalez/a11-cafeteria.png) |
+| Veterinaria | `python main.py` · `python -m pytest -v` | PENDIENTE | PENDIENTE | ![veterinaria](capturas-gonzalez/a11-veterinaria.png) |
+
+## 2. Empacados para intercambiarse (A11.2)
+
+En `proyectos-demo/`, uno por proyecto. Cada zip trae el código, las pruebas, `README.md` (cómo correrlo) y
+`DOCUMENTACION.md` (la documentación que se le pega a Sentinels como contexto). **No** trae `ESPERADO.md`, `PRUEBA.md`,
+capturas ni la carpeta `Evidencias/` de Veterinaria, para que el otro equipo no vea de antemano lo que se espera que
+Sentinels encuentre. Las rutas dentro del zip usan `/`, así que se abren igual en Windows, macOS y Linux.
+
+| Zip | Contenido |
+|---|---|
+| [Biblioteca.zip](proyectos-demo/Biblioteca.zip) | `biblioteca/` (4 archivos), `tests/` (3), `demo.py`, `README.md`, `DOCUMENTACION.md` |
+| [Cafeteria.zip](proyectos-demo/Cafeteria.zip) | `cafeteria/` (6 archivos), `tests/` (2), `demo.py`, `README.md`, `DOCUMENTACION.md` |
+| [Veterinaria.zip](proyectos-demo/Veterinaria.zip) | `citas.py`, `mascotas.py`, `recordatorios.py`, `vacunas.py`, `main.py`, `test_veterinaria.py`, `README.md`, `DOCUMENTACION.md` |
+
+No se cambió el código de ningún proyecto.
+
+## 3. Las tres pruebas otra vez, en la versión candidata (A11.3)
+
+En `https://sentinels-web-phi.vercel.app` (versión candidata del 26-nov). Para la prueba del defecto se usó una copia
+de cada proyecto con el mismo defecto del Sprint 9, fuera del repositorio: Biblioteca con la concatenación en un bucle
+en `resumen_socio` (`biblioteca/prestamos.py`), Cafetería con `import os` sin usar en `cafeteria/pedidos.py:2` y
+Veterinaria con `if vigencia_dias < 0` en lugar de `<= 0` (`vacunas.py:33`).
+
+| Proyecto | Prueba | Sprint 9 | Versión candidata (28-nov) | ¿Cambió? |
+|---|---|---|---|---|
+| Biblioteca | Clasificación | 17 elementos, los 17 bien | PENDIENTE | |
+| Biblioteca | Regla que no se cumple («Ningún socio puede tener más de 2 libros prestados a la vez.») | Sí: `prestamos.py:9`, `:66` y `tests/test_prestamos.py:33` | PENDIENTE | |
+| Biblioteca | Defecto y alternativa | Sí: `concatenacion-en-bucle` en `prestamos.py:101` y `:102`; 1 alternativa, aplicada: 20 passed y demo igual | PENDIENTE | |
+| Cafetería | Clasificación | 7 elementos, 5 con el tipo correcto | PENDIENTE | |
+| Cafetería | Regla que no se cumple («Un pedido no puede llevar más de 10 artículos.») | Sí: `reglas.py:7` | PENDIENTE | |
+| Cafetería | Defecto y alternativa | Sí: `ruff F401` en `pedidos.py:2`; alternativa aplicada: 13 passed y demo igual | PENDIENTE | |
+| Veterinaria | Clasificación | 12 elementos, los 12 bien (12 de 29 esperados) | PENDIENTE | |
+| Veterinaria | Regla que no se cumple («El sistema debe enviar automáticamente un recordatorio por SMS…») | Sin coincidencias | PENDIENTE | |
+| Veterinaria | Defecto y alternativa | No detectó el defecto de `vacunas.py` | PENDIENTE | |
+
+## Qué hice, con mis palabras
+
+<!-- Escríbelo tú. -->
