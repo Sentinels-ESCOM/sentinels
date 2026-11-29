@@ -50,9 +50,9 @@ Veterinaria con `if vigencia_dias < 0` en lugar de `<= 0` (`vacunas.py:33`).
 | Biblioteca | Clasificación | 17 elementos, los 17 bien | PENDIENTE | |
 | Biblioteca | Regla que no se cumple («Ningún socio puede tener más de 2 libros prestados a la vez.») | Sí: `prestamos.py:9`, `:66` y `tests/test_prestamos.py:33` | PENDIENTE | |
 | Biblioteca | Defecto y alternativa | Sí: `concatenacion-en-bucle` en `prestamos.py:101` y `:102`; 1 alternativa, aplicada: 20 passed y demo igual | PENDIENTE | |
-| Cafetería | Clasificación | 7 elementos, 5 con el tipo correcto | PENDIENTE | |
-| Cafetería | Regla que no se cumple («Un pedido no puede llevar más de 10 artículos.») | Sí: `reglas.py:7` | PENDIENTE | |
-| Cafetería | Defecto y alternativa | Sí: `ruff F401` en `pedidos.py:2`; alternativa aplicada: 13 passed y demo igual | PENDIENTE | |
+| Cafetería | Clasificación | 7 elementos, 5 con el tipo correcto (E2 «quitar un producto» salió como caso de uso) | 7 elementos. En la captura se ven E1 a E3, los tres como requerimiento y con su frase de origen tal cual; **E2 «quitar un producto del pedido» ahora sale bien, como requerimiento**. [captura](capturas-gonzalez/a11-cafeteria-clasificacion.webp) | Mejoró en E2 |
+| Cafetería | Regla que no se cumple («Un pedido no puede llevar más de 10 artículos.») | Sí: `reglas.py:7` | Sí, «3 lugares», [IA] sin validar, gemini-3.5-flash-lite, 9 archivos revisados: `cafeteria/reglas.py:7` (configurado en 15), `demo.py:57` y `tests/test_pedidos.py:15`. [captura](capturas-gonzalez/a11-cafeteria-regla.webp) | Igual; además señala la demostración y la prueba |
+| Cafetería | Defecto y alternativa | Sí: `ruff F401` en `pedidos.py:2`; alternativa aplicada: 13 passed y demo igual | Sí: `ruff F401` «`os` imported but unused». 1 alternativa (borrar `import os`); pasa las tres revisiones sin ejecutar (sintaxis, `regla_resuelta` 1 antes y 0 después, sin hallazgos nuevos), pero las pruebas en el entorno aislado «No se pudo validar» porque está apagado, así que Sentinels no la recomienda. [captura](capturas-gonzalez/a11-cafeteria-defecto.webp) | Igual que en el Sprint 9 |
 | Veterinaria | Clasificación | 12 elementos, los 12 bien (12 de 29 esperados) | PENDIENTE | |
 | Veterinaria | Regla que no se cumple («El sistema debe enviar automáticamente un recordatorio por SMS…») | Sin coincidencias | PENDIENTE | |
 | Veterinaria | Defecto y alternativa | No detectó el defecto de `vacunas.py` | PENDIENTE | |
