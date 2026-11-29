@@ -9,7 +9,7 @@
 |---|---|---|
 | A11.1 | Hecha: los tres corren desde cero con su README, demostración sin error y pytest en verde (28-nov, 18:12 a 18:16) | Sección 1 |
 | A11.2 | Hecha: los tres zips en `proyectos-demo/`, sin `ESPERADO.md`, `PRUEBA.md` ni capturas | Sección 2 |
-| A11.3 | PENDIENTE | Sección 3 |
+| A11.3 | Hecha: las tres pruebas de los tres proyectos repetidas el 28-nov (18:20 a 18:44) y comparadas con el Sprint 9 | Sección 3 |
 
 ## 1. Cada uno corrido desde cero con su README (A11.1)
 
@@ -53,9 +53,16 @@ Veterinaria con `if vigencia_dias < 0` en lugar de `<= 0` (`vacunas.py:33`).
 | Cafetería | Clasificación | 7 elementos, 5 con el tipo correcto (E2 «quitar un producto» salió como caso de uso) | 7 elementos. En la captura se ven E1 a E3, los tres como requerimiento y con su frase de origen tal cual; **E2 «quitar un producto del pedido» ahora sale bien, como requerimiento**. [captura](capturas-gonzalez/a11-cafeteria-clasificacion.webp) | Mejoró en E2 |
 | Cafetería | Regla que no se cumple («Un pedido no puede llevar más de 10 artículos.») | Sí: `reglas.py:7` | Sí, «3 lugares», [IA] sin validar, gemini-3.5-flash-lite, 9 archivos revisados: `cafeteria/reglas.py:7` (configurado en 15), `demo.py:57` y `tests/test_pedidos.py:15`. [captura](capturas-gonzalez/a11-cafeteria-regla.webp) | Igual; además señala la demostración y la prueba |
 | Cafetería | Defecto y alternativa | Sí: `ruff F401` en `pedidos.py:2`; alternativa aplicada: 13 passed y demo igual | Sí: `ruff F401` «`os` imported but unused». 1 alternativa (borrar `import os`); pasa las tres revisiones sin ejecutar (sintaxis, `regla_resuelta` 1 antes y 0 después, sin hallazgos nuevos), pero las pruebas en el entorno aislado «No se pudo validar» porque está apagado, así que Sentinels no la recomienda. [captura](capturas-gonzalez/a11-cafeteria-defecto.webp) | Igual que en el Sprint 9 |
-| Veterinaria | Clasificación | 12 elementos, los 12 bien (12 de 29 esperados) | PENDIENTE | |
-| Veterinaria | Regla que no se cumple («El sistema debe enviar automáticamente un recordatorio por SMS…») | Sin coincidencias | PENDIENTE | |
-| Veterinaria | Defecto y alternativa | No detectó el defecto de `vacunas.py` | PENDIENTE | |
+| Veterinaria | Clasificación | 12 elementos, los 12 bien (12 de 29 esperados) | 13 elementos. En la captura se ven E1 a E4, las cuatro como regla de negocio (bien) y con su frase de origen tal cual. [captura](capturas-gonzalez/a11-veterinaria-clasificacion.webp) | Uno más (13 contra 12); los que se ven, igual de bien |
+| Veterinaria | Regla que no se cumple («El sistema debe enviar automáticamente un recordatorio por SMS…») | Sin coincidencias | «Sin coincidencias», [IA] sin validar: «La IA no encontró lugares donde la regla deje de cumplirse…». [captura](capturas-gonzalez/a11-veterinaria-regla.webp) | Igual: no señala que falta el envío por SMS |
+| Veterinaria | Defecto y alternativa | No detectó el defecto de `vacunas.py` | **No detectó el defecto** (`< 0` en lugar de `<= 0`). El único hallazgo que se abrió en `vacunas.py` es otro: `complejidad-ciclomatica` («La función `__init__` tiene complejidad 12, umbral 10»). Su alternativa pasa sintaxis y `regla_resuelta`, pero agrega un `ruff E501` y el entorno aislado está apagado; Sentinels no la recomienda. [captura](capturas-gonzalez/a11-veterinaria-defecto.webp) | Igual: el defecto de la regla de vigencia sigue sin detectarse |
+
+### Resumen de la comparación
+
+- **Clasificación:** los tres proyectos sacan un elemento más o igual que en el Sprint 9 y los que se ven están bien clasificados. En Cafetería mejoró E2, que en el Sprint 9 salió como caso de uso.
+- **Regla que no se cumple:** igual en los tres. Biblioteca y Cafetería la encuentran (Biblioteca esta vez no señaló `prestamos.py:66`); Veterinaria sigue en «Sin coincidencias» aunque el sistema no envía SMS.
+- **Defecto:** Biblioteca y Cafetería lo encuentran igual que en el Sprint 9; Veterinaria sigue sin detectarlo. Ninguna alternativa se recomienda porque el entorno aislado está apagado en el servidor, y en Biblioteca y Veterinaria la alternativa agrega una línea larga (`E501`).
+- **Lo que esta vez no se hizo:** aplicar la alternativa a mano en la copia y volver a correr `pytest`, como en el Sprint 9; se compararon el hallazgo y la alternativa propuesta.
 
 ## Qué hice, con mis palabras
 
