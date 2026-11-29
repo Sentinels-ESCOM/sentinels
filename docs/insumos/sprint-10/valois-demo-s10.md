@@ -89,4 +89,4 @@ Duración total: ______ (meta: de 10 a 15 minutos)
 
 ## Qué hice, con mis palabras
 
-<!-- 3 a 5 líneas escritas por Juan José, sin IA -->
+Un guión para poder hacer la demostración en clase de los proyectos en la web, con todos los pasos a seguir, un estimado de tiempos para cada actividad y los 2 proyectos en la cuenta de demostración la cual Luis ya tiene acceso y ambos estan ya analizados

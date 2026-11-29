@@ -81,4 +81,4 @@ no resuelve la regla (6 antes, 6 después), y no hubo alternativa recomendable.
 
 ## Qué hice, con mis palabras
 
-<!-- 3 a 5 líneas escritas por Juan José, sin IA -->
+Se hicieron pruebas con la cuenta administrador sobre las cuotas de IA, las reglas de negocio evaluadas y los modelos a utilizar. Además se comprueba que sólo las cuentas con este permiso desde supabase tengan el acceso.
