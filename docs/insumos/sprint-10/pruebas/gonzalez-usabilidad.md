@@ -68,4 +68,4 @@ No se hizo: se hicieron las 2 sesiones mínimas.
 
 ## Qué hice, con mis palabras
 
-(3 a 5 líneas tuyas)
+Hice 2 sesiones con personas que programan y no son del equipo, con el proyecto de la Cafetería. Las dos hicieron las 5 tareas solas. Donde más dudaron fue al pegar la documentación: no sabían si ya estaba guardada antes de «Procesar con IA». También les costó saber si el análisis seguía avanzando.

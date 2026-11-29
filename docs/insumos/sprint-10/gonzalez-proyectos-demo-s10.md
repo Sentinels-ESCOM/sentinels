@@ -66,4 +66,4 @@ Veterinaria con `if vigencia_dias < 0` en lugar de `<= 0` (`vacunas.py:33`).
 
 ## Qué hice, con mis palabras
 
-<!-- Escríbelo tú. -->
+Corrí Biblioteca, Cafetería y Veterinaria desde cero con su README y los tres pasan sus pruebas. Armé un zip de cada uno sin las respuestas esperadas para intercambiarlos con otro equipo. Repetí las tres pruebas del Sprint 9 en la versión candidata y salieron casi igual: encuentra las reglas y los defectos de Biblioteca y Cafetería, pero en Veterinaria sigue sin detectar el defecto.

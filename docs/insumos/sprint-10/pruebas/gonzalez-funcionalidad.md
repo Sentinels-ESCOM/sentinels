@@ -26,4 +26,4 @@ Solo las trayectorias que quedaron **Falla** o **Cambió la ficha**, corridas ot
 
 ## Qué hice, con mis palabras
 
-(3 a 5 líneas tuyas)
+Corrí las 9 trayectorias de CU-05 y CU-15 en la versión desplegada. Pasaron el análisis completo, el aviso de servidor dormido y el error de conexión. La cuota de análisis y la opción de generar pruebas no existen en el sistema, por eso quedaron como «Cambió la ficha». Falló T05.3 porque no aparece el aviso de que el proyecto no tiene contexto.
