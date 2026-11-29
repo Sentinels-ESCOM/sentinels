@@ -67,7 +67,8 @@ proyecto Supabase autorizado.
 - **C.** Se aclaró cómo clonar la rama de esta versión del README; la documentación no declara una rama por defecto.
 - **D.** Se añadió `http://localhost:8000` como valor local de `NEXT_PUBLIC_API_URL`.
 
-- **PR y estado de CI:** PENDIENTE.
+- **PR:** #391, integrado a develop.
+- **CI:** verde
 
 ## Qué hice, con mis palabras
 
