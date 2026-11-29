@@ -7,7 +7,7 @@
 
 | Sub | Estado | Evidencia |
 |---|---|---|
-| A11.1 | PENDIENTE | Sección 1 |
+| A11.1 | Hecha: los tres corren desde cero con su README, demostración sin error y pytest en verde (28-nov, 18:12 a 18:16) | Sección 1 |
 | A11.2 | Hecha: los tres zips en `proyectos-demo/`, sin `ESPERADO.md`, `PRUEBA.md` ni capturas | Sección 2 |
 | A11.3 | PENDIENTE | Sección 3 |
 
@@ -15,13 +15,13 @@
 
 Cada proyecto se descargó limpio desde `develop` (`git archive`, sin `__pycache__` ni archivos de otra computadora) a
 una carpeta nueva, y se corrió solo con los comandos de su `README.md`. Computadora de Diego (Windows 11), Python 3.11.0,
-pytest 9.2.0.
+pytest 9.2.0. En los tres sale 1 aviso (`PytestRemovedIn10Warning`) que viene del complemento `anyio` instalado en esta computadora, no del proyecto.
 
 | Proyecto | Comandos del README | Demostración | pytest | Captura |
 |---|---|---|---|---|
-| Biblioteca | `python demo.py` · `python -m pytest -q` | PENDIENTE | PENDIENTE | ![biblioteca](capturas-gonzalez/a11-biblioteca.png) |
-| Cafetería | `python demo.py` · `python -m pytest -q` | PENDIENTE | PENDIENTE | ![cafeteria](capturas-gonzalez/a11-cafeteria.png) |
-| Veterinaria | `python main.py` · `python -m pytest -v` | PENDIENTE | PENDIENTE | ![veterinaria](capturas-gonzalez/a11-veterinaria.png) |
+| Biblioteca | `python demo.py` · `python -m pytest -q` | Sin error: los 5 pasos (préstamo, libro de consulta rechazado, devolución tardía con multa de 45 pesos, rechazo por multa y préstamo después de pagar) | **20 passed** | ![biblioteca](capturas-gonzalez/a11-biblioteca.png) |
+| Cafetería | `python demo.py` · `python -m pytest -q` | Sin error: los 4 casos, con los mismos totales que en el Sprint 9 (122.55, 177.55 y 123.20) y los 4 rechazos | **13 passed** | ![cafeteria](capturas-gonzalez/a11-cafeteria.png) |
+| Veterinaria | `python main.py` · `python -m pytest -v` | Sin error: termina con «DEMOSTRACIÓN FINALIZADA CORRECTAMENTE» (mascotas, citas, vacunas, recordatorios y vacunas vencidas) | **10 passed** | ![veterinaria](capturas-gonzalez/a11-veterinaria.png) |
 
 ## 2. Empacados para intercambiarse (A11.2)
 
