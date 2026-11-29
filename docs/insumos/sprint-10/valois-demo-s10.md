@@ -17,7 +17,7 @@ Web: `https://sentinels-web-phi.vercel.app` · API: `https://sentinels-gaa7.onre
 | Sub | Qué | Estado |
 |---|---|---|
 | A05.1 | Guion de 10 a 15 minutos, paso por paso | Hecho (abajo) |
-| A05.2 | Cuenta de demostración y proyectos cargados en lo desplegado, con captura | ______ |
+| A05.2 | Cuenta de demostración y proyectos cargados en lo desplegado, con captura | Hecho (28-nov-2026) |
 | A05.3 | Ensayo desde cero el lunes 30-nov, cronometrado | Lunes 30-nov (tabla abajo) |
 
 ## A05.1 · Guion (13 minutos)
@@ -50,13 +50,22 @@ guarda Luis Fernando; **no** va en el repositorio ni en este archivo.
 
 | Dato | Valor | ¿Cargado en lo desplegado? |
 |---|---|---|
-| Cuenta de demostración | La que da Luis Fernando (correo y contraseña los guarda él) | ______ |
-| Proyecto **Demo · Biblioteca** | `docs/insumos/sprint-10/pruebas/datos-valois/biblioteca.zip` (Biblioteca de SP9, nivel A), con el texto de su `DOCUMENTACION.md` como contexto | ______ |
-| Proyecto **Demo · Gimnasio copia** | `docs/insumos/sprint-10/pruebas/datos-valois/gimnasio-copia.zip` | ______ |
-| Consultas de IA | Cuota suficiente para unas 8 consultas por ensayo (pasos 4, 7, 8 y 9) | ______ |
+| Cuenta de demostración | La que da Luis Fernando (correo y contraseña los guarda él) | Sí |
+| Proyecto **Demo · Biblioteca** | `docs/insumos/sprint-10/pruebas/datos-valois/biblioteca.zip` (Biblioteca de SP9, nivel A), con el texto de su `DOCUMENTACION.md` como contexto | Sí: «Demo Biblioteca», `biblioteca.zip`, analizado, sin críticos ni altos |
+| Proyecto **Demo · Gimnasio copia** | `docs/insumos/sprint-10/pruebas/datos-valois/gimnasio-copia.zip` | Sí: «Demo Gimnasio copia», `gimnasio-copia.zip`, analizado, 0 críticos y 1 alto |
+| Consultas de IA | Cuota suficiente para unas 8 consultas por ensayo (pasos 4, 7, 8 y 9) | 20 de 20 disponibles al cargar |
 
-Captura de la cuenta lista (la lista de proyectos con la barra de direcciones):
-`capturas-demo/a05-2-cuenta-lista.png` ______
+Captura de la cuenta lista, 28-nov-2026 en Vercel, sin el correo de la cuenta:
+[`capturas-demo/a05-2-cuenta-lista.jpg`](capturas-demo/a05-2-cuenta-lista.jpg). Se ve `/inicio` con
+«2 proyectos · último análisis hace un momento»: **Demo Gimnasio copia** (`gimnasio-copia.zip`,
+Analizado, 0 crít. · 1 alta) y **Demo Biblioteca** (`biblioteca.zip`, Analizado, sin críticos ni
+altos). También se ve «Consultas de IA hoy: 20 de 20», el asistente de IA `claude-haiku-5-5`, el aviso
+«Entorno aislado no disponible» y «Historial de análisis (próximamente)», que confirma que el guion
+no lo usa.
+
+En el guion los proyectos se llaman «Demo · Biblioteca» y «Demo · Gimnasio copia»; en la web se
+llaman **Demo Biblioteca** y **Demo Gimnasio copia**. El proveedor desplegado es Claude
+(`claude-haiku-5-5`): lo usan los pasos 4, 7, 8 y 9.
 
 ## A05.3 · Ensayo desde cero (lunes 30-nov, 16:00 a 20:00)
 
