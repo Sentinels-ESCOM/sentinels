@@ -104,6 +104,13 @@ describe("leerRespuesta", () => {
     );
   });
 
+  it("preserva el mensaje de rechazo de contexto por caracteres no permitidos", async () => {
+    const mensaje = "El contexto contiene caracteres no permitidos.";
+    const cuerpo = { codigo: "entrada_invalida", mensaje };
+    const r = new Response(JSON.stringify(cuerpo), { status: 422 });
+    await expect(leerRespuesta(r)).rejects.toEqual(new ErrorApi(mensaje, 422, cuerpo));
+  });
+
   it("un mensaje vacío no gana: cae al detail y luego al estado", async () => {
     const r = new Response(JSON.stringify({ mensaje: "  ", detail: "Del formato viejo." }), {
       status: 400,

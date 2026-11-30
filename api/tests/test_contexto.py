@@ -259,7 +259,7 @@ def test_contexto_de_20000_caracteres_se_acepta(cliente):
     assert r.status_code == 200
 
 
-@pytest.mark.parametrize("texto", ["a" * 20001, "hola\x00mundo"])
+@pytest.mark.parametrize("texto", ["a" * 20001])
 def test_contexto_invalido_da_422_con_detail_en_texto(cliente, texto):
     pid = crear_proyecto(cliente)
     r = cliente.put(
@@ -268,6 +268,26 @@ def test_contexto_invalido_da_422_con_detail_en_texto(cliente, texto):
     assert r.status_code == 422
     assert r.json()["codigo"] == "entrada_invalida"
     assert isinstance(r.json()["mensaje"], str)
+
+
+def test_byte_nulo_rechaza_con_mensaje_exacto_y_preserva_contexto(cliente):
+    pid = crear_proyecto(cliente)
+    cliente.put(
+        f"/proyectos/{pid}/contexto",
+        json={"texto": "contexto previo"},
+        headers=con_token("token-ana"),
+    )
+
+    r = cliente.put(
+        f"/proyectos/{pid}/contexto",
+        json={"texto": "hola\x00mundo"},
+        headers=con_token("token-ana"),
+    )
+
+    assert r.status_code == 422
+    assert r.json()["mensaje"] == "El contexto contiene caracteres no permitidos."
+    leido = cliente.get(f"/proyectos/{pid}/contexto", headers=con_token("token-ana"))
+    assert leido.json()["texto"] == "contexto previo"
 
 
 def test_contexto_de_proyecto_ajeno_da_404(cliente):
