@@ -37,6 +37,8 @@ MAX_PASOS_POR_DEFECTO = 6
 # Tokens de salida que se reservan por paso. 6 pasos × 768 = 4,608 < 5,120 (el tope por omisión),
 # así que con la configuración de ejemplo el tope que manda es el de pasos.
 TOKENS_SALIDA_POR_PASO = 768
+# S042-P2 (H6): tope de TODO el recorrido. Sin él, 6 pasos de 35 s podían sumar 3,5 minutos.
+TIEMPO_TOTAL_AGENTE = 90.0
 MAX_PALABRAS_RESUMEN = 200
 MAX_PRIORIDAD = 5
 LINEAS_ALREDEDOR = 3
@@ -114,6 +116,8 @@ class AgenteDiagnostico:
     max_pasos: int = MAX_PASOS_POR_DEFECTO
     max_tokens: int = 5120
     timeout_por_paso: float = 35.0
+    # None = TIEMPO_TOTAL_AGENTE, leído al ejecutar.
+    timeout_total: float | None = None
     detector: DetectorSecretos = detector_por_omision
     # Id del proyecto, solo para el registro de herramientas rechazadas (SP7-A09.2).
     proyecto_id: str = ""
@@ -150,6 +154,12 @@ class AgenteDiagnostico:
         return enmascarado
 
     async def ejecutar(self) -> ResultadoAgente:
+        """El recorrido completo con un tope global; al vencer lanza TimeoutError, el mismo
+        error que ya da el tope por paso."""
+        tope = TIEMPO_TOTAL_AGENTE if self.timeout_total is None else self.timeout_total
+        return await asyncio.wait_for(self._recorrer(), timeout=tope)
+
+    async def _recorrer(self) -> ResultadoAgente:
         historial: list[dict[str, Any]] = []
         restantes = self.max_tokens
         tokens = {"promptTokenCount": 0, "candidatesTokenCount": 0, "totalTokenCount": 0}
