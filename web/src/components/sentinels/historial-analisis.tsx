@@ -51,8 +51,8 @@ export function PresentacionHistorial({
         {lista.map((an) => (
           <li key={an.id}>
             {formatearFecha(an.creado_en)} · <Badge>{an.total} hallazgos</Badge>
-            <Button variant="outline" size="sm" onClick={() => onA?.(an.id)}>Usar como a</Button>
-            <Button variant="outline" size="sm" onClick={() => onB?.(an.id)}>Usar como b</Button>
+            <Button variant="secundario" size="sm" onClick={() => onA?.(an.id)}>Usar como a</Button>
+            <Button variant="secundario" size="sm" onClick={() => onB?.(an.id)}>Usar como b</Button>
           </li>
         ))}
       </ul>
@@ -104,7 +104,7 @@ export function HistorialAnalisis({ proyectoId }: { proyectoId: string }) {
 
   if (error) {
     return (
-      <Alert variant="destructive">
+      <Alert>
         <AlertDescription>{error}</AlertDescription>
       </Alert>
     );
@@ -121,8 +121,8 @@ export function HistorialAnalisis({ proyectoId }: { proyectoId: string }) {
         {lista.map((an) => (
           <li key={an.id}>
             {formatearFecha(an.creado_en)} · <Badge>{an.total} hallazgos</Badge>
-            <Button variant="outline" size="sm" onClick={() => setA(an.id)}>Usar como a</Button>
-            <Button variant="outline" size="sm" onClick={() => setB(an.id)}>Usar como b</Button>
+            <Button variant="secundario" size="sm" onClick={() => setA(an.id)}>Usar como a</Button>
+            <Button variant="secundario" size="sm" onClick={() => setB(an.id)}>Usar como b</Button>
           </li>
         ))}
       </ul>
