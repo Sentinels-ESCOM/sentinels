@@ -95,7 +95,10 @@ def analizar(archivos: list[dict]) -> list[Hallazgo]:
             continue
         try:
             arboles[archivo["ruta"]] = ast.parse(archivo["contenido"])
-        except SyntaxError:
+        except (SyntaxError, RecursionError, ValueError, MemoryError):
+            # S042-P2 (H7): código patológico (una expresión con miles de términos, bytes nulos)
+            # se trata igual que un error de sintaxis: ese archivo no se analiza con el árbol y
+            # los demás siguen. Antes un RecursionError tumbaba el análisis completo con un 500.
             arboles[archivo["ruta"]] = None
 
     for archivo in archivos:
@@ -111,12 +114,26 @@ def analizar(archivos: list[dict]) -> list[Hallazgo]:
             continue
 
         hallazgos.extend(_analizar_ruff(ruta, contenido, version_ruff))
-        hallazgos.extend(_analizar_ast(ruta, contenido, arboles))
-        hallazgos.extend(_analizar_secretos(ruta, contenido, arboles))
-        hallazgos.extend(_analizar_seguridad(ruta, contenido, arboles))
-        hallazgos.extend(_analizar_optimizacion(ruta, contenido, arboles))
+        try:
+            hallazgos.extend(_analizar_con_arbol(ruta, contenido, arboles))
+        except RecursionError:
+            # S042-P2 (H7): hay árboles que `ast.parse` sí lee pero que desbordan la pila de las
+            # reglas que los recorren (~1000 niveles). Ese archivo queda como uno que no se pudo
+            # leer: se descarta su árbol y se repite el paso sin él.
+            arboles[ruta] = None
+            hallazgos.extend(_analizar_con_arbol(ruta, contenido, arboles))
 
     return hallazgos
+
+
+def _analizar_con_arbol(ruta: str, contenido: str, arboles: dict) -> list[Hallazgo]:
+    """Las reglas que leen el árbol sintáctico de un archivo, en el orden de siempre."""
+    propios: list[Hallazgo] = []
+    propios.extend(_analizar_ast(ruta, contenido, arboles))
+    propios.extend(_analizar_secretos(ruta, contenido, arboles))
+    propios.extend(_analizar_seguridad(ruta, contenido, arboles))
+    propios.extend(_analizar_optimizacion(ruta, contenido, arboles))
+    return propios
 
 
 def _analizar_ruff(ruta: str, contenido: str, version: str) -> list[Hallazgo]:
