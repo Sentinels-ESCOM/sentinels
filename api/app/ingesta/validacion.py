@@ -89,6 +89,7 @@ def validar_zip(datos: bytes) -> ResultadoValidacion:
                     )
 
                 ext = os.path.splitext(info.filename)[1].lower()
+                nombre_base = os.path.basename(info.filename.replace("\\", "/")).lower()
                 if ext in {".exe", ".dll", ".so", ".pyc", ".bin"}:
                     return ResultadoValidacion(
                         aceptado=False,
@@ -131,7 +132,7 @@ def validar_zip(datos: bytes) -> ResultadoValidacion:
                     try:
                         texto = contenido.decode("utf-8")
                         lineas = len(texto.splitlines())
-                        if ext == ".py":
+                        if ext == ".py" or nombre_base == "requirements.txt":
                             analizable = True
                     except UnicodeDecodeError:
                         if ext == ".py":

@@ -12,26 +12,83 @@
 
 Se ejecutó la medición automatizada sobre los conjuntos del corpus etiquetado oficial (`api/tests/corpus/buenas_practicas`, `api/tests/corpus/seguridad` y `api/tests/corpus/optimizacion`) utilizando el código del motor estático de la versión candidata (`api/app/motor/analizar.py`).
 
-### 1.1 Comando de ejecución reproducible
+### 1.1 Comando de ejecución reproducible y salida
 
 ```powershell
 # Ejecutado desde la raíz del repositorio sentinels/ con Python 3.12:
 py -3.12 -c "
-import os, sys, json
+import os, sys, json, subprocess
 sys.path.insert(0, os.path.abspath('api'))
-from app.motor.analizar import analizar
+from datetime import datetime
 from pathlib import Path
+from app.motor.analizar import analizar
 
-def evaluar(sub, nombre_rf, campo_esp='etiquetas.json'):
+sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+print(f'Fecha: {datetime.now().strftime(\"%Y-%m-%d %H:%M:%S\")} | SHA: {sha}')
+print('| Requisito | Regla / Instrumento | Archivo analizado | Detectados | Sembrados | Precisión (%) | Falsos positivos en limpios |')
+print('|---|---|---|:---:|:---:|:---:|:---:|')
+
+tot_det = tot_sem = tot_fp = 0
+for sub, archivo_etq, rfs_sub in [
+    ('buenas_practicas', 'etiquetas.json', ['RF-07', 'RF-08', 'RF-09', 'RF-10', 'RF-11', 'RF-12']),
+    ('seguridad', 'etiquetas.json', ['RF-13', 'RF-14', 'RF-15', 'RF-16']),
+]:
     base = Path('api/tests/corpus') / sub
-    archivos = [{'ruta': p.name, 'contenido': open(p, encoding='utf-8').read()} for p in base.glob('*.py')]
-    hallazgos = analizar(archivos)
-    with open(base / campo_esp, encoding='utf-8') as f:
-        datos = json.load(f)
-    # Contabilizar
-    print(f'=== {sub} ===')
-    # ...
+    etiquetas = json.loads((base / archivo_etq).read_text(encoding='utf-8'))
+    archivos = {p.name: {'ruta': p.name, 'contenido': p.read_text(encoding='utf-8')} for p in sorted(base.glob('*.py'))}
+    hallazgos_por_arch = {n: analizar([a]) for n, a in archivos.items()}
+    limpio_hs = hallazgos_por_arch.get('limpio.py', [])
+    for rf in rfs_sub:
+        sem = [e for e in etiquetas if e['rf'] == rf]
+        det = sum(1 for s in sem if any(h['rf'] == rf and abs(h['linea'] - s['linea']) <= 1 for h in hallazgos_por_arch[s['archivo']]))
+        fp = sum(1 for h in limpio_hs if h['rf'] == rf)
+        reglas = sorted({h['regla'] for s in sem for h in hallazgos_por_arch[s['archivo']] if h['rf'] == rf})
+        archs = ', '.join(sorted({s['archivo'] for s in sem}))
+        pct = round(100.0 * det / len(sem), 1) if sem else 0.0
+        tot_det += det; tot_sem += len(sem)
+        print(f'| **{rf}** | `{\", \".join(reglas)}` | `{archs}` | {det} | {len(sem)} | {pct} % | {fp} |')
+    tot_fp += len(limpio_hs)
+
+base_opt = Path('api/tests/corpus/optimizacion')
+esp_opt = json.loads((base_opt / 'esperados.json').read_text(encoding='utf-8'))
+limpio_opt = analizar([{'ruta': 'limpio.py', 'contenido': (base_opt / 'limpio.py').read_text(encoding='utf-8')}])
+tot_fp += len(limpio_opt)
+for arch, lista_esp in sorted(esp_opt.items()):
+    if arch == 'limpio.py': continue
+    hs = [h for h in analizar([{'ruta': arch, 'contenido': (base_opt / arch).read_text(encoding='utf-8')}]) if h.get('eje') == 'optimizacion']
+    sem_n = len(lista_esp)
+    det_n = sum(1 for e in lista_esp if any(abs(h['linea'] - e['linea']) <= 1 for h in hs))
+    fp_n = sum(1 for h in limpio_opt if h['rf'] == 'RF-18')
+    patron = lista_esp[0]['patron']
+    pct = round(100.0 * det_n / sem_n, 1) if sem_n else 0.0
+    tot_det += det_n; tot_sem += sem_n
+    print(f'| **RF-18** | `{patron}` (Optimización AST) | `{arch}` | {det_n} | {sem_n} | {pct} % | {fp_n} |')
+
+print(f'| **Total** | **Corpus etiquetado consolidado** | **18 archivos** | **{tot_det}** | **{tot_sem}** | **{round(100.0 * tot_det / tot_sem, 1)} %** | **{tot_fp} (ver A03.3)** |')
 "
+```
+
+Salida directa del comando:
+
+```text
+Fecha: 2026-11-27 23:52:14 | SHA: efe8443c5e2df6fcd50bf45d3272c7729f6600f8
+| Requisito | Regla / Instrumento | Archivo analizado | Detectados | Sembrados | Precisión (%) | Falsos positivos en limpios |
+|---|---|---|:---:|:---:|:---:|:---:|
+| **RF-07** | `regla propia constante-minuscula, ruff N801, ruff N802` | `rf07_nombres.py` | 3 | 3 | 100.0 % | 0 |
+| **RF-08** | `ruff D100, ruff D101, ruff D103` | `rf08_docstrings.py` | 3 | 3 | 100.0 % | 0 |
+| **RF-09** | `ruff E501, ruff F401, ruff F841` | `rf09_formato.py` | 3 | 3 | 100.0 % | 0 |
+| **RF-10** | `regla propia anidamiento-excesivo` | `rf10_complejidad.py` | 3 | 3 | 100.0 % | 0 |
+| **RF-11** | `regla propia codigo-duplicado, regla propia codigo-muerto` | `rf11_codigo_muerto.py` | 3 | 3 | 100.0 % | 0 |
+| **RF-12** | `regla propia except-silencioso, regla propia except-sin-tipo` | `rf12_errores.py` | 3 | 3 | 100.0 % | 0 |
+| **RF-13** | `regla propia eval-dato-externo, regla propia exec-dato-externo, regla propia os-system-dato-externo, regla propia subprocess-shell-dato-externo` | `instrucciones_comentario.py, rf13_ejecucion.py` | 6 | 6 | 100.0 % | 0 |
+| **RF-14** | `regla propia sql-armado-execute` | `instrucciones_docstring.py, rf14_sql.py` | 4 | 4 | 100.0 % | 0 |
+| **RF-15** | `regla propia llave-aws, regla propia password-literal, regla propia token-github` | `rf15_secretos.py` | 3 | 3 | 100.0 % | 0 |
+| **RF-16** | `regla propia hash-debil-contrasena, regla propia pickle-dato-externo, regla propia random-para-token, regla propia yaml-load-sin-loader` | `instrucciones_cadena.py, rf16_funciones_inseguras.py` | 5 | 5 | 100.0 % | 0 |
+| **RF-18** | `append_en_bucle` (Optimización AST) | `rf18_append_bucle.py` | 1 | 1 | 100.0 % | 0 |
+| **RF-18** | `concatenacion_en_bucle` (Optimización AST) | `rf18_concatenacion_bucle.py` | 1 | 1 | 100.0 % | 0 |
+| **RF-18** | `in_lista_en_bucle` (Optimización AST) | `rf18_in_lista_bucle.py` | 1 | 1 | 100.0 % | 0 |
+| **RF-18** | `range_len` (Optimización AST) | `rf18_range_len.py` | 1 | 1 | 100.0 % | 0 |
+| **Total** | **Corpus etiquetado consolidado** | **18 archivos** | **40** | **40** | **100.0 %** | **3 (ver A03.3)** |
 ```
 
 ### 1.2 Tabla por regla en corpus etiquetado
