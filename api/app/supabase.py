@@ -299,6 +299,31 @@ class ClienteSupabase:
             raise self._fallo("listar las versiones", r)
         return r.json()
 
+    def leer_version_archivo(self, token: str, proyecto_id: str, version: int, ruta: str) -> dict | None:
+        """El contenido que tenía `ruta` en la `version` del código (SP9-A20.2), o None si no se ve (RLS).
+
+        Con el token del usuario: la RLS de `archivos_versiones` deja pasar solo al dueño.
+        """
+        pid = _uuid_o_none(proyecto_id)
+        if pid is None:
+            return None
+        r = self._peticion(
+            "GET",
+            "/rest/v1/archivos_versiones",
+            token,
+            params={
+                "proyecto_id": f"eq.{pid}",
+                "version": f"eq.{version}",
+                "ruta": f"eq.{ruta}",
+                "select": "version,ruta,contenido,lineas,guardado_en",
+                "limit": "1",
+            },
+        )
+        if r.status_code != 200:
+            raise self._fallo("leer la versión del archivo", r)
+        filas = r.json()
+        return filas[0] if filas else None
+
     def listar_archivos(self, token: str, proyecto_id: str) -> list[dict]:
         """Ruta, líneas y si es analizable. No trae el contenido."""
         pid = _uuid_o_none(proyecto_id)
@@ -861,6 +886,102 @@ class ClienteSupabase:
             raise self._fallo("leer los hallazgos", r)
         return r.json()
 
+    def obtener_analisis_reporte(
+        self, token: str, proyecto_id: str, analisis_id: str
+    ) -> dict | None:
+        """Obtiene el reporte consolidado de un análisis específico con su proyecto y hallazgos (SP9-A02, RF-26)."""
+        pid = _uuid_o_none(proyecto_id)
+        aid = _uuid_o_none(analisis_id)
+        if pid is None or aid is None:
+            return None
+
+        # 1. Proyecto (la RLS garantiza que solo el dueño lo lea)
+        r_p = self._peticion(
+            "GET",
+            "/rest/v1/proyectos",
+            token,
+            params={"id": f"eq.{pid}", "select": "id,nombre,descripcion"},
+        )
+        if r_p.status_code != 200:
+            raise self._fallo("leer el proyecto", r_p)
+        filas_p = r_p.json()
+        if not filas_p:
+            return None
+        proyecto = filas_p[0]
+
+        # 2. Análisis
+        r_a = self._peticion(
+            "GET",
+            "/rest/v1/analisis",
+            token,
+            params={
+                "id": f"eq.{aid}",
+                "proyecto_id": f"eq.{pid}",
+                "select": "id,total,por_severidad,por_regla,reglas_evaluadas,version_motor,created_at",
+                "limit": "1",
+            },
+        )
+        if r_a.status_code != 200:
+            raise self._fallo("leer el análisis para reporte", r_a)
+        filas_a = r_a.json()
+        if not filas_a:
+            return None
+        analisis = filas_a[0]
+
+        # 3. Hallazgos
+        r_h = self._peticion(
+            "GET",
+            "/rest/v1/hallazgos",
+            token,
+            params={
+                "analisis_id": f"eq.{aid}",
+                "proyecto_id": f"eq.{pid}",
+                "select": "id,archivo,linea,regla,rf,severidad,mensaje,instrumento,estado,version_motor",
+                "order": "archivo.asc,linea.asc",
+            },
+        )
+        if r_h.status_code != 200:
+            raise self._fallo("leer los hallazgos para reporte", r_h)
+        hallazgos = r_h.json()
+
+        por_severidad = analisis.get("por_severidad") or {}
+        return {
+            "analisis_id": str(analisis["id"]),
+            "proyecto": {
+                "id": str(proyecto["id"]),
+                "nombre": str(proyecto["nombre"]),
+                "descripcion": proyecto.get("descripcion"),
+            },
+            "fecha": str(analisis.get("created_at") or ""),
+            "version_motor": str(analisis.get("version_motor") or ""),
+            "reglas_evaluadas": list(analisis.get("reglas_evaluadas") or []),
+            "conteos": {
+                "total": int(analisis.get("total", len(hallazgos))),
+                "por_severidad": {
+                    "crítica": int(por_severidad.get("crítica", 0)),
+                    "alta": int(por_severidad.get("alta", 0)),
+                    "media": int(por_severidad.get("media", 0)),
+                    "baja": int(por_severidad.get("baja", 0)),
+                },
+                "por_regla": analisis.get("por_regla") or {},
+            },
+            "hallazgos": [
+                {
+                    "id": str(h["id"]),
+                    "archivo": str(h["archivo"]),
+                    "linea": int(h["linea"]),
+                    "regla": str(h["regla"]),
+                    "rf": str(h.get("rf") or "RF-07"),
+                    "severidad": str(h["severidad"]),
+                    "mensaje": str(h["mensaje"]),
+                    "instrumento": h.get("instrumento") or {"nombre": "ruff"},
+                    "estado": h.get("estado") or "detectado por regla",
+                    "version_motor": str(h.get("version_motor") or analisis.get("version_motor") or ""),
+                }
+                for h in hallazgos
+            ],
+        }
+
     # --- Conexión con GitHub (SP5-A10, ADR-0010) -----------------------------------------------
     # Tabla de supabase/migrations/20261024142528_sp5_a10_github_conexiones.sql: una fila por
     # usuario con installation_id, github_login y la firma de la API. Ningún token de GitHub.
@@ -926,6 +1047,82 @@ class ClienteSupabase:
         if r.status_code == 204:
             return 0
         raise self._fallo("borrar la conexión con GitHub", r)
+
+
+    # --- SP9-A04 · Administración (RF-28) -------------------------------------------------------
+    # Migración 20261121120000_sp9_a04_administracion.sql. Todo con el token del usuario: la RLS
+    # decide. Quien no es administrador no ve filas de configuracion ni la puede escribir.
+
+    def configuracion_vigente(self, token: str) -> dict | None:
+        """Los tres valores vigentes (cuota, reglas apagadas, proveedor), para cualquier sesión.
+
+        Función security definer configuracion_vigente(): no devuelve nada más que esos tres.
+        None si todavía no hay fila (se usan las variables de entorno).
+        """
+        r = self._peticion("POST", "/rest/v1/rpc/configuracion_vigente", token, json={})
+        if r.status_code != 200:
+            raise self._fallo("leer la configuración vigente", r)
+        filas = r.json()
+        if isinstance(filas, list):
+            return filas[0] if filas else None
+        return filas if isinstance(filas, dict) else None
+
+    def es_administrador(self, token: str, usuario_id: str) -> bool:
+        """True si el usuario de la sesión está en administradores (la RLS solo deja ver la propia)."""
+        uid = _uuid_o_none(usuario_id)
+        if uid is None:
+            return False
+        r = self._peticion(
+            "GET",
+            "/rest/v1/administradores",
+            token,
+            params={"select": "usuario_id", "usuario_id": f"eq.{uid}"},
+        )
+        if r.status_code != 200:
+            raise self._fallo("saber si es administrador", r)
+        return bool(r.json())
+
+    def leer_configuracion(self, token: str) -> dict | None:
+        """La fila de configuracion; solo la ve un administrador (para los demás, None)."""
+        r = self._peticion(
+            "GET",
+            "/rest/v1/configuracion",
+            token,
+            params={
+                "select": "consultas_ia_por_dia,reglas_apagadas,proveedor,actualizado_en",
+                "id": "eq.1",
+            },
+        )
+        if r.status_code != 200:
+            raise self._fallo("leer la configuración", r)
+        filas = r.json()
+        return filas[0] if filas else None
+
+    def guardar_configuracion(self, token: str, datos: dict) -> dict | None:
+        """Crea o reemplaza la única fila (id = 1). None si la RLS no lo permitió."""
+        cuerpo = {
+            "id": 1,
+            "consultas_ia_por_dia": datos["consultas_ia_por_dia"],
+            "reglas_apagadas": list(datos["reglas_apagadas"]),
+            "proveedor": datos["proveedor"],
+        }
+        r = self._peticion(
+            "POST",
+            "/rest/v1/configuracion",
+            token,
+            params={
+                "on_conflict": "id",
+                "select": "consultas_ia_por_dia,reglas_apagadas,proveedor,actualizado_en",
+            },
+            json=cuerpo,
+            extra={"Prefer": "resolution=merge-duplicates,return=representation"},
+        )
+        if r.status_code in (401, 403):
+            return None
+        if r.status_code not in (200, 201):
+            raise self._fallo("guardar la configuración", r)
+        filas = r.json()
+        return filas[0] if filas else None
 
 
 class AceptacionDuplicadaError(ErrorSupabase):

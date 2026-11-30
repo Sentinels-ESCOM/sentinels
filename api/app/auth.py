@@ -6,6 +6,7 @@ from typing import Annotated
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from app import configuracion
 from app.errores import error_http
 from app.supabase import ClienteSupabase, ErrorSupabase, get_supabase
 
@@ -37,4 +38,7 @@ def sesion_actual(
         raise error_http(
             401, "sin_sesion", MENSAJE_SIN_SESION, headers={"WWW-Authenticate": "Bearer"}
         )
+    # SP9-A04: la configuración del administrador (cuota, reglas apagadas, proveedor) queda al día
+    # antes de que corra la ruta. Si no se puede leer, se sigue con la de antes o con el entorno.
+    configuracion.refrescar_si_vencio(supabase, credenciales.credentials)
     return Sesion(usuario_id=str(usuario["id"]), token=credenciales.credentials)

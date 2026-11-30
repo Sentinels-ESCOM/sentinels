@@ -1,0 +1,10 @@
+Papelería El Cuaderno Dorado. Les deseamos una excelente jornada escolar y laboral.
+En nuestra papelería cuidamos el inventario y la calidad en el servicio. Ningún cliente puede comprar más de 15 piezas de un mismo artículo escolar en una sola compra sin autorización previa del encargado. Las impresiones a color en papel fotográfico no se entregan sin haber cubierto el pago total por adelantado. En ningún caso se permite la devolución de pliegos de cartulina, papel extendido o papel bond cortado una vez que salieron del establecimiento. Las compras que superen los 500 pesos tienen derecho a un 5% de descuento directo en artículos de papelería básica.
+
+El sistema debe mostrar el catálogo de productos con precios actualizados y existencia en mostrador. El sistema debe permitir escanear códigos de barras para agregar productos al ticket de venta de manera automática. El sistema debe calcular el total con IVA desglosado y aplicar promociones vigentes. El sistema debe emitir una alerta visual cuando el stock de un producto llegue al nivel mínimo de reorden.
+
+Durante la operación diaria, el empleado de mostrador atiende las solicitudes de copiado y engargolado de los clientes. El cliente selecciona los artículos de las repisas y los lleva al mostrador principal. El cajero registra cada producto en el punto de venta y cobra el total en efectivo o con terminal electrónica.
+
+La sincronización asíncrona de sockets con la base de datos distribuida debe reintentarse cada 500 milisegundos en caso de desconexión temporal.
+
+Gracias por apoyar al comercio local independiente. Los domingos permanecemos cerrados por descanso del personal.
