@@ -160,6 +160,7 @@ class ClaudeProvider:
     ) -> Request:
         body: dict[str, Any] = {
             "model": self.model,
+            "temperature": 0,
             "max_tokens": max(max_output_tokens, 1024),
             "system": system_instruction,
             "messages": [
