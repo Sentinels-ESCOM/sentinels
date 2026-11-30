@@ -341,3 +341,62 @@ def test_codigo_muerto_no_recorre_cada_arbol_una_vez_por_archivo(monkeypatch):
     assert [(h["archivo"], h["linea"]) for h in muertos] == [("suelto.py", 1)]
     assert len(recorridos_desde_la_raiz) == 20
     assert max(recorridos_desde_la_raiz.values()) < 20
+
+
+# --- S042-P2.1: el id de cada hallazgo es único en su análisis y estable entre corridas ---
+
+CARPETAS_PROFUNDAS = "dueno-repositorio-0123456789abcdef0123456789abcdef01234567/src/paquete/subpaquete/modulo/interno/"
+CODIGO_CON_CINCO = (
+    "import os\n"
+    "import sys\n"
+    "\n"
+    "\n"
+    "def MiFuncion():\n"
+    "    return eval(input())\n"
+    "\n"
+    "\n"
+    "def OtraFuncion():\n"
+    "    return exec(input())\n"
+)
+
+
+def test_ruta_de_115_caracteres_da_un_id_distinto_por_hallazgo():
+    """Antes el id se recortaba a 100 caracteres y con una ruta así todos quedaban iguales: la
+    base rechazaba el lote y el análisis se guardaba sin hallazgos."""
+    ruta = CARPETAS_PROFUNDAS + "servicio_cobros.py"
+    assert len(ruta) == 115
+    hallazgos = analizar([{"ruta": ruta, "contenido": CODIGO_CON_CINCO}])
+    ids = [h["id"] for h in hallazgos]
+    assert len(ids) >= 5
+    assert len(set(ids)) == len(ids)
+    assert all(len(i) <= 100 for i in ids)
+
+
+def test_dos_archivos_con_el_mismo_prefijo_de_100_caracteres_no_comparten_ids():
+    base = CARPETAS_PROFUNDAS + "x" * 10
+    assert len(base) >= 100
+    archivos = [
+        {"ruta": base + "_uno.py", "contenido": CODIGO_CON_CINCO},
+        {"ruta": base + "_dos.py", "contenido": CODIGO_CON_CINCO},
+    ]
+    hallazgos = analizar(archivos)
+    ids = [h["id"] for h in hallazgos]
+    assert len(ids) >= 10
+    assert len(set(ids)) == len(ids)
+
+
+def test_dos_hallazgos_iguales_en_la_misma_linea_llevan_ids_distintos_y_fijos():
+    """Mismo archivo, línea y regla: los separa el ordinal. Los dos ids están escritos a mano
+    (sha1 de «archivo NUL línea NUL regla NUL ordinal», 20 dígitos): si cambian, «comparar
+    análisis» deja de reconocer los hallazgos de una corrida anterior."""
+    hallazgos = analizar([{"ruta": "a.py", "contenido": "import os, sys\n"}])
+    ids = [h["id"] for h in hallazgos if h["regla"] == "ruff F401"]
+    assert ids == ["h-5880f0c0dc25d4110c86", "h-93ff9662a0be2b03aa78"]
+
+
+def test_el_mismo_proyecto_da_los_mismos_ids_en_dos_corridas():
+    archivos = [{"ruta": CARPETAS_PROFUNDAS + "servicio_cobros.py", "contenido": CODIGO_CON_CINCO}]
+    primera = [(h["id"], h["linea"], h["regla"]) for h in analizar(archivos)]
+    segunda = [(h["id"], h["linea"], h["regla"]) for h in analizar(archivos)]
+    assert primera == segunda
+    assert len(primera) >= 5

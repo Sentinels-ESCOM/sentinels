@@ -124,6 +124,35 @@ def analizar(archivos: list[dict]) -> list[Hallazgo]:
             arboles.nombres_usados = None  # el árbol descartado ya no cuenta como «uso»
             hallazgos.extend(_analizar_con_arbol(ruta, contenido, arboles))
 
+    return _numerar_ids(hallazgos)
+
+
+def _id_hallazgo(archivo: str, linea: int, regla: str, ordinal: int) -> str:
+    """Identificador corto de un hallazgo: `h-` y 20 dígitos hexadecimales de un sha1.
+
+    S042-P2.1: antes era `h-{ruta}-{linea}-{regla}` recortado a 100 caracteres. Con una ruta larga
+    (las de un repositorio bajado de GitHub pasan fácil de 98) el recorte se comía la línea y la
+    regla: todos los hallazgos del archivo quedaban con el MISMO id, la base rechazaba el lote y
+    el análisis se guardaba sin hallazgos. El resumen usa la ruta completa, la línea, la regla y
+    el ordinal; mide 22 caracteres sin importar la ruta. Nadie debe interpretar su contenido.
+    """
+    datos = "\x00".join((archivo, str(linea), regla, str(ordinal)))
+    return "h-" + hashlib.sha1(datos.encode("utf-8"), usedforsecurity=False).hexdigest()[:20]
+
+
+def _numerar_ids(hallazgos: list[Hallazgo]) -> list[Hallazgo]:
+    """Pone el id definitivo: único dentro del análisis y el mismo entre corridas.
+
+    El ordinal cuenta los hallazgos con el mismo (archivo, línea, regla) en el orden en que salen
+    (dos `eval` en una línea son 0 y 1). El motor es determinista, así que el mismo proyecto da
+    los mismos ids.
+    """
+    vistos: dict[tuple[str, int, str], int] = {}
+    for h in hallazgos:
+        trio = (h["archivo"], h["linea"], h["regla"])
+        ordinal = vistos.get(trio, 0)
+        vistos[trio] = ordinal + 1
+        h["id"] = _id_hallazgo(h["archivo"], h["linea"], h["regla"], ordinal)
     return hallazgos
 
 
@@ -201,7 +230,7 @@ def _analizar_ruff(ruta: str, contenido: str, version: str) -> list[Hallazgo]:
 
         fila = item.get("location", {}).get("row", 1)
         hallazgos.append({
-            "id": f"h-{ruta}-{fila}-{regla}-{len(hallazgos)}"[:100],
+            "id": _id_hallazgo(ruta, fila, f"ruff {regla}", 0),  # provisional: ver _numerar_ids
             "archivo": ruta,
             "linea": fila,
             "regla": f"ruff {regla}",
@@ -298,7 +327,7 @@ def _analizar_ast(ruta: str, contenido: str, arboles: dict) -> list[Hallazgo]:
 
 def _crear_hallazgo(ruta, linea, regla, rf, severidad, mensaje) -> Hallazgo:
     return {
-        "id": f"h-{ruta}-{linea}-{regla}"[:100],
+        "id": _id_hallazgo(ruta, linea, f"regla propia {regla}", 0),  # provisional: ver _numerar_ids
         "archivo": ruta,
         "linea": linea,
         "regla": f"regla propia {regla}",
