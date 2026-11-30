@@ -26,7 +26,14 @@ Solo las trayectorias que quedaron **Falla** o **Cambió la ficha**, corridas ot
 
 | Id | Fecha y hora | Resultado | Qué pasó (con la captura) |
 |---|---|---|---|
-| (lunes 30-nov, 16:00 a 20:00) | | | Se re-prueban T06.3, T06.4, T06.5, T06.8, T06.10 y T06.11 |
+| T06.3 | 30-nov 17:16 | **Pasa** | LIMPIO, análisis del 30-nov 17:16 (40 reglas evaluadas): 0 hallazgos en todos los ejes; la lista dice «Ningún hallazgo coincide con los filtros y la búsqueda.» con «Quitar filtros». Es lo mismo que el 28-nov y es lo que ahora dice la ficha corregida (alterna [A]) ([T06.3-rp](capturas/valois/T06.3-rp.jpg)) |
+| T06.4 | 30-nov 17:15 |  | La captura muestra la página «Sin internet» del navegador (DevTools en «Offline»), no la pantalla de Sentinels. Falta repetirla bloqueando solo el dominio de la API, como el 28-nov ([T06.4-rp](capturas/valois/T06.4-rp.jpg)) |
+| T06.5 | 30-nov 17:10 | **Pasa** | HOTEL-COPIA (análisis del 28-nov 19:31) con DevTools en «Offline»: el detalle de `tests/test_reservas.py:55` (`regla propia codigo-muerto`, RF-11) se abre sin volver a pedirlo a la API y no aparece «No se pudo cargar el detalle de este hallazgo…». Es lo mismo que el 28-nov y es lo que ahora dice la ficha corregida (excepción [E2]) ([T06.5-rp](capturas/valois/T06.5-rp.jpg)) |
+| T06.8 | 30-nov 17:23 | **Pasa** | PELIGROS, análisis del 30-nov 17:23 (40 reglas evaluadas): 3 hallazgos, los 3 de Seguridad. El nuevo es `consola.py:14`, **Baja**, `regla propia eval-valor-fijo`, RF-13, «eval() sobre un valor fijo». Los otros dos salen igual que antes: `consola.py:9` Crítica y `consola.py:4` Alta ([T06.8-rp](capturas/valois/T06.8-rp.jpg)) |
+| T06.10 | 30-nov 17:32 | **Pasa** | DEPENDENCIAS, con el zip subido otra vez, análisis del 30-nov 17:32 (40 reglas evaluadas): 1 hallazgo, `requirements.txt:1`, **Crítica**, `regla propia dependencia-vulnerable`, RF-17, «Dependencia vulnerable PyYAML==5.3 (CVE-2020-14343 / GHSA-8q59-q68h-6hv4)». En la captura el mensaje sale cortado. **Observación:** la web todavía no clasifica RF-17 como seguridad. El hallazgo sale con tipo «Buenas prácticas», en «Por tipo de problema» cuenta como «RF-17» sin nombre dentro de Buenas prácticas, y Seguridad queda en 0, así que no aparece al filtrar por «Seguridad». El motor ya lo detecta; falta publicar el cambio de la web (aviso de Luis Fernando, 30-nov) ([T06.10-rp](capturas/valois/T06.10-rp.jpg)) |
+| T06.11 | 30-nov 17:38 | **Pasa** | HOTEL original: 33 hallazgos, 0 de Seguridad y 0 de Optimización. En «Por regla» quedan `ruff D103` 23, `ruff E501` 9 y `regla propia funcion-larga` 1: **ya no hay `codigo-muerto`** sobre la fixture `hotel` ni sobre las funciones `test_*` (el 28-nov eran 22), y tampoco `ruff F401` ([T06.11-rp](capturas/valois/T06.11-rp.jpg)) |
+
+Lo desplegado ese día: la corrección del motor de Mauricio (PR #378, API en Render desde las 16:14). Las fichas con que se comparó T06.3, T06.4 y T06.5 son las corregidas por Francisco en SP10-A23 (`santiago-illoldi-fichas-s10.md`, CU-06). Resumen de la re-prueba: **5 Pasa** (T06.3, T06.5, T06.8, T06.10 y T06.11) · **T06.4 por repetir**.
 
 ## Qué hice, con mis palabras
 
