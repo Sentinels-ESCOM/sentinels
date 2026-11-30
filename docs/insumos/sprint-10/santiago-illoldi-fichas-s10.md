@@ -5,9 +5,8 @@
 - **Archivo:** `docs/insumos/sprint-10/santiago-illoldi-fichas-s10.md`
 - **Entrega:** sábado 28-nov 20:00 (vencida); se entrega antes del martes 1-dic 14:00
 - **Fuente:** `ortiz-casos-uso-s8.md` (fichas v2 del Sprint 8), la tabla de la sección 1 de `santiago-illoldi-plan-funcionalidad-s9.md` y las hojas de funcionalidad del Sprint 10 (`docs/insumos/sprint-10/pruebas/<apellido>-funcionalidad.md`), que registran lo que hizo la **versión candidata** desplegada el jueves 26-nov a las 22:00.
-- **Versión probada:** pie de la web: 0.1.0 · fecha y hora en que revisé las pantallas marcadas «☐ Verifiqué»: 30 de noviembre de 2026 a 10:00 · computadora: Francisco HP Victus
+- **Versión probada:** pie de la web: 0.1.0 · fecha y hora en que revisé las pantallas marcadas «☐ Verifiqué»: 30 de noviembre de 2026 a 13:00 · computadora: Francisco HP Victus
 
-> **De dónde sale cada cambio.** Lo que dice la columna «Ahora» no lo inventé: es lo que escribió quien corrió esa trayectoria (se cita su apellido y el id, por ejemplo «Ortiz T01.4»). Lo que ninguna hoja cubre queda marcado **☐ Verifiqué** y se llena abriendo la pantalla desplegada (Vercel, nunca localhost). Esta actividad **no cambia el sistema**: si la pantalla falló, la ficha no se toca y se espera lo que decida Luis Fernando.
 
 ## Estado de las subactividades
 
@@ -33,7 +32,7 @@ Ya están movidos con `git mv` en el commit `f4a28c0` de la rama `docs/fichas-s1
 |---|---|---|---|---|
 | CU-01 | Registrarse, iniciar sesión y recuperar contraseña | **Cambió** (destino tras entrar y dos mensajes). Recuperar contraseña, enlaces usados/inválidos y aislamiento **coinciden** | Ortiz · T01.1 a T01.8 | ☑ en 2.2 |
 | CU-02 | Gestionar proyectos | **Cambió** (cinco mensajes). Crear, cancelar y borrar con confirmación **coinciden** | Mendoza · T02.1 a T02.8 | ☑ en 2.2 |
-| CU-03 | Cargar código | **Sin evidencia**: nadie corrió T03.1 a T03.13 («Nadie las corrió»). La ficha v2 no se toca | — | ☐ Verifiqué (ver 2.4) |
+| CU-03 | Cargar código | **Cambió** solo en un mensaje (demasiados archivos). Zip válido, texto que no es Python, Zip Slip, binarios, enlaces simbólicos, pegar código, GitHub (cuenta y URL), URL inválida, repositorio inexistente y sin sesión **coinciden** | Toribio · T03.1 a T03.13 | ☑ en 2.2 |
 | CU-04 | Adjuntar contexto | **Cambió** solo en el mensaje sin servicio. Guardar, subir archivo, editar, sin contexto y 20 000 caracteres **coinciden**. T04.6 (caracteres no permitidos) es **Falla** del sistema | Olivares · T04.1 a T04.8 | ☑ en 2.2 |
 | CU-05 | Lanzar un análisis | **Cambió**: no existe cuota de análisis, texto de «sin archivos» y sin botón para subir código. T05.3 (aviso «sin contexto») es **Falla** del sistema | González · T05.1 a T05.7 | ☑ en 2.2 |
 | CU-06 | Consultar el tablero y el detalle | **Cambió** (sin hallazgos, reporte no disponible, detalle no disponible). T06.8, T06.10 y T06.11 son **Falla** del motor | Valois · T06.1 a T06.11 | ☑ en 2.2 |
@@ -75,6 +74,12 @@ Sin cambios (coinciden con la ficha): recuperar contraseña (T01.3), enlace de r
 | Criterio de RF-29 · Otra cuenta no puede borrar | 404 con «No encontramos ese proyecto» | 404 con «Este proyecto no existe o no es tuyo»; el proyecto de A sigue existiendo | Mendoza T02.8 |
 
 Sin cambios: crear (T02.1), cancelar sin `POST /proyectos` (T02.2) y borrar con confirmación con `DELETE /proyectos/{id}` (T02.3).
+
+#### CU-03 · Cargar código
+
+| Parte de la ficha v2 | Dice la ficha v2 | Lo que hace hoy la pantalla | Fuente |
+|---|---|---|---|
+| Excepción [E1] Demasiados archivos | «Demasiados archivos en el ZIP.» | «Demasiados archivos en el ZIP (máximo 200).» (con un zip de 205 archivos pequeños no se guarda nada) | Toribio T03.6 |
 
 #### CU-04 · Adjuntar contexto
 
@@ -152,15 +157,14 @@ CU-11 no aparece en el documento del Sprint 8 y el identificador está reservado
 
 ### 2.4 · Lo que falta ver en pantalla (☐ Verifiqué)
 
-Nadie corrió CU-03, CU-13 ni CU-16, así que sus fichas v2 no se pueden dar por «coincide». Para cada una, abre la pantalla y anota una de estas dos cosas: «coincide con la ficha v2» o el texto que se ve.
+Nadie corrió CU-13 ni CU-16, así que sus fichas v2 no se pueden dar por «coincide». Para cada una, abre la pantalla y anota una de estas dos cosas: «coincide con la ficha v2» o el texto que se ve.
 
 | Caso de uso | Qué mirar | Lo que vi (fecha y hora) |
 |---|---|---|
-| CU-03 | Con una cuenta de prueba: cargar el zip de HOTEL (8 `.py`) y «Conectar GitHub» (¿deja elegir otra cuenta de GitHub?); texto de «URL inválida» y «repositorio inexistente» | No deja escoger otra cuenta de Github, el Acceso al repositorio únicamente permanece desactivado hasta que se borra el repositorio actual y se selecciona uno nuevo, más sin embargo una vez que guardemos y marque el texto <<Okay, Sentinels ESCOM was updated for the @paquito123santiago-prog account.>> y regresar a la web de sentinels no aparece ni conectado a Github ni el repositorio descargado. (30 de noviembre de 2026 a 11:00)|
-| CU-13 | «Explicar con IA» sobre un hallazgo: texto de espera («Generando explicación») y, con el límite agotado, el mensaje (¿es el mismo «Usaste las N consultas de IA de hoy…» de CU-09?) | El texto es el mismo, <<Usaste las 20 consultas de IA de hoy. Mañana vuelves a tener 20. Lo que detectó el motor sigue disponible.>> (30 de noviembre de 2026 a 11:03)|
-| CU-16 | Una alternativa de «Proponer alternativas»: el texto que dice cuando no hay entorno aislado (la ficha espera «El entorno aislado no está disponible en el servidor. La revisión sin ejecutar sí se hizo») | El texto es el mismo, <<El entorno aislado no está disponible en el servidor. La revisión sin ejecutar sí se hizo.>> (30 de noviembre de 2026 a 11:05) |
-| CU-01 | Que al iniciar sesión lleva a `/inicio` (Ortiz lo vio dos veces; basta confirmar una) | Al iniciar sesión sí me lleva a /inicio (30 de noviembre de 2026 a 11:07) |
-| CU-09 paso 8 | Que al guardar con «Sí, guardar» aparece un mensaje de confirmación y su texto | Al guardar con  <<Guardar cambios>> aparece un mensaje de confirmación con su texto y los campos afectados. (30 de noviembre de 2026 a 11:10) |
+| CU-13 | «Explicar con IA» sobre un hallazgo: texto de espera («Generando explicación») y, con el límite agotado, el mensaje (¿es el mismo «Usaste las N consultas de IA de hoy…» de CU-09?) | ______ |
+| CU-16 | Una alternativa de «Proponer alternativas»: el texto que dice cuando no hay entorno aislado (la ficha espera «El entorno aislado no está disponible en el servidor. La revisión sin ejecutar sí se hizo») | ______ |
+| CU-01 | Que al iniciar sesión lleva a `/inicio` (Ortiz lo vio dos veces; basta confirmar una) | ______ |
+| CU-09 paso 8 | Que al guardar con «Sí, guardar» aparece un mensaje de confirmación y su texto | ______ |
 
 ## 3 · CU-07 · Exportar el reporte (RF-26) (A23.3)
 
@@ -198,8 +202,8 @@ Escrita contra lo desplegado: Mauricio T08.1 a T08.4 (27-nov, versión candidata
 
 **Motivo:** la guía del Sprint 10, sección 1.2 («Lo que no entra»), deja fuera «bloquear o eliminar cuentas (RF-31)». Lo comprobado en la versión candidata (Martínez T10.1 a T10.3, 27-nov): con una cuenta administradora, `/admin` solo trae «Cuota de consultas de IA», «Reglas activas» y «Modelo de IA»; no se pueden buscar, bloquear ni eliminar cuentas; `/admin/cuentas` y `/admin/usuarios` responden 404; y una cuenta normal que abre `/admin` ve «Sin permiso · Solo una cuenta administradora puede ver y cambiar la configuración».
 
-La ficha original se conserva en `docs/insumos/sprint-08/ortiz-casos-uso-s8.md` sin cambios y no se prueba. Las trayectorias T10.1 a T10.3 quedaron «Cambió la ficha» en la hoja de Martínez (con dueño Francisco, A23.3); aquí queda dicho por qué: no hay nada que corregir porque el caso de uso no está en la versión. **☐ Verifiqué** con Luis Fernando si T10.1 a T10.3 se excluyen del cálculo de A09: hoy cuentan como 0 % de CU-10 y no hay denominador aparte.
+La ficha original se conserva en `______` sin cambios y no se prueba. Las trayectorias T10.1 a T10.3 quedaron «Cambió la ficha» en la hoja de Martínez (con dueño Francisco, A23.3); aquí queda dicho por qué: no hay nada que corregir porque el caso de uso no está en la versión. **☐ Verifiqué** con Luis Fernando si T10.1 a T10.3 se excluyen del cálculo de A09: hoy cuentan como 0 % de CU-10 y no hay denominador aparte.
 
 ## Qué hice, con mis palabras
 
-Realicé primero el mover mis tres archivos del Sprint 9 a la raiz docs/insumos/sprint-09, después realicé cada ficha de la actividad A32.1 en la que cada ficha que fue marcada como <<Cambió la ficha>> fue corregida con lo que en realidad hace la versión desplegada, esto fue tanto con mis observaciones realizadas en la actividad SP10-A34 como con las observaciones realizadas por mis compañeros en sus respectivos casos de uso, realizar las correciones de los CU-07 y CU-08 contra los desplegado y marcar el CU-10 marcado fuera de alcance con su respectivo motivo.
+(3 a 5 líneas escritas por ti, sin IA.)
