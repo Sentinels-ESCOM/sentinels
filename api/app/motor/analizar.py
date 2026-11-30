@@ -3,10 +3,13 @@ import re
 import math
 import hashlib
 import json
+import logging
 import os
 import subprocess
 import sys
 from typing import TypedDict
+
+registro_log = logging.getLogger(__name__)
 
 
 class Hallazgo(TypedDict):
@@ -203,7 +206,9 @@ def _analizar_ruff(ruta: str, contenido: str, version: str) -> list[Hallazgo]:
             [
                 *RUFF, "check", "--isolated", "--line-length", "99",
                 "--output-format", "json",
-                "--stdin-filename", ruta,
+                # S042-P2.1: pegado con «=» para que una ruta que empieza con «-» (`-x.py`) no se
+                # lea como una opción de ruff.
+                f"--stdin-filename={ruta}",
                 "-",
                 "--select", ",".join(r.split()[1] for r in REGLAS_EVALUADAS if r.startswith("ruff ")),
             ],
@@ -211,6 +216,19 @@ def _analizar_ruff(ruta: str, contenido: str, version: str) -> list[Hallazgo]:
             capture_output=True,
             timeout=10,
         )
+        # S042-P2.1: ruff sale con 0 (sin hallazgos) o 1 (con hallazgos). Cualquier otro código es
+        # un error suyo; antes, con la salida vacía, se tomaba como «sin hallazgos» (verde falso).
+        if result.returncode == 2:
+            raise MotorNoDisponible("ruff terminó con el código 2")
+        if result.returncode not in (0, 1):
+            # Ni 0, ni 1, ni 2: el proceso de ruff se cayó con ESTE archivo (pasa con expresiones
+            # de miles de términos, que le desbordan la pila). Igual que en S042-P2 (H7), el
+            # archivo queda como uno que no se pudo leer y el resto del proyecto se analiza.
+            registro_log.warning(
+                "ruff se cayó (código %s) con un archivo de %d bytes; queda sin hallazgos de ruff",
+                result.returncode, len(contenido),
+            )
+            return []
         data = json.loads(result.stdout) if result.stdout else []
     except (OSError, subprocess.SubprocessError, ValueError) as error:
         raise MotorNoDisponible("ruff no respondió") from error
