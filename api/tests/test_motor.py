@@ -400,3 +400,41 @@ def test_el_mismo_proyecto_da_los_mismos_ids_en_dos_corridas():
     segunda = [(h["id"], h["linea"], h["regla"]) for h in analizar(archivos)]
     assert primera == segunda
     assert len(primera) >= 5
+
+
+# --- S042-P2.1: ruff con un nombre que empieza con «-» y con código de salida de error ---
+
+def test_un_archivo_cuyo_nombre_empieza_con_guion_si_se_analiza():
+    """`-x.py` se leía como una opción de ruff: salía con error y el archivo daba 0 hallazgos."""
+    hallazgos = analizar([{"ruta": "-x.py", "contenido": "import os\n"}])
+    assert [(h["archivo"], h["linea"]) for h in hallazgos if h["regla"] == "ruff F401"] == [("-x.py", 1)]
+
+
+def test_ruff_con_codigo_de_salida_de_error_no_se_toma_como_sin_hallazgos(monkeypatch):
+    import subprocess
+    import sys
+
+    from app.motor import MotorNoDisponible
+
+    modulo = sys.modules["app.motor.analizar"]
+
+    def ruff_que_falla(*args, **kwargs):
+        return subprocess.CompletedProcess(args[0], 2, stdout=b"", stderr=b"error: algo interno")
+
+    monkeypatch.setattr(modulo.subprocess, "run", ruff_que_falla)
+    with pytest.raises(MotorNoDisponible):
+        modulo._analizar_ruff("a.py", "import os\n", "0.0.0")
+
+
+def test_si_ruff_se_cae_con_un_archivo_el_resto_del_proyecto_se_analiza(monkeypatch):
+    """Una caída del proceso (ni 0, ni 1, ni 2) deja ese archivo sin hallazgos de ruff, no más."""
+    import subprocess
+    import sys
+
+    modulo = sys.modules["app.motor.analizar"]
+
+    def ruff_que_se_cae(*args, **kwargs):
+        return subprocess.CompletedProcess(args[0], -11, stdout=b"", stderr=b"")
+
+    monkeypatch.setattr(modulo.subprocess, "run", ruff_que_se_cae)
+    assert modulo._analizar_ruff("a.py", "import os\n", "0.0.0") == []
