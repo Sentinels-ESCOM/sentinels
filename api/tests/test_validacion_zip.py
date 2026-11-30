@@ -91,3 +91,28 @@ def test_ratio_compresion_excedido_rechazado():
     assert resultado.aceptado is False
     assert resultado.motivo is not None
     assert "bomba" in resultado.motivo.lower() or "compresión" in resultado.motivo.lower()
+
+
+# --- S042-P2.1: el texto crudo de una excepción no sale al cliente ---
+
+def test_zip_marcado_como_cifrado_da_un_mensaje_fijo_sin_detalle_interno():
+    import io
+    import zipfile
+
+    from app.ingesta.validacion import validar_zip
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("main.py", "x = 1\n")
+    datos = bytearray(buf.getvalue())
+    # El bit 0 de las banderas marca «cifrado»: cabecera local (byte 6) y directorio central (byte 8).
+    datos[6] |= 1
+    central = datos.find(b"PK\x01\x02")
+    datos[central + 8] |= 1
+
+    resultado = validar_zip(bytes(datos))
+
+    assert resultado.aceptado is False
+    assert resultado.motivo == "No se pudo leer el archivo ZIP."
+    assert "ZipInfo" not in resultado.motivo
+    assert "password" not in resultado.motivo
