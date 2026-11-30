@@ -273,3 +273,35 @@ def test_funciones_de_prueba_no_se_reportan_como_codigo_muerto():
     assert not any("test_suma" in h["mensaje"] for h in muertos)
     assert not any("test_resta" in h["mensaje"] for h in muertos)
     assert not any("test_auxiliar" in h["mensaje"] for h in muertos)
+
+
+# --- S042-P2 (H7): código patológico no tumba el análisis ---
+
+ARCHIVO_NORMAL = {"ruta": "normal.py", "contenido": "def MiFuncion():\n    return eval(input())\n"}
+
+
+def _reglas_por_archivo(hallazgos, archivo):
+    return sorted({h["regla"] for h in hallazgos if h["archivo"] == archivo})
+
+
+def test_expresion_de_3000_terminos_no_tumba_el_analisis():
+    """`ast.parse` lanza RecursionError con 3000 términos: el archivo se trata como ilegible."""
+    patologico = {"ruta": "enorme.py", "contenido": "x = " + " + ".join(["a"] * 3000) + "\n"}
+    hallazgos = analizar([patologico, ARCHIVO_NORMAL])
+    # El archivo de al lado conserva sus hallazgos: el de seguridad y el de nombre.
+    reglas = _reglas_por_archivo(hallazgos, "normal.py")
+    assert "regla propia eval-dato-externo" in reglas
+    assert "ruff N802" in reglas
+    # Del patológico no sale ninguna regla propia (no hay árbol que recorrer).
+    assert not [r for r in _reglas_por_archivo(hallazgos, "enorme.py") if r.startswith("regla propia")]
+
+
+def test_expresion_de_1200_terminos_no_tumba_el_analisis():
+    """Con 1200 términos `ast.parse` sí lee el archivo, pero las reglas que recorren el árbol
+    desbordan la pila: tampoco debe tumbar el análisis ni llevarse los hallazgos del vecino."""
+    patologico = {"ruta": "larga.py", "contenido": "x = " + " + ".join(["a"] * 1200) + "\n"}
+    hallazgos = analizar([patologico, ARCHIVO_NORMAL])
+    reglas = _reglas_por_archivo(hallazgos, "normal.py")
+    assert "regla propia eval-dato-externo" in reglas
+    assert "ruff N802" in reglas
+    assert not [r for r in _reglas_por_archivo(hallazgos, "larga.py") if r.startswith("regla propia")]
