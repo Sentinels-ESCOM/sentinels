@@ -1,6 +1,7 @@
 """Servicio de propuesta de correcciones con IA (SP5-A06, RF-33)."""
 
 import ast
+import asyncio
 import builtins
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -122,7 +123,10 @@ class CorrectionService:
         diff_str = diff_raw.strip() + "\n"
 
         # 3. Validar con verificar_correccion (SP5-A15, Luis)
-        veredicto = verificar_correccion(project_files, hallazgo_motor, diff_str)
+        # S042-P2 (H1): el motor corre en un hilo; en el event loop congelaba toda la API.
+        veredicto = await asyncio.to_thread(
+            verificar_correccion, project_files, hallazgo_motor, diff_str
+        )
         veredicto_dict = veredicto.a_dict()
 
         # Si el diff no aplica sobre el archivo original (A06.3)
