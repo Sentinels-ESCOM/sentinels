@@ -58,6 +58,8 @@ RUTAS_DE_PROYECTO = {
     ("GET", "/proyectos/{id}/contexto"),
     ("PUT", "/proyectos/{id}/contexto"),
     ("GET", "/proyectos/{proyecto_id}/aceptacion-ia"),
+    ("GET", "/proyectos/{id}/analisis"),
+    ("GET", "/proyectos/{id}/analisis/comparar"),
     ("POST", "/proyectos/{proyecto_id}/aceptacion-ia"),
     ("DELETE", "/proyectos/{proyecto_id}/aceptacion-ia"),
     ("POST", "/proyectos/{proyecto_id}/contexto/procesar"),
@@ -231,7 +233,7 @@ def test_cada_ruta_del_openapi_esta_clasificada():
     assert clasificadas - rutas_del_openapi() == set(), "ruta clasificada que ya no existe"
     assert sum(len(r) for r in CLASES.values()) == len(clasificadas)  # ninguna en dos clases
     assert (len(RUTAS_DE_PROYECTO), len(RUTAS_DE_ADMINISTRACION), len(RUTAS_DE_LA_CUENTA),
-            len(RUTAS_PUBLICAS)) == (26, 2, 9, 1)
+            len(RUTAS_PUBLICAS)) == (28, 2, 9, 1)
 
 
 def test_las_rutas_de_proyecto_son_las_que_reciben_un_proyecto():
