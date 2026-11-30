@@ -87,7 +87,7 @@ def analizar(archivos: list[dict]) -> list[Hallazgo]:
     version_ruff = _version_ruff()
 
     # Para RF-11 (duplicados), necesitamos ver todo el proyecto junto
-    arboles = {}
+    arboles = _Arboles()
     for archivo in archivos:
         ruta_norm = archivo["ruta"].replace("\\", "/").lower()
         if not ruta_norm.endswith(".py"):
@@ -121,9 +121,40 @@ def analizar(archivos: list[dict]) -> list[Hallazgo]:
             # reglas que los recorren (~1000 niveles). Ese archivo queda como uno que no se pudo
             # leer: se descarta su árbol y se repite el paso sin él.
             arboles[ruta] = None
+            arboles.nombres_usados = None  # el árbol descartado ya no cuenta como «uso»
             hallazgos.extend(_analizar_con_arbol(ruta, contenido, arboles))
 
     return hallazgos
+
+
+class _Arboles(dict):
+    """Los árboles del proyecto (ruta → árbol o None) y lo que se calcula una sola vez sobre ellos."""
+
+    nombres_usados: set[str] | None = None
+
+
+def _nombres_usados(arboles: dict) -> set[str]:
+    """Nombres llamados o leídos como atributo en TODO el proyecto.
+
+    S042-P2 (H4): antes se recalculaba por cada archivo (cuadrático: 18,6 de 24,2 s en un
+    proyecto de 67 archivos). Con `_Arboles` se calcula una vez por análisis; con un `dict`
+    cualquiera se calcula en el momento, como siempre.
+    """
+    guardados = getattr(arboles, "nombres_usados", None)
+    if guardados is not None:
+        return guardados
+    usados: set[str] = set()
+    for otro_tree in arboles.values():
+        if otro_tree is None:
+            continue
+        for nodo in ast.walk(otro_tree):
+            if isinstance(nodo, ast.Call) and isinstance(nodo.func, ast.Name):
+                usados.add(nodo.func.id)
+            elif isinstance(nodo, ast.Attribute):
+                usados.add(nodo.attr)
+    if isinstance(arboles, _Arboles):
+        arboles.nombres_usados = usados
+    return usados
 
 
 def _analizar_con_arbol(ruta: str, contenido: str, arboles: dict) -> list[Hallazgo]:
@@ -345,15 +376,7 @@ def _funciones_sin_uso(ruta: str, tree: ast.AST, arboles: dict) -> list[Hallazgo
             ):
                 definidas[nodo.name] = nodo.lineno
 
-    llamadas = set()
-    for otro_tree in arboles.values():
-        if otro_tree is None:
-            continue
-        for nodo in ast.walk(otro_tree):
-            if isinstance(nodo, ast.Call) and isinstance(nodo.func, ast.Name):
-                llamadas.add(nodo.func.id)
-            elif isinstance(nodo, ast.Attribute):
-                llamadas.add(nodo.attr)
+    llamadas = _nombres_usados(arboles)
 
     hallazgos = []
     for nombre, linea in definidas.items():
