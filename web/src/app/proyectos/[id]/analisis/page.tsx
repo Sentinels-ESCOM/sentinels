@@ -12,6 +12,7 @@
 // SP7-A20: `#hallazgo-<id>` abre ese hallazgo al cargar; es a donde regresa la aceptación de IA.
 // SP8-A20: si la API tarda más de 5 s, avisa que el servidor despierta; a los 90 s, «Reintentar».
 
+import { HistorialAnalisis } from "@/components/sentinels/historial-analisis";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -363,6 +364,9 @@ function ContenidoTableroAnalisisPage() {
                 <span className="font-mono">{analisis.version_motor}</span>
               </p>
             ) : null}
+          </div>
+          <div className="mt-6">
+            <HistorialAnalisis proyectoId={proyectoId} />
           </div>
           {puedeAnalizar ? (
             <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
