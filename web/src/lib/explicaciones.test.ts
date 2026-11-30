@@ -76,6 +76,52 @@ describe("solicitarExplicacion", () => {
     });
   });
 
+  it("lee el mensaje del formato {codigo, mensaje} de la API (SP10-A17.1, PA-036.4)", async () => {
+    vi.mocked(apiFetch).mockResolvedValue(
+      respuesta(
+        {
+          codigo: "ia_no_responde",
+          mensaje: "El proveedor del modelo no contestó en el tiempo esperado.",
+        },
+        503
+      )
+    );
+
+    const res = await solicitarExplicacion("proyecto-1", hallazgo);
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.status).toBe(503);
+      expect(res.detail).toBe(
+        "El proveedor del modelo no contestó en el tiempo esperado."
+      );
+      expect(res.estadoError.codigo).toBe("ia_no_responde");
+      expect(res.estadoError.mensajeRespaldo).toBe(
+        "El proveedor del modelo no contestó en el tiempo esperado."
+      );
+    }
+  });
+
+  it("prioriza mensaje sobre detail en solicitarExplicacion si ambos vienen en el error", async () => {
+    vi.mocked(apiFetch).mockResolvedValue(
+      respuesta(
+        {
+          codigo: "sin_cuota",
+          mensaje: "Has alcanzado el límite diario de 20 consultas.",
+          detail: "Error 429 Too Many Requests",
+        },
+        429
+      )
+    );
+
+    const res = await solicitarExplicacion("proyecto-1", hallazgo);
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.status).toBe(429);
+      expect(res.detail).toBe("Has alcanzado el límite diario de 20 consultas.");
+      expect(res.estadoError.codigo).toBe("sin_cuota");
+    }
+  });
+
   it("devuelve un mensaje claro en español si falla la conexión", async () => {
     vi.mocked(apiFetch).mockRejectedValue(new TypeError("Failed to fetch"));
 

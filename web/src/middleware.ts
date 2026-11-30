@@ -26,8 +26,25 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  const esPortada = request.nextUrl.pathname === "/";
+
   if (!user) {
+    if (esPortada) {
+      response.headers.set("Cache-Control", "private, no-store, max-age=0");
+      return response;
+    }
     const redirectResponse = NextResponse.redirect(new URL("/entrar", request.url));
+    response.cookies.getAll().forEach((cookie) => {
+      redirectResponse.cookies.set(cookie);
+    });
+    redirectResponse.headers.set("Cache-Control", "private, no-store, max-age=0");
+    return redirectResponse;
+  }
+
+  // SP10-A17.2 (PA-036.6): En la portada (/), la sesión renovada se guarda y redirige a /inicio
+  // asegurando que las cookies refrescadas por Supabase se envíen en la respuesta para no perderse al recargar.
+  if (esPortada) {
+    const redirectResponse = NextResponse.redirect(new URL("/inicio", request.url));
     response.cookies.getAll().forEach((cookie) => {
       redirectResponse.cookies.set(cookie);
     });
@@ -40,5 +57,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/inicio/:path*", "/proyectos/:path*", "/ajustes/:path*", "/github/:path*"],
+  matcher: ["/", "/inicio/:path*", "/proyectos/:path*", "/ajustes/:path*", "/github/:path*"],
 };

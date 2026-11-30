@@ -6,6 +6,7 @@ from dataclasses import replace
 import pytest
 from fastapi.testclient import TestClient
 
+from app import configuracion
 from app.main import app
 from app.supabase import (
     AceptacionDuplicadaError,
@@ -35,6 +36,8 @@ class SupabaseFalso:
         self.conexiones_github = {}  # owner_id -> fila de github_conexiones (SP5-A10)
         self.elementos = []  # filas de elementos_contexto (SP6-A21), con owner_id
         self.archivos_versiones = []  # S033-P4: copias de lo que había antes de cada guardado
+        self.administradores = set()  # SP9-A04: ids de usuario administradores
+        self.configuracion = None  # SP9-A04: la única fila de configuracion, o None
         self.texto_crudo = 'PGRST301 {"code":"42501","message":"permission denied for table x"}'
 
     def usuario_de_token(self, token):
@@ -239,6 +242,18 @@ class SupabaseFalso:
         mias.sort(key=lambda v: (-v["version"], v["ruta"]))
         return [{"version": v["version"], "ruta": v["ruta"], "guardado_en": v["guardado_en"]} for v in mias]
 
+    def leer_version_archivo(self, token, proyecto_id, version, ruta):
+        dueno = self._dueno(token)  # como la RLS de archivos_versiones: solo filas del dueño
+        return next(
+            (
+                {k: v[k] for k in ("version", "ruta", "contenido", "lineas", "guardado_en")}
+                for v in self.archivos_versiones
+                if v["proyecto_id"] == proyecto_id and v["owner_id"] == dueno
+                and v["version"] == version and v["ruta"] == ruta
+            ),
+            None,
+        )
+
     def listar_archivos(self, token, proyecto_id):
         self._dueno(token)
         filas = self.archivos.get(proyecto_id, [])
@@ -356,6 +371,59 @@ class SupabaseFalso:
                 return [dict(h) for h in a["hallazgos"]]
         return None
 
+    def obtener_analisis_reporte(self, token, proyecto_id, analisis_id):
+        dueno = self._dueno(token)
+        proyecto = self._proyecto_propio(token, proyecto_id)
+        if proyecto is None:
+            return None
+        analisis = next(
+            (
+                a for a in getattr(self, "analisis", [])
+                if a["owner_id"] == dueno and a["proyecto_id"] == proyecto_id and str(a["id"]) == str(analisis_id)
+            ),
+            None,
+        )
+        if analisis is None:
+            return None
+        hallazgos = [{k: v for k, v in h.items() if k != "clave"} for h in analisis.get("hallazgos", [])]
+        por_severidad = analisis.get("por_severidad") or {}
+        return {
+            "analisis_id": str(analisis["id"]),
+            "proyecto": {
+                "id": str(proyecto["id"]),
+                "nombre": str(proyecto.get("nombre") or "Proyecto"),
+                "descripcion": proyecto.get("descripcion"),
+            },
+            "fecha": str(analisis.get("created_at") or "2026-11-17T12:00:00Z"),
+            "version_motor": str(analisis.get("version_motor") or "0.1.0"),
+            "reglas_evaluadas": list(analisis.get("reglas_evaluadas") or []),
+            "conteos": {
+                "total": int(analisis.get("total", len(hallazgos))),
+                "por_severidad": {
+                    "crítica": int(por_severidad.get("crítica", 0)),
+                    "alta": int(por_severidad.get("alta", 0)),
+                    "media": int(por_severidad.get("media", 0)),
+                    "baja": int(por_severidad.get("baja", 0)),
+                },
+                "por_regla": analisis.get("por_regla") or {},
+            },
+            "hallazgos": [
+                {
+                    "id": str(h["id"]),
+                    "archivo": str(h["archivo"]),
+                    "linea": int(h["linea"]),
+                    "regla": str(h["regla"]),
+                    "rf": str(h.get("rf") or "RF-07"),
+                    "severidad": str(h["severidad"]),
+                    "mensaje": str(h["mensaje"]),
+                    "instrumento": h.get("instrumento") or {"nombre": "ruff"},
+                    "estado": h.get("estado") or "detectado por regla",
+                    "version_motor": str(h.get("version_motor") or "0.1.0"),
+                }
+                for h in hallazgos
+            ],
+        }
+
     # --- SP5-A10: github_conexiones, con la RLS por dueño de la migración sp5_a10 -------------
 
     def leer_conexion_github(self, token, owner_id):
@@ -380,6 +448,38 @@ class SupabaseFalso:
             return 0
         return 1 if self.conexiones_github.pop(dueno, None) is not None else 0
 
+    # --- SP9-A04: administradores y configuracion, con la RLS de la migración 20261121120000 ---
+    # Cada quien solo ve su propia fila de administradores; la fila de configuracion solo la lee y
+    # la escribe un administrador; configuracion_vigente() da los tres valores a cualquier sesión.
+
+    def configuracion_vigente(self, token):
+        self._dueno(token)
+        if self.configuracion is None:
+            return None
+        return {k: self.configuracion[k] for k in ("consultas_ia_por_dia", "reglas_apagadas", "proveedor")}
+
+    def es_administrador(self, token, usuario_id):
+        dueno = self._dueno(token)
+        return dueno == usuario_id and dueno in self.administradores
+
+    def leer_configuracion(self, token):
+        dueno = self._dueno(token)
+        if dueno not in self.administradores or self.configuracion is None:
+            return None  # RLS: 0 filas para quien no es administrador
+        return dict(self.configuracion)
+
+    def guardar_configuracion(self, token, datos):
+        dueno = self._dueno(token)
+        if dueno not in self.administradores:
+            return None  # RLS: el upsert no pasa
+        self.configuracion = {
+            "consultas_ia_por_dia": datos["consultas_ia_por_dia"],
+            "reglas_apagadas": list(datos["reglas_apagadas"]),
+            "proveedor": datos["proveedor"],
+            "actualizado_en": "2026-11-21T12:00:00Z",
+        }
+        return dict(self.configuracion)
+
     def agregar_proyecto(self, owner_id, proyecto_id):
         """Proyecto con id uuid, como en la base real (crear_proyecto usa p1, p2…)."""
         self.filas.append(
@@ -392,6 +492,14 @@ class SupabaseFalso:
 def tope_fallidas_por_defecto(monkeypatch):
     """S033-P2: ninguna prueba hereda CUOTA_TOPE_FALLIDAS del entorno de quien la corre (20)."""
     monkeypatch.delenv("CUOTA_TOPE_FALLIDAS", raising=False)
+
+
+@pytest.fixture(autouse=True)
+def configuracion_vacia():
+    """SP9-A04: ninguna prueba hereda la configuración en caché que dejó otra."""
+    configuracion.olvidar()
+    yield
+    configuracion.olvidar()
 
 
 @pytest.fixture

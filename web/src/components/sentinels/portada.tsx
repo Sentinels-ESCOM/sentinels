@@ -5,8 +5,10 @@ import { BarraPublica } from "@/components/sentinels/barra-publica";
 import { Pie } from "@/components/sentinels/pie";
 
 // Portada pública (design/pantallas/sp08/README.md §7, imagenes/portada.png). Qué hace, «Cómo
-// funciona» en 3 pasos, «Qué revisa» (tres ejes) y un hallazgo de ejemplo con la firma de
+// funciona» en 3 pasos, «Qué revisa» (cuatro ejes) y un hallazgo de ejemplo con la firma de
 // procedencia. Sin cifras inventadas. Con sesión no se ve: app/page.tsx redirige a /inicio.
+// SP9-A22: el cuarto eje, reglas de negocio y requerimientos (profesora, 17-nov). Dice lo que el
+// sistema hace (lista que la persona revisa y líneas relacionadas), no que garantice que se cumplen.
 
 const PASOS = [
   { titulo: "Sube tu código", texto: "Un .zip, un repositorio de GitHub o el texto pegado. Solo Python." },
@@ -26,6 +28,11 @@ const EJES = [
   {
     eje: "Optimización",
     texto: "Ciclos y estructuras que se pueden hacer mejor, con el tiempo antes y después cuando se puede medir.",
+  },
+  {
+    eje: "Reglas de negocio y requerimientos",
+    texto:
+      "Lee las reglas de negocio y los requerimientos funcionales que escribes en lenguaje natural, los ordena en una lista que tú revisas y, con IA, señala las líneas de tu código relacionadas con una regla.",
   },
 ];
 
@@ -123,7 +130,7 @@ export function Portada() {
               <tbody>
                 {EJES.map(({ eje, texto }, i) => (
                   <tr key={eje} className={i > 0 ? "border-t border-borde" : undefined}>
-                    <th scope="row" className="p-3 text-left align-top font-semibold whitespace-nowrap text-texto">
+                    <th scope="row" className="p-3 text-left align-top font-semibold text-texto sm:whitespace-nowrap">
                       {eje}
                     </th>
                     <td className="p-3 text-texto-secundario">{texto}</td>

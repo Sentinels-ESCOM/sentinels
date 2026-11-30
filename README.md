@@ -1,47 +1,225 @@
-# Sentinels — analizador de código Python asistido por IA
+# Sentinels
 
-> Nombre del equipo **provisional** hasta el voto del equipo (Sprint 1).
+Sentinels analiza proyectos Python y presenta hallazgos de buenas prácticas, seguridad básica y
+optimización. La API y la web incluyen una capa de IA que explica hallazgos y propone alternativas.
 
-Proyecto de la unidad de aprendizaje *Ingeniería de Software para Sistemas Inteligentes*
-(ESCOM-IPN, grupo 6BM2, semestre 20271). Una aplicación web que recibe un proyecto en **Python**
-(zip, URL de un repositorio público de GitHub o código pegado) con contexto opcional en lenguaje
-natural, y entrega un diagnóstico en tres ejes cerrados: **buenas prácticas**, **seguridad básica** y
-**optimización**. Cada propuesta de cambio se valida en un entorno aislado antes de llamarse
-«validada».
-
-## Estado (Sprint 1)
-
-Solo existe el andamiaje del repositorio. **Todavía no hay código que correr**: `web/` y `api/`
-contienen un `LEEME.md` que dice quién las crea y cuándo. Este README solo lista comandos que
-funcionan hoy; cada parte agrega los suyos cuando existan.
-
-## Estructura
-
-| Ruta | Qué es | Estado |
+| Ruta | Servicio | Tecnología |
 |---|---|---|
-| `web/` | App web — Next.js 15 + TypeScript + Tailwind v4 | la crea SP1-A09 (Plataforma) |
-| `api/` | Servicio de análisis — Python 3.12 + FastAPI | Sprint 2 (Núcleo) |
-| `docs/decisiones/` | Decisiones de arquitectura (ADR) | ADR-0001 aceptado |
-| `docs/insumos/sprint-NN/` | Insumos de cada integrante para el documento del sprint | un commit por archivo |
-| `docs/equipo.md` | Integrantes — cada quien agrega su línea con un commit propio | Sprint 1 |
-| `docs/glosario.md` | Términos del dominio | vivo |
-| `docs/reportes/` | Reportes de entrega de Claude Code (nadie más escribe aquí) | vacío |
-| `CLAUDE.md` | Instrucciones para Claude Code | — |
+| `web/` | Aplicación web | Next.js 15, React, TypeScript y Tailwind CSS 4 |
+| `api/` | API de análisis | Python 3.12 y FastAPI |
 
-## Cómo participar (todos)
+## Despliegue actual
 
-```powershell
-git clone https://github.com/luisfernandomtzg/sentinels.git
-cd sentinels
-git switch develop
+- **Web:** [Sentinels en Vercel](https://sentinels-web-phi.vercel.app), con `web/` como directorio
+  raíz.
+- **API:** [Sentinels en Render](https://sentinels-gaa7.onrender.com), con `api/` como directorio
+  raíz. Su punto de salud es [`/health`](https://sentinels-gaa7.onrender.com/health).
+
+[docs/entornos.md](docs/entornos.md) registra esos entornos. El workflow versionado de GitHub
+Actions ejecuta pruebas y build, no publica servicios. El repositorio no incluye un procedimiento
+verificado para crear o publicar en Vercel o Render; este README no prescribe pasos de despliegue.
+
+## Requisitos
+
+- Git y acceso a internet para clonar e instalar dependencias.
+- Node.js 22 y npm. Node 22 es la versión usada por CI.
+- Python 3.12 y pip.
+
+Comprueba las herramientas desde la raíz del repositorio:
+
+```bash
+node --version
+npm --version
+python3.12 --version
+python3.12 -m pip --version
 ```
 
-Tu primer commit del Sprint 1: agrega tu línea en `docs/equipo.md` y súbela a `develop`
-(instrucciones en ese mismo archivo). Los insumos del sprint van en `docs/insumos/sprint-01/`.
+En Windows PowerShell, comprueba Python con:
 
-Ramas: `main` (lo que se libera) · `develop` (integración) · `feat/<subequipo>/<tema>` (trabajo de cada
-subequipo). Commits con Conventional Commits: `docs(insumos): …`, `feat(web): …`, `fix(api): …`.
+```powershell
+py -3.12 --version
+```
+
+## Obtener el proyecto
+
+Clona el repositorio y entra a su carpeta. No cambies de rama como parte de esta guía.
+
+```bash
+git clone https://github.com/luisfernandomtzg/sentinels.git
+cd sentinels
+```
+
+## Instalar dependencias
+
+Todos los comandos de esta sección parten de la raíz del repositorio.
+
+### Web
+
+```bash
+(cd web && npm ci)
+```
+
+### API
+
+macOS / Linux:
+
+```bash
+python3.12 -m venv api/.venv
+api/.venv/bin/python -m pip install -r api/requirements.txt
+```
+
+Windows PowerShell:
+
+```powershell
+py -3.12 -m venv api\.venv
+.\api\.venv\Scripts\python.exe -m pip install -r api\requirements.txt
+```
 
 ## Variables de entorno
 
-Copia `.env.example` a `.env` y llena los valores. `.env` nunca se sube.
+La plantilla está en `.env.example`, en la raíz. No copies valores de llaves ni contraseñas a este
+README, capturas o commits.
+
+Desde la raíz, crea la configuración de la API:
+
+```bash
+cp .env.example api/.env
+```
+
+En Windows PowerShell:
+
+```powershell
+Copy-Item .env.example api/.env
+```
+
+Para la web, crea `web/.env.local` solo con las variables públicas de la plantilla. Así no se
+copian variables exclusivas del servidor a la web.
+
+macOS / Linux:
+
+```bash
+awk -F= '/^NEXT_PUBLIC_/ && !seen[$1]++' .env.example > web/.env.local
+```
+
+Windows PowerShell:
+
+```powershell
+$keys = Get-Content .env.example | Where-Object { $_ -match '^NEXT_PUBLIC_' } | ForEach-Object { ($_ -split '=', 2)[0] } | Select-Object -Unique
+$lines = [string[]]($keys | ForEach-Object { "$_=" })
+[System.IO.File]::WriteAllLines((Join-Path (Get-Location) 'web/.env.local'), $lines, [System.Text.UTF8Encoding]::new($false))
+```
+
+Configura localmente los valores que correspondan a un proyecto Supabase al que tengas acceso.
+Nunca pongas `SUPABASE_SERVICE_ROLE_KEY` ni `LLM_API_KEY` en `web/.env.local`.
+
+### Variables mínimas según lo que quieras probar
+
+| Uso | Variable | Archivo | Requisito |
+|---|---|---|---|
+| Seleccionar IA simulada en la API | `LLM_PROVEEDOR` | `api/.env` | El valor `simulado` está en la plantilla. Si no se define, [la fábrica de IA](api/app/ia/factory.py) usa `simulado` por defecto. No necesita llave de proveedor. Una configuración de proveedor guardada por una persona administradora en Supabase puede prevalecer. |
+| Autenticación y datos desde la API | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | `api/.env` | Se requieren valores válidos de un proyecto Supabase autorizado. Sin ellos, las rutas que los necesitan responden con servicio no disponible. |
+| Cliente web y middleware | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `web/.env.local` | Se requieren valores válidos del proyecto Supabase para autenticación, rutas protegidas y funciones de datos. Son públicos y no sustituyen una llave secreta. |
+| Llamadas de la web a la API local | `NEXT_PUBLIC_API_URL` | `web/.env.local` | Debe apuntar a la API local iniciada abajo. |
+
+Para comprobar únicamente que la API está viva, Supabase no es necesario: `GET /health` no accede a
+la base ni al proveedor. La API usa el proveedor simulado por defecto; no hacen falta `LLM_API_KEY`
+ni `LLM_MODELO` para ese modo. La llave `SUPABASE_SERVICE_ROLE_KEY` no la usa la API actual.
+
+Sin acceso válido a Supabase, el servidor web puede iniciarse y algunas pantallas públicas pueden
+mostrarse, pero no se puede completar la autenticación ni usar las rutas privadas o las funciones
+que dependen de datos. El middleware de las rutas protegidas necesita la configuración pública de
+Supabase.
+
+### Acceso y esquema de Supabase
+
+[docs/entornos.md](docs/entornos.md) identifica un proyecto de pruebas, su región y los nombres de
+variables y archivos donde se usan. No documenta cómo crear un proyecto, obtener las llaves,
+conceder acceso ni aplicar las tablas y migraciones. Por eso esta guía no asume que una persona
+externa tenga acceso al proyecto compartido ni afirma que una base nueva quede lista siguiendo
+solo estos pasos. Para autenticación y datos, usa un proyecto autorizado cuyo esquema requerido
+haya sido preparado por sus responsables.
+
+## Ejecutar localmente
+
+Todos los comandos parten de la raíz. Inicia la API en una terminal:
+
+macOS / Linux:
+
+```bash
+api/.venv/bin/python -m uvicorn app.main:app --app-dir api --reload --env-file api/.env --port 8000
+```
+
+Windows PowerShell:
+
+```powershell
+.\api\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir api --reload --env-file api\.env --port 8000
+```
+
+`api/requirements.txt` declara `uvicorn[standard]`, que incluye el soporte de `--env-file` mediante
+`python-dotenv`. La API no carga `.env` por sí sola; la opción anterior se lo indica explícitamente.
+
+Comprueba la API desde otra terminal:
+
+```bash
+curl http://localhost:8000/health
+```
+
+En PowerShell:
+
+```powershell
+Invoke-RestMethod http://localhost:8000/health
+```
+
+La documentación interactiva está en `http://localhost:8000/docs`.
+
+Inicia la web en otra terminal, también desde la raíz:
+
+```bash
+(cd web && npm run dev)
+```
+
+Abre la dirección que Next.js muestra en la terminal. La web puede iniciarse sin un proyecto
+Supabase, pero autenticación y datos requieren la configuración y el acceso descritos arriba.
+
+## Pruebas y build
+
+Desde la raíz:
+
+```bash
+npm --prefix web run lint
+npm --prefix web test
+npm --prefix web run build
+```
+
+Las pruebas de navegador requieren Playwright y Chromium:
+
+```bash
+(cd web && npx playwright install --with-deps chromium)
+(cd web && npx playwright test)
+```
+
+API, desde la raíz:
+
+macOS / Linux:
+
+```bash
+api/.venv/bin/python -m pytest api
+api/.venv/bin/ruff check api
+```
+
+Windows PowerShell:
+
+```powershell
+.\api\.venv\Scripts\python.exe -m pytest api
+.\api\.venv\Scripts\ruff.exe check api
+```
+
+GitHub Actions usa Python 3.12 y excluye el corpus de pytest en CI; la configuración local de
+pytest también lo excluye.
+
+## Despliegue
+
+El despliegue actual usa Vercel para `web/` y Render para `api/`, según
+[docs/entornos.md](docs/entornos.md). Este repositorio no contiene comandos ni un procedimiento
+verificado para publicar esos servicios; consulta a sus responsables para cualquier cambio de
+despliegue. SP10-A02 no incluye desplegar.

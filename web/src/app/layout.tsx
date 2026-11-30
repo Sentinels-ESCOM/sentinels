@@ -24,8 +24,11 @@ const codigo = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Sentinels",
-  description: "Analizador de código Python asistido por IA",
+  title: {
+    default: "Sentinels",
+    template: "%s · Sentinels",
+  },
+  description: "Analizador de código Python asistido por IA.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

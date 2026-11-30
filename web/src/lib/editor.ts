@@ -55,15 +55,69 @@ export function armarArbol(archivos: Pick<ArchivoProyecto, "ruta">[]): NodoArbol
 
 // --- Líneas cambiadas sin guardar ------------------------------------------------------------
 
+/** Tope de `a.length * b.length` para calcular por diferencias; arriba se usa el recorte de respaldo. */
+const TOPE_COSTO_DIFERENCIAS = 4_000_000;
+
 /**
  * Qué líneas del texto actual cambiaron respecto al guardado (1-based) y cuántas cuentan como
- * «cambiadas». Se recorta lo común al inicio y al final; lo de en medio cambió. Barato para
- * archivos de 200 KB (sin diff línea a línea).
+ * «cambiadas». Se calcula por diferencias: subsecuencia común más larga por líneas.
+ * `lineas` = líneas del actual que no están en la subsecuencia (agregadas o modificadas);
+ * `total` = máx(esas, las del guardado que no están en ella), así un cambio de una línea cuenta 1
+ * y una línea borrada cuenta 1 aunque no haya línea nueva que marcar.
+ *
+ * Si `a.length * b.length` pasa de TOPE_COSTO_DIFERENCIAS se conserva el cálculo anterior (recortar
+ * lo común al inicio y al final; todo lo de en medio cambió): menos exacto pero de costo lineal.
  */
 export function lineasCambiadas(guardado: string, actual: string): { lineas: number[]; total: number } {
   if (guardado === actual) return { lineas: [], total: 0 };
   const a = guardado.split("\n");
   const b = actual.split("\n");
+  if (a.length * b.length > TOPE_COSTO_DIFERENCIAS) return lineasCambiadasPorRecorte(a, b);
+
+  // Se recorta lo común en los extremos y la tabla se arma solo sobre lo de en medio.
+  let inicio = 0;
+  while (inicio < a.length && inicio < b.length && a[inicio] === b[inicio]) inicio += 1;
+  let finA = a.length;
+  let finB = b.length;
+  while (finA > inicio && finB > inicio && a[finA - 1] === b[finB - 1]) {
+    finA -= 1;
+    finB -= 1;
+  }
+  const n = finA - inicio;
+  const m = finB - inicio;
+  const ancho = m + 1;
+  // lcs[i * ancho + j] = largo de la subsecuencia común de a[inicio+i..finA) y b[inicio+j..finB).
+  const lcs = new Uint16Array((n + 1) * ancho);
+  for (let i = n - 1; i >= 0; i -= 1) {
+    for (let j = m - 1; j >= 0; j -= 1) {
+      lcs[i * ancho + j] =
+        a[inicio + i] === b[inicio + j]
+          ? lcs[(i + 1) * ancho + j + 1] + 1
+          : Math.max(lcs[(i + 1) * ancho + j], lcs[i * ancho + j + 1]);
+    }
+  }
+  const lineas: number[] = [];
+  let borradas = 0;
+  let i = 0;
+  let j = 0;
+  while (i < n && j < m) {
+    if (a[inicio + i] === b[inicio + j]) {
+      i += 1;
+      j += 1;
+    } else if (lcs[(i + 1) * ancho + j] >= lcs[i * ancho + j + 1]) {
+      borradas += 1;
+      i += 1;
+    } else {
+      lineas.push(inicio + j + 1);
+      j += 1;
+    }
+  }
+  borradas += n - i;
+  for (; j < m; j += 1) lineas.push(inicio + j + 1);
+  return { lineas, total: Math.max(lineas.length, borradas, 1) };
+}
+
+function lineasCambiadasPorRecorte(a: string[], b: string[]): { lineas: number[]; total: number } {
   let inicio = 0;
   while (inicio < a.length && inicio < b.length && a[inicio] === b[inicio]) inicio += 1;
   let finA = a.length - 1;
@@ -173,15 +227,68 @@ export async function guardarArchivo(
   }
 }
 
+// --- Ver una versión anterior de un archivo (SP9-A20.2) -------------------------------------
+
+export type ResultadoVersion =
+  | { tipo: "ok"; contenido: string; guardadoEn: string }
+  | { tipo: "sin_archivo" }
+  | { tipo: "error"; mensaje: string };
+
+/** GET /proyectos/{id}/versiones/{version}/contenido?ruta= . Un 404 es «esa versión no tiene el archivo». */
+export async function leerVersionArchivo(
+  pedir: PedirJson,
+  datos: { proyectoId: string; version: number; ruta: string },
+): Promise<ResultadoVersion> {
+  const id = encodeURIComponent(datos.proyectoId);
+  try {
+    const r = (await pedir(
+      `/proyectos/${id}/versiones/${datos.version}/contenido?ruta=${encodeURIComponent(datos.ruta)}`,
+    )) as { contenido?: unknown; guardado_en?: unknown };
+    if (typeof r?.contenido !== "string") return { tipo: "error", mensaje: "La API respondió algo que no se pudo leer." };
+    return { tipo: "ok", contenido: r.contenido, guardadoEn: typeof r.guardado_en === "string" ? r.guardado_en : "" };
+  } catch (error) {
+    if (error instanceof ErrorApi && error.status === 404) return { tipo: "sin_archivo" };
+    return { tipo: "error", mensaje: error instanceof Error ? error.message : "No se pudo leer esa versión." };
+  }
+}
+
+/**
+ * La comparación de una versión anterior con la vigente guardada del mismo archivo: `lineas` son las
+ * líneas (1-based) del texto de la versión que no están en la vigente, y `total` cuenta por diferencias
+ * (la misma `lineasCambiadas` del editor, no otra).
+ */
+export function compararConVigente(vigente: string, deLaVersion: string): { lineas: number[]; total: number } {
+  return lineasCambiadas(vigente, deLaVersion);
+}
+
+export function textoComparacion(total: number, versionVigente: number): string {
+  return total === 0
+    ? `Igual a la versión vigente (${versionVigente}).`
+    : `${total} ${total === 1 ? "línea distinta" : "líneas distintas"} de la versión vigente (${versionVigente}).`;
+}
+
 // --- Estado de las pestañas abiertas ---------------------------------------------------------
 
 export type ArchivoAbierto = { ruta: string; guardado: string; actual: string };
+
+/** Una versión anterior de un archivo abierta en solo lectura (SP9-A20.2). No toca `abiertos`. */
+export type VistaVersion = {
+  version: number;
+  ruta: string;
+  guardadoEn: string;
+  carga:
+    | { tipo: "cargando" }
+    | { tipo: "sin_archivo" }
+    | { tipo: "error"; mensaje: string }
+    | { tipo: "listo"; contenido: string };
+};
 
 export type EstadoEditor = {
   version: number;
   abiertos: ArchivoAbierto[];
   activo: string | null;
   conflicto: string | null;
+  vista: VistaVersion | null;
 };
 
 export type AccionEditor =
@@ -191,7 +298,10 @@ export type AccionEditor =
   | { tipo: "editar"; ruta: string; contenido: string }
   | { tipo: "guardado"; ruta: string; version: number }
   | { tipo: "conflicto"; mensaje: string }
-  | { tipo: "descartar"; ruta: string };
+  | { tipo: "descartar"; ruta: string }
+  | { tipo: "ver_version"; version: number; ruta: string; guardadoEn: string }
+  | { tipo: "version_leida"; version: number; ruta: string; resultado: ResultadoVersion }
+  | { tipo: "volver" };
 
 export function reducirEditor(estado: EstadoEditor, accion: AccionEditor): EstadoEditor {
   switch (accion.tipo) {
@@ -199,6 +309,7 @@ export function reducirEditor(estado: EstadoEditor, accion: AccionEditor): Estad
       const ya = estado.abiertos.some((a) => a.ruta === accion.ruta);
       return {
         ...estado,
+        vista: null,
         activo: accion.ruta,
         abiertos: ya
           ? estado.abiertos
@@ -206,11 +317,11 @@ export function reducirEditor(estado: EstadoEditor, accion: AccionEditor): Estad
       };
     }
     case "activar":
-      return { ...estado, activo: accion.ruta };
+      return { ...estado, activo: accion.ruta, vista: null };
     case "cerrar": {
       const abiertos = estado.abiertos.filter((a) => a.ruta !== accion.ruta);
       const activo = estado.activo === accion.ruta ? (abiertos.at(-1)?.ruta ?? null) : estado.activo;
-      return { ...estado, abiertos, activo };
+      return { ...estado, abiertos, activo, vista: estado.vista?.ruta === accion.ruta ? null : estado.vista };
     }
     case "editar":
       return {
@@ -233,6 +344,23 @@ export function reducirEditor(estado: EstadoEditor, accion: AccionEditor): Estad
         ...estado,
         abiertos: estado.abiertos.map((a) => (a.ruta === accion.ruta ? { ...a, actual: a.guardado } : a)),
       };
+    case "ver_version":
+      return {
+        ...estado,
+        vista: { version: accion.version, ruta: accion.ruta, guardadoEn: accion.guardadoEn, carga: { tipo: "cargando" } },
+      };
+    case "version_leida": {
+      // Una respuesta tardía de una vista que ya se cerró (o cambió) se descarta.
+      const vista = estado.vista;
+      if (!vista || vista.version !== accion.version || vista.ruta !== accion.ruta) return estado;
+      const r = accion.resultado;
+      const carga: VistaVersion["carga"] =
+        r.tipo === "ok" ? { tipo: "listo", contenido: r.contenido } : r.tipo === "sin_archivo" ? { tipo: "sin_archivo" } : r;
+      return { ...estado, vista: { ...vista, guardadoEn: r.tipo === "ok" ? r.guardadoEn : vista.guardadoEn, carga } };
+    }
+    case "volver":
+      // Solo se cierra la vista: los textos abiertos (y lo escrito sin guardar) no se tocan.
+      return { ...estado, vista: null };
   }
 }
 

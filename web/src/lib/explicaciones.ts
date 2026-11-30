@@ -27,8 +27,16 @@ function esObjeto(valor: unknown): valor is Record<string, unknown> {
 }
 
 function detailDeError(payload: unknown, status: number): string {
-  if (esObjeto(payload) && typeof payload.detail === "string" && payload.detail.trim()) {
-    return payload.detail;
+  if (esObjeto(payload)) {
+    if (typeof payload.mensaje === "string" && payload.mensaje.trim()) {
+      return payload.mensaje.trim();
+    }
+    if (typeof payload.detail === "string" && payload.detail.trim()) {
+      return payload.detail.trim();
+    }
+    if (esObjeto(payload.detail) && typeof payload.detail.mensaje === "string" && payload.detail.mensaje.trim()) {
+      return payload.detail.mensaje.trim();
+    }
   }
   return `La API respondió con el estado ${status}.`;
 }

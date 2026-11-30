@@ -95,6 +95,24 @@ describe("leerRespuesta", () => {
     );
   });
 
+  // S036-P6: desde el contrato v0.8 la API responde {codigo, mensaje} (api/app/errores.py).
+  it("un error v0.8 {codigo, mensaje} lanza ErrorApi con el mensaje", async () => {
+    const cuerpo = { codigo: "no_encontrado", mensaje: "Este proyecto todavía no se ha analizado." };
+    const r = new Response(JSON.stringify(cuerpo), { status: 404 });
+    await expect(leerRespuesta(r)).rejects.toEqual(
+      new ErrorApi("Este proyecto todavía no se ha analizado.", 404, cuerpo),
+    );
+  });
+
+  it("un mensaje vacío no gana: cae al detail y luego al estado", async () => {
+    const r = new Response(JSON.stringify({ mensaje: "  ", detail: "Del formato viejo." }), {
+      status: 400,
+    });
+    await expect(leerRespuesta(r)).rejects.toThrow("Del formato viejo.");
+    const s = new Response(JSON.stringify({ codigo: "x", mensaje: "" }), { status: 409 });
+    await expect(leerRespuesta(s)).rejects.toThrow("La API respondió con el estado 409.");
+  });
+
   it("un 422 con motivo lo muestra", async () => {
     const r = new Response(JSON.stringify({ detail: { motivo: "El zip trae rutas peligrosas." } }), {
       status: 422,

@@ -1,0 +1,10 @@
+Bienvenidos a Farmacia Santa Lucía. Agradecemos su preferencia y confianza en nuestros servicios de salud.
+La farmacia cuenta con estrictas políticas de dispensación de medicamentos. Cada receta médica solo puede surtirse si cuenta con cédula profesional vigente y no ha superado los 30 días naturales desde su expedición. En ningún caso se permite la venta de antibióticos sin retener la receta médica correspondiente. Asimismo, un medicamento con fecha de caducidad vencida nunca puede ponerse a la venta ni permanecer en los estantes de exhibición. Para medicamentos controlados del Grupo II, un mismo paciente no puede adquirir más de dos cajas por mes.
+
+El sistema debe permitir al encargado buscar medicamentos por nombre comercial o sustancia activa en el catálogo general. El sistema debe validar que existan existencias suficientes en el lote seleccionado antes de confirmar cualquier salida de inventario. El sistema debe emitir un comprobante fiscal digital con desglose de IVA y código de barras bidimensional. Cuando el cliente solicite servicio a domicilio, el sistema debe registrar la dirección de entrega y calcular el tiempo estimado de reparto.
+
+Durante la atención en mostrador, el despachador consulta el inventario en la terminal y selecciona los productos solicitados. El cajero cobra el importe en efectivo o con tarjeta bancaria y entrega el ticket sellado al cliente. Si el cliente requiere factura, el cajero captura el RFC y envía el archivo XML por correo electrónico.
+
+Los errores de cobro de la pasarela de pagos deben comunicarse a quien llamó a la función para su debido registro en la bitácora del servidor.
+
+Recordamos a nuestra apreciable clientela que los días lunes contamos con un 10% de descuento en medicamentos genéricos. Para quejas y sugerencias, favor de comunicarse a nuestra línea de atención telefónica.
