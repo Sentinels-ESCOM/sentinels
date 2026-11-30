@@ -34,7 +34,17 @@ REGLAS_EVALUADAS = (
     "regla propia anidamiento-excesivo",
     "regla propia codigo-muerto", "regla propia codigo-duplicado",
     "regla propia except-sin-tipo", "regla propia except-silencioso",
+    "regla propia eval-dato-externo", "regla propia exec-dato-externo",
+    "regla propia eval-valor-fijo",
+    "regla propia os-system-dato-externo", "regla propia subprocess-shell-dato-externo",
+    "regla propia sql-armado-execute",
+    "regla propia llave-aws", "regla propia token-github",
+    "regla propia password-literal", "regla propia cadena-al-azar",
+    "regla propia pickle-dato-externo", "regla propia yaml-load-sin-loader",
+    "regla propia hash-debil-contrasena", "regla propia random-para-token",
+    "regla propia dependencia-vulnerable",
     "regla propia concatenacion-en-bucle", "regla propia append-a-comprension",
+    "regla propia range-len", "regla propia in-lista-en-bucle",
 )
 
 # Umbrales en variables de entorno (A01.3)
@@ -79,6 +89,10 @@ def analizar(archivos: list[dict]) -> list[Hallazgo]:
     # Para RF-11 (duplicados), necesitamos ver todo el proyecto junto
     arboles = {}
     for archivo in archivos:
+        ruta_norm = archivo["ruta"].replace("\\", "/").lower()
+        if not ruta_norm.endswith(".py"):
+            arboles[archivo["ruta"]] = None
+            continue
         try:
             arboles[archivo["ruta"]] = ast.parse(archivo["contenido"])
         except SyntaxError:
@@ -87,6 +101,14 @@ def analizar(archivos: list[dict]) -> list[Hallazgo]:
     for archivo in archivos:
         ruta = archivo["ruta"]
         contenido = archivo["contenido"]
+        nombre_base = ruta.replace("\\", "/").rsplit("/", 1)[-1].lower()
+
+        if nombre_base == "requirements.txt":
+            hallazgos.extend(_analizar_dependencias(ruta, contenido))
+            continue
+
+        if not nombre_base.endswith(".py"):
+            continue
 
         hallazgos.extend(_analizar_ruff(ruta, contenido, version_ruff))
         hallazgos.extend(_analizar_ast(ruta, contenido, arboles))
@@ -271,14 +293,39 @@ def _es_except_pass(nodo: ast.ExceptHandler) -> bool:
     return tipo_generico and cuerpo_vacio
 
 
+def _es_archivo_o_funcion_de_prueba(ruta: str, nombre_funcion: str = "") -> bool:
+    """Identifica si una ruta o función corresponde a pruebas de pytest/unittest (PA-036.5)."""
+    ruta_norm = ruta.replace("\\", "/").lower()
+    nombre_archivo = ruta_norm.rsplit("/", 1)[-1]
+    es_archivo_test = (
+        "tests/" in ruta_norm
+        or ruta_norm.startswith("tests/")
+        or "/tests/" in ruta_norm
+        or nombre_archivo.startswith("test_")
+        or nombre_archivo.endswith("_test.py")
+    )
+    if es_archivo_test:
+        return True
+    if nombre_funcion and nombre_funcion.startswith("test_"):
+        return True
+    return False
+
+
 def _funciones_sin_uso(ruta: str, tree: ast.AST, arboles: dict) -> list[Hallazgo]:
     """Funciones definidas en este archivo que nadie llama en TODO el proyecto."""
+    if _es_archivo_o_funcion_de_prueba(ruta):
+        return []
+
     hallazgos = []
     definidas = {}
 
     for nodo in ast.walk(tree):
         if isinstance(nodo, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            if not nodo.name.startswith("_") and nodo.name not in ("analizar", "main"):
+            if (
+                not nodo.name.startswith("_")
+                and nodo.name not in ("analizar", "main")
+                and not _es_archivo_o_funcion_de_prueba(ruta, nodo.name)
+            ):
                 definidas[nodo.name] = nodo.lineno
 
     llamadas = set()
@@ -446,9 +493,13 @@ def _hallazgos_seguridad(nodo, tainted):
     f = nodo.func
     args = nodo.args
     kw = {k.arg: k.value for k in nodo.keywords}
-    if isinstance(f, ast.Name) and f.id in ("eval", "exec") and args and _es_externo(args[0], tainted):
-        return [(nodo.lineno, f"{f.id}-dato-externo", "RF-13", "crítica",
-                 f"{f.id}() recibe un dato de afuera")]
+    if isinstance(f, ast.Name) and f.id in ("eval", "exec") and args:
+        if _es_externo(args[0], tainted):
+            return [(nodo.lineno, f"{f.id}-dato-externo", "RF-13", "crítica",
+                     f"{f.id}() recibe un dato de afuera")]
+        if f.id == "eval" and isinstance(args[0], ast.Constant) and isinstance(args[0].value, str):
+            return [(nodo.lineno, "eval-valor-fijo", "RF-13", "baja",
+                     "eval() sobre un valor fijo")]
     if not isinstance(f, ast.Attribute):
         return []
 
@@ -550,6 +601,106 @@ def _analizar_secretos(ruta: str, contenido: str, arboles: dict) -> list[Hallazg
                     agregar(nodo.lineno, "cadena-al-azar",
                             f"cadena de alta entropía asignada a {objetivo.id}: {_enmascarar(valor)}")
     return list(encontrados.values())
+
+
+# --- SP10-A01.4 · Dependencias con vulnerabilidades conocidas (RF-17) ---
+_DEPENDENCIAS_VULNERABLES: dict[str, list[tuple[tuple[str, ...], str, str, str]]] = {
+    "pyyaml": [
+        (
+            ("3.12", "3.13", "5.1", "5.1.1", "5.1.2", "5.2", "5.3", "5.3.1"),
+            "CVE-2020-14343",
+            "GHSA-8q59-q68h-6hv4",
+            "crítica",
+        ),
+    ],
+    "urllib3": [
+        (
+            ("1.24", "1.24.1", "1.24.2", "1.25", "1.25.1", "1.25.2", "1.25.3", "1.25.8", "1.26.4"),
+            "CVE-2021-33503",
+            "GHSA-q2q7-5pp4-w6pg",
+            "alta",
+        ),
+    ],
+    "requests": [
+        (
+            ("2.19.0", "2.19.1", "2.20.0", "2.25.0", "2.28.0", "2.30.0"),
+            "CVE-2023-32681",
+            "GHSA-j8r2-6x86-q33q",
+            "media",
+        ),
+    ],
+    "jinja2": [
+        (
+            ("2.10", "2.10.1", "2.11.0", "2.11.1", "2.11.2"),
+            "CVE-2020-28493",
+            "GHSA-g3rq-g295-4j3m",
+            "media",
+        ),
+    ],
+    "flask": [
+        (
+            ("0.12", "0.12.1", "0.12.2", "1.0", "2.2.0", "2.2.4"),
+            "CVE-2023-30861",
+            "GHSA-m2qf-hxjv-5gpq",
+            "alta",
+        ),
+    ],
+    "django": [
+        (
+            ("2.2", "2.2.1", "3.0", "3.1", "3.2.18"),
+            "CVE-2023-31047",
+            "GHSA-954w-2Fr3-9c2m",
+            "alta",
+        ),
+    ],
+    "cryptography": [
+        (
+            ("3.3.2", "38.0.0", "39.0.0"),
+            "CVE-2023-23931",
+            "GHSA-w7pp-m8wf-vj6r",
+            "alta",
+        ),
+    ],
+    "pillow": [
+        (
+            ("8.0.0", "8.1.0", "9.0.0", "9.4.0"),
+            "CVE-2023-44271",
+            "GHSA-j7hp-h8jx-5ppr",
+            "alta",
+        ),
+    ],
+}
+
+_RE_DEPENDENCIA = re.compile(r"^\s*([A-Za-z0-9_.\-]+)\s*(?:\[[^\]]*\])?\s*==\s*([A-Za-z0-9_.\-]+)")
+
+
+def _analizar_dependencias(ruta: str, contenido: str) -> list[Hallazgo]:
+    """RF-17: detecta dependencias con vulnerabilidades conocidas en requirements.txt."""
+    hallazgos: list[Hallazgo] = []
+    for num_linea, linea in enumerate(contenido.splitlines(), start=1):
+        limpia = linea.split("#", 1)[0].strip()
+        if not limpia:
+            continue
+        m = _RE_DEPENDENCIA.match(limpia)
+        if not m:
+            continue
+        paquete_orig, version = m.group(1), m.group(2)
+        paquete_norm = paquete_orig.lower().replace("_", "-")
+        avisos = _DEPENDENCIAS_VULNERABLES.get(paquete_norm, [])
+        for versiones_vuln, cve, ghsa, severidad in avisos:
+            if version in versiones_vuln:
+                h = _crear_hallazgo(
+                    ruta,
+                    num_linea,
+                    "dependencia-vulnerable",
+                    "RF-17",
+                    severidad,
+                    f"Dependencia vulnerable {paquete_orig}=={version} ({cve} / {ghsa})",
+                )
+                h["eje"] = "seguridad"
+                hallazgos.append(h)
+                break
+    return hallazgos
 
 
 # --- SP7-A01 · Detección de patrones ineficientes (RF-18) ---

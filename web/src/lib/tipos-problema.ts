@@ -27,6 +27,7 @@ export const NOMBRE_RF: Record<string, string> = {
   "RF-14": "Inyección SQL",
   "RF-15": "Secretos en el código",
   "RF-16": "Deserialización y funciones inseguras",
+  "RF-17": "Dependencias vulnerables",
   "RF-18": "Patrones ineficientes",
 };
 
@@ -43,7 +44,7 @@ export function tipoDe(h: Pick<Hallazgo, "rf" | "eje">): TipoProblema {
     return "optimizacion";
   }
   const n = numeroRf(h.rf);
-  if (n !== null && n >= 13 && n <= 16) return "seguridad";
+  if (n !== null && n >= 13 && n <= 17) return "seguridad";
   if (n === 18) return "optimizacion";
   return "buenas-practicas";
 }

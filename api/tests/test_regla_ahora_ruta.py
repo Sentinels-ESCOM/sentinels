@@ -449,3 +449,28 @@ def test_conteos_de_archivos_con_el_grande_dentro_del_presupuesto(cliente, falso
 
     validar_regla_ahora(datos)
     assert (datos["archivos_revisados"], datos["archivos_omitidos"]) == (3, 0)
+
+
+def test_probar_regla_da_mismo_resultado_en_5_corridas(cliente, falso, monkeypatch):
+    """PA-037.3 / SP10-A01.3: Probar una regla es determinista en 5 corridas consecutivas."""
+    aceptar(falso)
+    falso.archivos[PROYECTO_ANA].append(
+        {"ruta": "a_descuentos.py", "contenido": "descuento = 10\nprecio = 100\n", "lineas": 2, "analizable": True,
+         "owner_id": "ana-id", "proyecto_id": PROYECTO_ANA}
+    )
+    falso.archivos[PROYECTO_ANA].append(
+        {"ruta": "b_promociones.py", "contenido": "descuento = 20\n", "lineas": 1, "analizable": True,
+         "owner_id": "ana-id", "proyecto_id": PROYECTO_ANA}
+    )
+    usar(monkeypatch, SimulatedProvider())
+
+    resultados = []
+    for _ in range(5):
+        res = cliente.post(RUTA, json={"regla": "El descuento debe aplicarse"}, headers=ANA)
+        assert res.status_code == 200
+        resultados.append(res.json()["coincidencias"])
+
+    # Las 5 corridas deben dar exactamente la misma lista de coincidencias
+    primer_resultado = resultados[0]
+    for idx, r in enumerate(resultados[1:], start=2):
+        assert r == primer_resultado, f"La corrida {idx} difiere de la primera"
