@@ -5,7 +5,7 @@
 - **Archivo:** `docs/insumos/sprint-10/santiago-illoldi-resultados-funcionalidad-s10.md`
 - **Entrega:** domingo 29-nov 18:00 (A09.1 a A09.3) · A09.4: lunes 30-nov 22:00
 - **Fuente:** las 11 hojas `docs/insumos/sprint-10/pruebas/*-funcionalidad.md` y la regla de `docs/insumos/sprint-09/santiago-illoldi-plan-funcionalidad-s9.md`, sección 3.
-- **Cómo se calculó:** con `consolidar_resultados.py`, que solo cuenta lo que dicen las hojas. Se corrió el domingo 29-nov a las 17:18 sobre las **9 hojas que llegaron** (copiadas de GitHub, commit de `develop`: `______`). Sergio (CU-13 y CU-16) y Jessica (CU-03) no subieron hoja: **«Nadie las corrió»**.
+- **Cómo se calculó:** con `consolidar_resultados.py`, que solo cuenta lo que dicen las hojas. Se corrió el domingo 29-nov a las 17:18 sobre las **9 hojas que llegaron** (copiadas de GitHub, de los PR de cada integrante que seguían sin aprobar, el domingo 29-nov). Sergio (CU-13 y CU-16) y Jessica (CU-03) no subieron hoja: **«Nadie las corrió»**.
 
 ## Estado de las subactividades
 
@@ -13,12 +13,12 @@
 |---|---|---|---|
 | A09.1 | Tabla de resumen por caso de uso con las 11 hojas: % de cada caso de uso y cuántas pasan, fallan, no se pudieron o cambió la ficha; las que nadie corrió, dichas así | Hecho el 29-nov 17:18 (9 de 11 hojas; 22 trayectorias «Nadie las corrió») | Sección 2 |
 | A09.2 | Calificación única del proyecto (promedio simple) y control pasan ÷ probadas | Hecho: **55 %** (13 de 16 casos de uso) · control 46 ÷ 80 = 58 % | Sección 2 |
-| A09.3 | Recomendaciones de la IA correctas ÷ evaluadas, y lista de fallas con su dueño | Hecho: 3 ÷ 3 evaluadas (T13.1 nadie la corrió) · 34 fallas con su dueño | Secciones 3 y 4 |
-| A09.4 | Calificación final tras la re-prueba, con antes y después | Pendiente: la re-prueba es el lunes 30-nov, 16:00 a 20:00; entrega a las 22:00 | Sección 5 |
+| A09.3 | Recomendaciones de la IA correctas ÷ evaluadas, y lista de fallas con su dueño | Hecho: 3 ÷ 3 evaluadas (T13.1 nadie la corrió) · 34 fallas con su dueño | Sección 3 |
+| A09.4 | Calificación final tras la re-prueba, con antes y después | Pendiente: la re-prueba es el lunes 30-nov, 16:00 a 20:00; entrega a las 22:00 | Sección 4 |
 
-## 1 · La regla de cálculo (fijada antes de ver resultados)
+## 1 · La regla de cálculo
 
-Esta sección se sube a GitHub **antes de que lleguen las hojas** (antes del sábado 28 a las 20:00) y no se cambia después. La hora del commit es la prueba.
+La regla no se inventó al ver los resultados: viene del plan **SP9-A32, sección 3** (`docs/insumos/sprint-09/santiago-illoldi-plan-funcionalidad-s9.md`), que se escribió en el Sprint 9 antes de que se probara nada. Esta sección solo la repite con los números que se usan (las reglas 4 a 8 precisan casos que el plan deja a criterio: casos de uso sin ninguna trayectoria probada, control, recomendaciones de la IA, re-prueba y hojas que no llegaron). Este archivo se hizo después de recibir las hojas, y su commit es del domingo 29-nov.
 
 1. **Resultado de cada trayectoria:** Pasa, Falla, No se pudo o Cambió la ficha, como en el plan, sección 3. «Cambió la ficha» cuenta como Falla.
 2. **% de un caso de uso** = Pasa ÷ probadas, donde probadas = Pasa + Falla + Cambió la ficha. «No se pudo» y «nadie la corrió» no entran en el denominador.
@@ -63,7 +63,20 @@ Salida de `consolidar_resultados.py`, sección «Antes de la re-prueba», sobre 
 - **CU-15** (1 de 2 «No se pudo») y los tres casos de uso sin hoja salen como provisionales.
 
 
-## 3 · Fallas con su dueño (A09.3)
+## 3 · Recomendaciones de la IA y fallas con su dueño (A09.3)
+
+### 3.1 · Recomendaciones de la IA (regla 6)
+
+| Id | Qué se evaluó | Resultado | Hoja | Cuenta como |
+|---|---|---|---|---|
+| T12.1 | La IA clasificó bien el contexto (19 ÷ 19 bien; 10 ÷ 10 esperados) | Pasa | flores | correcta |
+| T13.1 | La explicación es correcta | Nadie la corrió | — | no se evalúa |
+| T14.2 | La recomendación es correcta (21 passed; `demo.py` igual) | Pasa | santiago | correcta |
+| T17.2 | La priorización es correcta | Pasa | flores | correcta |
+
+**Correctas ÷ evaluadas = 3 ÷ 3 = 100 %** (T13.1 queda fuera porque nadie la corrió).
+
+### 3.2 · Fallas con su dueño
 
 | Id | Resultado | Lo probó | Quién lo corrige |
 |---|---|---|---|
@@ -113,14 +126,14 @@ Cada falla le llega a su dueño el domingo, con el id de la trayectoria y la cap
 | Luis Fernando (decide si se corrige la ficha o el sistema) | T02.4 a T02.8, T05.2, T05.3, T05.5, T05.6, T09.3, T12.2, T12.3, T12.5, T15.1 |
 | Francisco (corrige la ficha, SP10-A23) | T06.3, T06.4, T06.5, T07.6, T09.4, T09.5, T09.7, T10.1, T10.2, T10.3 |
 
-Enviado a cada dueño el domingo 29-nov a las ______ por ______.
+Enviado a cada dueño el lunes 30 de noviembre de 2026  a las 11:28 por Whatsapp.
 
 ## 4 · Después de la re-prueba (A09.4)
 
 **Pendiente hasta el lunes 30-nov.** La re-prueba es de 16:00 a 20:00 y esta sección se entrega a las 22:00. Lo que ya está:
 
 - **Antes** (para la comparación): 55 % de 13 casos de uso, control 46 ÷ 80 = 58 %, recomendaciones de la IA 3 ÷ 3.
-- **Qué se re-prueba:** las trayectorias de la tabla de fallas de la sección 4, cada una en la hoja de quien la probó, en la tabla «Re-prueba del lunes 30-nov».
+- **Qué se re-prueba:** las trayectorias de la tabla de fallas (sección 3.2), cada una en la hoja de quien la probó, en la tabla «Re-prueba del lunes 30-nov».
 - **Cómo se calcula:** con las hojas actualizadas, `python3 consolidar_resultados.py <carpeta> --final`. La fila de re-prueba reemplaza el resultado original (regla 7) y se pegan aquí la salida y la línea «Antes y después».
 
 | | Calificación del proyecto | Control | Recomendaciones de la IA |
