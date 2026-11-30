@@ -305,3 +305,39 @@ def test_expresion_de_1200_terminos_no_tumba_el_analisis():
     assert "regla propia eval-dato-externo" in reglas
     assert "ruff N802" in reglas
     assert not [r for r in _reglas_por_archivo(hallazgos, "larga.py") if r.startswith("regla propia")]
+
+
+# --- S042-P2 (H4): el código muerto no recorre todo el proyecto una vez por archivo ---
+
+def test_codigo_muerto_no_recorre_cada_arbol_una_vez_por_archivo(monkeypatch):
+    """Con 20 archivos, antes cada árbol se recorría completo 20 veces solo para saber qué
+    nombres se usan. Ahora ese recorrido se hace una vez por análisis: ningún árbol se recorre
+    desde la raíz 20 veces o más, y el resultado es el mismo (la función sin uso sigue saliendo)."""
+    import ast as ast_real
+    import sys
+    import types
+
+    modulo = sys.modules["app.motor.analizar"]  # `app.motor.analizar` como atributo es la función
+    recorridos_desde_la_raiz: dict[int, int] = {}
+
+    def walk_contado(nodo):
+        if isinstance(nodo, ast_real.Module):
+            recorridos_desde_la_raiz[id(nodo)] = recorridos_desde_la_raiz.get(id(nodo), 0) + 1
+        return ast_real.walk(nodo)
+
+    ast_espia = types.SimpleNamespace(**{n: getattr(ast_real, n) for n in dir(ast_real)})
+    ast_espia.walk = walk_contado
+    monkeypatch.setattr(modulo, "ast", ast_espia)
+
+    archivos = [
+        {"ruta": f"modulo_{n}.py", "contenido": f"def usada_{n}():\n    return {n}\n\n\nusada_{n}()\n"}
+        for n in range(19)
+    ]
+    archivos.append({"ruta": "suelto.py", "contenido": "def nadie_me_llama():\n    return 0\n"})
+
+    hallazgos = analizar(archivos)
+
+    muertos = [h for h in hallazgos if h["regla"] == "regla propia codigo-muerto"]
+    assert [(h["archivo"], h["linea"]) for h in muertos] == [("suelto.py", 1)]
+    assert len(recorridos_desde_la_raiz) == 20
+    assert max(recorridos_desde_la_raiz.values()) < 20
