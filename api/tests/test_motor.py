@@ -122,10 +122,37 @@ def test_firma_seguridad_devuelve_eje_rf13_y_linea():
     assert sec[0]["linea"] == 2
 
 
-def test_eval_sobre_constante_no_se_marca():
+def test_eval_sobre_constante_se_marca_con_severidad_baja():
+    """T06.8 / RF-13: eval() sobre un valor literal fijo se distingue con severidad baja."""
     archivo = {"ruta": "x.py", "contenido": 'resultado = eval("1+1")\n'}
     hallazgos = analizar([archivo])
-    assert not [h for h in hallazgos if h.get("eje") == "seguridad"]
+    sec = [h for h in hallazgos if h.get("eje") == "seguridad"]
+    assert len(sec) == 1
+    assert sec[0]["rf"] == "RF-13"
+    assert sec[0]["regla"] == "regla propia eval-valor-fijo"
+    assert sec[0]["severidad"] == "baja"
+    assert sec[0]["linea"] == 1
+
+
+def test_rf17_detecta_dependencia_vulnerable_en_requirements():
+    """T06.10 / RF-17: requirements.txt con versión vulnerable conocida reporta CVE/GHSA."""
+    from app.motor import REGLAS_EVALUADAS
+
+    assert "regla propia dependencia-vulnerable" in REGLAS_EVALUADAS
+    vuln = {"ruta": "requirements.txt", "contenido": "PyYAML==5.3\n"}
+    hallazgos = analizar([vuln])
+    assert len(hallazgos) == 1
+    h = hallazgos[0]
+    assert h["rf"] == "RF-17"
+    assert h["regla"] == "regla propia dependencia-vulnerable"
+    assert h["eje"] == "seguridad"
+    assert h["linea"] == 1
+    assert "CVE-2020-14343" in h["mensaje"]
+    assert "GHSA-" in h["mensaje"]
+
+    # Control limpio: versión corregida no genera hallazgo
+    limpio = {"ruta": "requirements.txt", "contenido": "PyYAML==6.0.1\n"}
+    assert analizar([limpio]) == []
 
 
 def _seg(contenido):
