@@ -25,6 +25,8 @@ def isolated_environment(monkeypatch):
 
     monkeypatch.setattr("socket.create_connection", forbidden_network)
     monkeypatch.setattr("app.ia.gemini.urlopen", forbidden_network)
+    # S042-P2: la pausa del reintento (1,5 s) no se duerme de verdad en esta suite.
+    monkeypatch.setattr("app.ia.gemini.esperar_antes_de_reintentar", lambda: None, raising=False)
 
 
 def sample_request():
