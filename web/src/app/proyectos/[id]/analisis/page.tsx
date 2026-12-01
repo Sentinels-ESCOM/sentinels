@@ -15,7 +15,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ChevronLeft, Download, FileSearch, LoaderCircle, Printer } from 'lucide-react';
+import { ChevronLeft, Download, LoaderCircle, Printer } from 'lucide-react';
 import { apiJson } from '@/lib/api';
 import {
   esAnalisisLegible,
@@ -47,7 +47,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
-import { Empty } from '@/components/sentinels/empty';
+import { motivoSinAnalizar, SinAnalisis } from '@/components/sentinels/sin-analisis';
 import { DetalleHallazgo } from '@/components/sentinels/detalle-hallazgo';
 import { ExplicacionHallazgo } from '@/components/sentinels/explicacion-hallazgo';
 import { ProyectoNoDisponible } from '@/components/sentinels/proyecto-no-disponible';
@@ -118,6 +118,8 @@ function ContenidoTableroAnalisisPage() {
   const [nombreProyecto, setNombreProyecto] = useState<string | null>(null);
   const [proceso, setProceso] = useState<ProcesoAnalisis | null>(null);
   const [exportandoJson, setExportandoJson] = useState(false);
+  // S042-P3 (e, T05.6): cuántos archivos se pueden analizar; null mientras no se sabe
+  const [analizables, setAnalizables] = useState<number | null>(null);
   const analizando = proceso?.etapa === 'analizando' && proceso.error === null;
   const [seleccionado, setSeleccionado] = useState<Hallazgo | null>(null);
   const scrollAntes = useRef(0);
@@ -151,6 +153,16 @@ function ContenidoTableroAnalisisPage() {
     cargar();
   }, [cargar]);
 
+  useEffect(() => {
+    let activo = true;
+    void contarAnalizables(proyectoId).then((total) => {
+      if (activo) setAnalizables(total);
+    });
+    return () => {
+      activo = false;
+    };
+  }, [proyectoId]);
+
   // Una sola vez, cuando ya llegó el análisis: si el hash nombra un hallazgo que existe, se abre.
   useEffect(() => {
     if (estado.tipo !== 'listo' || hashAtendido.current) return;
@@ -176,6 +188,7 @@ function ContenidoTableroAnalisisPage() {
     setSeleccionado(null);
     setProceso({ etapa: 'analizando', totalArchivos: null, error: null });
     const totalArchivos = await contarAnalizables(proyectoId);
+    setAnalizables(totalArchivos);
     setProceso({ etapa: 'analizando', totalArchivos, error: null });
     try {
       await apiJson(`/proyectos/${proyectoId}/analisis`, { method: 'POST' });
@@ -347,6 +360,7 @@ function ContenidoTableroAnalisisPage() {
 
   // «Analizar» solo cuando la API ya confirmó el proyecto (con o sin análisis), nunca mientras carga
   const puedeAnalizar = estado.tipo === 'listo' || estado.tipo === 'sin-analisis';
+  const sinCodigo = motivoSinAnalizar(analizables);
   // Con un hallazgo abierto, fuera de escritorio solo se ve su detalle
   const ocultarEnMovil = seleccionado ? 'hidden lg:block' : undefined;
   // La key reinicia la página de la tabla y el «Ver más» cuando cambia el filtro o el análisis
@@ -413,12 +427,18 @@ function ContenidoTableroAnalisisPage() {
                 variant="primario"
                 className="max-sm:h-11 max-sm:flex-1"
                 onClick={analizar}
-                disabled={analizando}
+                disabled={analizando || sinCodigo !== null}
                 aria-busy={analizando}
+                aria-describedby={sinCodigo ? 'motivo-sin-codigo' : undefined}
               >
                 {analizando ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : null}
                 Analizar código
               </Button>
+              {sinCodigo ? (
+                <p id="motivo-sin-codigo" className="basis-full text-meta text-texto-secundario sm:text-right">
+                  {sinCodigo}
+                </p>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -484,11 +504,7 @@ function ContenidoTableroAnalisisPage() {
         ) : null}
 
         {estado.tipo === 'sin-analisis' ? (
-          <Card>
-            <Empty icono={FileSearch} titulo="Este proyecto todavía no se ha analizado.">
-              Sube el código en la página del proyecto y presiona «Analizar código».
-            </Empty>
-          </Card>
+          <SinAnalisis proyectoId={proyectoId} hayCodigo={analizables === null ? null : analizables > 0} />
         ) : null}
 
         {analisis ? (

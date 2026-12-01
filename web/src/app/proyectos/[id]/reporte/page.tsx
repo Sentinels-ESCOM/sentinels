@@ -7,7 +7,7 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
-import { ChevronLeft, Download, FileSearch, Printer, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, Download, Printer, ShieldCheck } from 'lucide-react';
 import { apiJson, ErrorApi } from '@/lib/api';
 import { fechaAnalisis } from '@/lib/tablero';
 import { obtenerReporte, descargarReporteJson, type Reporte } from '@/lib/reporte';
@@ -15,7 +15,6 @@ import { esperarServidor } from '@/lib/servidor-dormido';
 import { EstadoServidorDespertando } from '@/components/sentinels/indicadores-estado';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
@@ -26,7 +25,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { BadgeSeveridad, type Severidad } from '@/components/sentinels/badge-severidad';
-import { Empty } from '@/components/sentinels/empty';
+import { SinAnalisis } from '@/components/sentinels/sin-analisis';
 import { ProyectoNoDisponible } from '@/components/sentinels/proyecto-no-disponible';
 import { PaginaApp } from '@/components/sentinels/pagina-app';
 
@@ -194,11 +193,7 @@ function VistaReporteContenido() {
         ) : null}
 
         {estado.tipo === 'sin-analisis' ? (
-          <Card>
-            <Empty icono={FileSearch} titulo="Este proyecto todavía no se ha analizado.">
-              Sube el código en la página del proyecto y presiona «Analizar».
-            </Empty>
-          </Card>
+          <SinAnalisis proyectoId={proyectoId} />
         ) : null}
 
         {estado.tipo === 'listo' ? (
