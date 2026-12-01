@@ -22,7 +22,11 @@ Solo las trayectorias que quedaron **Falla** o **Cambió la ficha**, corridas ot
 
 | Id | Fecha y hora | Resultado | Qué pasó (con la captura) |
 |---|---|---|---|
-|  |  |  |  |
+| T05.2 | 30-nov 18:24 | Pasa | Contra la ficha corregida por Francisco (SP10-A23, rama `docs/fichas-s10`), que ya dice que no existe cuota de análisis. Antes de analizar «Hotel-sin contexto» el encabezado decía «Consultas de IA hoy: 19 de 20» y después del análisis de las 18:24 seguía en 19 de 20: analizar no gasta cuota, como dice la ficha. [antes](capturas/gonzalez/T05.2-r-antes.webp) · [después](capturas/gonzalez/T05.2-T05.3-r-despues.webp) |
+| T05.3 | 30-nov 18:24 | Falla | «Hotel-sin contexto» (sin contexto guardado) analizado a las 18:24: 33 hallazgos y 40 reglas evaluadas (el motor cambió el lunes con el #378; el sábado eran 55 y 23). En la parte de arriba del tablero no aparece el aviso «Este proyecto no tiene contexto; el análisis se hizo solo con el código». La ficha no se corrigió en esta parte porque es del sistema, y el texto sigue sin existir en la web desplegada. [captura](capturas/gonzalez/T05.2-T05.3-r-despues.webp) |
+| T05.5 | 30-nov | Pasa | Contra la ficha corregida, que dice que la excepción de cuota de análisis ya no existe. En Administración solo está «Cuota de consultas de IA» (20 por día); no hay cuota de análisis que agotar. [captura](capturas/gonzalez/T05.5-r.webp) |
+| T05.6 | 30-nov | Pasa | Contra la ficha corregida. En «Sin-py», al presionar «Analizar código» las etapas se detienen en «Analizando 0 archivos» y aparece «Lo que enviaste no se puede analizar: El proyecto no tiene archivos de Python para analizar.», con «Este proyecto todavía no se ha analizado. Sube el código en la página del proyecto…» debajo; es el texto que ahora trae la ficha. [captura](capturas/gonzalez/T05.6-r.webp) |
+| T15.1 | 30-nov | Pasa | Contra la ficha corregida, que dice que no hay opción para generar pruebas. En el detalle de un hallazgo de HOTEL-COPIA (`tests/test_reservas.py:12`, código muerto) las únicas acciones de IA son «Proponer alternativas» y «Explicar con IA». Si Luis decide pedir la opción en vez de corregir la ficha, este resultado se revierte (lo dice la ficha). [captura](capturas/gonzalez/T15.1-r.webp) |
 
 ## Qué hice, con mis palabras
 
