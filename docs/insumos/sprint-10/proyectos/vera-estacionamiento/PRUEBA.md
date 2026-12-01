@@ -1,24 +1,14 @@
-| Lo que mostró Sentinels | Tipo que dio | Tipo correcto | ¿La frase existe? (sí/no) | ¿Bien? (sí/no) |
-| :--- | :--- | :--- | :--- | :--- |
-| E1: La capacidad máxima del estacionamiento es de 10 lugares. | Regla de negocio | | sí | |
-| E2: El tiempo libre de cobro es de 15 minutos. | Regla de negocio | | sí | |
-| E3: La tarifa es de $20 por hora, cobrando por hora iniciada con redondeo hacia arriba. | Regla de negocio | | sí | |
-| E4: El tope máximo de cobro diario es de $200. | Regla de negocio | | sí | |
-| E5: El sistema normaliza las placas antes de registrar la entrada. | Requerimiento | | sí | |ø
-≈≈# Bitácora de Pruebas en Sentinels - Sergio Vera
-
 ## Prueba 1: El contexto (Procesar con IA)
 
 ### Tabla de elementos detectados
 
 | Lo que mostró Sentinels | Tipo que dio | Tipo correcto | ¿La frase existe? (sí/no) | ¿Bien? (sí/no) |
 | :--- | :--- | :--- | :--- | :--- |
-| *(Pega aquí el texto 1)* | | Regla de negocio | | |
-| *(Pega aquí el texto 2)* | | Regla de negocio | | |
-| *(Pega aquí el texto 3)* | | Regla de negocio | | |
-| *(Pega aquí el texto 4)* | | Regla de negocio | | |
-| *(Pega aquí el texto 5)* | | Regla de negocio | | |
-| *(Pega aquí el texto 6)* | | Regla de negocio | | |
+| E1: La capacidad máxima del estacionamiento es de 10 lugares. | Regla de negocio | | sí | |
+| E2: El tiempo libre de cobro es de 15 minutos. | Regla de negocio | | sí | |
+| E3: La tarifa es de $20 por hora, cobrando por hora iniciada con redondeo hacia arriba. | Regla de negocio | | sí | |
+| E4: El tope máximo de cobro diario es de $200. | Regla de negocio | | sí | |
+| E5: El sistema normaliza las placas antes de registrar la entrada. | Requerimiento | | sí | |
 
 ### Totales
 
