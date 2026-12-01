@@ -95,6 +95,20 @@ export function crearMocksLocales() {
       ]));
     }
 
+    // Contrato v0.8: GET /proyectos/{id}/analisis devuelve una LISTA (historial de SP10-A12).
+    if (req.method === "GET" && /\/proyectos\/[^/]+\/analisis(\?.*)?$/.test(url)) {
+      res.writeHead(200);
+      return res.end(JSON.stringify([{
+        id: "aid-mock-89",
+        proyecto_id: "mock-proj-1234",
+        total: 89,
+        por_severidad: { critica: 0, alta: 23, media: 44, baja: 22 },
+        version_motor: "0.1.0",
+        version_codigo: null,
+        created_at: new Date().toISOString()
+      }]));
+    }
+
     if (url.includes("/analisis/ultimo") || url.includes("/analisis")) {
       res.writeHead(200);
       return res.end(JSON.stringify({
