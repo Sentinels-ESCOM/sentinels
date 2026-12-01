@@ -17,7 +17,11 @@ import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ChevronLeft, Download, FileSearch, LoaderCircle, Printer } from 'lucide-react';
 import { apiJson } from '@/lib/api';
-import { estadoDesdeErrorAnalisis } from '@/lib/estado-analisis';
+import {
+  esAnalisisLegible,
+  estadoDesdeErrorAnalisis,
+  MENSAJE_ANALISIS_ILEGIBLE,
+} from '@/lib/estado-analisis';
 import type { Hallazgo } from '@/lib/tipos-hallazgo';
 import { contarPorTipo, ETIQUETA_TIPO, nombreRf } from '@/lib/tipos-problema';
 import {
@@ -126,8 +130,13 @@ function ContenidoTableroAnalisisPage() {
               actual.tipo === 'cargando' ? { tipo: 'cargando', despertando: true } : actual,
             ),
         },
-      )) as Analisis;
-      setEstado({ tipo: 'listo', analisis: datos });
+      )) as unknown;
+      // S042-P3 (m): un 200 con otra forma no se pinta; queda el error normal con «Reintentar»
+      if (!esAnalisisLegible(datos)) {
+        setEstado({ tipo: 'error', mensaje: MENSAJE_ANALISIS_ILEGIBLE });
+        return;
+      }
+      setEstado({ tipo: 'listo', analisis: datos as unknown as Analisis });
     } catch (error) {
       // 404 «sin análisis» o «ajeno» por código + texto (S036-P6); el resto, el mensaje de la API
       setEstado(estadoDesdeErrorAnalisis(error));

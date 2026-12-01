@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { ErrorApi, leerRespuesta } from "@/lib/api";
-import { estadoDesdeErrorAnalisis } from "@/lib/estado-analisis";
+import {
+  esAnalisisLegible,
+  estadoDesdeErrorAnalisis,
+  MENSAJE_ANALISIS_ILEGIBLE,
+} from "@/lib/estado-analisis";
 
 // S036-P6: lo que respondió producción (19-nov 22:30) para un proyecto nuevo con su zip.
 const SIN_ANALISIS_V08 = {
@@ -44,5 +48,41 @@ describe("estadoDesdeErrorAnalisis", () => {
   it("un 500 muestra el mensaje de la API", async () => {
     const error = await errorDe({ codigo: "error_interno", mensaje: "Falló el análisis." }, 500);
     expect(estadoDesdeErrorAnalisis(error)).toEqual({ tipo: "error", mensaje: "Falló el análisis." });
+  });
+});
+
+// S042-P3 (m): un 200 con otra forma no debe romper el tablero.
+describe("esAnalisisLegible", () => {
+  const BUENO = {
+    analisis_id: "a-1",
+    total: 0,
+    por_severidad: {},
+    por_regla: {},
+    reglas_evaluadas: ["ruff E501"],
+    version_motor: "0.1.0",
+    creado_en: "2026-11-30T12:00:00Z",
+    hallazgos: [],
+  };
+
+  it("acepta un análisis con sus dos listas y sus conteos por regla, aunque no tenga hallazgos", () => {
+    expect(esAnalisisLegible(BUENO)).toBe(true);
+  });
+
+  it("rechaza lo que rompería la pantalla", () => {
+    expect(esAnalisisLegible(null)).toBe(false);
+    expect(esAnalisisLegible("ok")).toBe(false);
+    expect(esAnalisisLegible([])).toBe(false);
+    expect(esAnalisisLegible({})).toBe(false);
+    expect(esAnalisisLegible({ ...BUENO, hallazgos: undefined })).toBe(false);
+    expect(esAnalisisLegible({ ...BUENO, hallazgos: { 0: "x" } })).toBe(false);
+    expect(esAnalisisLegible({ ...BUENO, reglas_evaluadas: "ruff E501" })).toBe(false);
+    expect(esAnalisisLegible({ ...BUENO, por_regla: null })).toBe(false);
+    expect(esAnalisisLegible({ ...BUENO, por_regla: [] })).toBe(false);
+  });
+
+  it("el mensaje para la pantalla es fijo y pide reintentar", () => {
+    expect(MENSAJE_ANALISIS_ILEGIBLE).toBe(
+      "La API devolvió el análisis con un formato que no se pudo leer. Inténtalo de nuevo.",
+    );
   });
 });
