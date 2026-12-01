@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Empty } from "@/components/sentinels/empty";
+import { EstadoServidorDespertando } from "@/components/sentinels/indicadores-estado";
 import {
   alternarRegla,
   CONSULTAS_MAXIMAS,
@@ -52,6 +53,7 @@ export function PanelAdministracion({
   if (estado.tipo === "cargando") {
     return (
       <div role="status" aria-live="polite" className="space-y-4">
+        {estado.despertando ? <EstadoServidorDespertando /> : null}
         <p className="text-meta text-texto-suave">Cargando la configuración…</p>
         <Skeleton className="h-28 w-full" />
         <Skeleton className="h-48 w-full" />

@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Empty } from "@/components/sentinels/empty";
+import { EstadoServidorDespertando } from "@/components/sentinels/indicadores-estado";
 import { ProbarReglaAhora } from "@/components/sentinels/probar-regla-ahora";
 import { ProyectoNoDisponible } from "@/components/sentinels/proyecto-no-disponible";
 
@@ -33,6 +34,7 @@ export default function ReglasNegocioPage() {
   const [nombreProyecto, setNombreProyecto] = useState<string>("");
   // Reglas guardadas del contexto (SP6-A21, GET /proyectos/{id}/contexto/elementos)
   const [reglas, setReglas] = useState<EstadoReglas>({ tipo: "cargando" });
+  const [despertando, setDespertando] = useState(false);
 
   useEffect(() => {
     if (!proyectoId) return;
@@ -54,7 +56,10 @@ export default function ReglasNegocioPage() {
   const cargarReglas = useCallback(async () => {
     if (!proyectoId) return;
     setReglas({ tipo: "cargando" });
-    setReglas(await leerReglas(proyectoId));
+    setDespertando(false);
+    // S042-P3 (l): si la API tarda más de 5 s, se avisa que el servidor está despertando
+    setReglas(await leerReglas(proyectoId, { alTardar: () => setDespertando(true) }));
+    setDespertando(false);
   }, [proyectoId]);
 
   useEffect(() => {
@@ -114,6 +119,7 @@ export default function ReglasNegocioPage() {
           </div>
 
           {/* Reglas del contexto con su texto completo y su frase de origen (SP6-A21, RF-32) */}
+          {reglas.tipo === "cargando" && despertando ? <EstadoServidorDespertando /> : null}
           {reglas.tipo === "cargando" && (
             <section
               aria-label="Cargando las reglas del contexto"

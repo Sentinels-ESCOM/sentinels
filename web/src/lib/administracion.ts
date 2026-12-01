@@ -1,4 +1,5 @@
 import { apiJson, ErrorApi } from "@/lib/api";
+import { esperarServidor } from "@/lib/servidor-dormido";
 
 // Administración (SP9-A04, RF-28): cuota de consultas de IA, reglas activas y proveedor del modelo.
 // La API (api/app/rutas/admin.py) responde 403 `sin_permiso` a quien no es administrador; lo que lo
@@ -24,7 +25,7 @@ export type EntradaConfiguracion = {
 };
 
 export type EstadoAdministracion =
-  | { tipo: "cargando" }
+  | { tipo: "cargando"; despertando?: boolean }
   | { tipo: "lista"; configuracion: ConfiguracionAdmin }
   | { tipo: "sin-permiso"; mensaje: string }
   | { tipo: "error"; mensaje: string };
@@ -120,9 +121,18 @@ function estadoDeError(error: unknown, mensajePorDefecto: string): EstadoAdminis
   return { tipo: "error", mensaje: mensajePorDefecto };
 }
 
-export async function leerConfiguracion(): Promise<EstadoAdministracion> {
+/**
+ * S042-P3 (l): si la API está dormida, a los 5 s se llama `alTardar` (la pantalla avisa que el
+ * servidor despierta) y a los 90 s se deja de esperar, con su mensaje y «Reintentar».
+ */
+export async function leerConfiguracion(
+  opciones: { alTardar?: () => void } = {},
+): Promise<EstadoAdministracion> {
   try {
-    const respuesta = await apiJson("/admin/configuracion");
+    const respuesta = await esperarServidor(
+      (signal) => apiJson("/admin/configuracion", { signal }),
+      opciones,
+    );
     if (esConfiguracionAdmin(respuesta)) return { tipo: "lista", configuracion: respuesta };
     return { tipo: "error", mensaje: MENSAJE_ERROR_LECTURA };
   } catch (error) {
