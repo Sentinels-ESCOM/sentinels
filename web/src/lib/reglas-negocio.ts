@@ -1,4 +1,5 @@
 import { apiJson, ErrorApi } from "@/lib/api";
+import { esperarServidor } from "@/lib/servidor-dormido";
 
 // Reglas de negocio que se entienden (SP6-A21, RF-32): cada elemento que el usuario revisó y
 // guardó a partir de su contexto, con su texto completo y la frase de la que salió. La API los
@@ -70,10 +71,18 @@ export function estadoDesdeError(error: unknown): EstadoReglas {
   };
 }
 
-export async function leerReglas(proyectoId: string): Promise<EstadoReglas> {
+/**
+ * S042-P3 (l): con la API dormida, a los 5 s se llama `alTardar` y a los 90 s se deja de esperar.
+ */
+export async function leerReglas(
+  proyectoId: string,
+  opciones: { alTardar?: () => void } = {},
+): Promise<EstadoReglas> {
   try {
-    const datos = (await apiJson(
-      `/proyectos/${encodeURIComponent(proyectoId)}/contexto/elementos`,
+    const datos = (await esperarServidor(
+      (signal) =>
+        apiJson(`/proyectos/${encodeURIComponent(proyectoId)}/contexto/elementos`, { signal }),
+      opciones,
     )) as ElementosGuardados;
     return {
       tipo: "listo",

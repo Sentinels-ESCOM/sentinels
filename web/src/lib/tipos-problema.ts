@@ -27,6 +27,7 @@ export const NOMBRE_RF: Record<string, string> = {
   "RF-14": "Inyección SQL",
   "RF-15": "Secretos en el código",
   "RF-16": "Deserialización y funciones inseguras",
+  "RF-17": "Dependencias vulnerables",
   "RF-18": "Patrones ineficientes",
 };
 
@@ -43,7 +44,7 @@ export function tipoDe(h: Pick<Hallazgo, "rf" | "eje">): TipoProblema {
     return "optimizacion";
   }
   const n = numeroRf(h.rf);
-  if (n !== null && n >= 13 && n <= 16) return "seguridad";
+  if (n !== null && n >= 13 && n <= 17) return "seguridad";
   if (n === 18) return "optimizacion";
   return "buenas-practicas";
 }
@@ -51,6 +52,15 @@ export function tipoDe(h: Pick<Hallazgo, "rf" | "eje">): TipoProblema {
 /** «RF-14 Inyección SQL»; si el RF no está en la tabla, solo su id. */
 export function nombreRf(rf: string): string {
   return NOMBRE_RF[rf] ? `${rf} ${NOMBRE_RF[rf]}` : rf;
+}
+
+/**
+ * ¿Se pueden proponer alternativas con IA para este hallazgo? Solo en archivos de Python: la
+ * propuesta es un cambio a una función. Un hallazgo de `requirements.txt` (dependencia
+ * vulnerable) se corrige cambiando la versión, no con un diff (S042-P3).
+ */
+export function admiteAlternativas(h: Pick<Hallazgo, "archivo">): boolean {
+  return h.archivo.toLowerCase().endsWith(".py");
 }
 
 export type ConteoTipo = {

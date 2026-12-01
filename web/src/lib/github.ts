@@ -84,6 +84,27 @@ export function leerParametrosRegreso(params: URLSearchParams): ParametrosRegres
   return { code, installation_id: installationId, state };
 }
 
+/**
+ * Qué hacer al volver de GitHub (S042-P3, CU-03):
+ * - `conectar`: llegaron `code`, `installation_id` y `state` → se mandan a la API.
+ * - `ya-instalada`: llegó `installation_id` sin `code`. GitHub regresa así cuando la app ya estaba
+ *   instalada y solo se cambió qué repositorios ve: no es un error, se vuelve al proyecto.
+ * - `incompleto`: se canceló o la dirección se abrió a mano.
+ */
+export type RegresoGithub =
+  | { tipo: "conectar"; parametros: ParametrosRegreso }
+  | { tipo: "ya-instalada" }
+  | { tipo: "incompleto" };
+
+export function leerRegreso(params: URLSearchParams): RegresoGithub {
+  const parametros = leerParametrosRegreso(params);
+  if (parametros) return { tipo: "conectar", parametros };
+  const code = params.get("code")?.trim();
+  const installationId = params.get("installation_id")?.trim();
+  if (!code && installationId && /^\d+$/.test(installationId)) return { tipo: "ya-instalada" };
+  return { tipo: "incompleto" };
+}
+
 export async function conectarGithub(parametros: ParametrosRegreso): Promise<void> {
   await apiJson("/github/conexion", { method: "POST", body: JSON.stringify(parametros) });
 }
@@ -96,3 +117,24 @@ export async function desconectarGithub(): Promise<void> {
 export function rutaRetorno(guardada: string | null): string {
   return guardada && /^\/proyectos\/[A-Za-z0-9-]+$/.test(guardada) ? guardada : "/proyectos";
 }
+
+/**
+ * A dónde se vuelve después de GitHub (S042-P3, CU-03): al proyecto, diciéndole que abra la
+ * pestaña GitHub (`origen=github`) y, si se acaba de conectar, que lo avise (`github=conectado`).
+ * Sin proyecto guardado se va a la lista, sin parámetros.
+ */
+export function rutaTrasGithub(guardada: string | null, conectado: boolean): string {
+  const base = rutaRetorno(guardada);
+  if (base === "/proyectos") return base;
+  return `${base}?origen=github${conectado ? "&github=conectado" : ""}`;
+}
+
+/** Lo que la página del proyecto lee de su dirección al volver de GitHub. */
+export function leerLlegadaDeGithub(busqueda: string): { abrirGithub: boolean; conectado: boolean } {
+  const params = new URLSearchParams(busqueda);
+  const abrirGithub = params.get("origen") === "github";
+  return { abrirGithub, conectado: abrirGithub && params.get("github") === "conectado" };
+}
+
+export const MENSAJE_GITHUB_CONECTADO =
+  "GitHub conectado. Elige un repositorio de la lista para cargarlo.";

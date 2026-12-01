@@ -15,9 +15,17 @@ describe("ProbarReglaAhora (SP6-A18)", () => {
     expect(markup).toContain("[IA]");
     expect(markup).toContain("Probar una regla ahora");
     expect(markup).toContain("Regla a comprobar");
-    expect(markup).toContain("Usa 1 de las 20 consultas de IA del día · te quedan 15.");
+    // S042-P3 (T09.7): sin el límite real no se escribe «20» ni ningún otro número de respaldo.
+    expect(markup).toContain("Usa 1 de tus consultas de IA del día · te quedan 15.");
     expect(markup).toContain("0 / 300");
     expect(markup).toContain("Probar regla");
+  });
+
+  it("con el límite real lo nombra junto a las que quedan", () => {
+    const markup = renderToStaticMarkup(
+      <ProbarReglaAhora proyectoId={proyectoId} cuotaRestantesInicial={3} cuotaLimiteInicial={7} />
+    );
+    expect(markup).toContain("Usa 1 de las 7 consultas de IA del día · te quedan 3.");
   });
 
   it("muestra la aclaración obligatoria de no guardado en el tablero", () => {

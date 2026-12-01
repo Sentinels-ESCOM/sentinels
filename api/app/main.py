@@ -55,13 +55,30 @@ def origenes_permitidos() -> list[str]:
     return elegidos or ORIGENES_POR_DEFECTO
 
 
-app = FastAPI(title="Sentinels API", version=VERSION)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origenes_permitidos(),
-    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-Modelo-Preferido"],
-)
+# Se leen al importar, igual que antes (cambiar CORS_ORIGENES pide reiniciar la API).
+ORIGENES_CORS = origenes_permitidos()
+
+
+class AplicacionSentinels(FastAPI):
+    """FastAPI con CORS como la capa MÁS externa de todas (S042-P2, H2).
+
+    `add_middleware` deja cualquier middleware por dentro del `ServerErrorMiddleware` de Starlette,
+    que es quien responde el 500 de una excepción no prevista; y la guarda de esquemas responde su
+    propio 500. Esas dos respuestas salían sin `Access-Control-Allow-Origin` y el navegador las
+    mostraba como «No se pudo conectar con la API». Envolviendo la pila completa, toda respuesta
+    (también esos 500) lleva las cabeceras de CORS.
+    """
+
+    def build_middleware_stack(self):
+        return CORSMiddleware(
+            super().build_middleware_stack(),
+            allow_origins=ORIGENES_CORS,
+            allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+            allow_headers=["Authorization", "Content-Type", "X-Modelo-Preferido"],
+        )
+
+
+app = AplicacionSentinels(title="Sentinels API", version=VERSION)
 app.add_middleware(GuardaEsquemasMiddleware)
 app.include_router(proyectos_router)
 app.include_router(carga_router)

@@ -182,12 +182,22 @@ async def probar_regla(
     if motivos:
         raise ReglaRechazada("; ".join(motivos))
 
-    validas = [
-        {"archivo": c["archivo"], "linea": c["linea"], "razon": c["razon"]}
-        for c in candidato["coincidencias"]
-        if c["archivo"] in preparada.lineas_por_archivo
-        and 1 <= c["linea"] <= preparada.lineas_por_archivo[c["archivo"]]
-    ]
+    # Deduplicación y ordenamiento determinista por archivo y línea (PA-037.3)
+    coincidencias_vistas: set[tuple[str, int]] = set()
+    validas = []
+    for c in sorted(candidato["coincidencias"], key=lambda x: (str(x.get("archivo", "")), int(x.get("linea", 0)) if isinstance(x.get("linea"), int) else 0)):
+        arch = c.get("archivo")
+        lin = c.get("linea")
+        raz = c.get("razon")
+        if (
+            arch in preparada.lineas_por_archivo
+            and isinstance(lin, int)
+            and 1 <= lin <= preparada.lineas_por_archivo[arch]
+        ):
+            llave = (arch, lin)
+            if llave not in coincidencias_vistas:
+                coincidencias_vistas.add(llave)
+                validas.append({"archivo": arch, "linea": lin, "razon": raz})
     respuesta = validar_regla_ahora(dict(candidato, coincidencias=validas))
     return ResultadoRegla(
         respuesta=respuesta,

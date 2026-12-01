@@ -4,9 +4,13 @@ import {
   avisarConsultaIa,
   consultarCuotaIa,
   EVENTO_CUOTA_IA,
+  recordarCuotaIa,
+  suscribirCuotaIa,
   textoConsumoIa,
   textoCuotaIa,
   textoGastoConsulta,
+  textoSinCuota,
+  ultimaCuotaConocida,
 } from "./cuota-ia";
 
 vi.mock("@/lib/api", async (importOriginal) => ({
@@ -100,10 +104,39 @@ describe("cuánto gasta cada consulta (SP7-A22.1)", () => {
   });
 
   it("bajo cada botón de IA, con y sin las restantes", () => {
-    expect(textoConsumoIa()).toBe("Usa 1 de las 20 consultas de IA del día.");
-    expect(textoConsumoIa(null)).toBe("Usa 1 de las 20 consultas de IA del día.");
-    expect(textoConsumoIa(8)).toBe("Usa 1 de las 20 consultas de IA del día · te quedan 8.");
+    // S042-P3 (T09.7): sin el límite real no se escribe ningún número; con él, el que llegó.
+    expect(textoConsumoIa()).toBe("Usa 1 de tus consultas de IA del día.");
+    expect(textoConsumoIa(null)).toBe("Usa 1 de tus consultas de IA del día.");
+    expect(textoConsumoIa(8)).toBe("Usa 1 de tus consultas de IA del día · te quedan 8.");
     expect(textoConsumoIa(0, 20)).toBe("Usa 1 de las 20 consultas de IA del día · te quedan 0.");
+    expect(textoConsumoIa(3, 7)).toBe("Usa 1 de las 7 consultas de IA del día · te quedan 3.");
+    expect(textoConsumoIa(null, 7)).toBe("Usa 1 de las 7 consultas de IA del día.");
+  });
+
+  it("el aviso de cuota agotada nombra el límite real o no dice ningún número", () => {
+    expect(textoSinCuota(7)).toBe(
+      "Usaste las 7 consultas de IA de hoy. Mañana vuelves a tener 7. Lo que detectó el motor sigue disponible.",
+    );
+    expect(textoSinCuota()).toBe(
+      "Usaste todas tus consultas de IA de hoy. Mañana vuelves a tenerlas. Lo que detectó el motor sigue disponible.",
+    );
+    expect(textoSinCuota(null)).not.toMatch(/\d/);
+  });
+
+  it("recuerda la cuota que respondió GET /cuota y avisa a quien la muestra", async () => {
+    recordarCuotaIa(null);
+    expect(ultimaCuotaConocida()).toBeNull();
+    const avisos = vi.fn();
+    const dejar = suscribirCuotaIa(avisos);
+    vi.mocked(apiJson).mockResolvedValueOnce({ usadas: 2, limite: 7, restantes: 5 });
+
+    await consultarCuotaIa();
+
+    expect(ultimaCuotaConocida()).toEqual({ usadas: 2, limite: 7, restantes: 5 });
+    expect(avisos).toHaveBeenCalledTimes(1);
+    dejar();
+    recordarCuotaIa(null);
+    expect(avisos).toHaveBeenCalledTimes(1);
   });
 
   it("avisa al encabezado que vuelva a leer la cuota", () => {

@@ -16,9 +16,13 @@ import { HistorialAnalisis } from "@/components/sentinels/historial-analisis";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ChevronLeft, Download, FileSearch, LoaderCircle, Printer } from 'lucide-react';
+import { ChevronLeft, Download, LoaderCircle, Printer } from 'lucide-react';
 import { apiJson } from '@/lib/api';
-import { estadoDesdeErrorAnalisis } from '@/lib/estado-analisis';
+import {
+  esAnalisisLegible,
+  estadoDesdeErrorAnalisis,
+  MENSAJE_ANALISIS_ILEGIBLE,
+} from '@/lib/estado-analisis';
 import type { Hallazgo } from '@/lib/tipos-hallazgo';
 import { contarPorTipo, ETIQUETA_TIPO, nombreRf } from '@/lib/tipos-problema';
 import {
@@ -35,6 +39,7 @@ import {
   type OrdenTablero,
 } from '@/lib/tablero';
 import { hallazgoDesdeHash } from '@/lib/navegacion';
+import { AVISO_SIN_CONTEXTO, proyectoSinContexto } from '@/lib/contexto-proyecto';
 import { esperarServidor } from '@/lib/servidor-dormido';
 import { resolverEstadoError, type EstadoErrorResuelto } from '@/lib/estado-api';
 import { descargarReporteJson, obtenerReporte } from '@/lib/reporte';
@@ -44,7 +49,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
-import { Empty } from '@/components/sentinels/empty';
+import { motivoSinAnalizar, SinAnalisis } from '@/components/sentinels/sin-analisis';
 import { DetalleHallazgo } from '@/components/sentinels/detalle-hallazgo';
 import { ExplicacionHallazgo } from '@/components/sentinels/explicacion-hallazgo';
 import { ProyectoNoDisponible } from '@/components/sentinels/proyecto-no-disponible';
@@ -57,7 +62,11 @@ import { ResumenDiagnostico } from '@/components/sentinels/resumen-diagnostico';
 import { PaginaApp } from '@/components/sentinels/pagina-app';
 import { ListaDetalle } from '@/components/sentinels/lista-detalle';
 import { FiltrosTablero } from '@/components/sentinels/filtros-tablero';
-import { TablaHallazgos, TarjetasHallazgos } from '@/components/sentinels/hallazgos-tablero';
+import {
+  ListaVaciaTablero,
+  TablaHallazgos,
+  TarjetasHallazgos,
+} from '@/components/sentinels/hallazgos-tablero';
 
 export interface Analisis {
   analisis_id: string;
@@ -111,6 +120,12 @@ function ContenidoTableroAnalisisPage() {
   const [nombreProyecto, setNombreProyecto] = useState<string | null>(null);
   const [proceso, setProceso] = useState<ProcesoAnalisis | null>(null);
   const [exportandoJson, setExportandoJson] = useState(false);
+  // S042-P3 (i): el fallo al exportar va en su propio aviso; el tablero ya cargado no se toca
+  const [errorExportar, setErrorExportar] = useState<string | null>(null);
+  // S042-P3 (e, T05.6): cuántos archivos se pueden analizar; null mientras no se sabe
+  const [analizables, setAnalizables] = useState<number | null>(null);
+  // S042-P3 (g, T05.3): true solo si la API confirma que el proyecto no tiene contexto
+  const [sinContexto, setSinContexto] = useState(false);
   const analizando = proceso?.etapa === 'analizando' && proceso.error === null;
   const [seleccionado, setSeleccionado] = useState<Hallazgo | null>(null);
   const scrollAntes = useRef(0);
@@ -127,8 +142,13 @@ function ContenidoTableroAnalisisPage() {
               actual.tipo === 'cargando' ? { tipo: 'cargando', despertando: true } : actual,
             ),
         },
-      )) as Analisis;
-      setEstado({ tipo: 'listo', analisis: datos });
+      )) as unknown;
+      // S042-P3 (m): un 200 con otra forma no se pinta; queda el error normal con «Reintentar»
+      if (!esAnalisisLegible(datos)) {
+        setEstado({ tipo: 'error', mensaje: MENSAJE_ANALISIS_ILEGIBLE });
+        return;
+      }
+      setEstado({ tipo: 'listo', analisis: datos as unknown as Analisis });
     } catch (error) {
       // 404 «sin análisis» o «ajeno» por código + texto (S036-P6); el resto, el mensaje de la API
       setEstado(estadoDesdeErrorAnalisis(error));
@@ -138,6 +158,20 @@ function ContenidoTableroAnalisisPage() {
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  useEffect(() => {
+    let activo = true;
+    void contarAnalizables(proyectoId).then((total) => {
+      if (activo) setAnalizables(total);
+    });
+    // Si esta consulta falla no se muestra nada: el aviso es informativo y no rompe el tablero
+    void proyectoSinContexto(proyectoId).then((vacio) => {
+      if (activo) setSinContexto(vacio);
+    });
+    return () => {
+      activo = false;
+    };
+  }, [proyectoId]);
 
   // Una sola vez, cuando ya llegó el análisis: si el hash nombra un hallazgo que existe, se abre.
   useEffect(() => {
@@ -164,6 +198,7 @@ function ContenidoTableroAnalisisPage() {
     setSeleccionado(null);
     setProceso({ etapa: 'analizando', totalArchivos: null, error: null });
     const totalArchivos = await contarAnalizables(proyectoId);
+    setAnalizables(totalArchivos);
     setProceso({ etapa: 'analizando', totalArchivos, error: null });
     try {
       await apiJson(`/proyectos/${proyectoId}/analisis`, { method: 'POST' });
@@ -178,14 +213,16 @@ function ContenidoTableroAnalisisPage() {
   const exportarJson = async () => {
     if (!analisis) return;
     setExportandoJson(true);
+    setErrorExportar(null);
     try {
       const reporte = await obtenerReporte(proyectoId, analisis.analisis_id);
       descargarReporteJson(reporte, nombreProyecto ?? undefined);
     } catch (error) {
-      setEstado({
-        tipo: 'error',
-        mensaje: error instanceof Error ? error.message : 'No se pudo exportar el reporte en JSON.',
-      });
+      setErrorExportar(
+        error instanceof Error && error.message
+          ? `No se pudo exportar el reporte en JSON: ${error.message}`
+          : 'No se pudo exportar el reporte en JSON.',
+      );
     } finally {
       setExportandoJson(false);
     }
@@ -335,6 +372,7 @@ function ContenidoTableroAnalisisPage() {
 
   // «Analizar» solo cuando la API ya confirmó el proyecto (con o sin análisis), nunca mientras carga
   const puedeAnalizar = estado.tipo === 'listo' || estado.tipo === 'sin-analisis';
+  const sinCodigo = motivoSinAnalizar(analizables);
   // Con un hallazgo abierto, fuera de escritorio solo se ve su detalle
   const ocultarEnMovil = seleccionado ? 'hidden lg:block' : undefined;
   // La key reinicia la página de la tabla y el «Ver más» cuando cambia el filtro o el análisis
@@ -404,12 +442,18 @@ function ContenidoTableroAnalisisPage() {
                 variant="primario"
                 className="max-sm:h-11 max-sm:flex-1"
                 onClick={analizar}
-                disabled={analizando}
+                disabled={analizando || sinCodigo !== null}
                 aria-busy={analizando}
+                aria-describedby={sinCodigo ? 'motivo-sin-codigo' : undefined}
               >
                 {analizando ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : null}
                 Analizar código
               </Button>
+              {sinCodigo ? (
+                <p id="motivo-sin-codigo" className="basis-full text-meta text-texto-secundario sm:text-right">
+                  {sinCodigo}
+                </p>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -455,6 +499,17 @@ function ContenidoTableroAnalisisPage() {
           </div>
         ) : null}
 
+        {errorExportar ? (
+          <Alert estado="error" role="alert" className={ocultarEnMovil}>
+            <AlertDescription className="gap-2">
+              <p>{errorExportar}</p>
+              <Button type="button" variant="secundario" size="sm" onClick={() => setErrorExportar(null)}>
+                Cerrar
+              </Button>
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
         {estado.tipo === 'error' ? (
           <Alert estado="error">
             <AlertDescription>
@@ -475,16 +530,17 @@ function ContenidoTableroAnalisisPage() {
         ) : null}
 
         {estado.tipo === 'sin-analisis' ? (
-          <Card>
-            <Empty icono={FileSearch} titulo="Este proyecto todavía no se ha analizado.">
-              Sube el código en la página del proyecto y presiona «Analizar código».
-            </Empty>
-          </Card>
+          <SinAnalisis proyectoId={proyectoId} hayCodigo={analizables === null ? null : analizables > 0} />
         ) : null}
 
         {analisis ? (
           <div className="space-y-4 animar-aparicion">
             <div className={cn('space-y-4', ocultarEnMovil)}>
+              {sinContexto ? (
+                <Alert estado="info" role="status">
+                  <AlertDescription>{AVISO_SIN_CONTEXTO}</AlertDescription>
+                </Alert>
+              ) : null}
               <ResumenDiagnostico
                 proyectoId={proyectoId}
                 analisisId={analisis.analisis_id}
@@ -515,19 +571,10 @@ function ContenidoTableroAnalisisPage() {
               lista={
                 <div className={ocultarEnMovil}>
                   {visibles.length === 0 ? (
-                    <Alert estado="info">
-                      <AlertDescription className="gap-3">
-                        <p>Ningún hallazgo coincide con los filtros y la búsqueda.</p>
-                        <Button
-                          type="button"
-                          variant="secundario"
-                          size="sm"
-                          onClick={quitarFiltros}
-                        >
-                          Quitar filtros
-                        </Button>
-                      </AlertDescription>
-                    </Alert>
+                    <ListaVaciaTablero
+                      totalDelAnalisis={analisis.hallazgos.length}
+                      onQuitarFiltros={quitarFiltros}
+                    />
                   ) : (
                     <>
                       <TablaHallazgos
@@ -560,9 +607,15 @@ function ContenidoTableroAnalisisPage() {
                         <ChevronLeft aria-hidden="true" />
                         Volver al tablero
                       </Button>
-                      <DetalleHallazgo proyectoId={proyectoId} hallazgo={seleccionado} />
+                      {/* S042-P3 (h): con `key`, cada hallazgo estrena su detalle; sin ella las
+                          alternativas pedidas para uno se quedaban a la vista en el siguiente */}
+                      <DetalleHallazgo
+                        key={`detalle-${seleccionado.id}`}
+                        proyectoId={proyectoId}
+                        hallazgo={seleccionado}
+                      />
                       <ExplicacionHallazgo
-                        key={seleccionado.id}
+                        key={`explicacion-${seleccionado.id}`}
                         proyectoId={proyectoId}
                         hallazgo={seleccionado}
                       />

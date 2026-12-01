@@ -234,6 +234,25 @@ def test_nunca_termina_se_detiene_en_agente_max_pasos_exactos(cliente, falso, mo
     assert falso.consultas[0].resultado == "error: AgenteSinResumen"
 
 
+def test_tope_global_del_agente_corta_un_recorrido_lento(cliente, falso, monkeypatch):
+    """S042-P2 (H6): cada paso tarda 0,2 s y ninguno vence su tope por paso, pero el recorrido
+    entero no puede pasar del tope global (aquí 0,5 s): se corta antes de los 6 pasos y responde
+    lo mismo que un paso que se queda sin tiempo."""
+    aceptar(falso)
+    monkeypatch.setattr("app.ia.agente.TIEMPO_TOTAL_AGENTE", 0.5, raising=False)
+    proveedor = usar(
+        monkeypatch, SimulatedProvider(agent_mode="nunca_termina", delay_seconds=0.2)
+    )
+
+    r = cliente.post(ruta(), headers=ANA)
+
+    assert r.status_code == 503
+    assert r.json() == {"codigo": "tiempo_agotado", "mensaje": MENSAJE_CAIDO}
+    assert proveedor.calls == 3  # 0,2 + 0,2 y el tercero se corta a los 0,5 s; nunca llega a 6
+    assert len(falso.consultas) == 1
+    assert falso.consultas[0].resultado == "error: TimeoutError"
+
+
 def test_agente_max_pasos_del_entorno_se_respeta(cliente, falso, monkeypatch):
     aceptar(falso)
     monkeypatch.setenv("AGENTE_MAX_PASOS", "3")

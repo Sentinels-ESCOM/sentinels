@@ -2,6 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { EstadoConsultandoIa, EstadoError } from "@/components/sentinels/indicadores-estado";
+import { recordarCuotaIa } from "@/lib/cuota-ia";
 
 describe("EstadoError", () => {
   it("conserva el enlace de aceptación por proyecto y el regreso al origen", () => {
@@ -30,9 +31,23 @@ describe("EstadoError", () => {
       />,
     );
 
-    expect(markup).toContain("Usaste las 20 consultas de IA de hoy.");
+    // S042-P3 (T09.7): sin conocer el límite real, el aviso no dice ningún número.
+    expect(markup).toContain("Usaste todas tus consultas de IA de hoy. Mañana vuelves a tenerlas.");
+    expect(markup).not.toContain("20 consultas");
     expect(markup).not.toContain("Reintentar");
     expect(onAccion).not.toHaveBeenCalled();
+  });
+
+  it("con el límite que respondió GET /cuota, el aviso de cuota nombra ese número", () => {
+    recordarCuotaIa({ usadas: 7, limite: 7, restantes: 0 });
+    try {
+      const markup = renderToStaticMarkup(
+        <EstadoError error={{ codigo: "sin_cuota", mensajeRespaldo: null }} />,
+      );
+      expect(markup).toContain("Usaste las 7 consultas de IA de hoy. Mañana vuelves a tener 7.");
+    } finally {
+      recordarCuotaIa(null);
+    }
   });
 
   it("anuncia la consulta de IA como estado accesible", () => {
