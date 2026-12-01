@@ -88,6 +88,9 @@ export function alternarRegla(apagadas: string[], regla: string): string[] {
   return [...conjunto].sort();
 }
 
+export const ADVERTENCIA_CUOTA_CERO =
+  "Con 0, nadie podrá usar la IA hasta que vuelvas a subir la cuota.";
+
 /** Lo que cambia respecto a lo guardado, en frases para el diálogo de confirmación. */
 export function resumenCambios(antes: ConfiguracionAdmin, despues: EntradaConfiguracion): string[] {
   const cambios: string[] = [];
@@ -95,6 +98,8 @@ export function resumenCambios(antes: ConfiguracionAdmin, despues: EntradaConfig
     cambios.push(
       `Consultas de IA por día: ${antes.consultas_ia_por_dia} → ${despues.consultas_ia_por_dia}.`,
     );
+    // S042-P3 (T09.3): dejar la cuota en 0 apaga la IA para todas las cuentas; se advierte antes
+    if (despues.consultas_ia_por_dia === 0) cambios.push(ADVERTENCIA_CUOTA_CERO);
   }
   const apagadasAntes = new Set(antes.reglas_apagadas);
   const apagadasDespues = new Set(despues.reglas_apagadas);
