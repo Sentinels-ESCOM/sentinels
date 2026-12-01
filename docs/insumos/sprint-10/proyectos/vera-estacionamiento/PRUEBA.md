@@ -29,9 +29,7 @@
 * **Lo que espero que Sentinels diga al respecto:**
   Espero que al evaluar esta regla contra el código fuente mediante «Probar una regla», Sentinels señale que la regla **no se cumple / no está implementada**, indicando que en `parking.py` no hay condiciones que verifiquen horarios nocturnos ni cálculos de descuentos porcentuales sobre la tarifa.
 
-* **Resultado real en Sentinels (`sí la señaló` / `no` / `a medias`):**
-  *(Completar después de usar «Probar una regla» en la web y adjuntar captura con la barra de direcciones visible)*
-
+* **Resultado real en Sentinels (`sí la señaló` / `no` / `a medias`):** No se pudo. Al pulsar «Probar regla» apareció «Ya usaste tus consultas de hoy» (límite diario de consultas de IA). 1 de diciembre de 2026, 11:12. Captura: capturas/prueba2-sin-cuota.png
 ---
 
 ## Prueba 3: El defecto sembrado
@@ -51,9 +49,3 @@
 * **Conclusión (3 líneas):**
   *(Escribe aquí tus 3 líneas de conclusión propias tras completar la Prueba 3)*
 
-## Prueba 2 · Descuento nocturno
-
-- Resultado: NO DETECTADA. El análisis muestra 18 hallazgos de buenas prácticas (ruff D100 a D103) y 0 de seguridad y optimización. La regla de negocio no se evalúa en Sentinels.
-- Captura: capturas/prueba2-descuento-nocturno-analisis.png
-- Computadora: celular, web en sentinels-web-phi.vercel.app
-- Fecha y hora: 1 de diciembre de 2026, 06:10 (hora del análisis)
