@@ -81,16 +81,16 @@ function VistaReporteContenido() {
 
   if (estado.tipo === 'ajeno') {
     return (
-      <div className="min-h-screen bg-fondo font-sans text-texto">
+      <main className="min-h-screen bg-fondo font-sans text-texto">
         <PaginaApp ancho="tablero">
           <ProyectoNoDisponible />
         </PaginaApp>
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="min-h-screen bg-fondo font-sans text-texto">
+    <main className="min-h-screen bg-fondo font-sans text-texto">
       {/* Estilos específicos de impresión: oculta navegación y preserva fondos */}
       <style
         dangerouslySetInnerHTML={{
@@ -191,7 +191,7 @@ function VistaReporteContenido() {
           <DocumentoReporte reporte={estado.reporte} />
         ) : null}
       </PaginaApp>
-    </div>
+    </main>
   );
 }
 
