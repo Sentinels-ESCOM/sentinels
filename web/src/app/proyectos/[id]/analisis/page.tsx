@@ -119,6 +119,8 @@ function ContenidoTableroAnalisisPage() {
   const [nombreProyecto, setNombreProyecto] = useState<string | null>(null);
   const [proceso, setProceso] = useState<ProcesoAnalisis | null>(null);
   const [exportandoJson, setExportandoJson] = useState(false);
+  // S042-P3 (i): el fallo al exportar va en su propio aviso; el tablero ya cargado no se toca
+  const [errorExportar, setErrorExportar] = useState<string | null>(null);
   // S042-P3 (e, T05.6): cuántos archivos se pueden analizar; null mientras no se sabe
   const [analizables, setAnalizables] = useState<number | null>(null);
   // S042-P3 (g, T05.3): true solo si la API confirma que el proyecto no tiene contexto
@@ -210,14 +212,16 @@ function ContenidoTableroAnalisisPage() {
   const exportarJson = async () => {
     if (!analisis) return;
     setExportandoJson(true);
+    setErrorExportar(null);
     try {
       const reporte = await obtenerReporte(proyectoId, analisis.analisis_id);
       descargarReporteJson(reporte, nombreProyecto ?? undefined);
     } catch (error) {
-      setEstado({
-        tipo: 'error',
-        mensaje: error instanceof Error ? error.message : 'No se pudo exportar el reporte en JSON.',
-      });
+      setErrorExportar(
+        error instanceof Error && error.message
+          ? `No se pudo exportar el reporte en JSON: ${error.message}`
+          : 'No se pudo exportar el reporte en JSON.',
+      );
     } finally {
       setExportandoJson(false);
     }
@@ -489,6 +493,17 @@ function ContenidoTableroAnalisisPage() {
               }
             />
           </div>
+        ) : null}
+
+        {errorExportar ? (
+          <Alert estado="error" role="alert" className={ocultarEnMovil}>
+            <AlertDescription className="gap-2">
+              <p>{errorExportar}</p>
+              <Button type="button" variant="secundario" size="sm" onClick={() => setErrorExportar(null)}>
+                Cerrar
+              </Button>
+            </AlertDescription>
+          </Alert>
         ) : null}
 
         {estado.tipo === 'error' ? (
