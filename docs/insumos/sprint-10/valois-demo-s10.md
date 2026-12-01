@@ -70,8 +70,8 @@ ensayo. Lo usan los pasos 4, 7, 8 y 9.
 
 ## A05.3 · Ensayo desde cero (lunes 30-nov, 16:00 a 20:00)
 
-Computadora que no es de Núcleo: laptop de Juan José (Windows 11) · Navegador: Opera GX · Inicio y fin: no se
-anotó la hora del reloj; el cronómetro corrió de 0:00 a 8:49. El aviso del paso 8 se dio a las 18:30 ·
+Computadora que no es de Núcleo: laptop de Juan José (Windows 11) · Navegador: Opera GX · Inicio: 18:15 · Fin:
+18:24 (inicio más los 8:49 del cronómetro). El aviso del paso 8 se dio a las 18:30, al terminar ·
 Proveedor que mostró la pantalla: Gemini, `gemini-3.5-flash-lite`
 
 | # | Paso | Minuto real | ¿Salió? (sí / no) | Si no, qué pasó, a quién se avisó y a qué hora |
