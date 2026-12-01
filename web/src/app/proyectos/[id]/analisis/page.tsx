@@ -38,6 +38,7 @@ import {
   type OrdenTablero,
 } from '@/lib/tablero';
 import { hallazgoDesdeHash } from '@/lib/navegacion';
+import { AVISO_SIN_CONTEXTO, proyectoSinContexto } from '@/lib/contexto-proyecto';
 import { esperarServidor } from '@/lib/servidor-dormido';
 import { resolverEstadoError, type EstadoErrorResuelto } from '@/lib/estado-api';
 import { descargarReporteJson, obtenerReporte } from '@/lib/reporte';
@@ -120,6 +121,8 @@ function ContenidoTableroAnalisisPage() {
   const [exportandoJson, setExportandoJson] = useState(false);
   // S042-P3 (e, T05.6): cuántos archivos se pueden analizar; null mientras no se sabe
   const [analizables, setAnalizables] = useState<number | null>(null);
+  // S042-P3 (g, T05.3): true solo si la API confirma que el proyecto no tiene contexto
+  const [sinContexto, setSinContexto] = useState(false);
   const analizando = proceso?.etapa === 'analizando' && proceso.error === null;
   const [seleccionado, setSeleccionado] = useState<Hallazgo | null>(null);
   const scrollAntes = useRef(0);
@@ -157,6 +160,10 @@ function ContenidoTableroAnalisisPage() {
     let activo = true;
     void contarAnalizables(proyectoId).then((total) => {
       if (activo) setAnalizables(total);
+    });
+    // Si esta consulta falla no se muestra nada: el aviso es informativo y no rompe el tablero
+    void proyectoSinContexto(proyectoId).then((vacio) => {
+      if (activo) setSinContexto(vacio);
     });
     return () => {
       activo = false;
@@ -510,6 +517,19 @@ function ContenidoTableroAnalisisPage() {
         {analisis ? (
           <div className="space-y-4 animar-aparicion">
             <div className={cn('space-y-4', ocultarEnMovil)}>
+              {sinContexto ? (
+                <Alert estado="info" role="status">
+                  <AlertDescription>
+                    <p>{AVISO_SIN_CONTEXTO}</p>
+                    <Link
+                      href={`/proyectos/${proyectoId}`}
+                      className="font-medium text-marca hover:text-marca-hover"
+                    >
+                      Agregar contexto
+                    </Link>
+                  </AlertDescription>
+                </Alert>
+              ) : null}
               <ResumenDiagnostico
                 proyectoId={proyectoId}
                 analisisId={analisis.analisis_id}
