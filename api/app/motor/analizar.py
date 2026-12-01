@@ -3,10 +3,13 @@ import re
 import math
 import hashlib
 import json
+import logging
 import os
 import subprocess
 import sys
 from typing import TypedDict
+
+registro_log = logging.getLogger(__name__)
 
 
 class Hallazgo(TypedDict):
@@ -87,7 +90,7 @@ def analizar(archivos: list[dict]) -> list[Hallazgo]:
     version_ruff = _version_ruff()
 
     # Para RF-11 (duplicados), necesitamos ver todo el proyecto junto
-    arboles = {}
+    arboles = _Arboles()
     for archivo in archivos:
         ruta_norm = archivo["ruta"].replace("\\", "/").lower()
         if not ruta_norm.endswith(".py"):
@@ -95,7 +98,10 @@ def analizar(archivos: list[dict]) -> list[Hallazgo]:
             continue
         try:
             arboles[archivo["ruta"]] = ast.parse(archivo["contenido"])
-        except SyntaxError:
+        except (SyntaxError, RecursionError, ValueError, MemoryError):
+            # S042-P2 (H7): código patológico (una expresión con miles de términos, bytes nulos)
+            # se trata igual que un error de sintaxis: ese archivo no se analiza con el árbol y
+            # los demás siguen. Antes un RecursionError tumbaba el análisis completo con un 500.
             arboles[archivo["ruta"]] = None
 
     for archivo in archivos:
@@ -111,12 +117,86 @@ def analizar(archivos: list[dict]) -> list[Hallazgo]:
             continue
 
         hallazgos.extend(_analizar_ruff(ruta, contenido, version_ruff))
-        hallazgos.extend(_analizar_ast(ruta, contenido, arboles))
-        hallazgos.extend(_analizar_secretos(ruta, contenido, arboles))
-        hallazgos.extend(_analizar_seguridad(ruta, contenido, arboles))
-        hallazgos.extend(_analizar_optimizacion(ruta, contenido, arboles))
+        try:
+            hallazgos.extend(_analizar_con_arbol(ruta, contenido, arboles))
+        except RecursionError:
+            # S042-P2 (H7): hay árboles que `ast.parse` sí lee pero que desbordan la pila de las
+            # reglas que los recorren (~1000 niveles). Ese archivo queda como uno que no se pudo
+            # leer: se descarta su árbol y se repite el paso sin él.
+            arboles[ruta] = None
+            arboles.nombres_usados = None  # el árbol descartado ya no cuenta como «uso»
+            hallazgos.extend(_analizar_con_arbol(ruta, contenido, arboles))
 
+    return _numerar_ids(hallazgos)
+
+
+def _id_hallazgo(archivo: str, linea: int, regla: str, ordinal: int) -> str:
+    """Identificador corto de un hallazgo: `h-` y 20 dígitos hexadecimales de un sha1.
+
+    S042-P2.1: antes era `h-{ruta}-{linea}-{regla}` recortado a 100 caracteres. Con una ruta larga
+    (las de un repositorio bajado de GitHub pasan fácil de 98) el recorte se comía la línea y la
+    regla: todos los hallazgos del archivo quedaban con el MISMO id, la base rechazaba el lote y
+    el análisis se guardaba sin hallazgos. El resumen usa la ruta completa, la línea, la regla y
+    el ordinal; mide 22 caracteres sin importar la ruta. Nadie debe interpretar su contenido.
+    """
+    datos = "\x00".join((archivo, str(linea), regla, str(ordinal)))
+    return "h-" + hashlib.sha1(datos.encode("utf-8"), usedforsecurity=False).hexdigest()[:20]
+
+
+def _numerar_ids(hallazgos: list[Hallazgo]) -> list[Hallazgo]:
+    """Pone el id definitivo: único dentro del análisis y el mismo entre corridas.
+
+    El ordinal cuenta los hallazgos con el mismo (archivo, línea, regla) en el orden en que salen
+    (dos `eval` en una línea son 0 y 1). El motor es determinista, así que el mismo proyecto da
+    los mismos ids.
+    """
+    vistos: dict[tuple[str, int, str], int] = {}
+    for h in hallazgos:
+        trio = (h["archivo"], h["linea"], h["regla"])
+        ordinal = vistos.get(trio, 0)
+        vistos[trio] = ordinal + 1
+        h["id"] = _id_hallazgo(h["archivo"], h["linea"], h["regla"], ordinal)
     return hallazgos
+
+
+class _Arboles(dict):
+    """Los árboles del proyecto (ruta → árbol o None) y lo que se calcula una sola vez sobre ellos."""
+
+    nombres_usados: set[str] | None = None
+
+
+def _nombres_usados(arboles: dict) -> set[str]:
+    """Nombres llamados o leídos como atributo en TODO el proyecto.
+
+    S042-P2 (H4): antes se recalculaba por cada archivo (cuadrático: 18,6 de 24,2 s en un
+    proyecto de 67 archivos). Con `_Arboles` se calcula una vez por análisis; con un `dict`
+    cualquiera se calcula en el momento, como siempre.
+    """
+    guardados = getattr(arboles, "nombres_usados", None)
+    if guardados is not None:
+        return guardados
+    usados: set[str] = set()
+    for otro_tree in arboles.values():
+        if otro_tree is None:
+            continue
+        for nodo in ast.walk(otro_tree):
+            if isinstance(nodo, ast.Call) and isinstance(nodo.func, ast.Name):
+                usados.add(nodo.func.id)
+            elif isinstance(nodo, ast.Attribute):
+                usados.add(nodo.attr)
+    if isinstance(arboles, _Arboles):
+        arboles.nombres_usados = usados
+    return usados
+
+
+def _analizar_con_arbol(ruta: str, contenido: str, arboles: dict) -> list[Hallazgo]:
+    """Las reglas que leen el árbol sintáctico de un archivo, en el orden de siempre."""
+    propios: list[Hallazgo] = []
+    propios.extend(_analizar_ast(ruta, contenido, arboles))
+    propios.extend(_analizar_secretos(ruta, contenido, arboles))
+    propios.extend(_analizar_seguridad(ruta, contenido, arboles))
+    propios.extend(_analizar_optimizacion(ruta, contenido, arboles))
+    return propios
 
 
 def _analizar_ruff(ruta: str, contenido: str, version: str) -> list[Hallazgo]:
@@ -126,7 +206,9 @@ def _analizar_ruff(ruta: str, contenido: str, version: str) -> list[Hallazgo]:
             [
                 *RUFF, "check", "--isolated", "--line-length", "99",
                 "--output-format", "json",
-                "--stdin-filename", ruta,
+                # S042-P2.1: pegado con «=» para que una ruta que empieza con «-» (`-x.py`) no se
+                # lea como una opción de ruff.
+                f"--stdin-filename={ruta}",
                 "-",
                 "--select", ",".join(r.split()[1] for r in REGLAS_EVALUADAS if r.startswith("ruff ")),
             ],
@@ -134,6 +216,19 @@ def _analizar_ruff(ruta: str, contenido: str, version: str) -> list[Hallazgo]:
             capture_output=True,
             timeout=10,
         )
+        # S042-P2.1: ruff sale con 0 (sin hallazgos) o 1 (con hallazgos). Cualquier otro código es
+        # un error suyo; antes, con la salida vacía, se tomaba como «sin hallazgos» (verde falso).
+        if result.returncode == 2:
+            raise MotorNoDisponible("ruff terminó con el código 2")
+        if result.returncode not in (0, 1):
+            # Ni 0, ni 1, ni 2: el proceso de ruff se cayó con ESTE archivo (pasa con expresiones
+            # de miles de términos, que le desbordan la pila). Igual que en S042-P2 (H7), el
+            # archivo queda como uno que no se pudo leer y el resto del proyecto se analiza.
+            registro_log.warning(
+                "ruff se cayó (código %s) con un archivo de %d bytes; queda sin hallazgos de ruff",
+                result.returncode, len(contenido),
+            )
+            return []
         data = json.loads(result.stdout) if result.stdout else []
     except (OSError, subprocess.SubprocessError, ValueError) as error:
         raise MotorNoDisponible("ruff no respondió") from error
@@ -153,7 +248,7 @@ def _analizar_ruff(ruta: str, contenido: str, version: str) -> list[Hallazgo]:
 
         fila = item.get("location", {}).get("row", 1)
         hallazgos.append({
-            "id": f"h-{ruta}-{fila}-{regla}-{len(hallazgos)}"[:100],
+            "id": _id_hallazgo(ruta, fila, f"ruff {regla}", 0),  # provisional: ver _numerar_ids
             "archivo": ruta,
             "linea": fila,
             "regla": f"ruff {regla}",
@@ -250,7 +345,7 @@ def _analizar_ast(ruta: str, contenido: str, arboles: dict) -> list[Hallazgo]:
 
 def _crear_hallazgo(ruta, linea, regla, rf, severidad, mensaje) -> Hallazgo:
     return {
-        "id": f"h-{ruta}-{linea}-{regla}"[:100],
+        "id": _id_hallazgo(ruta, linea, f"regla propia {regla}", 0),  # provisional: ver _numerar_ids
         "archivo": ruta,
         "linea": linea,
         "regla": f"regla propia {regla}",
@@ -328,15 +423,7 @@ def _funciones_sin_uso(ruta: str, tree: ast.AST, arboles: dict) -> list[Hallazgo
             ):
                 definidas[nodo.name] = nodo.lineno
 
-    llamadas = set()
-    for otro_tree in arboles.values():
-        if otro_tree is None:
-            continue
-        for nodo in ast.walk(otro_tree):
-            if isinstance(nodo, ast.Call) and isinstance(nodo.func, ast.Name):
-                llamadas.add(nodo.func.id)
-            elif isinstance(nodo, ast.Attribute):
-                llamadas.add(nodo.attr)
+    llamadas = _nombres_usados(arboles)
 
     hallazgos = []
     for nombre, linea in definidas.items():
