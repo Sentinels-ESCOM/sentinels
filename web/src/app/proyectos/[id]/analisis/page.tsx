@@ -603,9 +603,15 @@ function ContenidoTableroAnalisisPage() {
                         <ChevronLeft aria-hidden="true" />
                         Volver al tablero
                       </Button>
-                      <DetalleHallazgo proyectoId={proyectoId} hallazgo={seleccionado} />
+                      {/* S042-P3 (h): con `key`, cada hallazgo estrena su detalle; sin ella las
+                          alternativas pedidas para uno se quedaban a la vista en el siguiente */}
+                      <DetalleHallazgo
+                        key={`detalle-${seleccionado.id}`}
+                        proyectoId={proyectoId}
+                        hallazgo={seleccionado}
+                      />
                       <ExplicacionHallazgo
-                        key={seleccionado.id}
+                        key={`explicacion-${seleccionado.id}`}
                         proyectoId={proyectoId}
                         hallazgo={seleccionado}
                       />
