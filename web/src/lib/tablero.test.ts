@@ -20,7 +20,7 @@ import {
   type EstadoTablero,
   type FiltrosTablero as EstadoFiltrosTablero,
 } from "@/lib/tablero";
-import { contarPorTipo } from "@/lib/tipos-problema";
+import { admiteAlternativas, contarPorTipo, nombreRf, tipoDe } from "@/lib/tipos-problema";
 
 // SP6-A15.3: los conteos por severidad y por tipo coinciden con la lista y el filtro sigue
 // funcionando. Los esperados están escritos a mano a partir de esta lista de 7 hallazgos.
@@ -433,5 +433,32 @@ describe("tablero completo (SP9-A01)", () => {
     expect(parametros.get("q")).toBe("inyección SQL");
     expect(parametros.get("orden")).toBe("linea");
     expect(leerEstadoTablero(consulta, TABLERO_MANUAL)).toEqual(estado);
+  });
+});
+
+// S042-P3 (k): desde #378 el motor reporta dependencias vulnerables (RF-17) en requirements.txt.
+// Esperados escritos a mano.
+describe("hallazgo RF-17 en requirements.txt", () => {
+  const CON_DEPENDENCIA: H[] = [
+    { id: "x", severidad: "crítica", rf: "RF-17" },
+    { id: "y", severidad: "baja", rf: "RF-09" },
+  ];
+
+  it("cuenta y filtra como seguridad", () => {
+    expect(tipoDe({ rf: "RF-17" })).toBe("seguridad");
+    expect(ids(filtrarHallazgos(CON_DEPENDENCIA, [], "seguridad"))).toEqual(["x"]);
+    const seguridad = contarPorTipo(CON_DEPENDENCIA).find((c) => c.tipo === "seguridad");
+    expect(seguridad).toEqual({ tipo: "seguridad", total: 1, porRf: [{ rf: "RF-17", total: 1 }] });
+  });
+
+  it("su tipo tiene nombre", () => {
+    expect(nombreRf("RF-17")).toBe("RF-17 Dependencias vulnerables");
+  });
+
+  it("no admite alternativas con IA: no es un archivo de Python", () => {
+    expect(admiteAlternativas({ archivo: "requirements.txt" })).toBe(false);
+    expect(admiteAlternativas({ archivo: "servicios/requirements.txt" })).toBe(false);
+    expect(admiteAlternativas({ archivo: "app/pagos.py" })).toBe(true);
+    expect(admiteAlternativas({ archivo: "APP/PAGOS.PY" })).toBe(true);
   });
 });

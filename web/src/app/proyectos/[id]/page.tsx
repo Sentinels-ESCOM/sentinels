@@ -17,6 +17,7 @@ import { accesoDesdeError, type AccesoProyecto } from '@/lib/acceso-proyecto';
 import { ProyectoNoDisponible } from '@/components/sentinels/proyecto-no-disponible';
 import { PanelGithub } from '@/components/sentinels/panel-github';
 import { leerLlegadaDeGithub, MENSAJE_GITHUB_CONECTADO } from '@/lib/github';
+import { AYUDA_ZIP } from '@/lib/carga';
 import { PaginaApp } from '@/components/sentinels/pagina-app';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -480,7 +481,7 @@ export default function DetalleProyectoPage() {
                     </span>
                   </div>
                   <p id="ayuda-zip" className="text-meta text-texto-suave mt-2">
-                    Límite máximo 5 MB. Solo se analizan archivos .py; se rechazan binarios y rutas peligrosas (../).
+                    {AYUDA_ZIP}
                   </p>
                 </div>
                 <Button
