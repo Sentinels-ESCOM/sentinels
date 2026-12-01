@@ -1,5 +1,6 @@
 """Interfaz y errores compartidos por los proveedores de IA."""
 
+import time
 from collections.abc import Mapping
 from typing import Any, Protocol
 
@@ -10,6 +11,17 @@ from .contracts import (
     RuleCheckRequest,
     TestGenerationRequest,
 )
+
+
+# S042-P2 (H6): un 429, 500 o 503 del proveedor suele ser pasajero. Se reintenta UNA vez tras una
+# espera corta; cualquier otro 4xx y los tiempos agotados no se reintentan.
+CODIGOS_CON_REINTENTO = frozenset({429, 500, 503})
+ESPERA_REINTENTO_SEGUNDOS = 1.5
+
+
+def esperar_antes_de_reintentar() -> None:
+    """La pausa antes del único reintento. Corre en el hilo del transporte, no en el event loop."""
+    time.sleep(ESPERA_REINTENTO_SEGUNDOS)
 
 
 class ProviderUnavailableError(RuntimeError):

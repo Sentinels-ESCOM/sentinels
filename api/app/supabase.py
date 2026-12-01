@@ -761,17 +761,39 @@ class ClienteSupabase:
             }
             for h in hallazgos
         ]
-        for i in range(0, len(filas), LOTE_ARCHIVOS * 4):
-            r = self._peticion(
-                "POST",
-                "/rest/v1/hallazgos",
-                token,
-                json=filas[i : i + LOTE_ARCHIVOS * 4],
-                extra={"Prefer": "return=minimal"},
-            )
-            if r.status_code != 201:
-                raise self._fallo("guardar los hallazgos", r)
+        try:
+            for i in range(0, len(filas), LOTE_ARCHIVOS * 4):
+                r = self._peticion(
+                    "POST",
+                    "/rest/v1/hallazgos",
+                    token,
+                    json=filas[i : i + LOTE_ARCHIVOS * 4],
+                    extra={"Prefer": "return=minimal"},
+                )
+                if r.status_code != 201:
+                    raise self._fallo("guardar los hallazgos", r)
+        except ErrorSupabase:
+            # S042-P2.1: sin esto quedaba un análisis con total N y cero hallazgos. Se borra el
+            # análisis recién creado (la base borra en cascada los lotes que sí entraron) con el
+            # token del usuario, y el error original sigue su camino.
+            self._descartar_analisis(token, analisis["id"])
+            raise
         return analisis
+
+    def _descartar_analisis(self, token: str, analisis_id: str) -> None:
+        """Borra un análisis que no se pudo guardar completo. Si tampoco se puede borrar, se anota."""
+        try:
+            r = self._peticion(
+                "DELETE", "/rest/v1/analisis", token, params={"id": f"eq.{analisis_id}"}
+            )
+        except ErrorSupabase:
+            registro.error("Supabase: quedó un análisis incompleto sin borrar (%s)", analisis_id)
+            return
+        if r.status_code not in (200, 204):
+            registro.error(
+                "Supabase: quedó un análisis incompleto sin borrar (%s): respondió %s",
+                analisis_id, r.status_code,
+            )
 
     def analisis_recientes(self, token: str, limite: int = LIMITE_ANALISIS_INICIO) -> list[dict]:
         """Los análisis del dueño del token, del más reciente al más viejo, sin hallazgos (S033-P3).
