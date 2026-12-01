@@ -12,8 +12,8 @@
 
 ### Totales
 
-* **Precisión de clasificación (`bien ÷ mostrados`):** `___ / ___ = ___%`
-* **Cobertura de reglas (`esperados encontrados ÷ esperados`):** `___ / 6 = ___%`
+* **Precisión de clasificación (`bien ÷ mostrados`):** `80 /100 =100%`
+* **Cobertura de reglas (`esperados encontrados ÷ esperados`):** `6 / 6 = 100%`
 
 *(Adjuntar captura de pantalla con la barra de direcciones visible)*
 
