@@ -23,6 +23,7 @@ class PeticionSimulada {
   onload: (() => void) | null = null;
   onerror: (() => void) | null = null;
   ontimeout: (() => void) | null = null;
+  timeout = 0;
   open(metodo: string, url: string) {
     this.metodo = metodo;
     this.url = url;
@@ -111,5 +112,21 @@ describe("enviarConEtapas (SP8-A18)", () => {
     );
     expect(resolverEstadoError(error).codigo).toBe("sin_respuesta");
     expect(etapas).toEqual(["subiendo"]);
+  });
+
+  // S042-P3 (l): sin un tope, `ontimeout` nunca se disparaba y la etapa giraba para siempre.
+  it("la subida tiene un tope de 2 minutos y, al vencer, se corta con su mensaje", async () => {
+    const { peticion, etapas, promesa } = await iniciar(JSON.stringify({ codigo: "x" }));
+    expect(peticion.timeout).toBe(120_000);
+
+    peticion.terminarDeEnviar();
+    peticion.ontimeout?.();
+
+    const error = await promesa.catch((e: unknown) => e);
+    expect(error).toEqual(
+      new ErrorApi("El servidor no respondió en 2 minutos. Revisa tu conexión e inténtalo de nuevo.", null),
+    );
+    expect(resolverEstadoError(error).codigo).toBe("sin_respuesta");
+    expect(etapas).toEqual(["subiendo", "revisando"]);
   });
 });

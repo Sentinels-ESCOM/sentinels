@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Empty } from "@/components/sentinels/empty";
+import { EstadoServidorDespertando } from "@/components/sentinels/indicadores-estado";
 import {
   alternarRegla,
   CONSULTAS_MAXIMAS,
@@ -33,12 +34,18 @@ import {
   type EntradaConfiguracion,
   type EstadoAdministracion,
 } from "@/lib/administracion";
+import { fechaAnalisis } from "@/lib/tablero";
 import { cn } from "@/lib/utils";
 
 // Página /admin (SP9-A04.3, RF-28). Estados del Sprint 8: cargando, sin permiso, error con
 // «Reintentar» y la configuración lista. Guardar siempre pide confirmación antes.
 
 export type ResultadoGuardado = { ok: true } | { ok: false; mensaje: string };
+
+type AvisoGuardado = { tipo: "exito" | "error"; texto: string };
+
+export const TEXTO_GUARDADO =
+  "Configuración guardada. Aplica desde el siguiente análisis o consulta.";
 
 export function PanelAdministracion({
   estado,
@@ -49,9 +56,25 @@ export function PanelAdministracion({
   onReintentar: () => void;
   onGuardar: (entrada: EntradaConfiguracion) => Promise<ResultadoGuardado>;
 }) {
+  // S042-P3 (a): el aviso vive aquí y no en el formulario. Al guardar llega otra configuración,
+  // la `key` de abajo desmonta el formulario y el aviso que él mismo ponía nunca se pintaba.
+  const [aviso, setAviso] = useState<AvisoGuardado | null>(null);
+
+  async function guardarYAvisar(entrada: EntradaConfiguracion): Promise<ResultadoGuardado> {
+    setAviso(null);
+    const resultado = await onGuardar(entrada);
+    setAviso(
+      resultado.ok
+        ? { tipo: "exito", texto: TEXTO_GUARDADO }
+        : { tipo: "error", texto: resultado.mensaje },
+    );
+    return resultado;
+  }
+
   if (estado.tipo === "cargando") {
     return (
       <div role="status" aria-live="polite" className="space-y-4">
+        {estado.despertando ? <EstadoServidorDespertando /> : null}
         <p className="text-meta text-texto-suave">Cargando la configuración…</p>
         <Skeleton className="h-28 w-full" />
         <Skeleton className="h-48 w-full" />
@@ -93,7 +116,9 @@ export function PanelAdministracion({
     <FormularioAdministracion
       key={`${estado.configuracion.actualizado_en ?? "entorno"}`}
       configuracion={estado.configuracion}
-      onGuardar={onGuardar}
+      onGuardar={guardarYAvisar}
+      aviso={aviso}
+      onCambio={() => setAviso(null)}
     />
   );
 }
@@ -101,9 +126,14 @@ export function PanelAdministracion({
 function FormularioAdministracion({
   configuracion,
   onGuardar,
+  aviso,
+  onCambio,
 }: {
   configuracion: ConfiguracionAdmin;
   onGuardar: (entrada: EntradaConfiguracion) => Promise<ResultadoGuardado>;
+  aviso: AvisoGuardado | null;
+  /** Al tocar cualquier control el aviso del guardado anterior deja de ser cierto y se quita. */
+  onCambio: () => void;
 }) {
   const proveedorInicial = esProveedorAdmin(configuracion.proveedor) ? configuracion.proveedor : "gemini";
   const [cuotaTexto, setCuotaTexto] = useState(String(configuracion.consultas_ia_por_dia));
@@ -111,7 +141,6 @@ function FormularioAdministracion({
   const [proveedor, setProveedor] = useState(proveedorInicial);
   const [confirmando, setConfirmando] = useState(false);
   const [guardando, setGuardando] = useState(false);
-  const [aviso, setAviso] = useState<{ tipo: "exito" | "error"; texto: string } | null>(null);
 
   const cuota = leerCuota(cuotaTexto);
   const entrada: EntradaConfiguracion | null =
@@ -121,15 +150,10 @@ function FormularioAdministracion({
   async function guardar() {
     if (!entrada || guardando) return;
     setGuardando(true);
-    setAviso(null);
-    const resultado = await onGuardar(entrada);
+    await onGuardar(entrada);
+    // Si se guardó, este formulario ya se desmontó (llegó otra configuración); si falló, sigue aquí
     setGuardando(false);
     setConfirmando(false);
-    setAviso(
-      resultado.ok
-        ? { tipo: "exito", texto: "Configuración guardada. Aplica desde el siguiente análisis o consulta." }
-        : { tipo: "error", texto: resultado.mensaje },
-    );
   }
 
   return (
@@ -143,14 +167,8 @@ function FormularioAdministracion({
       <p className="text-meta text-texto-suave" data-origen={configuracion.origen}>
         {configuracion.origen === "entorno"
           ? "Nadie ha cambiado la configuración: se usan los valores del servidor."
-          : `Última modificación: ${configuracion.actualizado_en ?? "sin fecha"}.`}
+          : `Última modificación: ${fechaAnalisis(configuracion.actualizado_en ?? "") || "sin fecha"}.`}
       </p>
-
-      {aviso ? (
-        <Alert estado={aviso.tipo} role={aviso.tipo === "error" ? "alert" : "status"}>
-          <AlertDescription>{aviso.texto}</AlertDescription>
-        </Alert>
-      ) : null}
 
       <Card>
         <CardHeader>
@@ -167,7 +185,10 @@ function FormularioAdministracion({
             name="consultas_ia_por_dia"
             inputMode="numeric"
             value={cuotaTexto}
-            onChange={(e) => setCuotaTexto(e.target.value)}
+            onChange={(e) => {
+              setCuotaTexto(e.target.value);
+              onCambio();
+            }}
             aria-invalid={cuota === null}
             aria-describedby={cuota === null ? "cuota-ia-error" : undefined}
             className="max-w-40"
@@ -208,7 +229,10 @@ function FormularioAdministracion({
                         id={id}
                         type="checkbox"
                         checked={activa}
-                        onChange={() => setApagadas((actual) => alternarRegla(actual, regla))}
+                        onChange={() => {
+                          setApagadas((actual) => alternarRegla(actual, regla));
+                          onCambio();
+                        }}
                         className="size-4 shrink-0 accent-marca focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
                       />
                       <span className={cn("min-w-0 break-words", !activa && "text-texto-terciario line-through")}>
@@ -257,7 +281,10 @@ function FormularioAdministracion({
                   name="proveedor"
                   value={opcion}
                   checked={proveedor === opcion}
-                  onChange={() => setProveedor(opcion)}
+                  onChange={() => {
+                    setProveedor(opcion);
+                    onCambio();
+                  }}
                   className="size-4 shrink-0 accent-marca focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
                 />
                 {nombreProveedor(opcion)}
@@ -271,10 +298,17 @@ function FormularioAdministracion({
         <Button type="submit" variant="primario" disabled={!entrada || cambios.length === 0 || guardando}>
           Guardar cambios
         </Button>
-        {entrada && cambios.length === 0 ? (
+        {entrada && cambios.length === 0 && !aviso ? (
           <span className="text-meta text-texto-suave">No hay cambios por guardar.</span>
         ) : null}
       </div>
+
+      {/* Junto al botón: es donde está la vista al guardar (S042-P3) */}
+      {aviso ? (
+        <Alert estado={aviso.tipo} role={aviso.tipo === "error" ? "alert" : "status"}>
+          <AlertDescription>{aviso.texto}</AlertDescription>
+        </Alert>
+      ) : null}
 
       <AlertDialog open={confirmando} onOpenChange={(abierto) => !guardando && setConfirmando(abierto)}>
         <AlertDialogContent>

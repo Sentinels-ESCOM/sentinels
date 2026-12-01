@@ -9,6 +9,7 @@ import { BadgeSeveridad, type Severidad } from "@/components/sentinels/badge-sev
 import { Procedencia } from "@/components/sentinels/procedencia";
 import { PropuestaCorreccion } from "@/components/sentinels/propuesta-correccion";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
+import { admiteAlternativas, nombreRf } from "@/lib/tipos-problema";
 
 const severidadBadge: Record<Hallazgo["severidad"], Severidad> = {
   crítica: "critica",
@@ -44,7 +45,7 @@ export function DetalleHallazgo({
           </div>
           <div>
             <dt className="text-meta font-medium text-texto-secundario">Requisito funcional</dt>
-            <dd>{hallazgo.rf}</dd>
+            <dd>{nombreRf(hallazgo.rf)}</dd>
           </div>
           <div>
             <dt className="text-meta font-medium text-texto-secundario">Instrumento</dt>
@@ -62,7 +63,14 @@ export function DetalleHallazgo({
           </div>
         </dl>
         <p className="text-cuerpo">{hallazgo.mensaje}</p>
-        <PropuestaCorreccion proyectoId={proyectoId} hallazgo={hallazgo} />
+        {admiteAlternativas(hallazgo) ? (
+          <PropuestaCorreccion proyectoId={proyectoId} hallazgo={hallazgo} />
+        ) : (
+          <p className="border-t border-borde pt-4 text-meta text-texto-secundario">
+            Las alternativas con IA solo se proponen para archivos de Python (.py). Este hallazgo
+            se corrige a mano en <code>{hallazgo.archivo}</code>.
+          </p>
+        )}
       </CardContent>
     </Card>
   );

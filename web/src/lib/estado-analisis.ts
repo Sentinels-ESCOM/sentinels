@@ -35,3 +35,25 @@ export function estadoDesdeErrorAnalisis(error: unknown): EstadoErrorAnalisis {
     mensaje: error instanceof Error ? error.message : "No se pudo leer el análisis.",
   };
 }
+
+export const MENSAJE_ANALISIS_ILEGIBLE =
+  "La API devolvió el análisis con un formato que no se pudo leer. Inténtalo de nuevo.";
+
+/**
+ * S042-P3 (m): comprobación mínima de la respuesta 200 de `GET …/analisis/ultimo` antes de
+ * pintarla. El tablero recorre `hallazgos`, `reglas_evaluadas` y `por_regla`; si alguno no viene
+ * con su forma, la pantalla se rompía entera. No valida cada hallazgo: eso es del contrato.
+ */
+export function esAnalisisLegible(
+  valor: unknown,
+): valor is { hallazgos: unknown[]; reglas_evaluadas: unknown[]; por_regla: Record<string, unknown> } {
+  if (typeof valor !== "object" || valor === null) return false;
+  const v = valor as Record<string, unknown>;
+  return (
+    Array.isArray(v.hallazgos) &&
+    Array.isArray(v.reglas_evaluadas) &&
+    typeof v.por_regla === "object" &&
+    v.por_regla !== null &&
+    !Array.isArray(v.por_regla)
+  );
+}

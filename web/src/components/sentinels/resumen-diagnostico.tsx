@@ -7,7 +7,8 @@ import { prioridadesExistentes, solicitarResumen, type ResumenDiagnostico } from
 import { BadgeIa } from '@/components/sentinels/badge-ia';
 import { BadgeSeveridad, type Severidad } from '@/components/sentinels/badge-severidad';
 import { EstadoConsultandoIa, EstadoError } from '@/components/sentinels/indicadores-estado';
-import { avisarConsultaIa, textoConsumoIa } from '@/lib/cuota-ia';
+import { ConsumoIa } from '@/components/sentinels/consumo-ia';
+import { avisarConsultaIa } from '@/lib/cuota-ia';
 import { ejecutarConsultaUnaVez } from '@/lib/consulta-ia-segura';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -83,7 +84,7 @@ export function ResumenDiagnostico({
           {cargando ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : null}
           {cargando ? 'Resumiendo…' : resumen ? 'Mostrar resumen' : 'Generar resumen'}
         </Button>
-        <p className="text-meta text-texto-secundario">{textoConsumoIa()}</p>
+        <ConsumoIa />
         {cargando ? <EstadoConsultandoIa /> : null}
         {error ? (
           <EstadoError
@@ -114,7 +115,7 @@ export function ResumenDiagnostico({
             {cargando ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : null}
             {cargando ? 'Consultando a la IA…' : 'Generar resumen de nuevo'}
           </Button>
-          <p className="basis-full text-meta text-texto-secundario sm:text-right">{textoConsumoIa()}</p>
+          <ConsumoIa className="basis-full sm:text-right" />
         </div>
       </div>
 

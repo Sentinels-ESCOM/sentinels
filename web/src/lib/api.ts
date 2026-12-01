@@ -49,6 +49,56 @@ export function urlApi(path: string): URL {
   return new URL(path, apiUrl);
 }
 
+/** Error de la API con su estado HTTP y el `detail` en español que manda el servidor. */
+export class ErrorApi extends Error {
+  constructor(
+    message: string,
+    public readonly status: number | null,
+    public readonly payload?: unknown,
+  ) {
+    super(message);
+    this.name = "ErrorApi";
+  }
+}
+
+// --- S042-P3 (T02.5): la sesión venció a media pantalla ---------------------------------------
+// Antes la pantalla se quedaba con un error suelto y sin barra. Ahora, sin sesión en el navegador
+// o con un 401 `sin_sesion` de la API, se va a /entrar con un aviso que dice por qué.
+
+export const MOTIVO_SESION_VENCIDA = "sesion-vencida";
+export const RUTA_SESION_VENCIDA = `/entrar?motivo=${MOTIVO_SESION_VENCIDA}`;
+export const MENSAJE_SESION_VENCIDA = "Tu sesión venció; inicia sesión de nuevo.";
+
+// Pantallas que se ven sin sesión: desde ellas nunca se manda a /entrar.
+const RUTAS_SIN_SESION = ["/", "/entrar", "/registro", "/recuperar", "/nueva-contrasena", "/diseno"];
+
+/**
+ * ¿Esta respuesta de la API significa «ya no hay sesión»? Un 401 con el código `sin_sesion` (o sin
+ * código, contrato anterior). El 401 de `/github/*` NO cuenta: ahí significa «GitHub sin conectar»
+ * o «permiso retirado» y la pantalla lo resuelve con «Conectar GitHub» (lib/github.ts).
+ */
+export function esSesionVencida(path: string, status: number, payload: unknown): boolean {
+  if (status !== 401) return false;
+  if (path === "/github" || path.startsWith("/github/")) return false;
+  if (typeof payload === "object" && payload !== null && "codigo" in payload) {
+    return (payload as { codigo: unknown }).codigo === "sin_sesion";
+  }
+  return true;
+}
+
+/** Lleva a /entrar con el aviso de sesión vencida. No hace nada fuera del navegador ni en una pantalla pública. */
+export function irAEntrarPorSesionVencida(): void {
+  if (typeof window === "undefined" || !window.location) return;
+  const ruta = window.location.pathname;
+  if (RUTAS_SIN_SESION.includes(ruta) || ruta.startsWith("/auth/")) return;
+  window.location.assign(RUTA_SESION_VENCIDA);
+}
+
+/** Para quien lee la respuesta por su cuenta (subida con XHR): redirige si la sesión venció. */
+export function revisarSesion(path: string, status: number, payload: unknown): void {
+  if (esSesionVencida(path, status, payload)) irAEntrarPorSesionVencida();
+}
+
 /** El token de la sesión de Supabase con el que se llama a la API. */
 export async function tokenDeSesion(): Promise<string> {
   const {
@@ -60,7 +110,11 @@ export async function tokenDeSesion(): Promise<string> {
     throw new Error(`No se pudo obtener la sesión de Supabase: ${error.message}`);
   }
   if (!session) {
-    throw new Error("Se requiere una sesión para llamar a la API.");
+    irAEntrarPorSesionVencida();
+    throw new ErrorApi(MENSAJE_SESION_VENCIDA, 401, {
+      codigo: "sin_sesion",
+      mensaje: MENSAJE_SESION_VENCIDA,
+    });
   }
   return session.access_token;
 }
@@ -68,22 +122,21 @@ export async function tokenDeSesion(): Promise<string> {
 export async function apiFetch(path: string, init: RequestInit = {}) {
   const url = urlApi(path);
   const token = await tokenDeSesion();
-  return fetch(url, {
+  const respuesta = await fetch(url, {
     ...init,
     headers: prepararCabeceras(init, token),
   });
-}
-
-/** Error de la API con su estado HTTP y el `detail` en español que manda el servidor. */
-export class ErrorApi extends Error {
-  constructor(
-    message: string,
-    public readonly status: number | null,
-    public readonly payload?: unknown,
-  ) {
-    super(message);
-    this.name = "ErrorApi";
+  if (respuesta.status === 401) {
+    // Se lee una copia: quien llamó sigue pudiendo leer el cuerpo.
+    let payload: unknown = null;
+    try {
+      payload = await respuesta.clone().json();
+    } catch {
+      payload = null;
+    }
+    revisarSesion(path, respuesta.status, payload);
   }
+  return respuesta;
 }
 
 // Contrato v0.8: la API responde {codigo, mensaje} (api/app/errores.py); `detail` queda como respaldo.
