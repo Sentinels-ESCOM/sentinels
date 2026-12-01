@@ -50,3 +50,10 @@
 
 * **Conclusión (3 líneas):**
   *(Escribe aquí tus 3 líneas de conclusión propias tras completar la Prueba 3)*
+
+## Prueba 2 · Descuento nocturno
+
+- Resultado: NO DETECTADA. El análisis muestra 18 hallazgos de buenas prácticas (ruff D100 a D103) y 0 de seguridad y optimización. La regla de negocio no se evalúa en Sentinels.
+- Captura: capturas/prueba2-descuento-nocturno-analisis.png
+- Computadora: celular, web en sentinels-web-phi.vercel.app
+- Fecha y hora: 1 de diciembre de 2026, 06:10 (hora del análisis)
