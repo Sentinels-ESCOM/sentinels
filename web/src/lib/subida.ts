@@ -1,4 +1,12 @@
-import { ErrorApi, leerRespuesta, MENSAJE_SIN_CONEXION, prepararCabeceras, tokenDeSesion, urlApi } from "@/lib/api";
+import {
+  ErrorApi,
+  leerRespuesta,
+  MENSAJE_SIN_CONEXION,
+  prepararCabeceras,
+  revisarSesion,
+  tokenDeSesion,
+  urlApi,
+} from "@/lib/api";
 
 // SP8-A18: subir código pasa por dos etapas que la web sí puede ver. «Subiendo» dura mientras el
 // navegador envía el cuerpo; cuando termina de enviarlo, la API ya lo está revisando («Revisando el
@@ -31,7 +39,13 @@ export async function enviarConEtapas(
       const respuesta = new Response(peticion.status === 204 ? null : peticion.responseText, {
         status: peticion.status,
       });
-      leerRespuesta(respuesta).then(resolve, reject);
+      leerRespuesta(respuesta).then(resolve, (error: unknown) => {
+        // S042-P3 (T02.5): si la sesión venció mientras se subía, se va a /entrar.
+        if (error instanceof ErrorApi && error.status !== null) {
+          revisarSesion(path, error.status, error.payload);
+        }
+        reject(error);
+      });
     };
     peticion.send(cuerpo);
   });

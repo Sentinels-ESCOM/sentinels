@@ -15,15 +15,18 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 type AuthFormProps = {
   mode: "register" | "login";
   initialError?: string;
+  /** Aviso informativo sobre el formulario (p. ej. «Tu sesión venció»); se quita al enviar. */
+  initialAviso?: string;
 };
 
-export function AuthForm({ mode, initialError }: AuthFormProps) {
+export function AuthForm({ mode, initialError, initialAviso }: AuthFormProps) {
   const router = useRouter();
   const isRegister = mode === "register";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(initialError ?? "");
   const [message, setMessage] = useState("");
+  const [aviso, setAviso] = useState(initialAviso ?? "");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const weakPasswordMessage = getAuthErrorMessage({ code: "weak_password" });
   const hasWeakPasswordError = error === weakPasswordMessage;
@@ -32,6 +35,7 @@ export function AuthForm({ mode, initialError }: AuthFormProps) {
     event.preventDefault();
     setError("");
     setMessage("");
+    setAviso("");
     setIsSubmitting(true);
 
     try {
@@ -148,6 +152,12 @@ export function AuthForm({ mode, initialError }: AuthFormProps) {
               )}
             </div>
 
+            {aviso && !error && (
+              <Alert estado="aviso" role="status">
+                <CircleAlert aria-hidden />
+                <AlertDescription>{aviso}</AlertDescription>
+              </Alert>
+            )}
             {error && !(isRegister && hasWeakPasswordError) && (
               <Alert estado="error" role="alert">
                 <CircleX aria-hidden />
