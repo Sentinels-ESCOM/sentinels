@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -164,5 +165,39 @@ export function TarjetasHallazgos({
         </button>
       ) : null}
     </section>
+  );
+}
+
+/**
+ * Lo que va en lugar de la lista cuando no hay renglones (S042-P3, T06.3). Si el análisis no
+ * encontró nada, se dice eso; «Quitar filtros» solo tiene sentido cuando sí hay hallazgos y los
+ * filtros o la búsqueda los esconden.
+ */
+export function ListaVaciaTablero({
+  totalDelAnalisis,
+  onQuitarFiltros,
+}: {
+  totalDelAnalisis: number;
+  onQuitarFiltros: () => void;
+}) {
+  if (totalDelAnalisis === 0) {
+    return (
+      <Alert estado="info">
+        <AlertDescription>
+          <p>Este análisis no tiene hallazgos.</p>
+          <p>Ninguna de las reglas evaluadas encontró algo que señalar en el código.</p>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+  return (
+    <Alert estado="info">
+      <AlertDescription className="gap-3">
+        <p>Ningún hallazgo coincide con los filtros y la búsqueda.</p>
+        <Button type="button" variant="secundario" size="sm" onClick={onQuitarFiltros}>
+          Quitar filtros
+        </Button>
+      </AlertDescription>
+    </Alert>
   );
 }
