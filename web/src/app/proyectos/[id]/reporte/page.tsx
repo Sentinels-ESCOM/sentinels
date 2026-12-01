@@ -7,13 +7,14 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
-import { ChevronLeft, Download, FileSearch, Printer, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, Download, Printer, ShieldCheck } from 'lucide-react';
 import { apiJson, ErrorApi } from '@/lib/api';
 import { fechaAnalisis } from '@/lib/tablero';
 import { obtenerReporte, descargarReporteJson, type Reporte } from '@/lib/reporte';
+import { esperarServidor } from '@/lib/servidor-dormido';
+import { EstadoServidorDespertando } from '@/components/sentinels/indicadores-estado';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
@@ -24,12 +25,12 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { BadgeSeveridad, type Severidad } from '@/components/sentinels/badge-severidad';
-import { Empty } from '@/components/sentinels/empty';
+import { SinAnalisis } from '@/components/sentinels/sin-analisis';
 import { ProyectoNoDisponible } from '@/components/sentinels/proyecto-no-disponible';
 import { PaginaApp } from '@/components/sentinels/pagina-app';
 
 type EstadoReporte =
-  | { tipo: 'cargando' }
+  | { tipo: 'cargando'; despertando?: boolean }
   | { tipo: 'sin-analisis' }
   | { tipo: 'ajeno' }
   | { tipo: 'error'; mensaje: string }
@@ -52,14 +53,25 @@ function VistaReporteContenido() {
 
   const cargar = useCallback(async () => {
     try {
-      let analisisId = aidParam;
-      if (!analisisId) {
-        const ultimo = (await apiJson(`/proyectos/${proyectoId}/analisis/ultimo`)) as {
-          analisis_id: string;
-        };
-        analisisId = ultimo.analisis_id;
-      }
-      const datos = await obtenerReporte(proyectoId, analisisId);
+      // S042-P3 (l): a los 5 s avisa que el servidor despierta; a los 90 s queda «Reintentar»
+      const datos = await esperarServidor(
+        async (signal) => {
+          let analisisId = aidParam;
+          if (!analisisId) {
+            const ultimo = (await apiJson(`/proyectos/${proyectoId}/analisis/ultimo`, {
+              signal,
+            })) as { analisis_id: string };
+            analisisId = ultimo.analisis_id;
+          }
+          return obtenerReporte(proyectoId, analisisId);
+        },
+        {
+          alTardar: () =>
+            setEstado((actual) =>
+              actual.tipo === 'cargando' ? { tipo: 'cargando', despertando: true } : actual,
+            ),
+        },
+      );
       setEstado({ tipo: 'listo', reporte: datos });
     } catch (error) {
       if (error instanceof ErrorApi && error.status === 404 && /analizado/.test(error.message)) {
@@ -152,6 +164,7 @@ function VistaReporteContenido() {
 
         {estado.tipo === 'cargando' ? (
           <div className="space-y-4" aria-label="Cargando reporte" aria-live="polite">
+            {estado.despertando ? <EstadoServidorDespertando /> : null}
             <Skeleton className="h-8 w-64" />
             <Skeleton className="h-4 w-96" />
             <Skeleton className="h-28 w-full rounded-xl" />
@@ -180,11 +193,7 @@ function VistaReporteContenido() {
         ) : null}
 
         {estado.tipo === 'sin-analisis' ? (
-          <Card>
-            <Empty icono={FileSearch} titulo="Este proyecto todavía no se ha analizado.">
-              Sube el código en la página del proyecto y presiona «Analizar».
-            </Empty>
-          </Card>
+          <SinAnalisis proyectoId={proyectoId} />
         ) : null}
 
         {estado.tipo === 'listo' ? (

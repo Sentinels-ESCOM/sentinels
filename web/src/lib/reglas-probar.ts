@@ -1,4 +1,5 @@
 import { apiFetch } from "@/lib/api";
+import { textoSinCuota } from "@/lib/cuota-ia";
 
 export interface CoincidenciaRegla {
   archivo: string;
@@ -51,8 +52,8 @@ export const ESTADOS_DISEÑO = {
   "429": {
     codigo: "429",
     titulo: "Ya usaste tus consultas de hoy",
-    texto:
-      "Usaste las 20 consultas de IA de hoy. Mañana vuelves a tener 20. Lo que detectó el motor sigue disponible.",
+    // Sin número: el límite real lo pone la pantalla cuando lo conoce (S042-P3, T09.7).
+    texto: textoSinCuota(),
     boton: undefined,
   },
   "503": {

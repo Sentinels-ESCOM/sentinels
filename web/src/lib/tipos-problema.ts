@@ -54,6 +54,15 @@ export function nombreRf(rf: string): string {
   return NOMBRE_RF[rf] ? `${rf} ${NOMBRE_RF[rf]}` : rf;
 }
 
+/**
+ * ¿Se pueden proponer alternativas con IA para este hallazgo? Solo en archivos de Python: la
+ * propuesta es un cambio a una función. Un hallazgo de `requirements.txt` (dependencia
+ * vulnerable) se corrige cambiando la versión, no con un diff (S042-P3).
+ */
+export function admiteAlternativas(h: Pick<Hallazgo, "archivo">): boolean {
+  return h.archivo.toLowerCase().endsWith(".py");
+}
+
 export type ConteoTipo = {
   tipo: TipoProblema;
   total: number;

@@ -26,7 +26,8 @@ import {
   type ResultadoAlternativas,
 } from "@/lib/alternativas";
 import { resumenTiempos } from "@/lib/tiempos";
-import { avisarConsultaIa, textoConsumoIa } from "@/lib/cuota-ia";
+import { ConsumoIa } from "@/components/sentinels/consumo-ia";
+import { avisarConsultaIa } from "@/lib/cuota-ia";
 import { ejecutarConsultaUnaVez } from "@/lib/consulta-ia-segura";
 import { razonSinRecomendada } from "@/lib/sin-recomendada";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
@@ -415,7 +416,7 @@ export function PropuestaCorreccion({
         <SelectorModeloIa />
       </div>
       <AlternativasDialog proyectoId={proyectoId} hallazgo={hallazgo} />
-      <p className="text-meta text-texto-secundario">{textoConsumoIa()}</p>
+      <ConsumoIa />
     </section>
   );
 }

@@ -91,3 +91,24 @@ describe("middleware (SP10-A17.2, PA-036.6)", () => {
     expect(res.headers.get("location")).toBeNull();
   });
 });
+
+// S042-P3: /admin exige sesión desde el servidor, igual que las demás pantallas con sesión.
+describe("middleware: rutas que exigen sesión", () => {
+  it("el matcher es exactamente esta lista, con /admin", () => {
+    expect(config.matcher).toEqual([
+      "/",
+      "/inicio/:path*",
+      "/proyectos/:path*",
+      "/ajustes/:path*",
+      "/admin/:path*",
+      "/github/:path*",
+    ]);
+  });
+
+  it("sin sesión, /admin redirige a /entrar", async () => {
+    mockUser.actual = null;
+    const res = await middleware(new NextRequest("http://localhost:3000/admin"));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("http://localhost:3000/entrar");
+  });
+});

@@ -349,7 +349,9 @@ const MOTIVO_ENTRADA_INVALIDA =
       { nombre: "alternativas", ruta: "alternativas" },
       { nombre: "resumen", ruta: "resumen" },
     ] as const;
-    const TEXTO_CONSUMO_CUOTA = "Usa 1 de las 20 consultas de IA del día.";
+    // S042-P3 (b): el límite y las restantes salen de GET /cuota (aquí la API simulada responde
+    // limite 20 y restantes 20); antes el 20 estaba escrito a mano en la web.
+    const TEXTO_CONSUMO_CUOTA = "Usa 1 de las 20 consultas de IA del día · te quedan 20.";
 
     test.describe("Estados largos del diseño (SP8-A16.3)", () => {
       for (const ancho of ANCHOS_ESTADOS) {
@@ -473,6 +475,20 @@ const MOTIVO_ENTRADA_INVALIDA =
                 await page.getByRole("button", { name: "Generar resumen", exact: true }).click();
               }
 
+              // S042-P3 (c, T02.5): un 401 `sin_sesion` ya no deja un aviso dentro de la pantalla;
+              // la web va a /entrar y ahí dice por qué.
+              if (estado.codigo === "sin_sesion") {
+                await page.waitForURL(/\/entrar\?motivo=sesion-vencida$/);
+                const aviso = "Tu sesión venció; inicia sesión de nuevo.";
+                await expect(page.getByText(aviso, { exact: true })).toBeVisible();
+                await esperarTextoSinRecorte(page, aviso);
+                const enEntrar = await medirDesbordamientoHorizontal(page);
+                expect(enEntrar.documento.scrollWidth).toBeLessThanOrEqual(
+                  enEntrar.documento.clientWidth,
+                );
+                return;
+              }
+
               for (const texto of estado.textos) {
                 const mensaje = page.getByText(texto, { exact: true });
                 await expect(mensaje).toBeVisible();
@@ -556,7 +572,8 @@ const MOTIVO_ENTRADA_INVALIDA =
             ],
             [
               "#estado-sin_cuota",
-              "Usaste las 20 consultas de IA de hoy. Mañana vuelves a tener 20. Lo que detectó el motor sigue disponible.",
+              // S042-P3 (b): la galería no tiene sesión ni cuota leída, así que el aviso va sin número
+              "Usaste todas tus consultas de IA de hoy. Mañana vuelves a tenerlas. Lo que detectó el motor sigue disponible.",
             ],
             [
               "#estado-error_interno",

@@ -51,7 +51,7 @@ type EstadoResultado =
 export function ProbarReglaAhora({
   proyectoId,
   cuotaRestantesInicial,
-  cuotaLimiteInicial = 20,
+  cuotaLimiteInicial,
 }: ProbarReglaAhoraProps) {
   const [regla, setRegla] = useState("");
   const [estado, setEstado] = useState<EstadoResultado>({ tipo: "inactivo" });
@@ -59,15 +59,19 @@ export function ProbarReglaAhora({
     typeof cuotaRestantesInicial === "number" ? cuotaRestantesInicial : null
   );
 
+  // S042-P3 (T09.7): el límite sale de GET /cuota; si no se conoce, el texto va sin número.
+  const [limite, setLimite] = useState<number | null>(
+    typeof cuotaLimiteInicial === "number" ? cuotaLimiteInicial : null
+  );
+
   useEffect(() => {
     let activo = true;
-    if (typeof cuotaRestantesInicial !== "number") {
+    if (typeof cuotaRestantesInicial !== "number" || typeof cuotaLimiteInicial !== "number") {
       consultarCuotaIa().then((res) => {
         if (!activo) return;
         if (res.tipo === "lista") {
-          setConsultasDisponibles(res.cuota.restantes);
-        } else {
-          setConsultasDisponibles(cuotaLimiteInicial);
+          if (typeof cuotaRestantesInicial !== "number") setConsultasDisponibles(res.cuota.restantes);
+          if (typeof cuotaLimiteInicial !== "number") setLimite(res.cuota.limite);
         }
       });
     }
@@ -125,7 +129,7 @@ export function ProbarReglaAhora({
   }
 
   const textoConsultas =
-    textoConsumoIa(consultasDisponibles, cuotaLimiteInicial);
+    textoConsumoIa(consultasDisponibles, limite);
 
   return (
     <section

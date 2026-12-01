@@ -57,5 +57,13 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/inicio/:path*", "/proyectos/:path*", "/ajustes/:path*", "/github/:path*"],
+  // S042-P3: /admin también exige sesión desde el servidor (antes solo lo cuidaba el cliente).
+  matcher: [
+    "/",
+    "/inicio/:path*",
+    "/proyectos/:path*",
+    "/ajustes/:path*",
+    "/admin/:path*",
+    "/github/:path*",
+  ],
 };

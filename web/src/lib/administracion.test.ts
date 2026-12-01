@@ -35,7 +35,8 @@ describe("leerConfiguracion", () => {
   it("con una cuenta administradora devuelve la configuración lista", async () => {
     vi.mocked(apiJson).mockResolvedValue(CONFIG);
     await expect(leerConfiguracion()).resolves.toEqual({ tipo: "lista", configuracion: CONFIG });
-    expect(apiJson).toHaveBeenCalledWith("/admin/configuracion");
+    // S042-P3 (l): la lectura va con la señal que la corta si el servidor no responde
+    expect(apiJson).toHaveBeenCalledWith("/admin/configuracion", { signal: expect.any(AbortSignal) });
   });
 
   it("con una cuenta que no es administradora (403) dice «sin permiso»", async () => {
@@ -125,5 +126,39 @@ describe("validación y resumen", () => {
       "Modelo: Google Gemini → Claude Haiku. Cada persona tendrá que aceptar otra vez el envío al nuevo proveedor.",
     ]);
     expect(resumenCambios(CONFIG, { consultas_ia_por_dia: 20, reglas_apagadas: [], proveedor: "gemini" })).toEqual([]);
+  });
+});
+
+// S042-P3 (T09.3): dejar la cuota en 0 se advierte en el diálogo de confirmación.
+describe("resumenCambios con cuota 0", () => {
+  const ANTES: ConfiguracionAdmin = {
+    consultas_ia_por_dia: 7,
+    reglas_apagadas: [],
+    proveedor: "gemini",
+    origen: "administrador",
+    actualizado_en: null,
+    reglas_disponibles: [],
+    proveedores_disponibles: ["gemini", "claude"],
+  };
+
+  it("bajar a 0 agrega la advertencia justo después del cambio", () => {
+    expect(
+      resumenCambios(ANTES, { consultas_ia_por_dia: 0, reglas_apagadas: [], proveedor: "gemini" }),
+    ).toEqual([
+      "Consultas de IA por día: 7 → 0.",
+      "Con 0, nadie podrá usar la IA hasta que vuelvas a subir la cuota.",
+    ]);
+  });
+
+  it("otro número, o un 0 que ya estaba guardado, no advierte", () => {
+    expect(
+      resumenCambios(ANTES, { consultas_ia_por_dia: 3, reglas_apagadas: [], proveedor: "gemini" }),
+    ).toEqual(["Consultas de IA por día: 7 → 3."]);
+    expect(
+      resumenCambios(
+        { ...ANTES, consultas_ia_por_dia: 0 },
+        { consultas_ia_por_dia: 0, reglas_apagadas: [], proveedor: "claude" },
+      ).join(" "),
+    ).not.toContain("Con 0");
   });
 });
