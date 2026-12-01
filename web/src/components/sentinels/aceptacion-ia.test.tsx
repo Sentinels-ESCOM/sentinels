@@ -5,9 +5,11 @@ import { BotonesAceptacionIa, EstadoAceptacionIa } from "./aceptacion-ia";
 
 // S042-P3 (j). Los textos y qué botón queda deshabilitado están escritos a mano.
 const sinAccion = () => undefined;
+// El atributo, no la palabra: las clases del botón también dicen «disabled:…».
+const DESHABILITADO = ' disabled=""';
 
 function boton(html: string, id: string): string {
-  return html.match(new RegExp(`<button[^>]*id="${id}"[^>]*>[\s\S]*?</button>`))?.[0] ?? "";
+  return html.match(new RegExp(`<button[^>]*id="${id}"[^>]*>.*?</button>`, "s"))?.[0] ?? "";
 }
 
 function pintarBotones(props: Partial<React.ComponentProps<typeof BotonesAceptacionIa>>) {
@@ -47,37 +49,37 @@ describe("EstadoAceptacionIa", () => {
 describe("BotonesAceptacionIa", () => {
   it("sin aceptación: se puede aceptar y no revocar", () => {
     const html = pintarBotones({ vigente: false });
-    expect(boton(html, "btn-aceptar-ia")).not.toContain("disabled");
-    expect(boton(html, "btn-revocar-ia")).toContain("disabled");
+    expect(boton(html, "btn-aceptar-ia")).not.toContain(DESHABILITADO);
+    expect(boton(html, "btn-revocar-ia")).toContain(DESHABILITADO);
   });
 
   it("con aceptación vigente: se puede revocar y no aceptar", () => {
     const html = pintarBotones({ vigente: true });
-    expect(boton(html, "btn-aceptar-ia")).toContain("disabled");
-    expect(boton(html, "btn-revocar-ia")).not.toContain("disabled");
+    expect(boton(html, "btn-aceptar-ia")).toContain(DESHABILITADO);
+    expect(boton(html, "btn-revocar-ia")).not.toContain(DESHABILITADO);
   });
 
   it("mientras acepta dice «Aceptando…» y los dos quedan deshabilitados", () => {
     const html = pintarBotones({ vigente: false, enCurso: "aceptando" });
     expect(boton(html, "btn-aceptar-ia")).toContain("Aceptando…");
     expect(boton(html, "btn-aceptar-ia")).toContain('aria-busy="true"');
-    expect(boton(html, "btn-aceptar-ia")).toContain("disabled");
-    expect(boton(html, "btn-revocar-ia")).toContain("disabled");
+    expect(boton(html, "btn-aceptar-ia")).toContain(DESHABILITADO);
+    expect(boton(html, "btn-revocar-ia")).toContain(DESHABILITADO);
   });
 
   it("mientras revoca dice «Revocando…» y los dos quedan deshabilitados", () => {
     const html = pintarBotones({ vigente: true, enCurso: "revocando" });
     expect(boton(html, "btn-revocar-ia")).toContain("Revocando…");
     expect(boton(html, "btn-revocar-ia")).toContain('aria-busy="true"');
-    expect(boton(html, "btn-revocar-ia")).toContain("disabled");
-    expect(boton(html, "btn-aceptar-ia")).toContain("disabled");
+    expect(boton(html, "btn-revocar-ia")).toContain(DESHABILITADO);
+    expect(boton(html, "btn-aceptar-ia")).toContain(DESHABILITADO);
   });
 
   it("sin haber leído la aceptación (cargando o error) no se puede ni aceptar ni revocar", () => {
     for (const carga of ["cargando", "error"] as const) {
       const html = pintarBotones({ carga });
-      expect(boton(html, "btn-aceptar-ia")).toContain("disabled");
-      expect(boton(html, "btn-revocar-ia")).toContain("disabled");
+      expect(boton(html, "btn-aceptar-ia")).toContain(DESHABILITADO);
+      expect(boton(html, "btn-revocar-ia")).toContain(DESHABILITADO);
     }
   });
 });
