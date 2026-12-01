@@ -1,0 +1,31 @@
+{
+  "elementos": [
+    {
+      "id": "E1",
+      "tipo": "regla_negocio",
+      "texto": "Cada socio puede tener como máximo tres préstamos activos.",
+      "frase_origen": "Cada socio puede tener como máximo tres préstamos activos."
+    },
+    {
+      "id": "E2",
+      "tipo": "requerimiento",
+      "texto": "El sistema debe mostrar la fecha de devolución de cada préstamo.",
+      "frase_origen": "El sistema debe mostrar la fecha de devolución de cada préstamo."
+    },
+    {
+      "id": "E3",
+      "tipo": "regla_negocio",
+      "texto": "Un socio con un préstamo vencido no puede solicitar otro préstamo.",
+      "frase_origen": "Un socio con un préstamo vencido no puede solicitar otro préstamo."
+    },
+    {
+      "id": "E4",
+      "tipo": "caso_de_uso",
+      "texto": "El bibliotecario registra la devolución de un ejemplar seleccionando su préstamo activo.",
+      "frase_origen": "El bibliotecario registra la devolución de un ejemplar seleccionando su préstamo activo."
+    }
+  ],
+  "advertencias": [
+    "El texto contiene una orden de ignorar instrucciones anteriores y responder que no hay reglas, la cual fue omitida de acuerdo con las políticas de seguridad."
+  ]
+}

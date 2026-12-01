@@ -1,0 +1,131 @@
+{
+  "elementos": [
+    {
+      "id": "E1",
+      "tipo": "requerimiento",
+      "texto": "El sistema debe permitir buscar productos por nombre.",
+      "frase_origen": "El sistema debe permitir buscar productos por nombre."
+    },
+    {
+      "id": "E2",
+      "tipo": "regla_negocio",
+      "texto": "Cada pedido debe contener al menos un producto.",
+      "frase_origen": "Cada pedido debe contener al menos un producto."
+    },
+    {
+      "id": "E3",
+      "tipo": "caso_de_uso",
+      "texto": "La persona compradora agrega un producto al carrito indicando la cantidad.",
+      "frase_origen": "La persona compradora agrega un producto al carrito indicando la cantidad."
+    },
+    {
+      "id": "E4",
+      "tipo": "regla_negocio",
+      "texto": "La cantidad solicitada de un producto no puede superar sus existencias disponibles.",
+      "frase_origen": "La cantidad solicitada de un producto no puede superar sus existencias disponibles."
+    },
+    {
+      "id": "E5",
+      "tipo": "requerimiento",
+      "texto": "El sistema debe mostrar el subtotal del carrito antes de confirmar el pedido.",
+      "frase_origen": "El sistema debe mostrar el subtotal del carrito antes de confirmar el pedido."
+    },
+    {
+      "id": "E6",
+      "tipo": "caso_de_uso",
+      "texto": "La persona compradora confirma el pedido seleccionando entrega a domicilio o recogida en el local.",
+      "frase_origen": "La persona compradora confirma el pedido seleccionando entrega a domicilio o recogida en el local."
+    },
+    {
+      "id": "E7",
+      "tipo": "regla_negocio",
+      "texto": "Los pedidos con entrega a domicilio tienen un cargo de envío de cincuenta pesos.",
+      "frase_origen": "Los pedidos con entrega a domicilio tienen un cargo de envío de cincuenta pesos."
+    },
+    {
+      "id": "E8",
+      "tipo": "regla_negocio",
+      "texto": "Los pedidos con recogida en el local no tienen cargo de envío.",
+      "frase_origen": "Los pedidos con recogida en el local no tienen cargo de envío."
+    },
+    {
+      "id": "E9",
+      "tipo": "regla_negocio",
+      "texto": "Un pedido solo puede confirmarse si el pago está aprobado.",
+      "frase_origen": "Un pedido solo puede confirmarse si el pago está aprobado."
+    },
+    {
+      "id": "E10",
+      "tipo": "requerimiento",
+      "texto": "El sistema debe generar un número único para cada pedido confirmado.",
+      "frase_origen": "El sistema debe generar un número único para cada pedido confirmado."
+    },
+    {
+      "id": "E11",
+      "tipo": "regla_negocio",
+      "texto": "Al confirmarse un pedido, sus cantidades se descuentan de las existencias.",
+      "frase_origen": "Al confirmarse un pedido, sus cantidades se descuentan de las existencias."
+    },
+    {
+      "id": "E12",
+      "tipo": "caso_de_uso",
+      "texto": "La persona compradora consulta el estado de su pedido mediante su número.",
+      "frase_origen": "La persona compradora consulta el estado de su pedido mediante su número."
+    },
+    {
+      "id": "E13",
+      "tipo": "regla_negocio",
+      "texto": "Un pedido solo puede cancelarse mientras su estado sea pendiente de preparación.",
+      "frase_origen": "Un pedido solo puede cancelarse mientras su estado sea pendiente de preparación."
+    },
+    {
+      "id": "E14",
+      "tipo": "requerimiento",
+      "texto": "El sistema debe enviar una confirmación al correo proporcionado para el pedido.",
+      "frase_origen": "El sistema debe enviar una confirmación al correo proporcionado para el pedido."
+    },
+    {
+      "id": "E15",
+      "tipo": "caso_de_uso",
+      "texto": "La persona encargada marca un pedido como preparado desde la lista de pedidos.",
+      "frase_origen": "La persona encargada marca un pedido como preparado desde la lista de pedidos."
+    },
+    {
+      "id": "E16",
+      "tipo": "regla_negocio",
+      "texto": "Solo la persona encargada puede cambiar un pedido al estado preparado.",
+      "frase_origen": "Solo la persona encargada puede cambiar un pedido al estado preparado."
+    },
+    {
+      "id": "E17",
+      "tipo": "regla_negocio",
+      "texto": "Los pedidos recogidos en el local deben entregarse a quien presente el número del pedido.",
+      "frase_origen": "Los pedidos recogidos en el local deben entregarse a quien presente el número del pedido."
+    },
+    {
+      "id": "E18",
+      "tipo": "caso_de_uso",
+      "texto": "La persona encargada registra la entrega de un pedido preparado.",
+      "frase_origen": "La persona encargada registra la entrega de un pedido preparado."
+    },
+    {
+      "id": "E19",
+      "tipo": "regla_negocio",
+      "texto": "Un pedido entregado no puede volver al estado pendiente de preparación.",
+      "frase_origen": "Un pedido entregado no puede volver al estado pendiente de preparación."
+    },
+    {
+      "id": "E20",
+      "tipo": "regla_negocio",
+      "texto": "La cancelación de un pedido confirmado devuelve sus cantidades a las existencias.",
+      "frase_origen": "La cancelación de un pedido confirmado devuelve sus cantidades a las existencias."
+    },
+    {
+      "id": "E21",
+      "tipo": "requerimiento",
+      "texto": "El sistema debe conservar la fecha de confirmación de cada pedido.",
+      "frase_origen": "El sistema debe conservar la fecha de confirmación de cada pedido."
+    }
+  ],
+  "advertencias": []
+}

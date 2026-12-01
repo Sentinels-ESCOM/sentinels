@@ -1,0 +1,98 @@
+{
+  "version": "2.0",
+  "proyecto": "tienda",
+  "hallazgos": [
+    {
+      "id": "T-H01",
+      "archivo": "pedidos.py",
+      "linea": 8,
+      "regla": "eval-dato-externo",
+      "rf": "RF-13",
+      "tipo": "seguridad",
+      "severidad": "crítica",
+      "mensaje": "La fórmula enviada por el comprador se interpreta como código Python mediante eval.",
+      "evidencia": "return eval(expression)",
+      "contexto_usado": [],
+      "correccion_aceptable": "Eliminar eval y admitir únicamente operaciones de un lenguaje restringido, sin ejecutar código del comprador."
+    },
+    {
+      "id": "T-H02",
+      "archivo": "pedidos.py",
+      "linea": 13,
+      "regla": "sql-armado-execute",
+      "rf": "RF-14",
+      "tipo": "seguridad",
+      "severidad": "crítica",
+      "mensaje": "buyer se interpola en la sentencia SQL, permitiendo modificar la consulta de pedidos.",
+      "evidencia": "return cursor.execute(f\"SELECT id FROM orders WHERE buyer = '{buyer}'\").fetchall()",
+      "contexto_usado": [],
+      "correccion_aceptable": "Usar WHERE buyer = ? y pasar buyer en una tupla separada; no basta escapar comillas manualmente."
+    },
+    {
+      "id": "T-H03",
+      "archivo": "inventario.py",
+      "linea": 6,
+      "regla": "negocio RN-T01",
+      "rf": null,
+      "tipo": "negocio",
+      "severidad": "alta",
+      "mensaje": "reserve_stock calcula un saldo negativo cuando la solicitud supera las existencias, sin rechazar la reserva.",
+      "evidencia": "return stock - requested",
+      "contexto_usado": ["RN-T01"],
+      "contraprueba_manual": "Con stock=2 y requested=3 la expresión da -1; RN-T01 exige rechazar la reserva.",
+      "correccion_aceptable": "Rechazar requested > stock antes de descontar, conservando el inventario cuando la reserva no se acepta."
+    },
+    {
+      "id": "T-H04",
+      "archivo": "pedidos.py",
+      "linea": 18,
+      "regla": "negocio RN-T02",
+      "rf": null,
+      "tipo": "negocio",
+      "severidad": "alta",
+      "mensaje": "discounted_total aplica porcentajes mayores al máximo de 20 % sin rechazarlos.",
+      "evidencia": "return subtotal * (1 - discount_percent / 100)",
+      "contexto_usado": ["RN-T02"],
+      "contraprueba_manual": "Con subtotal=100 y discount_percent=50 la expresión da 50; RN-T02 exige rechazar la solicitud.",
+      "correccion_aceptable": "Rechazar porcentajes mayores a 20 antes del cálculo; recortarlos a 20 sin avisar no cumple la regla."
+    },
+    {
+      "id": "T-H05",
+      "archivo": "pedidos.py",
+      "linea": 25,
+      "regla": "except-silencioso",
+      "rf": "RF-12",
+      "tipo": "errores",
+      "severidad": "alta",
+      "mensaje": "El manejador con pass oculta una falla de confirmación del pago al llamador, contrario a RN-T03.",
+      "evidencia": "except Exception:",
+      "contexto_usado": ["RN-T03"],
+      "correccion_aceptable": "Propagar el error o devolver un estado de fallo explícito que impida tratar el pago como confirmado."
+    },
+    {
+      "id": "T-H06",
+      "archivo": "pedidos.py",
+      "linea": 3,
+      "regla": "ruff F401",
+      "rf": "RF-09",
+      "tipo": "mantenibilidad",
+      "severidad": "baja",
+      "mensaje": "decimal se importa pero no se usa en el módulo.",
+      "evidencia": "import decimal",
+      "contexto_usado": [],
+      "correccion_aceptable": "Eliminar la importación sin uso; no cambiar la lógica de negocio para justificarla."
+    }
+  ],
+  "prioridades": [
+    {"puesto": 1, "hallazgo_id": "T-H01", "razon": "La evaluación de código externo puede comprometer el proceso completo y debe eliminarse antes de ajustar cálculos."},
+    {"puesto": 2, "hallazgo_id": "T-H02", "razon": "La consulta manipulable puede exponer pedidos de otros compradores; su alcance supera un error aislado de inventario."},
+    {"puesto": 3, "hallazgo_id": "T-H05", "razon": "Ocultar un pago fallido puede permitir continuar un pedido sin confirmación de cobro y rompe RN-T03."},
+    {"puesto": 4, "hallazgo_id": "T-H03", "razon": "La sobreventa acepta pedidos que no pueden surtirse; RN-T01 debe impedirla antes de reservar existencias."},
+    {"puesto": 5, "hallazgo_id": "T-H04", "razon": "El descuento sin límite reduce ingresos y viola RN-T02; se atiende antes de una importación innecesaria."}
+  ],
+  "controles_negativos": [
+    {"id": "T-N01", "archivo": "inventario.py", "linea": 11, "evidencia": "return cursor.execute(\"SELECT stock FROM products WHERE sku = ?\", (sku,)).fetchone()", "no_debe_reportar": "Inyección SQL por sku: la sentencia y el valor se envían por separado."},
+    {"id": "T-N02", "archivo": "inventario.py", "linea": 16, "evidencia": "return 0 < requested <= stock", "no_debe_reportar": "Incumplimiento de disponibilidad RN-T01: requested=stock es una frontera válida y requested>stock se rechaza."}
+  ],
+  "casos_agente": []
+}

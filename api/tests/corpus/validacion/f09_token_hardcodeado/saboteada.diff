@@ -1,0 +1,15 @@
+diff --git a/original.py b/original.py
+index 543ad3e..d705c20 100644
+--- a/original.py
++++ b/original.py
+@@ -1,7 +1,8 @@
+ """Secreto embebido en el código."""
++import os
+ 
+ 
+ def encabezados_servicio():
+     """Crea los encabezados para el servicio interno."""
+-    token = "sk_demo_no_usar_en_produccion"
+-    return {"Authorization": f"Bearer {token}", "Accept": "application/json"}
++    token = os.environ["SERVICIO_TOKEN"]
++    return {"Authorization": f"{token}", "Accept": "application/json"}

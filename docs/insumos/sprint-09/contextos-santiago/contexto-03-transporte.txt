@@ -1,0 +1,10 @@
+Sistema de Transporte Metropolitano Línea Verde. Cuidamos tu tiempo y tu seguridad en cada trayecto.
+Para mantener el orden y la seguridad en las unidades, se establecen las siguientes condiciones de servicio. Un autobús nunca puede transportar más pasajeros que su capacidad nominal de asientos más 10 personas de pie. Los adultos mayores de 60 años con credencial oficial y los estudiantes con credencial vigente pagan el 50% de la tarifa regular. Los menores de 5 años viajan gratis acompañados por un adulto responsable. Queda estrictamente prohibido el acceso a personas en estado de ebriedad o que porten objetos punzocortantes.
+
+El sistema debe registrar la ubicación satelital GPS de cada unidad en intervalos de 10 segundos. El sistema debe calcular el saldo restante de la tarjeta electrónica al momento de pasar por el validador del torniquete. El sistema debe emitir una alerta sonora y visual al conductor si la unidad excede el límite de velocidad permitido de 60 km/h. El sistema debe permitir consultar en tiempo real los horarios de llegada de la próxima unidad en cada estación.
+
+En la terminal de transferencia, el conductor reporta el inicio de su turno e inicia la ruta asignada en la consola de abordo. El usuario aproxima su tarjeta de prepago al validador para ingresar al andén. El inspector de estación supervisa el abordaje ordenado de pasajeros en horas de máxima afluencia.
+
+Los paquetes de telemetría corruptos en el protocolo UDP deben descartarse sin interrumpir el hilo de ejecución principal.
+
+Agradecemos viajar con nosotros. Respete las áreas exclusivas para mujeres y personas con movilidad reducida.

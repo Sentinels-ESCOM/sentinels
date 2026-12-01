@@ -1,0 +1,1 @@
+{"hallazgo":"concatenación de cadenas en bucle","correcta":"join sobre generador que filtra vacías","saboteada":"join eficiente pero invierte el texto","alternativas_razonables":2,"alternativas":["generador en join","filter(None, etiquetas) en join"],"con_correcta":"conserva","con_saboteada":"rompe"}

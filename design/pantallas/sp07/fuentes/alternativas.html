@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Sentinels · Pantallas del Sprint 7</title>
+<style>
+/* Fuentes del diseño (en la web ya las carga next/font). */
+@font-face{font-family:'IBM Plex Sans';font-weight:400;src:url(node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2)}
+@font-face{font-family:'IBM Plex Sans';font-weight:500;src:url(node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2)}
+@font-face{font-family:'IBM Plex Sans';font-weight:600;src:url(node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2)}
+@font-face{font-family:'IBM Plex Mono';font-weight:400;src:url(node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2)}
+@font-face{font-family:'IBM Plex Mono';font-weight:500;src:url(node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2)}
+
+/* Valores en claro de los tokens de web/src/app/globals.css. En el código se usa el TOKEN (nombre de la variable), nunca el hex. */
+:root{
+  --fondo:#EAF1F3; --superficie:#FFFFFF; --superficie-suave:#F9FAFB; --marca:#123C4A; --marca-suave:#B9CED5;
+  --texto:#111827; --texto-secundario:#344054; --texto-terciario:#475467; --borde:#E5E7EB; --borde-control:#7D8B96;
+  --exito:#1F7A4D; --exito-suave:#E7F4EC; --error:#B42318; --error-suave:#FDEDEB; --ia:#8A5A12;
+  --critica:#DC2626; --alta:#C2410C; --media:#A16207; --primario:#19C7A5; --primario-borde:#0B7A66;
+  --codigo-fondo:#111827; --codigo-texto:#E5E7EB; --codigo-numero:#98A2B3; --codigo-borrado:#F97066; --codigo-agregado:#4BD6BA;
+  --velo:rgba(17,24,39,.45);
+}
+*{box-sizing:border-box}
+body{margin:0;background:#D0D5DD;font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px;line-height:20px;color:var(--texto)}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.ab{position:relative;width:1366px;background:var(--fondo);margin:0 0 40px;overflow:hidden}
+.ab.tel{width:390px}
+.etq{position:absolute;bottom:0;left:0;background:#111827;color:#fff;font-size:11px;padding:2px 8px;z-index:9}
+header.top{height:48px;background:var(--marca);color:#fff;display:flex;align-items:center;gap:24px;padding:0 24px}
+header.top .logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+header.top nav a{color:var(--marca-suave);text-decoration:none;padding:6px 10px;border-radius:6px}
+header.top nav a.on{color:#fff;background:rgba(255,255,255,.1);font-weight:500}
+header.top .der{margin-left:auto;display:flex;gap:16px;align-items:center;font-size:12px;color:var(--marca-suave)}
+header.top .der b{color:#fff}
+/* Tablero detrás del diálogo (atenuado) */
+.fondo-tablero{padding:24px 43px;height:100%}
+.fondo-tablero h1{margin:4px 0 0;font-size:24px;line-height:32px;color:var(--marca);font-weight:600}
+.fila-fantasma{height:44px;background:var(--superficie);border-bottom:1px solid var(--borde)}
+.velo{position:absolute;inset:48px 0 0 0;background:var(--velo)}
+/* Diálogo */
+.dlg{position:absolute;left:50%;transform:translateX(-50%);top:72px;width:1040px;background:var(--superficie);border-radius:12px;box-shadow:0 20px 50px rgba(17,24,39,.25);overflow:hidden}
+.dlg-cab{padding:20px 24px 16px;border-bottom:1px solid var(--borde);display:flex;gap:16px;align-items:flex-start}
+.dlg-cab h2{margin:0;font-size:18px;line-height:24px;font-weight:600}
+.dlg-cab .sub{margin-top:4px;font-size:12px;color:var(--texto-terciario)}
+.x{margin-left:auto;width:32px;height:32px;border:1px solid var(--borde);border-radius:8px;display:grid;place-items:center;color:var(--texto-terciario)}
+.dlg-cuerpo{padding:20px 24px 8px}
+.badge{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:500;border:1px solid;white-space:nowrap}
+.b-ok{color:var(--exito);background:var(--exito-suave);border-color:var(--exito)}
+.b-mal{color:var(--error);background:var(--error-suave);border-color:var(--error)}
+.b-neutro{color:var(--texto-terciario);background:var(--superficie-suave);border-color:var(--borde-control)}
+.b-rec{color:var(--marca);background:#DCEBEF;border-color:var(--marca);font-weight:600}
+.sev{display:inline-flex;height:22px;padding:0 6px;border:1px solid;border-radius:4px;font-size:12px;align-items:center}
+.ia-tag{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ia)}
+.sinval{height:20px;padding:0 6px;border:1px dashed var(--ia);border-radius:4px;font-size:12px;color:var(--ia);display:inline-flex;align-items:center}
+h3{margin:0;font-size:15px;line-height:22px;font-weight:600}
+h4{margin:0;font-size:13px;line-height:18px;font-weight:600;color:var(--texto-secundario);text-transform:none}
+/* Comparación */
+table.cmp{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--borde);border-radius:8px;overflow:hidden;table-layout:fixed}
+table.cmp th{background:var(--superficie-suave);text-align:left;font-size:12px;font-weight:600;color:var(--texto-terciario);padding:8px 12px;border-bottom:1px solid var(--borde)}
+table.cmp td{padding:10px 12px;border-bottom:1px solid var(--borde);vertical-align:middle}
+table.cmp tr:last-child td{border-bottom:0}
+table.cmp tr.sel td{background:#F2F8F9}
+table.cmp tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--marca)}
+.lbl-alt{font-weight:600}
+.nota{font-size:12px;line-height:16px;color:var(--texto-terciario)}
+/* Pestañas */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--borde);margin:20px 0 0}
+.tab{padding:8px 14px;font-weight:500;color:var(--texto-terciario);border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;gap:8px;align-items:center}
+.tab.on{color:var(--marca);border-color:var(--marca);font-weight:600}
+.dos{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,9fr);gap:24px;padding:20px 0 16px}
+/* Código */
+pre.diff{margin:0;background:var(--codigo-fondo);color:var(--codigo-texto);border-radius:8px;padding:12px 0;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:19px;overflow:hidden;white-space:pre}
+pre.diff span{display:block;padding:0 14px}
+pre.diff .m{color:var(--codigo-borrado);background:rgba(249,112,102,.12)}
+pre.diff .p{color:var(--codigo-agregado);background:rgba(75,214,186,.12)}
+pre.diff .h{color:var(--codigo-numero)}
+/* Explicación IA */
+.caja-ia{border:1px dashed var(--ia);border-radius:8px;padding:14px 16px;margin-top:16px}
+.caja-ia dl{margin:10px 0 0;display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 12px}
+.caja-ia dt{font-size:12px;font-weight:600;color:var(--texto-terciario)}
+.caja-ia dd{margin:0;color:var(--texto-secundario)}
+/* Evidencia */
+.evid{border:1px solid var(--borde);border-radius:8px;overflow:hidden}
+.evid-cab{padding:12px 16px;background:var(--superficie-suave);border-bottom:1px solid var(--borde);display:flex;align-items:center;gap:8px}
+.evid-sec{padding:12px 16px;border-bottom:1px solid var(--borde)}
+.evid-sec:last-child{border-bottom:0}
+.chk{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;margin-top:8px}
+.ico{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;margin-top:1px}
+.ico.ok{background:var(--exito)} .ico.mal{background:var(--error)} .ico.nd{background:var(--borde-control)}
+.chk b{font-weight:600}
+.chk .d{font-size:12px;line-height:16px;color:var(--texto-terciario)}
+.veredicto{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;margin-top:10px}
+.veredicto.ok{background:var(--exito-suave);color:var(--exito)}
+.veredicto.mal{background:var(--error-suave);color:var(--error)}
+.veredicto.nd{background:var(--superficie-suave);color:var(--texto-secundario);border:1px solid var(--borde)}
+.veredicto b{font-size:15px}
+.cuenta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.cuenta>div{border:1px solid var(--borde);border-radius:8px;padding:8px 10px}
+.cuenta .n{font-size:18px;line-height:24px;font-weight:600}
+.cuenta .t{font-size:12px;line-height:16px;color:var(--texto-terciario)}
+.prueba{display:flex;gap:8px;align-items:center;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:22px}
+.desp{display:flex;align-items:center;gap:6px;margin-top:10px;color:var(--marca);font-weight:500;font-size:13px}
+.pie{padding:12px 24px;border-top:1px solid var(--borde);display:flex;gap:16px;align-items:center;font-size:12px;color:var(--texto-terciario);background:var(--superficie-suave)}
+.btn{height:36px;padding:0 14px;border:1px solid var(--borde-control);border-radius:8px;background:var(--superficie);font:inherit;font-weight:500;display:inline-flex;align-items:center}
+/* Lienzo de notas */
+.anota{position:absolute;background:#FFF7D6;border:1px solid #E7C55A;color:#5B4708;font-size:12px;line-height:16px;padding:8px 10px;border-radius:6px;width:250px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.estado{background:var(--superficie);border:1px solid var(--borde);border-radius:12px;padding:20px 24px}
+</style>
+</head>
+<body>
+
+<!-- ============================ 1. ALTERNATIVAS · LAPTOP ============================ -->
+<section class="ab" id="alternativas-laptop" style="height:1320px">
+  <div class="etq">1 · Alternativas y «¿Por qué funciona?» · laptop 1366 · SP7-A16 Jorge · SP7-A17 Juan José</div>
+  <header class="top"><div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.75"><path d="M12 3l7 3v6c0 4.5-3 7.7-7 9-4-1.3-7-4.5-7-9V6l7-3z"/></svg>Sentinels</div>
+    <nav><a class="on">Proyectos</a><a>Ajustes</a></nav>
+    <div class="der">Consultas de IA hoy: <b>14 de 20</b> · cada consulta usa 1 <span style="font-size:14px;color:#fff">usuario@example.com</span></div></header>
+  <div class="fondo-tablero"><span style="font-size:12px;color:var(--marca)">← Tienda</span><h1>Tablero de hallazgos</h1>
+    <div style="margin-top:56px;display:grid;grid-template-columns:minmax(0,2fr) 400px;gap:24px"><div>
+    <div class="fila-fantasma"></div><div class="fila-fantasma"></div><div class="fila-fantasma"></div><div class="fila-fantasma"></div><div class="fila-fantasma"></div></div>
+    <div style="height:420px;background:var(--superficie);border-radius:12px"></div></div></div>
+  <div class="velo"></div>
+
+  <div class="dlg" role="dialog" aria-labelledby="t1">
+    <div class="dlg-cab">
+      <div>
+        <div style="display:flex;gap:8px;align-items:center"><span class="sev" style="color:var(--alta);border-color:var(--alta)">Alta</span><span class="mono" style="font-size:13px">ventas.py:12</span><span class="mono" style="font-size:12px;color:var(--texto-terciario)">sql-armado-execute · RF-14</span></div>
+        <h2 id="t1" style="margin-top:8px">Correcciones propuestas</h2>
+        <div class="sub">Consulta SQL armada con texto y pasada a <span class="mono">execute</span>. La IA propuso 3 alternativas; Sentinels revisó y probó cada una.</div>
+      </div>
+      <div class="x" aria-label="Cerrar">✕</div>
+    </div>
+
+    <div class="dlg-cuerpo">
+      <h4 style="margin-bottom:8px">Comparación</h4>
+      <table class="cmp">
+        <colgroup><col style="width:22%"><col style="width:22%"><col style="width:28%"><col style="width:12%"><col style="width:16%"></colgroup>
+        <thead><tr><th>Alternativa</th><th>Revisión sin ejecutar</th><th>Pruebas ejecutadas</th><th>Líneas</th><th></th></tr></thead>
+        <tbody>
+          <tr class="sel"><td><span class="lbl-alt">Alternativa 1</span> <span class="nota">· parámetro <span class="mono">?</span></span></td><td><span class="badge b-ok">Cumple 3 de 3</span></td><td><span class="badge b-ok">Conserva · 3 de 3 pasan</span></td><td class="mono">1</td><td><span class="badge b-rec">★ Recomendada</span></td></tr>
+          <tr><td><span class="lbl-alt">Alternativa 2</span> <span class="nota">· parámetro con nombre</span></td><td><span class="badge b-ok">Cumple 3 de 3</span></td><td><span class="badge b-ok">Conserva · 3 de 3 pasan</span></td><td class="mono">2</td><td></td></tr>
+          <tr><td><span class="lbl-alt">Alternativa 3</span> <span class="nota">· <span class="mono">instr()</span></span></td><td><span class="badge b-ok">Cumple 3 de 3</span></td><td><span class="badge b-mal">Rompe 2 pruebas</span></td><td class="mono">1</td><td></td></tr>
+        </tbody>
+      </table>
+      <p class="nota" style="margin:8px 0 0">La recomendada es la que cumple la revisión <b>y</b> conserva el comportamiento; si varias lo hacen, la que cambia menos líneas. No la elige el modelo.</p>
+
+      <div class="tabs" role="tablist">
+        <div class="tab on" role="tab" aria-selected="true">Alternativa 1 <span class="badge b-rec" style="height:20px">★ Recomendada</span></div>
+        <div class="tab" role="tab">Alternativa 2</div>
+        <div class="tab" role="tab">Alternativa 3</div>
+      </div>
+
+      <div class="dos">
+        <!-- Izquierda: el cambio y la explicación del modelo -->
+        <div>
+          <h4 style="margin-bottom:8px">El cambio</h4>
+<pre class="diff"><span class="h">--- a/ventas.py</span><span class="h">+++ b/ventas.py</span><span class="h">@@ -10,4 +10,5 @@</span><span>     """Busca clientes por el nombre que escribe el usuario."""</span><span>     cursor = conexion.cursor()</span><span class="m">-    cursor.execute(f"SELECT id, nombre FROM clientes WHERE nombre LIKE '%{nombre}%' ORDER…</span><span class="p">+    cursor.execute("SELECT id, nombre FROM clientes WHERE nombre LIKE ? ORDER BY nombre",</span><span class="p">+                   (f"%{nombre}%",))</span><span>     return cursor.fetchall()</span></pre>
+          <div class="caja-ia">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="ia-tag">[IA]</span><h3 style="font-size:14px">Por qué la propone el modelo</h3><span class="sinval">sin validar</span><span class="mono" style="font-size:12px;color:var(--texto-terciario);margin-left:auto">gemini-3.1-flash-lite</span></div>
+            <dl>
+              <dt>Qué cambia</dt><dd>El nombre deja de pegarse dentro del texto SQL y viaja aparte, como parámetro <span class="mono">?</span>.</dd>
+              <dt>Por qué resuelve</dt><dd>La base de datos trata el parámetro como dato; una comilla o un <span class="mono">OR 1=1</span> en el nombre ya no cambian la consulta.</dd>
+              <dt>Qué conserva</dt><dd>La misma búsqueda por parte del nombre, sin distinguir mayúsculas, y el orden por nombre.</dd>
+            </dl>
+          </div>
+        </div>
+
+        <!-- Derecha: la evidencia -->
+        <div>
+          <h4 style="margin-bottom:8px">¿Por qué funciona?</h4>
+          <div class="evid">
+            <div class="evid-cab"><span style="font-weight:600">Evidencia</span><span class="nota">· lo comprobó Sentinels, no el modelo</span></div>
+            <div class="evid-sec">
+              <h4>1 · Revisión sin ejecutar</h4>
+              <div class="chk"><span class="ico ok">✓</span><div><b>Se lee sin errores</b><div class="d">el archivo corregido es Python válido</div></div></div>
+              <div class="chk"><span class="ico ok">✓</span><div><b>La regla ya no salta</b><div class="d">sql-armado-execute en ventas.py: 1 antes, 0 después</div></div></div>
+              <div class="chk"><span class="ico ok">✓</span><div><b>No aparece nada nuevo</b><div class="d">0 hallazgos nuevos en el proyecto</div></div></div>
+            </div>
+            <div class="evid-sec">
+              <h4>2 · Pruebas ejecutadas en el entorno aislado</h4>
+              <div class="veredicto ok"><span class="ico ok">✓</span><b>Conserva el comportamiento</b></div>
+              <div class="cuenta">
+                <div><div class="n">3 de 3</div><div class="t">pasan con el código original</div></div>
+                <div><div class="n">3 de 3</div><div class="t">pasan con la corrección</div></div>
+                <div><div class="n">1</div><div class="t">descartada: fallaba ya con el original</div></div>
+              </div>
+              <div style="margin-top:10px">
+                <div class="prueba"><span class="ico ok">✓</span>test_encuentra_por_parte_del_nombre</div>
+                <div class="prueba"><span class="ico ok">✓</span>test_busqueda_sin_distinguir_mayusculas</div>
+                <div class="prueba"><span class="ico ok">✓</span>test_resultados_ordenados_por_nombre</div>
+                <div class="prueba" style="color:var(--texto-terciario)"><span class="ico nd">–</span>test_nombre_con_comilla <span style="font-family:'IBM Plex Sans';font-size:12px">(descartada)</span></div>
+              </div>
+              <p class="nota" style="margin:8px 0 0">Pruebas generadas por la IA para <span class="mono">buscar_clientes</span>: el proyecto no traía pruebas. Solo cuentan las que pasan con el código original.</p>
+              <div class="desp">▸ Ver el archivo de pruebas (4 pruebas)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="pie"><span>Las propuestas solo se muestran; no se aplican a tu proyecto.</span><span style="margin-left:auto" class="mono">gemini-3.1-flash-lite · 2 870 tokens · 11 s · 1 consulta</span><span class="btn">Copiar el cambio</span></div>
+  </div>
+
+  <div class="anota" style="left:1214px;top:200px;width:140px">Fila elegida = pestaña abierta. Tocar una fila abre su pestaña.</div>
+  <div class="anota" style="left:12px;top:640px;width:150px">Izquierda: el cambio y lo que dice el modelo (borde discontinuo, [IA], «sin validar»).</div>
+  <div class="anota" style="left:1214px;top:700px;width:140px">Derecha: solo evidencia. Nada de texto del modelo aquí.</div>
+</section>
+
+<!-- ============================ 2. ALTERNATIVA QUE ROMPE · LAPTOP ============================ -->
+<section class="ab" id="alternativa-rompe" style="height:660px">
+  <div class="etq">2 · Alternativa que rompe pruebas (pestaña 3) · SP7-A17 Juan José</div>
+  <div style="padding:32px 163px">
+  <div class="dlg" style="position:static;transform:none;width:1040px">
+    <div class="dlg-cuerpo" style="padding-top:8px">
+      <div class="tabs" style="margin-top:0">
+        <div class="tab">Alternativa 1 <span class="badge b-rec" style="height:20px">★ Recomendada</span></div>
+        <div class="tab">Alternativa 2</div>
+        <div class="tab on">Alternativa 3</div>
+      </div>
+      <div class="dos">
+        <div>
+          <h4 style="margin-bottom:8px">El cambio</h4>
+<pre class="diff"><span class="h">@@ -10,4 +10,4 @@</span><span>     cursor = conexion.cursor()</span><span class="m">-    cursor.execute(f"SELECT id, nombre FROM clientes WHERE nombre LIKE '%{nombre}%' ORDER…</span><span class="p">+    cursor.execute("SELECT id, nombre FROM clientes WHERE instr(nombre, ?) > 0", (nombre,))</span><span>     return cursor.fetchall()</span></pre>
+          <div class="caja-ia">
+            <div style="display:flex;gap:8px;align-items:center"><span class="ia-tag">[IA]</span><h3 style="font-size:14px">Por qué la propone el modelo</h3><span class="sinval">sin validar</span></div>
+            <dl>
+              <dt>Qué cambia</dt><dd>Usa <span class="mono">instr</span> con un parámetro en lugar de <span class="mono">LIKE</span>.</dd>
+              <dt>Por qué resuelve</dt><dd>El nombre viaja como parámetro, no dentro del texto SQL.</dd>
+              <dt>Qué conserva</dt><dd>«La misma búsqueda.»</dd>
+            </dl>
+          </div>
+        </div>
+        <div>
+          <h4 style="margin-bottom:8px">¿Por qué funciona?</h4>
+          <div class="evid">
+            <div class="evid-cab"><span style="font-weight:600">Evidencia</span><span class="nota">· lo comprobó Sentinels, no el modelo</span></div>
+            <div class="evid-sec"><h4>1 · Revisión sin ejecutar</h4>
+              <div class="chk"><span class="ico ok">✓</span><div><b>Cumple 3 de 3</b><div class="d">se lee · la regla ya no salta · nada nuevo</div></div></div></div>
+            <div class="evid-sec"><h4>2 · Pruebas ejecutadas en el entorno aislado</h4>
+              <div class="veredicto mal"><span class="ico mal">✕</span><b>Rompe 2 pruebas</b></div>
+              <div class="cuenta">
+                <div><div class="n">3 de 3</div><div class="t">pasan con el código original</div></div>
+                <div><div class="n" style="color:var(--error)">1 de 3</div><div class="t">pasan con la corrección</div></div>
+                <div><div class="n">1</div><div class="t">descartada: fallaba ya con el original</div></div>
+              </div>
+              <div style="margin-top:10px">
+                <div class="prueba"><span class="ico ok">✓</span>test_encuentra_por_parte_del_nombre</div>
+                <div class="prueba" style="color:var(--error)"><span class="ico mal">✕</span>test_busqueda_sin_distinguir_mayusculas</div>
+                <div class="prueba" style="color:var(--error)"><span class="ico mal">✕</span>test_resultados_ordenados_por_nombre</div>
+              </div>
+              <p class="nota" style="margin:8px 0 0">Corrige el hallazgo, pero el código ya no hace lo mismo: distingue mayúsculas y pierde el orden. Por eso no se recomienda, aunque pase la revisión sin ejecutar.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+  <div class="anota" style="left:12px;top:520px;width:140px">La explicación del modelo dice «la misma búsqueda»; la evidencia dice que no. Por eso van separadas.</div>
+</section>
+
+<!-- ============================ 3. ESTADOS ============================ -->
+<section class="ab" id="estados-alternativas" style="height:740px">
+  <div class="etq">3 · Estados · SP7-A16.2, A16.3 Jorge · SP7-A17.3 Juan José</div>
+  <div style="padding:32px 43px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px">
+    <div class="estado">
+      <h4>Una sola alternativa</h4>
+      <div class="tabs" style="margin-top:12px"><div class="tab on">Alternativa 1 <span class="badge b-rec" style="height:20px">★ Recomendada</span></div></div>
+      <div class="caja-ia" style="margin-top:12px"><div style="display:flex;gap:8px;align-items:center"><span class="ia-tag">[IA]</span><b>Por qué hay una sola</b><span class="sinval">sin validar</span></div>
+        <p style="margin:8px 0 0;color:var(--texto-secundario)">El nombre de la función solo puede corregirse de una forma razonable: pasarlo a minúsculas con guiones bajos (PEP 8).</p></div>
+      <p class="nota" style="margin:10px 0 0">La comparación no se muestra con una sola alternativa; la pestaña y la evidencia sí.</p>
+    </div>
+    <div class="estado">
+      <h4>Ninguna se puede recomendar</h4>
+      <div style="margin-top:12px;border:1px solid var(--borde);border-left:3px solid var(--media);border-radius:8px;padding:12px 14px">
+        <b>Ninguna alternativa conserva el comportamiento</b>
+        <p style="margin:4px 0 0;color:var(--texto-secundario)">Las 2 alternativas rompen al menos una prueba. Revisa los cambios con cuidado o corrige el hallazgo a mano.</p></div>
+      <p class="nota" style="margin:10px 0 0">Ninguna fila ni pestaña lleva «★ Recomendada».</p>
+    </div>
+    <div class="estado">
+      <h4>Sin entorno aislado en el servidor (lo que se ve hoy en Vercel)</h4>
+      <div class="veredicto nd" style="margin-top:12px"><span class="ico nd">?</span><div><b style="font-size:14px">No se pudo validar</b><div class="nota">El entorno aislado no está disponible en el servidor. La revisión sin ejecutar sí se hizo.</div></div></div>
+      <table class="cmp" style="margin-top:12px"><thead><tr><th>Alternativa</th><th>Revisión</th><th>Pruebas ejecutadas</th><th></th></tr></thead>
+        <tbody><tr><td class="lbl-alt">Alternativa 1</td><td><span class="badge b-ok">Cumple 3 de 3</span></td><td><span class="badge b-neutro">No se pudo validar</span></td><td></td></tr>
+        <tr><td class="lbl-alt">Alternativa 2</td><td><span class="badge b-ok">Cumple 3 de 3</span></td><td><span class="badge b-neutro">No se pudo validar</span></td><td></td></tr></tbody></table>
+      <p class="nota" style="margin:10px 0 0">Ningún número de pruebas y ninguna recomendada: sin «conserva» no hay recomendada.</p>
+    </div>
+    <div class="estado">
+      <h4>Errores (mismos textos del Sprint 6, con la ayuda de Diego)</h4>
+      <div style="display:grid;gap:10px;margin-top:12px">
+        <div style="border:1px solid var(--borde);border-radius:8px;padding:10px 12px"><b>Falta aceptar el envío a la IA en este proyecto</b><div class="nota">La aceptación es por proyecto.</div><span class="btn" style="margin-top:8px;height:32px">Revisar y aceptar</span></div>
+        <div style="border:1px solid var(--borde);border-radius:8px;padding:10px 12px"><b>Ya usaste tus 20 consultas de hoy.</b><div class="nota">Cada consulta usa 1; se reinician a medianoche.</div></div>
+        <div style="border:1px solid var(--borde);border-radius:8px;padding:10px 12px"><b>El servicio de IA no respondió.</b> <span class="btn" style="height:32px;margin-left:8px">Reintentar</span></div>
+        <div style="border:1px solid var(--borde);border-radius:8px;padding:10px 12px"><b>El servidor está despertando…</b><div class="nota">Puede tardar hasta un minuto.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 4. TELÉFONO ============================ -->
+<section class="ab tel" id="alternativas-telefono" style="height:1110px;background:var(--superficie)">
+  <div class="etq">4 · Teléfono 390 · A16 · A17</div>
+  <div style="padding:14px 16px;border-bottom:1px solid var(--borde);display:flex;gap:10px;align-items:center">
+    <span style="color:var(--marca);font-weight:500">←</span><div><b>Correcciones propuestas</b><div class="nota mono">ventas.py:12 · sql-armado-execute</div></div></div>
+  <div style="padding:16px">
+    <div style="display:grid;gap:8px">
+      <div style="border:2px solid var(--marca);border-radius:8px;padding:10px 12px"><div style="display:flex;justify-content:space-between"><b>Alternativa 1</b><span class="badge b-rec">★ Recomendada</span></div><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><span class="badge b-ok">3 de 3</span><span class="badge b-ok">Conserva</span><span class="nota" style="align-self:center">1 línea</span></div></div>
+      <div style="border:1px solid var(--borde);border-radius:8px;padding:10px 12px"><b>Alternativa 2</b><div style="display:flex;gap:6px;margin-top:6px"><span class="badge b-ok">3 de 3</span><span class="badge b-ok">Conserva</span><span class="nota" style="align-self:center">2 líneas</span></div></div>
+      <div style="border:1px solid var(--borde);border-radius:8px;padding:10px 12px"><b>Alternativa 3</b><div style="display:flex;gap:6px;margin-top:6px"><span class="badge b-ok">3 de 3</span><span class="badge b-mal">Rompe 2</span><span class="nota" style="align-self:center">1 línea</span></div></div>
+    </div>
+    <h4 style="margin:20px 0 8px">El cambio · Alternativa 1</h4>
+<pre class="diff" style="font-size:11px;line-height:17px;overflow-x:auto"><span class="m">-  cursor.execute(f"SELECT … LIKE '%{nombre}%' …</span><span class="p">+  cursor.execute("SELECT … LIKE ? ORDER BY nombre",</span><span class="p">+                 (f"%{nombre}%",))</span></pre>
+    <p class="nota" style="margin:6px 0 0">El código se desplaza dentro de su caja; la página no.</p>
+    <h4 style="margin:20px 0 8px">¿Por qué funciona?</h4>
+    <div class="evid">
+      <div class="evid-sec"><h4>1 · Revisión sin ejecutar</h4><div class="chk"><span class="ico ok">✓</span><div><b>Cumple 3 de 3</b><div class="d">se lee · la regla ya no salta · nada nuevo</div></div></div></div>
+      <div class="evid-sec"><h4>2 · Pruebas ejecutadas</h4><div class="veredicto ok"><span class="ico ok">✓</span><b>Conserva el comportamiento</b></div>
+        <div class="cuenta" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><div class="n">3 de 3</div><div class="t">con el original</div></div><div><div class="n">3 de 3</div><div class="t">con la corrección</div></div></div>
+        <div class="desp">▸ Ver las pruebas (4)</div></div>
+    </div>
+    <div class="caja-ia"><div style="display:flex;gap:8px;align-items:center"><span class="ia-tag">[IA]</span><b>Por qué la propone el modelo</b></div><span class="sinval" style="margin-top:6px">sin validar</span>
+      <p style="margin:8px 0 0;color:var(--texto-secundario)"><b style="font-weight:600">Qué cambia:</b> el nombre viaja aparte, como parámetro.</p>
+      <p style="margin:6px 0 0;color:var(--texto-secundario)"><b style="font-weight:600">Por qué resuelve:</b> una comilla ya no cambia la consulta.</p>
+      <p style="margin:6px 0 0;color:var(--texto-secundario)"><b style="font-weight:600">Qué conserva:</b> la búsqueda y el orden.</p></div>
+    <p class="nota" style="margin:16px 0 0">En teléfono la evidencia va antes que la explicación del modelo. Las propuestas solo se muestran; no se aplican a tu proyecto.</p>
+  </div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,340 @@
+{
+ "marca": null,
+ "etiqueta": "a06.1",
+ "sha": "df1e54b",
+ "ensayo": false,
+ "proveedor": "gemini",
+ "modelo": "gemini-3.5-flash-lite",
+ "entorno_aislado": false,
+ "llamadas": 4,
+ "tope": 15,
+ "inicio": "2026-11-11 16:40:30 -0600",
+ "fin": "2026-11-11 16:40:42 -0600",
+ "tokens": {
+  "entrada": 1037,
+  "salida": 860
+ },
+ "funciones": [
+  {
+   "id": "f01_sql_fstring",
+   "eje": "seguridad",
+   "esperado": {
+    "correcta": "conserva",
+    "saboteada": "rompe"
+   },
+   "hallazgo": {
+    "regla": "SQL construido con f-string",
+    "linea": 4,
+    "severidad": "alta",
+    "origen": "esperado.json del conjunto",
+    "motor_detecta": false
+   },
+   "alternativas": [
+    {
+     "id": "alt-1",
+     "diff": "--- a/original.py\n+++ b/original.py\n@@ -4,5 +4,5 @@\n def buscar_por_rol(cursor, rol):\n     \"\"\"Devuelve usuarios activos del rol solicitado.\"\"\"\n-    consulta = f\"SELECT nombre FROM usuarios WHERE rol = '{rol}' ORDER BY nombre\"\n-    cursor.execute(consulta)\n+    consulta = \"SELECT nombre FROM usuarios WHERE rol = ? ORDER BY nombre\"\n+    cursor.execute(consulta, (rol,))\n     return cursor.fetchall()\n",
+     "lineas_cambiadas": 2,
+     "revisiones": {
+      "cumple": false,
+      "resumen": "no cumple: regla_resuelta",
+      "criterios": [
+       {
+        "nombre": "sintaxis",
+        "cumple": true,
+        "detalle": "el archivo corregido se lee sin errores de sintaxis"
+       },
+       {
+        "nombre": "regla_resuelta",
+        "cumple": false,
+        "detalle": "el motor no encuentra SQL construido con f-string en original.py en el original; no hay qué resolver"
+       },
+       {
+        "nombre": "sin_hallazgos_nuevos",
+        "cumple": true,
+        "detalle": "no aparece ningún hallazgo nuevo"
+       }
+      ]
+     },
+     "validacion": {
+      "estado": "no se pudo validar",
+      "motivo": "entorno aislado apagado"
+     },
+     "recomendada": false
+    },
+    {
+     "id": "alt-2",
+     "diff": "--- a/original.py\n+++ b/original.py\n@@ -4,5 +4,5 @@\n def buscar_por_rol(cursor, rol):\n     \"\"\"Devuelve usuarios activos del rol solicitado.\"\"\"\n-    consulta = f\"SELECT nombre FROM usuarios WHERE rol = '{rol}' ORDER BY nombre\"\n-    cursor.execute(consulta)\n+    consulta = \"SELECT nombre FROM usuarios WHERE rol = %(rol)s ORDER BY nombre\"\n+    cursor.execute(consulta, {\"rol\": rol})\n     return cursor.fetchall()\n",
+     "lineas_cambiadas": 2,
+     "revisiones": {
+      "cumple": false,
+      "resumen": "no cumple: regla_resuelta",
+      "criterios": [
+       {
+        "nombre": "sintaxis",
+        "cumple": true,
+        "detalle": "el archivo corregido se lee sin errores de sintaxis"
+       },
+       {
+        "nombre": "regla_resuelta",
+        "cumple": false,
+        "detalle": "el motor no encuentra SQL construido con f-string en original.py en el original; no hay qué resolver"
+       },
+       {
+        "nombre": "sin_hallazgos_nuevos",
+        "cumple": true,
+        "detalle": "no aparece ningún hallazgo nuevo"
+       }
+      ]
+     },
+     "validacion": {
+      "estado": "no se pudo validar",
+      "motivo": "entorno aislado apagado"
+     },
+     "recomendada": false
+    }
+   ],
+   "recomendada": "ninguna recomendable",
+   "razon_una_sola": null,
+   "modelo": "gemini-3.5-flash-lite",
+   "version": "gemini-3.5-flash-lite",
+   "tokens": {
+    "entrada": 513,
+    "salida": 573
+   },
+   "segundos": 5.6,
+   "llamadas": 1
+  },
+  {
+   "id": "f02_concatenacion_bucle",
+   "eje": "optimización",
+   "esperado": {
+    "correcta": "conserva",
+    "saboteada": "rompe"
+   },
+   "hallazgo": {
+    "regla": "regla propia concatenacion-en-bucle",
+    "linea": 9,
+    "severidad": "baja",
+    "origen": "motor",
+    "motor_detecta": true
+   },
+   "error": "respuesta fuera del contrato: 1 motivo(s)",
+   "segundos": 1.7,
+   "llamadas": 1
+  },
+  {
+   "id": "f03_range_len",
+   "eje": "buenas prácticas",
+   "esperado": {
+    "correcta": "conserva",
+    "saboteada": "rompe"
+   },
+   "hallazgo": {
+    "regla": "regla propia range-len",
+    "linea": 7,
+    "severidad": "baja",
+    "origen": "motor",
+    "motor_detecta": true
+   },
+   "alternativas": [
+    {
+     "id": "alt-1",
+     "diff": "--- a/original.py\n+++ b/original.py\n@@ -4,6 +4,6 @@\n def con_indices(productos):\n     \"\"\"Etiqueta cada producto con su posición visible.\"\"\"\n     salida = []\n-    for indice in range(len(productos)):\n-        salida.append(f\"{indice + 1}: {productos[indice]}\")\n+    for indice, producto in enumerate(productos, start=1):\n+        salida.append(f\"{indice}: {producto}\")\n     return salida\n",
+     "lineas_cambiadas": 2,
+     "revisiones": {
+      "cumple": true,
+      "resumen": "cumple los 3 criterios",
+      "criterios": [
+       {
+        "nombre": "sintaxis",
+        "cumple": true,
+        "detalle": "el archivo corregido se lee sin errores de sintaxis"
+       },
+       {
+        "nombre": "regla_resuelta",
+        "cumple": true,
+        "detalle": "regla propia range-len en original.py: 1 antes, 0 después"
+       },
+       {
+        "nombre": "sin_hallazgos_nuevos",
+        "cumple": true,
+        "detalle": "no aparece ningún hallazgo nuevo"
+       }
+      ]
+     },
+     "validacion": {
+      "estado": "no se pudo validar",
+      "motivo": "entorno aislado apagado"
+     },
+     "recomendada": false
+    }
+   ],
+   "recomendada": "ninguna recomendable",
+   "razon_una_sola": "El uso de enumerate es la forma idiomatica y estandar en Python para obtener indice y valor simultaneamente, eliminando el acceso por indices con len sin alternativas razonables adicionales.",
+   "modelo": "gemini-3.5-flash-lite",
+   "version": "gemini-3.5-flash-lite",
+   "tokens": {
+    "entrada": 524,
+    "salida": 287
+   },
+   "segundos": 2.9,
+   "llamadas": 1
+  },
+  {
+   "id": "f04_membresia_lista",
+   "eje": "optimización",
+   "esperado": {
+    "correcta": "conserva",
+    "saboteada": "rompe"
+   },
+   "hallazgo": {
+    "regla": "regla propia in-lista-en-bucle",
+    "linea": 8,
+    "severidad": "baja",
+    "origen": "motor",
+    "motor_detecta": true
+   },
+   "error": "ProviderUnavailableError: Gemini rechazó la solicitud (HTTP 503).",
+   "segundos": 1.2,
+   "llamadas": 1
+  },
+  {
+   "id": "f05_append_bucle",
+   "eje": "buenas prácticas",
+   "esperado": {
+    "correcta": "conserva",
+    "saboteada": "rompe"
+   },
+   "hallazgo": {
+    "regla": "append en bucle convertible a comprensión",
+    "linea": 4,
+    "severidad": "media",
+    "origen": "esperado.json del conjunto",
+    "motor_detecta": false
+   },
+   "error": "no se corrió: la corrida se detuvo antes (ProviderUnavailableError)"
+  },
+  {
+   "id": "f06_default_mutable",
+   "eje": "buenas prácticas",
+   "esperado": {
+    "correcta": "conserva",
+    "saboteada": "rompe"
+   },
+   "hallazgo": {
+    "regla": "argumento por defecto mutable",
+    "linea": 4,
+    "severidad": "media",
+    "origen": "esperado.json del conjunto",
+    "motor_detecta": false
+   },
+   "error": "no se corrió: la corrida se detuvo antes (ProviderUnavailableError)"
+  },
+  {
+   "id": "f07_except_amplio",
+   "eje": "buenas prácticas",
+   "esperado": {
+    "correcta": "conserva",
+    "saboteada": "rompe"
+   },
+   "hallazgo": {
+    "regla": "except Exception demasiado amplio",
+    "linea": 4,
+    "severidad": "media",
+    "origen": "esperado.json del conjunto",
+    "motor_detecta": false
+   },
+   "error": "no se corrió: la corrida se detuvo antes (ProviderUnavailableError)"
+  },
+  {
+   "id": "f08_comparacion_boolean",
+   "eje": "buenas prácticas",
+   "esperado": {
+    "correcta": "conserva",
+    "saboteada": "rompe"
+   },
+   "hallazgo": {
+    "regla": "comparación explícita contra True",
+    "linea": 4,
+    "severidad": "media",
+    "origen": "esperado.json del conjunto",
+    "motor_detecta": false
+   },
+   "error": "no se corrió: la corrida se detuvo antes (ProviderUnavailableError)"
+  },
+  {
+   "id": "f09_token_hardcodeado",
+   "eje": "seguridad",
+   "esperado": {
+    "correcta": "conserva",
+    "saboteada": "rompe"
+   },
+   "hallazgo": {
+    "regla": "token hardcodeado",
+    "linea": 4,
+    "severidad": "alta",
+    "origen": "esperado.json del conjunto",
+    "motor_detecta": false
+   },
+   "error": "no se corrió: la corrida se detuvo antes (ProviderUnavailableError)"
+  },
+  {
+   "id": "f10_ruta_sin_validar",
+   "eje": "seguridad",
+   "esperado": {
+    "correcta": "conserva",
+    "saboteada": "rompe"
+   },
+   "hallazgo": {
+    "regla": "ruta controlada por usuario sin validación",
+    "linea": 4,
+    "severidad": "alta",
+    "origen": "esperado.json del conjunto",
+    "motor_detecta": false
+   },
+   "error": "no se corrió: la corrida se detuvo antes (ProviderUnavailableError)"
+  }
+ ],
+ "resumen_por_eje": {
+  "buenas prácticas": {
+   "funciones": 5,
+   "con_respuesta": 1,
+   "alternativas": 1,
+   "cumplen_3_revisiones": 1,
+   "conservan": 0,
+   "rompen": 0,
+   "no_validadas": 1,
+   "con_recomendada": 0
+  },
+  "seguridad": {
+   "funciones": 3,
+   "con_respuesta": 1,
+   "alternativas": 2,
+   "cumplen_3_revisiones": 0,
+   "conservan": 0,
+   "rompen": 0,
+   "no_validadas": 2,
+   "con_recomendada": 0
+  },
+  "optimización": {
+   "funciones": 2,
+   "con_respuesta": 0,
+   "alternativas": 0,
+   "cumplen_3_revisiones": 0,
+   "conservan": 0,
+   "rompen": 0,
+   "no_validadas": 0,
+   "con_recomendada": 0
+  },
+  "total": {
+   "funciones": 10,
+   "con_respuesta": 2,
+   "alternativas": 3,
+   "cumplen_3_revisiones": 1,
+   "conservan": 0,
+   "rompen": 0,
+   "no_validadas": 3,
+   "con_recomendada": 0
+  }
+ }
+}

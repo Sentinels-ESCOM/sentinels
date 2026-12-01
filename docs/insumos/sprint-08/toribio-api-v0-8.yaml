@@ -1,0 +1,2700 @@
+openapi: 3.1.0
+info:
+  title: Sentinels API
+  version: 0.8.0
+  description: 'Contrato oficial v0.8 (SP8-A13). Mantiene todo lo del v0.7 y actualiza:
+
+
+    - **Tiempos y descartadas en `POST /proyectos/{id}/hallazgos/{hid}/alternativas` (RF-20, SP8-A07):**
+    cada alternativa de optimización puede incluir `tiempos` (`{estado, original_ms, optimizada_ms, mejora_pct,
+    corridas, motivo}`, donde `estado` es `medido` o `no medido`, y sin `corridas` no existe `mejora_pct`).
+    La respuesta agrega `descartadas` (`[{diff, motivo}]`) con propuestas rechazadas antes de validar.
+
+    - **Esquema único `Error` (`{codigo, mensaje}`):** toda respuesta de error de la API devuelve un código
+    de la lista cerrada (`sin_sesion`, `sin_permiso`, `no_encontrado`, `entrada_invalida`, `sin_aceptacion`,
+    `sin_cuota`, `ia_intentos_agotados`, `ia_no_responde`, `entorno_no_disponible`, `tiempo_agotado`,
+    `error_interno`) conservando el estado HTTP de siempre y definiendo `504` para `tiempo_agotado` y
+    `500` para `error_interno`.
+
+    - **Tope diario de consultas de IA fallidas (ADR-0012):** las fallidas dejan de descontar de la cuota
+    normal y, al llegar al tope de 20 fallidas al día, se responde `429` con `codigo: "ia_intentos_agotados"`.
+
+    - **Rutas nuevas integradas en `develop` (SP8-A31, SP8-A32):** `GET /inicio`, `GET /health` ampliado
+    (con `motor`, `ia` y `entorno_aislado`), `GET /proyectos/{id}`, `GET /proyectos/{id}/contexto/elementos`,
+    `GET /proyectos/{id}/archivos` con `version`, y las rutas del editor (`GET /proyectos/{id}/archivos/contenido`,
+    `PUT /proyectos/{id}/archivos/contenido` y `GET /proyectos/{id}/versiones`).
+
+
+    Reglas generales:
+
+    - Piden `Authorization: Bearer <token de Supabase>`. Sin token o inválido: 401 (`sin_sesion`).
+
+    - Cada usuario solo ve y modifica lo suyo (RN-05). Proyecto ajeno: 404 (`no_encontrado`).
+
+    - Los errores devuelven `{"codigo": "<lista_cerrada>", "mensaje": "texto en español"}` sin texto crudo
+    de proveedores ni de Docker.
+
+    - El código ajeno analizado o editado nunca se ejecuta ni se importa en la API; se procesa estrictamente
+    como texto.
+
+    - Los secretos detectados (RF-15) se enmascaran antes de guardarse, devolverse o enviarse al modelo
+    (RN-10).
+
+    - Candado de IA: sin aceptación previa responde 403 (`sin_aceptacion`, RN-09).
+
+    - Cuota diaria de IA: sin cuota disponible responde 429 (`sin_cuota`, RN-04); con 20 fallidas en el
+    día responde 429 (`ia_intentos_agotados`, ADR-0012).
+
+    '
+servers:
+- url: http://localhost:8000
+  description: Local
+- url: https://sentinels-api.onrender.com
+  description: Render (producción)
+security:
+- bearerAuth: []
+tags:
+- name: sistema
+- name: inicio
+  description: Resumen de inicio para sesión iniciada (SP8-A31)
+- name: proyectos
+- name: carga
+- name: editor
+  description: Lectura, guardado y versiones de archivos .py en el editor (SP8-A32)
+- name: contexto
+- name: analisis
+- name: ia
+- name: github
+- name: reglas
+  description: Reglas de negocio y evaluación ad-hoc con IA
+paths:
+  # --- SP9-A04 (RF-28) · Juan José Valois: administración. Agregado sin cambiar lo demás. ---
+  /admin/sesion:
+    get:
+      tags:
+      - administracion
+      summary: Dice si la cuenta de la sesión es administradora
+      description: Para mostrar o no el enlace «Administración» en la barra. Lo decide la base (RLS de
+        `administradores`, cada usuario solo ve su propia fila).
+      operationId: estadoAdministrador
+      x-estado: implementado
+      responses:
+        '200':
+          description: Si la cuenta es administradora.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstadoAdministrador'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+  /admin/configuracion:
+    get:
+      tags:
+      - administracion
+      summary: Lee la cuota de consultas de IA, las reglas apagadas y el proveedor del modelo
+      description: Solo para administradores (RF-28). Con `origen = entorno` nadie la ha guardado y se
+        usan las variables del servidor. Nunca devuelve llaves.
+      operationId: leerConfiguracion
+      x-estado: implementado
+      responses:
+        '200':
+          description: La configuración vigente con sus opciones.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfiguracionAdmin'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+    put:
+      tags:
+      - administracion
+      summary: Cambia la cuota de consultas de IA, las reglas apagadas y el proveedor del modelo
+      description: Solo para administradores (RF-28). La cuota va de 0 a 1000, las reglas apagadas salen
+        de `reglas_disponibles` y el proveedor es `gemini` o `claude` (nunca `simulado`). Aplica desde el
+        siguiente análisis o consulta.
+      operationId: guardarConfiguracion
+      x-estado: implementado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfiguracionAdminEntrada'
+      responses:
+        '200':
+          description: La configuración guardada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfiguracionAdmin'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '422':
+          $ref: '#/components/responses/Invalido'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+  /health:
+    get:
+      tags:
+      - sistema
+      summary: Estado del servicio
+      operationId: health
+      security: []
+      x-estado: implementado
+      responses:
+        '200':
+          description: El servicio está vivo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+      description: Indica que el servicio está vivo y con qué configuración corre (versión, motor, proveedor/modelo
+        de IA y estado del entorno aislado). No toca Supabase, ni el modelo ni Docker, y nunca expone
+        llaves (SP8-A31).
+  /inicio:
+    get:
+      tags:
+      - inicio
+      summary: Resumen de la pantalla de inicio del usuario en sesión (SP8-A31)
+      description: Lee proyectos y análisis con el token del usuario (RLS) y devuelve conteos globales
+        de hallazgos del último análisis de cada proyecto, hasta 5 proyectos recientes y los últimos 6
+        análisis realizados.
+      operationId: obtenerInicio
+      x-estado: implementado
+      responses:
+        '200':
+          description: Resumen de inicio del usuario.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inicio'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+  /cuota:
+    get:
+      tags:
+      - ia
+      summary: Consultar cuota diaria de IA del usuario
+      description: Devuelve las consultas de IA usadas, el límite diario y las restantes para el usuario
+        autenticado (RF-28). Según ADR-0012, las consultas cerradas con error no cuentan contra las 20
+        normales.
+      operationId: obtenerCuota
+      x-estado: implementado
+      responses:
+        '200':
+          description: Cuota del usuario.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuotaInfo'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /github/instalar:
+    get:
+      tags:
+      - github
+      summary: Dirección para instalar la app en GitHub
+      description: Devuelve la URL de instalación de la GitHub App con un `state` firmado ligado al usuario
+        en sesión (vigencia de 10 minutos, ADR-0010).
+      operationId: instalarGithub
+      x-estado: implementado
+      responses:
+        '200':
+          description: URL de instalación firmada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstalacionGithub'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '503':
+          $ref: '#/components/responses/GithubNoDisponible'
+  /github/conexion:
+    post:
+      tags:
+      - github
+      summary: Guardar conexión de la cuenta de GitHub del usuario
+      description: Valida el `state` firmado, comprueba la instalación en GitHub con el `code` de autorización
+        y guarda la conexión sin almacenar tokens (ADR-0010).
+      operationId: conectarGithub
+      x-estado: implementado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConexionEntrada'
+      responses:
+        '200':
+          description: Cuenta de GitHub conectada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConexionGithub'
+        '400':
+          description: '`state` caducado, alterado o de otro usuario, o `code` rechazado.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                estadoInvalido:
+                  value:
+                    codigo: entrada_invalida
+                    mensaje: La conexión con GitHub caducó o no es válida. Vuelve a intentarlo desde tu
+                      proyecto.
+                codigoRechazado:
+                  value:
+                    codigo: entrada_invalida
+                    mensaje: GitHub no aceptó la autorización. Vuelve a conectar GitHub desde tu proyecto.
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          description: La instalación no pertenece al usuario de GitHub que autorizó.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                codigo: sin_permiso
+                mensaje: Esa instalación de GitHub no está disponible para tu cuenta.
+        '422':
+          $ref: '#/components/responses/Invalido'
+        '503':
+          $ref: '#/components/responses/GithubNoDisponible'
+    delete:
+      tags:
+      - github
+      summary: Desconectar la cuenta de GitHub del usuario
+      description: Borra la conexión guardada del usuario en Supabase (la app sigue instalada en GitHub
+        hasta que el usuario la revoque ahí).
+      operationId: desconectarGithub
+      x-estado: implementado
+      responses:
+        '204':
+          description: Conexión borrada.
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '503':
+          $ref: '#/components/responses/GithubNoDisponible'
+  /github/repos:
+    get:
+      tags:
+      - github
+      summary: Listar repositorios autorizados en GitHub
+      description: Devuelve la lista de repositorios (públicos y privados) a los que el usuario dio acceso
+        en GitHub. Responde 401 si no ha conectado su cuenta de GitHub («Conecta tu cuenta de GitHub para
+        continuar.») o si la instalación fue revocada / necesita reconectarse («Conecta GitHub de nuevo.»),
+        y 503 si el servidor no tiene configurada la conexión con GitHub o si GitHub/Supabase no responden.
+      operationId: listarReposGithub
+      x-estado: implementado
+      responses:
+        '200':
+          description: Repositorios autorizados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaRepositoriosGithub'
+        '401':
+          $ref: '#/components/responses/SinGithubConectado'
+        '503':
+          $ref: '#/components/responses/GithubNoDisponible'
+  /proyectos:
+    get:
+      tags:
+      - proyectos
+      summary: Listar mis proyectos (el más reciente primero)
+      operationId: listarProyectos
+      x-estado: implementado
+      responses:
+        '200':
+          description: Lista de proyectos del usuario; vacía si no tiene ninguno.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaProyectos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+    post:
+      tags:
+      - proyectos
+      summary: Crear un proyecto
+      operationId: crearProyecto
+      x-estado: implementado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProyectoNuevo'
+      responses:
+        '201':
+          description: Proyecto creado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proyecto'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '422':
+          $ref: '#/components/responses/Invalido'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+  /proyectos/{id}:
+    get:
+      tags:
+      - proyectos
+      summary: Obtener detalle de un proyecto del usuario en sesión
+      operationId: leerProyecto
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      responses:
+        '200':
+          description: Detalle del proyecto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proyecto'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+    delete:
+      tags:
+      - proyectos
+      summary: Borrar un proyecto con sus archivos y su contexto (RN-07)
+      operationId: borrarProyecto
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      responses:
+        '204':
+          description: Proyecto borrado.
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+  /proyectos/{id}/zip:
+    post:
+      tags:
+      - carga
+      summary: Subir el código como zip
+      description: 'El zip se valida (zip slip, enlaces, binarios, tamaño, zip bomba) y los archivos aceptados
+        se
+
+        guardan como texto, sin extraerse al disco. Reemplaza el código actual del proyecto. Si se rechaza,
+
+        422 con el motivo.
+
+        '
+      operationId: subirZip
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - archivo
+              properties:
+                archivo:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Archivos aceptados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaArchivos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/Invalido'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+  /proyectos/{id}/github:
+    post:
+      tags:
+      - carga
+      summary: Cargar código desde GitHub (por nombre de repo autorizado o por URL pública)
+      description: 'Descarga los archivos del repositorio de GitHub (público o privado autorizado), respetando
+        los
+
+        mismos límites del ADR-0006. Acepta `{repo}` (ej. "usuario/repo") o `{url}` (URL completa).
+
+        '
+      operationId: cargarGithub
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GithubCargaEntrada'
+      responses:
+        '200':
+          description: Archivos aceptados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaArchivos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/Invalido'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+  /proyectos/{id}/pegado:
+    post:
+      tags:
+      - carga
+      summary: Pegar un archivo de código
+      description: 'Guarda un archivo .py como texto, sin ejecutarlo, y reemplaza el código actual del
+        proyecto.
+
+        El nombre debe terminar en .py y no llevar carpetas. Vacío o de más de 200 KB responde 422.
+
+        '
+      operationId: pegarCodigo
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - nombre_archivo
+              - codigo
+              properties:
+                nombre_archivo:
+                  type: string
+                  examples:
+                  - login.py
+                codigo:
+                  type: string
+      responses:
+        '200':
+          description: Archivo guardado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaArchivos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/Invalido'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+  /proyectos/{id}/archivos:
+    get:
+      tags:
+      - carga
+      summary: Listar los archivos del proyecto
+      operationId: listarArchivos
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      responses:
+        '200':
+          description: Archivos del proyecto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaArchivosConVersion'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+  /proyectos/{id}/archivos/contenido:
+    get:
+      tags:
+      - editor
+      summary: Leer contenido de un archivo del proyecto y versión vigente del código (SP8-A32)
+      description: Devuelve el texto del archivo como dato (nunca se importa ni ejecuta en la API) junto
+        con la versión vigente para bloqueo optimista.
+      operationId: leerContenidoArchivo
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      - name: ruta
+        in: query
+        required: true
+        description: Ruta relativa del archivo dentro del proyecto.
+        schema:
+          type: string
+          minLength: 1
+      responses:
+        '200':
+          description: Contenido y metadatos del archivo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContenidoArchivo'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/Invalido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+    put:
+      tags:
+      - editor
+      summary: Guardar una nueva versión de un archivo .py existente desde el editor (SP8-A32, ADR-0013)
+      description: Guarda el contenido aplicando los mismos límites que el código pegado (solo archivos
+        .py existentes, <= 200 KB, sin bytes nulos) y conserva la versión anterior en `archivos_versiones`
+        usando `version` como candado optimista.
+      operationId: guardarContenidoArchivo
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArchivoEditado'
+      responses:
+        '200':
+          description: Archivo guardado con el nuevo número de versión.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArchivoGuardado'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: 'Conflicto de versión optimista porque otra pestaña o carga modificó el código
+            mientras editabas. Nota v0.8: si el equipo acuerda un código específico distinto para 409,
+            se actualizará con autorización de Luis Fernando.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                codigo: entrada_invalida
+                mensaje: Alguien guardó otra versión de este código mientras editabas. Recarga para ver
+                  la última antes de guardar.
+        '422':
+          $ref: '#/components/responses/Invalido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+  /proyectos/{id}/versiones:
+    get:
+      tags:
+      - editor
+      summary: Listar versiones guardadas del código desde el editor (SP8-A32)
+      operationId: listarVersionesCodigo
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      responses:
+        '200':
+          description: Versión vigente y lista de versiones guardadas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaVersiones'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+  /proyectos/{id}/versiones/{version}/contenido:
+    get:
+      tags:
+      - editor
+      summary: Leer lo que tenía un archivo en una versión anterior del código (SP9-A20.2)
+      description: Solo lectura; devuelve el texto como dato (nunca se importa ni ejecuta en la API). 404
+        con el mismo mensaje si la versión o la ruta no existen o el proyecto es ajeno. La versión vigente
+        no tiene copia (se lee con `GET /proyectos/{id}/archivos/contenido`).
+      operationId: leerVersionArchivo
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      - name: version
+        in: path
+        required: true
+        description: Número de versión del código (de `GET /proyectos/{id}/versiones`).
+        schema:
+          type: integer
+      - name: ruta
+        in: query
+        required: true
+        description: Ruta relativa del archivo dentro del proyecto.
+        schema:
+          type: string
+          minLength: 1
+      responses:
+        '200':
+          description: Contenido del archivo en esa versión.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContenidoVersion'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/Invalido'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+  /proyectos/{id}/contexto:
+    get:
+      tags:
+      - contexto
+      summary: Leer el contexto en lenguaje natural
+      description: Sin contexto guardado devuelve `texto` vacío y `actualizado_en` nulo (RN-08).
+      operationId: leerContexto
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      responses:
+        '200':
+          description: Contexto actual.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contexto'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+    put:
+      tags:
+      - contexto
+      summary: Guardar el contexto (hasta 20 000 caracteres)
+      operationId: guardarContexto
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - texto
+              properties:
+                texto:
+                  type: string
+                  maxLength: 20000
+      responses:
+        '200':
+          description: Contexto guardado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contexto'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/Invalido'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+  /proyectos/{id}/aceptacion-ia:
+    get:
+      tags:
+      - ia
+      summary: Ver si el proyecto tiene aceptación vigente para enviar datos al modelo
+      operationId: verAceptacionIa
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      responses:
+        '200':
+          description: Estado de la aceptación.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AceptacionIa'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+    post:
+      tags:
+      - ia
+      summary: Aceptar que el contexto de este proyecto se envíe al proveedor del modelo
+      operationId: otorgarAceptacionIa
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      responses:
+        '200':
+          description: Aceptación registrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AceptacionIa'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+        '201':
+          description: Aceptación registrada por primera vez.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AceptacionIa'
+    delete:
+      tags:
+      - ia
+      summary: Retirar la aceptación
+      operationId: retirarAceptacionIa
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      responses:
+        '204':
+          description: Aceptación retirada.
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+  /proyectos/{id}/contexto/procesar:
+    post:
+      tags:
+      - ia
+      summary: Procesar el contexto guardado con el modelo
+      description: 'Convierte el contexto en una lista de elementos, cada uno con la frase de la que salió
+        (RF-32).
+
+        Responde 403 si el proyecto no tiene aceptación vigente, 422 si no hay contexto guardado y 429
+
+        si se acabó la cuota diaria (RN-04).
+
+        '
+      operationId: procesarContexto
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      responses:
+        '200':
+          description: Elementos propuestos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextoProcesado'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinAceptacion'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/Invalido'
+        '429':
+          $ref: '#/components/responses/CuotaAgotada'
+        '503':
+          $ref: '#/components/responses/IaNoResponde'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '504':
+          $ref: '#/components/responses/TiempoAgotado'
+  /proyectos/{id}/contexto/elementos:
+    get:
+      tags:
+      - contexto
+      summary: Leer los elementos de contexto revisados y guardados por el usuario
+      operationId: leerElementos
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      responses:
+        '200':
+          description: Elementos guardados y fecha de última actualización.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ElementosGuardados'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+    put:
+      tags:
+      - contexto
+      summary: Guardar la lista de elementos revisada por el usuario
+      operationId: guardarElementos
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListaElementos'
+      responses:
+        '200':
+          description: Lista guardada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaElementos'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/Invalido'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+  /proyectos/{id}/analisis:
+    post:
+      tags:
+      - analisis
+      summary: Lanzar análisis del proyecto (buenas prácticas y seguridad)
+      description: 'Lee los archivos analizables guardados (.py), evalúa reglas de buenas prácticas (RF-07
+        a RF-12)
+
+        y de seguridad (RF-13 a RF-16). Cada hallazgo incluye el campo `eje` («buenas prácticas» o «seguridad»).
+
+        Guarda el resultado en Supabase y devuelve el resumen.
+
+        '
+      operationId: lanzarAnalisis
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      responses:
+        '201':
+          description: Análisis realizado y guardado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumenAnalisis'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/Invalido'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '504':
+          $ref: '#/components/responses/TiempoAgotado'
+  /proyectos/{id}/analisis/ultimo:
+    get:
+      tags:
+      - analisis
+      summary: Último análisis del proyecto, con sus hallazgos clasificados por eje
+      description: 'Devuelve el resumen (conteos por severidad, por regla y por eje, y reglas evaluadas)
+
+        y la lista completa de hallazgos.
+
+        '
+      operationId: ultimoAnalisis
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      responses:
+        '200':
+          description: Último análisis.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalisisUltimo'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/SinAnalisis'
+        '503':
+          $ref: '#/components/responses/ServicioExterno'
+  /proyectos/{id}/hallazgos/{hid}/explicacion:
+    post:
+      tags:
+      - ia
+      summary: Explicar un hallazgo con IA
+      description: 'Pide al modelo una explicación en español del hallazgo, citando archivo, línea y regla
+
+        (RF-21) y usando el contexto aceptado si existe. Pasa por el candado de aceptación previa (RN-09)
+
+        y cuota diaria (RN-04).
+
+        '
+      operationId: explicarHallazgo
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      - $ref: '#/components/parameters/HallazgoId'
+      responses:
+        '200':
+          description: Explicación generada y validada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExplicacionHallazgo'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinAceptacion'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '429':
+          $ref: '#/components/responses/CuotaAgotada'
+        '503':
+          $ref: '#/components/responses/IaNoResponde'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '504':
+          $ref: '#/components/responses/TiempoAgotado'
+  /proyectos/{id}/hallazgos/{hid}/correccion:
+    post:
+      tags:
+      - ia
+      summary: Proponer corrección como diff con IA (RF-33)
+      description: 'Pide al modelo de lenguaje que proponga una corrección para el hallazgo en formato
+        diff unificado (+ y -).
+
+        Se envía únicamente la función afectada como dato delimitado (RN-10, RNF-16).
+
+        Pasa antes por el candado: sin aceptación responde 403; sin cuota responde 429; proveedor caído
+        503.
+
+        La corrección se valida sin ejecutar con el verificador de SP5-A15 y se marca [IA] con estado
+        «sin validar» (RN-03).
+
+        '
+      operationId: proponerCorreccion
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      - $ref: '#/components/parameters/HallazgoId'
+      responses:
+        '200':
+          description: Propuesta de corrección generada y revisada sin ejecutar.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CorreccionRespuesta'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinAceptacion'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '429':
+          $ref: '#/components/responses/CuotaAgotada'
+        '503':
+          $ref: '#/components/responses/IaNoResponde'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '504':
+          $ref: '#/components/responses/TiempoAgotado'
+  /proyectos/{id}/analisis/{aid}/resumen:
+    post:
+      tags:
+      - ia
+      - analisis
+      summary: Resumen ejecutivo y priorización del diagnóstico por un agente de IA (RF-34)
+      description: Un agente de IA de solo lectura lee los hallazgos del análisis, fragmentos con secretos
+        enmascarados y el contexto, para generar un resumen ejecutivo de ≤ 200 palabras y hasta 5 hallazgos
+        prioritarios con su razón técnica (RF-34, RNF-05). Pasa por el candado de IA (RN-09) y cuota diaria
+        (RN-04).
+      operationId: resumirDiagnostico
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      - $ref: '#/components/parameters/AnalisisId'
+      responses:
+        '200':
+          description: Resumen ejecutivo y lista de hasta 5 hallazgos priorizados. Cumple con `resumen.schema.json`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumenDiagnostico'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinAceptacion'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          description: El análisis no cuenta con datos analizables o estado válido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                codigo: entrada_invalida
+                mensaje: El análisis indicado no tiene hallazgos procesables.
+        '429':
+          $ref: '#/components/responses/CuotaAgotada'
+        '503':
+          $ref: '#/components/responses/IaNoResponde'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '504':
+          $ref: '#/components/responses/TiempoAgotado'
+  /proyectos/{id}/reglas/probar:
+    post:
+      tags:
+      - ia
+      - reglas
+      summary: Probar una regla de negocio ahora con IA (SP6-A25, SP6-A18)
+      description: Evalúa una regla de negocio escrita en español libre (hasta 300 caracteres) contra
+        los archivos analizables del proyecto. Devuelve coincidencias marcadas [IA] con archivo, línea
+        y razón explicativa. Las sugerencias NO se guardan como hallazgos del motor ni alteran los conteos
+        del tablero. Pasa por el candado de IA (RN-09) y cuota diaria (RN-04).
+      operationId: probarReglaAhora
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      requestBody:
+        required: true
+        description: Regla de negocio en lenguaje natural a evaluar.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReglaProbarRequest'
+      responses:
+        '200':
+          description: Coincidencias encontradas por la IA. Cumple con `regla-ahora.schema.json`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReglaProbarRespuesta'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinAceptacion'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          description: La regla no es procesable (vacía o >300 caracteres) o el proyecto no tiene archivos
+            que revisar.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                reglaVacia:
+                  summary: Regla vacía o solo espacios
+                  value:
+                    codigo: entrada_invalida
+                    mensaje: La regla no puede estar vacía.
+                reglaLarga:
+                  summary: Regla mayor a 300 caracteres
+                  value:
+                    codigo: entrada_invalida
+                    mensaje: La regla no puede exceder 300 caracteres.
+                sinAnalizables:
+                  summary: Sin archivos analizables
+                  value:
+                    codigo: entrada_invalida
+                    mensaje: El proyecto no tiene archivos analizables para probar la regla.
+                demasiadoGrandes:
+                  summary: Archivos exceden presupuesto de tokens de entrada
+                  value:
+                    codigo: entrada_invalida
+                    mensaje: Los archivos del proyecto son demasiado grandes para probar una regla con
+                      IA; ninguno se revisó.
+        '429':
+          $ref: '#/components/responses/CuotaAgotada'
+        '503':
+          $ref: '#/components/responses/IaNoResponde'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '504':
+          $ref: '#/components/responses/TiempoAgotado'
+  /proyectos/{id}/hallazgos/{hid}/alternativas:
+    post:
+      tags:
+      - ia
+      summary: Proponer alternativas de corrección con validación y tiempos de optimización en entorno
+        aislado (RF-35, RF-20)
+      description: Pide al modelo de lenguaje hasta 3 alternativas de corrección para el hallazgo, cada
+        una con su explicación en tres partes (qué cambia, por qué resuelve, qué conserva). Pasa por las
+        3 revisiones sin ejecutar (RF-33) y por validación con pruebas en el entorno aislado (RF-23).
+        En hallazgos de optimización (RF-18, RF-20), mide la mediana de ejecución antes y después en `tiempos`
+        (o reporta `no medido` con su `motivo`). Incluye `descartadas` con las propuestas omitidas antes
+        de validar. La alternativa recomendada es la que cumple la revisión y conserva el comportamiento
+        con el menor número de líneas cambiadas (RF-24, ADR-0011). Pasa por el candado de IA (RN-09) y
+        solo descuenta cuota si no falla (ADR-0012).
+      operationId: proponerAlternativas
+      x-estado: implementado (tiempos y descartadas en SP8-A07)
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      - $ref: '#/components/parameters/HallazgoId'
+      responses:
+        '200':
+          description: Alternativas de corrección generadas, revisadas, validadas y medidas (si aplica).
+            Cumple con `alternativas-v08.schema.json`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlternativasRespuesta'
+              examples:
+                optimizacionMedida:
+                  summary: Hallazgo de optimización con tiempos medidos y una propuesta descartada
+                  value:
+                    alternativas:
+                    - id: alt-1
+                      diff: "--- app/busqueda.py\n+++ app/busqueda.py\n@@ -10,2 +10,3 @@\n def tiene_duplicados(items):\n\
+                        -    return any(x in vistos for x in items)\n+    vistos = set(items)\n+    return\
+                        \ len(vistos) < len(items)"
+                      explicacion:
+                        que_cambia: Convierte la colección a conjunto (set) para verificar pertenencia
+                          en O(1).
+                        por_que_resuelve: Elimina el recorrido lineal repetido dentro del ciclo principal.
+                        que_conserva: Devuelve exactamente el mismo booleano ante duplicados o listas
+                          vacías.
+                      veredicto:
+                        cumple: true
+                        resumen: cumple 3 de 3
+                        revisiones:
+                        - se lee y es sintaxis válida
+                        - la regla OPT-IN-LISTA ya no salta
+                        - no aparecen hallazgos nuevos
+                      validacion:
+                        estado: conserva
+                        pasan_original: 4
+                        pasan_corregido: 4
+                        total: 4
+                        rotas: []
+                        motivo: null
+                      tiempos:
+                        estado: medido
+                        original_ms: 12.4
+                        optimizada_ms: 3.1
+                        mejora_pct: 75.0
+                        corridas: 15
+                        motivo: null
+                      lineas_cambiadas: 2
+                      recomendada: true
+                    - id: alt-2
+                      diff: "--- app/busqueda.py\n+++ app/busqueda.py\n@@ -10,2 +10,2 @@\n def tiene_duplicados(items):\n\
+                        -    return any(x in vistos for x in items)\n+    return len(sorted(items)) !=\
+                        \ len(items)"
+                      explicacion:
+                        que_cambia: Ordena la lista antes de comprobar duplicados.
+                        por_que_resuelve: Evita la búsqueda anidada original.
+                        que_conserva: Conserva la firma y salida booleana para elementos comparables.
+                      veredicto:
+                        cumple: true
+                        resumen: cumple 3 de 3
+                        revisiones:
+                        - se lee y es sintaxis válida
+                        - la regla ya no salta
+                        - no aparecen hallazgos nuevos
+                      validacion:
+                        estado: conserva
+                        pasan_original: 4
+                        pasan_corregido: 4
+                        total: 4
+                        rotas: []
+                        motivo: null
+                      tiempos:
+                        estado: no medido
+                        original_ms: null
+                        optimizada_ms: null
+                        mejora_pct: null
+                        corridas: null
+                        motivo: El entorno aislado no está disponible.
+                      lineas_cambiadas: 3
+                      recomendada: false
+                    descartadas:
+                    - diff: '--- app/busqueda.py
+
+                        +++ app/busqueda.py
+
+                        @@ -99,1 +99,1 @@
+
+                        -x=1
+
+                        +x=2'
+                      motivo: El diff no se pudo aplicar sobre el archivo original.
+                    razon_una_sola: null
+                    pruebas:
+                      origen: proyecto
+                      archivo: tests/test_busqueda.py
+                    modelo: gemini-1.5-flash
+                    version: 0.2.0
+                    tokens:
+                      promptTokenCount: 420
+                      candidatesTokenCount: 210
+                      totalTokenCount: 630
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinAceptacion'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          description: El hallazgo no es procesable para proponer alternativas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                codigo: entrada_invalida
+                mensaje: No encontramos el código del archivo de este hallazgo; vuelve a subir el proyecto.
+        '429':
+          $ref: '#/components/responses/CuotaAgotada'
+        '503':
+          description: El proveedor del modelo no respondió o el entorno aislado no estuvo disponible
+            para una operación obligatoria.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                iaNoResponde:
+                  value:
+                    codigo: ia_no_responde
+                    mensaje: El proveedor del modelo no contestó; intenta en unos minutos.
+                entornoNoDisponible:
+                  value:
+                    codigo: entorno_no_disponible
+                    mensaje: El entorno aislado no está disponible en este momento.
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '504':
+          $ref: '#/components/responses/TiempoAgotado'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Token de sesión que entrega Supabase al iniciar sesión.
+  parameters:
+    ProyectoId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    HallazgoId:
+      name: hid
+      in: path
+      required: true
+      schema:
+        type: string
+    AnalisisId:
+      name: aid
+      in: path
+      required: true
+      description: Identificador único (UUID) del análisis realizado.
+      schema:
+        type: string
+  responses:
+    NoAutenticado:
+      description: Sin token o token inválido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: sin_sesion
+            mensaje: Inicia sesión para continuar.
+    SinPermiso:
+      description: El usuario autenticado no tiene permiso sobre el recurso solicitado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: sin_permiso
+            mensaje: No tienes permiso para ver esto.
+    SinGithubConectado:
+      description: Sin sesión, sin cuenta de GitHub conectada o instalación revocada.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            sinConexion:
+              value:
+                codigo: sin_sesion
+                mensaje: Conecta tu cuenta de GitHub para continuar.
+            reconectar:
+              value:
+                codigo: sin_sesion
+                mensaje: Conecta GitHub de nuevo.
+    GithubNoDisponible:
+      description: GitHub o Supabase no respondieron, o la conexión con GitHub no está configurada en
+        el servidor.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            sinConfigurar:
+              value:
+                codigo: error_interno
+                mensaje: La conexión con GitHub no está configurada en el servidor.
+            servicioCaido:
+              value:
+                codigo: error_interno
+                mensaje: El servicio externo no respondió; lo demás sigue funcionando.
+    SinAceptacion:
+      description: El proyecto no tiene aceptación vigente para enviar datos al modelo (RN-09).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: sin_aceptacion
+            mensaje: Para usar la IA primero acepta el envío al proveedor.
+    SinAnalisis:
+      description: El proyecto no existe, no es del usuario o todavía no tiene análisis.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: no_encontrado
+            mensaje: Este proyecto todavía no se ha analizado.
+    NoEncontrado:
+      description: El proyecto, hallazgo, análisis o archivo no existe o no pertenece al usuario.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: no_encontrado
+            mensaje: No encontramos el recurso solicitado.
+    Invalido:
+      description: La entrada no es válida.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: entrada_invalida
+            mensaje: 'Datos no válidos: nombre.'
+    CuotaAgotada:
+      description: Se acabó la cuota diaria de 20 consultas válidas (RN-04) o el tope de 20 consultas
+        fallidas al día (ADR-0012).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            sinCuota:
+              summary: 20 consultas exitosas agotadas
+              value:
+                codigo: sin_cuota
+                mensaje: Llegaste al límite de hoy; intenta mañana.
+            intentosFallidosAgotados:
+              summary: Tope de 20 consultas fallidas alcanzado (ADR-0012)
+              value:
+                codigo: ia_intentos_agotados
+                mensaje: Hoy hubo demasiados intentos fallidos con la IA. Vuelve a intentarlo mañana.
+    IaNoResponde:
+      description: El proveedor del modelo de IA no respondió o entregó una respuesta inutilizable.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: ia_no_responde
+            mensaje: El proveedor del modelo no contestó; intenta en unos minutos.
+    EntornoNoDisponible:
+      description: El entorno aislado (Docker) está apagado o inaccesible para ejecutar pruebas o medir
+        tiempos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: entorno_no_disponible
+            mensaje: 'Las pruebas no se ejecutaron: el entorno aislado no está disponible.'
+    ServicioExterno:
+      description: Supabase u otro servicio externo de respaldo no respondió (RNF-12).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: error_interno
+            mensaje: El servicio externo no respondió; lo demás sigue funcionando.
+    TiempoAgotado:
+      description: La operación superó el tiempo máximo permitido (HTTP 504 definido en contrato v0.8).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: tiempo_agotado
+            mensaje: Tardó más de lo permitido y se detuvo. Prueba con un archivo más pequeño o inténtalo
+              de nuevo.
+    ErrorInterno:
+      description: Falla inesperada del servidor o respuesta de IA rechazada por la guarda de esquemas
+        (HTTP 500 definido en contrato v0.8).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            codigo: error_interno
+            mensaje: Algo falló de nuestro lado; intenta de nuevo más tarde.
+  schemas:
+    # --- SP9-A04 (RF-28) · administración ---
+    EstadoAdministrador:
+      type: object
+      required: [administrador]
+      properties:
+        administrador:
+          type: boolean
+    ConfiguracionAdminEntrada:
+      type: object
+      required: [consultas_ia_por_dia, proveedor]
+      properties:
+        consultas_ia_por_dia:
+          type: integer
+          minimum: 0
+          maximum: 1000
+        reglas_apagadas:
+          type: array
+          items:
+            type: string
+        proveedor:
+          type: string
+          enum: [gemini, claude]
+    ConfiguracionAdmin:
+      type: object
+      required: [consultas_ia_por_dia, reglas_apagadas, proveedor, origen, reglas_disponibles,
+        proveedores_disponibles]
+      properties:
+        consultas_ia_por_dia:
+          type: integer
+        reglas_apagadas:
+          type: array
+          items:
+            type: string
+        proveedor:
+          type: string
+        origen:
+          type: string
+          enum: [administrador, entorno]
+        actualizado_en:
+          type: [string, 'null']
+        reglas_disponibles:
+          type: array
+          items:
+            type: string
+        proveedores_disponibles:
+          type: array
+          items:
+            type: string
+    HealthResponse:
+      type: object
+      description: Estado del servicio y configuración activa sin exponer secretos (SP8-A31).
+      required:
+      - status
+      - version
+      - motor
+      - ia
+      - entorno_aislado
+      properties:
+        status:
+          type: string
+          examples:
+          - ok
+        version:
+          type: string
+          examples:
+          - 0.2.0
+        motor:
+          type: string
+          examples:
+          - 0.1.0
+        ia:
+          type: object
+          required:
+          - proveedor
+          - modelo
+          properties:
+            proveedor:
+              type: string
+              examples:
+              - gemini
+            modelo:
+              type: string
+              examples:
+              - gemini-2.5-flash
+        entorno_aislado:
+          type: boolean
+          examples:
+          - false
+    Error:
+      type: object
+      additionalProperties: false
+      description: Cuerpo único de error de la API Sentinels (SP8-A13, contrato v0.8). Nunca incluye texto
+        crudo de proveedores ni de Docker.
+      required:
+      - codigo
+      - mensaje
+      properties:
+        codigo:
+          type: string
+          enum:
+          - sin_sesion
+          - sin_permiso
+          - no_encontrado
+          - entrada_invalida
+          - sin_aceptacion
+          - sin_cuota
+          - ia_intentos_agotados
+          - ia_no_responde
+          - entorno_no_disponible
+          - tiempo_agotado
+          - error_interno
+          description: Código cerrado de error que la web interpreta para elegir mensaje y acción.
+        mensaje:
+          type: string
+          minLength: 1
+          description: Texto en español de respaldo apto para mostrarse al usuario.
+    CuotaInfo:
+      type: object
+      required:
+      - usadas
+      - limite
+      - restantes
+      properties:
+        usadas:
+          type: integer
+          minimum: 0
+          description: Número de consultas a la IA realizadas hoy por el usuario.
+        limite:
+          type: integer
+          minimum: 0
+          description: Límite diario de consultas permitidas.
+        restantes:
+          type: integer
+          minimum: 0
+          description: Consultas que todavía puede hacer hoy (limite - usadas).
+    InstalacionGithub:
+      type: object
+      required:
+      - url
+      properties:
+        url:
+          type: string
+          description: URL para instalar la GitHub App con el `state` firmado del usuario.
+          examples:
+          - https://github.com/apps/sentinels/installations/new?state=eyJ...
+    ConexionEntrada:
+      type: object
+      required:
+      - code
+      - installation_id
+      - state
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Código temporal devuelto por GitHub tras autorizar la instalación.
+        installation_id:
+          oneOf:
+          - type: string
+            pattern: ^[1-9][0-9]{0,17}$
+          - type: integer
+            minimum: 1
+          description: Identificador de la instalación de la GitHub App.
+        state:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          description: Estado firmado con HMAC ligado al usuario en sesión (10 min).
+    ConexionGithub:
+      type: object
+      required:
+      - conectado
+      - cuenta
+      properties:
+        conectado:
+          type: boolean
+          examples:
+          - true
+        cuenta:
+          type: string
+          description: Login de GitHub del usuario que autorizó la instalación.
+          examples:
+          - octocat
+    RepositorioGithub:
+      type: object
+      required:
+      - nombre
+      - privado
+      - actualizado
+      properties:
+        nombre:
+          type: string
+          description: Nombre completo del repo (ej. «octocat/hello-world»).
+          examples:
+          - octocat/hello-world
+        privado:
+          type: boolean
+          description: Indica si el repositorio es privado.
+        actualizado:
+          type: string
+          description: Fecha de última actualización reportada por GitHub.
+    ListaRepositoriosGithub:
+      type: array
+      items:
+        $ref: '#/components/schemas/RepositorioGithub'
+    GithubCargaEntrada:
+      type: object
+      description: Permite indicar el nombre del repositorio autorizado (`repo`) o una URL pública (`url`).
+      properties:
+        repo:
+          type: string
+          description: Nombre del repositorio autorizado (ej. «octocat/hello-world»).
+          examples:
+          - octocat/hello-world
+        url:
+          type: string
+          description: URL pública del repositorio en GitHub.
+          examples:
+          - https://github.com/usuario/repositorio
+    ProyectoNuevo:
+      type: object
+      required:
+      - nombre
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Se le quitan los espacios de los extremos.
+        descripcion:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+    Proyecto:
+      type: object
+      required:
+      - id
+      - nombre
+      properties:
+        id:
+          type: string
+        nombre:
+          type: string
+        descripcion:
+          type:
+          - string
+          - 'null'
+        creado_en:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    ListaProyectos:
+      type: object
+      required:
+      - proyectos
+      properties:
+        proyectos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Proyecto'
+    Archivo:
+      type: object
+      required:
+      - ruta
+      - lineas
+      - analizable
+      properties:
+        ruta:
+          type: string
+        lineas:
+          type: integer
+          minimum: 0
+        analizable:
+          type: boolean
+          description: Verdadero solo para archivos .py; los demás se listan como no analizados (RN-01).
+    ListaArchivos:
+      type: object
+      required:
+      - archivos
+      properties:
+        archivos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Archivo'
+    Contexto:
+      type: object
+      required:
+      - texto
+      - actualizado_en
+      properties:
+        texto:
+          type: string
+        actualizado_en:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    AceptacionIa:
+      type: object
+      required:
+      - vigente
+      properties:
+        vigente:
+          type: boolean
+        proveedor:
+          type:
+          - string
+          - 'null'
+        uso_de_datos:
+          type:
+          - string
+          - 'null'
+        otorgada_en:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    Elemento:
+      type: object
+      required:
+      - id
+      - tipo
+      - texto
+      - frase_origen
+      properties:
+        id:
+          type: string
+          examples:
+          - E1
+        tipo:
+          type: string
+          enum:
+          - regla_negocio
+          - requerimiento
+          - caso_de_uso
+        texto:
+          type: string
+        frase_origen:
+          type: string
+          description: Frase del contexto de la que salió el elemento.
+    ListaElementos:
+      type: object
+      required:
+      - elementos
+      properties:
+        elementos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Elemento'
+    ContextoProcesado:
+      type: object
+      required:
+      - elementos
+      - advertencias
+      properties:
+        elementos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Elemento'
+        advertencias:
+          type: array
+          items:
+            type: string
+    Hallazgo:
+      description: 'Formato único de hallazgo (ADR-0004, RNF-03). Lo produce el motor, lo guarda y devuelve
+        la API
+
+        y lo muestran el tablero y el detalle. Actualizado en Sprint 5 con el campo «eje» y reglas RF-13
+        a RF-16.
+
+        '
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - archivo
+      - linea
+      - regla
+      - rf
+      - severidad
+      - mensaje
+      - instrumento
+      - estado
+      - version_motor
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Identificador del hallazgo dentro de su análisis.
+        archivo:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Ruta del archivo dentro del proyecto, tal como se guardó.
+        linea:
+          type: integer
+          minimum: 1
+          description: Línea del archivo donde está el hallazgo (empieza en 1).
+        regla:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Regla de origen, por ejemplo «ruff N802» o «sentinels SEC-SQL-FSTRING».
+        rf:
+          type: string
+          pattern: ^RF-[0-9]{2}$
+          description: 'Requerimiento funcional que cubre la regla: RF-07 a RF-12 (buenas prácticas),
+            RF-13 a RF-16 (seguridad) o RF-18 (optimización).'
+        eje:
+          type: string
+          enum:
+          - buenas prácticas
+          - buenas_prácticas
+          - seguridad
+          - optimización
+          - optimizacion
+          - Optimización
+          description: 'Tipo de problema: «buenas prácticas» (RF-07 a RF-12), «seguridad» (RF-13 a RF-16)
+            u «optimización» (RF-18). Sprint 7.'
+        severidad:
+          type: string
+          enum:
+          - crítica
+          - alta
+          - media
+          - baja
+          description: 'Exactamente una severidad (RN-02). Se escribe con acento: «crítica».'
+        mensaje:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Qué se encontró, en español. Si es un secreto (RF-15), muestra el valor enmascarado
+            (p. ej. «ghp_****…f3»), nunca el valor completo.
+        instrumento:
+          type: object
+          additionalProperties: false
+          required:
+          - nombre
+          - version
+          description: Qué produjo el hallazgo (RF-24, RNF-03).
+          properties:
+            nombre:
+              type: string
+              enum:
+              - ruff
+              - regla propia
+              - sentinels
+            version:
+              type: string
+              pattern: ^[0-9]+\.[0-9]+\.[0-9]+$
+        estado:
+          type: string
+          enum:
+          - detectado por regla
+          description: Cómo se llegó al hallazgo. Todos son «detectado por regla».
+        version_motor:
+          type: string
+          pattern: ^[0-9]+\.[0-9]+\.[0-9]+$
+          description: Versión del motor de análisis que lo produjo.
+    PorSeveridad:
+      type: object
+      description: Siempre trae las cuatro severidades (RN-02), con 0 si no hay.
+      required:
+      - crítica
+      - alta
+      - media
+      - baja
+      additionalProperties: false
+      properties:
+        crítica:
+          type: integer
+          minimum: 0
+        alta:
+          type: integer
+          minimum: 0
+        media:
+          type: integer
+          minimum: 0
+        baja:
+          type: integer
+          minimum: 0
+    ResumenAnalisis:
+      type: object
+      required:
+      - analisis_id
+      - total
+      - por_severidad
+      - por_regla
+      - reglas_evaluadas
+      - version_motor
+      - creado_en
+      properties:
+        analisis_id:
+          type: string
+        total:
+          type: integer
+          minimum: 0
+          description: Número de hallazgos; es la suma de `por_severidad` y de `por_regla` (RF-25).
+        por_severidad:
+          $ref: '#/components/schemas/PorSeveridad'
+        por_regla:
+          type: object
+          description: 'Hallazgos por regla de origen, por ejemplo {''ruff N802'': 3}.'
+          additionalProperties:
+            type: integer
+            minimum: 0
+        reglas_evaluadas:
+          type: array
+          description: Las reglas que se evaluaron; lo que no está aquí no se evaluó (RN-06).
+          items:
+            type: string
+        version_motor:
+          type: string
+        creado_en:
+          type: string
+          format: date-time
+    AnalisisUltimo:
+      allOf:
+      - $ref: '#/components/schemas/ResumenAnalisis'
+      - type: object
+        required:
+        - hallazgos
+        properties:
+          hallazgos:
+            type: array
+            items:
+              $ref: '#/components/schemas/Hallazgo'
+    ExplicacionHallazgo:
+      type: object
+      required:
+      - explicacion
+      - modelo
+      - version
+      - tokens
+      - contexto_usado
+      properties:
+        explicacion:
+          type: string
+          description: Texto en español de hasta 120 palabras que cita archivo, línea y regla.
+        modelo:
+          type: string
+        version:
+          type: string
+          description: Versión del modelo.
+        tokens:
+          type: integer
+          minimum: 0
+          description: Tokens que reporta el proveedor.
+        contexto_usado:
+          type: array
+          description: Ids de los elementos de contexto que se usaron; puede ir vacía.
+          items:
+            type: string
+    CorreccionRespuesta:
+      type: object
+      description: Propuesta de corrección generada por IA (RF-33, RN-03) con veredicto del verificador
+        (SP5-A15).
+      required:
+      - diff
+      - modelo
+      - version
+      - tokens
+      - estado
+      - veredicto
+      properties:
+        diff:
+          type: string
+          minLength: 1
+          description: Líneas agregadas (+) y quitadas (-) en formato diff. No puede ser vacío.
+        modelo:
+          type: string
+          description: Nombre del modelo utilizado.
+        version:
+          type: string
+          description: Versión del modelo.
+        tokens:
+          description: Tokens consumidos por la petición al modelo.
+          oneOf:
+          - type: object
+          - type: integer
+        estado:
+          type: string
+          enum:
+          - sin validar
+          - validada
+          - rechazada
+          - no se pudo proponer una corrección
+          description: Estado de la corrección. Por defecto «sin validar» (RN-03).
+        veredicto:
+          type: string
+          minLength: 1
+          description: Resultado de la validación sin ejecutar (SP5-A15).
+    ResumenDiagnostico:
+      type: object
+      description: Resumen ejecutivo y priorización del diagnóstico por un agente de IA (SP6-A20.2, RF-34).
+        Cumple con `resumen.schema.json`.
+      required:
+      - resumen
+      - prioridad
+      - modelo
+      - version
+      - tokens
+      properties:
+        resumen:
+          type: string
+          minLength: 1
+          description: Resumen ejecutivo del diagnóstico (hasta 200 palabras según RF-34).
+        prioridad:
+          type: array
+          maxItems: 5
+          description: Hasta 5 hallazgos prioritarios para atender primero (RF-34).
+          items:
+            $ref: '#/components/schemas/HallazgoPriorizado'
+        modelo:
+          type: string
+          minLength: 1
+          description: Nombre del modelo o proveedor que generó el resumen.
+        version:
+          type: string
+          minLength: 1
+          description: Versión del modelo o del agente.
+        tokens:
+          description: Tokens consumidos en la consulta reportados por el proveedor.
+          oneOf:
+          - type: object
+            properties:
+              promptTokenCount:
+                type: integer
+                minimum: 0
+              candidatesTokenCount:
+                type: integer
+                minimum: 0
+              totalTokenCount:
+                type: integer
+                minimum: 0
+          - type: integer
+            minimum: 0
+    HallazgoPriorizado:
+      type: object
+      description: Hallazgo citado en la lista de atención prioritaria con su justificación técnica.
+      required:
+      - hallazgo_id
+      - razon
+      properties:
+        hallazgo_id:
+          type: string
+          minLength: 1
+          description: Identificador exacto del hallazgo presente en el análisis.
+        razon:
+          type: string
+          minLength: 1
+          description: Razón técnica que justifica la prioridad del hallazgo.
+    ReglaProbarRequest:
+      type: object
+      description: Cuerpo de solicitud para evaluar una regla de negocio ad-hoc.
+      required:
+      - regla
+      properties:
+        regla:
+          type: string
+          minLength: 1
+          maxLength: 300
+          description: Texto de la regla de negocio en español libre (hasta 300 caracteres).
+          example: Las consultas a la base de datos deben usar parámetros posicionales y nunca interpolar
+            cadenas.
+    ReglaProbarRespuesta:
+      type: object
+      description: Coincidencias encontradas al evaluar una regla ad-hoc mediante IA (SP6-A20.2, SP6-A25).
+        Cumple con `regla-ahora.schema.json`.
+      required:
+      - coincidencias
+      - modelo
+      - version
+      - tokens
+      properties:
+        coincidencias:
+          type: array
+          description: Lista de coincidencias detectadas por la IA en el código analizado.
+          items:
+            $ref: '#/components/schemas/CoincidenciaRegla'
+        modelo:
+          type: string
+          minLength: 1
+          description: Nombre del modelo o proveedor evaluador.
+        version:
+          type: string
+          minLength: 1
+          description: Versión del modelo o evaluador.
+        tokens:
+          description: Tokens consumidos en la consulta reportados por el proveedor.
+          oneOf:
+          - type: object
+            properties:
+              promptTokenCount:
+                type: integer
+                minimum: 0
+              candidatesTokenCount:
+                type: integer
+                minimum: 0
+              totalTokenCount:
+                type: integer
+                minimum: 0
+          - type: integer
+            minimum: 0
+        archivos_revisados:
+          type: integer
+          minimum: 0
+          description: Número de archivos analizables que entraron en el presupuesto de tokens y fueron
+            analizados por la IA.
+          example: 5
+        archivos_omitidos:
+          type: integer
+          minimum: 0
+          description: Número de archivos analizables omitidos por exceder el presupuesto de tokens de
+            entrada o numeración (H1 de SP6-A20).
+          example: 0
+    CoincidenciaRegla:
+      type: object
+      description: Ubicación y explicación de una coincidencia detectada por la IA.
+      required:
+      - archivo
+      - linea
+      - razon
+      properties:
+        archivo:
+          type: string
+          minLength: 1
+          description: Ruta relativa del archivo dentro del proyecto.
+        linea:
+          type: integer
+          minimum: 1
+          description: Número de línea donde se detectó la coincidencia (>= 1).
+        razon:
+          type: string
+          minLength: 1
+          description: Explicación de por qué el código coincide con la regla evaluada.
+    AlternativasRespuesta:
+      type: object
+      description: Respuesta con alternativas de corrección, explicaciones y validación en entorno aislado
+        (RF-35).
+      required:
+      - alternativas
+      - descartadas
+      - razon_una_sola
+      - pruebas
+      - modelo
+      - version
+      - tokens
+      properties:
+        alternativas:
+          type: array
+          minItems: 1
+          maxItems: 3
+          description: Hasta 3 alternativas de corrección.
+          items:
+            $ref: '#/components/schemas/AlternativaItem'
+        descartadas:
+          type: array
+          description: Propuestas descartadas del modelo antes de validar.
+          items:
+            $ref: '#/components/schemas/AlternativaDescartada'
+        razon_una_sola:
+          type: string
+          nullable: true
+          description: Explicación si solo hay una alternativa razonable; null si hay varias.
+        pruebas:
+          $ref: '#/components/schemas/AlternativaPruebas'
+          nullable: true
+        modelo:
+          type: string
+          minLength: 1
+          description: Nombre del modelo o proveedor que generó las alternativas.
+        version:
+          type: string
+          minLength: 1
+          description: Versión del modelo o proveedor.
+        tokens:
+          description: Tokens consumidos comunicados por el proveedor.
+          oneOf:
+          - type: integer
+            minimum: 0
+          - type: object
+    AlternativaItem:
+      type: object
+      required:
+      - id
+      - diff
+      - explicacion
+      - veredicto
+      - validacion
+      - lineas_cambiadas
+      - recomendada
+      properties:
+        id:
+          type: string
+          minLength: 1
+          description: Identificador único de la alternativa (ej. alt-1).
+        diff:
+          type: string
+          minLength: 1
+          description: Diff unificado estándar de la corrección propuesta.
+        explicacion:
+          $ref: '#/components/schemas/AlternativaExplicacion'
+        veredicto:
+          $ref: '#/components/schemas/AlternativaVeredicto'
+        validacion:
+          $ref: '#/components/schemas/AlternativaValidacion'
+        lineas_cambiadas:
+          type: integer
+          minimum: 0
+          description: Número de líneas modificadas en el diff.
+        recomendada:
+          type: boolean
+          description: True si cumple veredicto y conserva el comportamiento, con menor cambio de líneas.
+        tiempos:
+          $ref: '#/components/schemas/AlternativaTiempos'
+    AlternativaExplicacion:
+      type: object
+      required:
+      - que_cambia
+      - por_que_resuelve
+      - que_conserva
+      properties:
+        que_cambia:
+          type: string
+          minLength: 1
+          description: Qué cambia con respecto al código original.
+        por_que_resuelve:
+          type: string
+          minLength: 1
+          description: Por qué resuelve el hallazgo detectado.
+        que_conserva:
+          type: string
+          minLength: 1
+          description: Qué comportamiento del código se conserva.
+    AlternativaVeredicto:
+      type: object
+      required:
+      - cumple
+      properties:
+        cumple:
+          type: boolean
+          description: Indica si cumple las 3 revisiones sin ejecutar.
+        resumen:
+          type: string
+          description: Resumen textual del veredicto.
+        revisiones:
+          type: array
+          items:
+            type: string
+          description: Lista de revisiones realizadas.
+    AlternativaValidacion:
+      type: object
+      required:
+      - estado
+      - pasan_original
+      - pasan_corregido
+      - total
+      - rotas
+      - motivo
+      properties:
+        estado:
+          type: string
+          enum:
+          - conserva
+          - rompe
+          - no se pudo validar
+          description: Resultado de la validación con pruebas en el entorno aislado.
+        pasan_original:
+          type: integer
+          minimum: 0
+          description: Pruebas que pasaron en el código original.
+        pasan_corregido:
+          type: integer
+          minimum: 0
+          description: Pruebas que pasaron en el código corregido.
+        total:
+          type: integer
+          minimum: 0
+          description: Total de pruebas ejecutadas.
+        rotas:
+          type: array
+          items:
+            type: string
+          description: Nombres de las pruebas rotas por la corrección.
+        motivo:
+          type: string
+          nullable: true
+          description: Motivo cuando no se pudo validar (ej. entorno aislado apagado).
+    AlternativaPruebas:
+      type: object
+      required:
+      - origen
+      - archivo
+      properties:
+        origen:
+          type: string
+          enum:
+          - proyecto
+          - ia
+          description: Origen de las pruebas ejecutadas.
+        archivo:
+          type: string
+          nullable: true
+          description: Nombre o contenido del archivo de pruebas.
+    UltimoAnalisisInicio:
+      type: object
+      required:
+      - id
+      - creado_en
+      - total
+      - por_severidad
+      properties:
+        id:
+          type: string
+        creado_en:
+          type: string
+          format: date-time
+        total:
+          type: integer
+          minimum: 0
+        por_severidad:
+          $ref: '#/components/schemas/PorSeveridad'
+    ProyectoInicio:
+      type: object
+      required:
+      - id
+      - nombre
+      properties:
+        id:
+          type: string
+        nombre:
+          type: string
+        origen:
+          type:
+          - string
+          - 'null'
+        ultimo_analisis:
+          oneOf:
+          - $ref: '#/components/schemas/UltimoAnalisisInicio'
+          - type: 'null'
+    ActividadInicio:
+      type: object
+      required:
+      - tipo
+      - proyecto_id
+      - proyecto
+      - creado_en
+      - total
+      properties:
+        tipo:
+          type: string
+          enum:
+          - analisis
+        proyecto_id:
+          type: string
+        proyecto:
+          type: string
+        creado_en:
+          type: string
+          format: date-time
+        total:
+          type: integer
+          minimum: 0
+    Inicio:
+      type: object
+      description: Resumen de la pantalla de inicio del usuario autenticado (SP8-A31).
+      required:
+      - total_proyectos
+      - ultimo_analisis_en
+      - hallazgos
+      - proyectos
+      - actividad
+      properties:
+        total_proyectos:
+          type: integer
+          minimum: 0
+        ultimo_analisis_en:
+          type:
+          - string
+          - 'null'
+        hallazgos:
+          $ref: '#/components/schemas/PorSeveridad'
+        proyectos:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/ProyectoInicio'
+        actividad:
+          type: array
+          maxItems: 6
+          items:
+            $ref: '#/components/schemas/ActividadInicio'
+    ListaArchivosConVersion:
+      allOf:
+      - $ref: '#/components/schemas/ListaArchivos'
+      - type: object
+        required:
+        - version
+        properties:
+          version:
+            type: integer
+            minimum: 1
+            description: Versión vigente del código del proyecto (SP8-A32).
+    ContenidoArchivo:
+      type: object
+      required:
+      - ruta
+      - contenido
+      - lineas
+      - analizable
+      - version
+      properties:
+        ruta:
+          type: string
+        contenido:
+          type: string
+        lineas:
+          type: integer
+          minimum: 0
+        analizable:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+    ArchivoEditado:
+      type: object
+      required:
+      - ruta
+      - contenido
+      - version
+      properties:
+        ruta:
+          type: string
+          minLength: 1
+        contenido:
+          type: string
+        version:
+          type: integer
+          minimum: 1
+    ArchivoGuardado:
+      type: object
+      required:
+      - ruta
+      - lineas
+      - version
+      properties:
+        ruta:
+          type: string
+        lineas:
+          type: integer
+          minimum: 0
+        version:
+          type: integer
+          minimum: 1
+    VersionGuardada:
+      type: object
+      required:
+      - version
+      - guardado_en
+      - archivos
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        guardado_en:
+          type: string
+        archivos:
+          type: array
+          items:
+            type: string
+    ListaVersiones:
+      type: object
+      required:
+      - version_actual
+      - versiones
+      properties:
+        version_actual:
+          type: integer
+          minimum: 1
+        versiones:
+          type: array
+          items:
+            $ref: '#/components/schemas/VersionGuardada'
+    ContenidoVersion:
+      type: object
+      required:
+      - version
+      - ruta
+      - contenido
+      - lineas
+      - guardado_en
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        ruta:
+          type: string
+        contenido:
+          type: string
+        lineas:
+          type: integer
+          minimum: 0
+        guardado_en:
+          type: string
+    ElementosGuardados:
+      allOf:
+      - $ref: '#/components/schemas/ListaElementos'
+      - type: object
+        properties:
+          actualizado_en:
+            type:
+            - string
+            - 'null'
+    AlternativaTiempos:
+      description: Medición de ejecución antes y después en el entorno aislado para hallazgos de optimización
+        (RF-20); null cuando no aplica.
+      oneOf:
+      - type: 'null'
+      - type: object
+        additionalProperties: false
+        required:
+        - estado
+        - original_ms
+        - optimizada_ms
+        - mejora_pct
+        - corridas
+        - motivo
+        properties:
+          estado:
+            type: string
+            enum:
+            - medido
+          original_ms:
+            type: number
+            minimum: 0
+          optimizada_ms:
+            type: number
+            minimum: 0
+          mejora_pct:
+            type: number
+          corridas:
+            type: integer
+            minimum: 1
+          motivo:
+            type:
+            - string
+            - 'null'
+      - type: object
+        additionalProperties: false
+        required:
+        - estado
+        - original_ms
+        - optimizada_ms
+        - mejora_pct
+        - corridas
+        - motivo
+        properties:
+          estado:
+            type: string
+            enum:
+            - no medido
+          original_ms:
+            type: 'null'
+          optimizada_ms:
+            type: 'null'
+          mejora_pct:
+            type: 'null'
+          corridas:
+            type: 'null'
+          motivo:
+            type: string
+            minLength: 1
+    AlternativaDescartada:
+      type: object
+      additionalProperties: false
+      required:
+      - diff
+      - motivo
+      properties:
+        diff:
+          oneOf:
+          - type: string
+            minLength: 1
+          - type: 'null'
+          description: Diff de la propuesta descartada; null si no trajo diff.
+        motivo:
+          type: string
+          minLength: 1
+          description: Motivo por el que se descartó antes de validar.

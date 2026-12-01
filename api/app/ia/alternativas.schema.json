@@ -1,0 +1,342 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AlternativasRespuesta",
+  "description": "Formato de alternativas de corrección con explicaciones y validación en entorno aislado (SP7-A14, RF-35).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "alternativas",
+    "razon_una_sola",
+    "pruebas",
+    "modelo",
+    "version",
+    "tokens"
+  ],
+  "properties": {
+    "alternativas": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "description": "Hasta 3 alternativas distintas de corrección propuestas por la IA.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "diff",
+          "explicacion",
+          "veredicto",
+          "validacion",
+          "lineas_cambiadas",
+          "recomendada"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identificador único de la alternativa (ej. 'alt-1')."
+          },
+          "diff": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Diff unificado estándar de la corrección propuesta."
+          },
+          "explicacion": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Explicación en tres partes de la propuesta según RF-35.",
+            "required": [
+              "que_cambia",
+              "por_que_resuelve",
+              "que_conserva"
+            ],
+            "properties": {
+              "que_cambia": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Qué cambia con respecto al código original."
+              },
+              "por_que_resuelve": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Por qué resuelve el hallazgo detectado."
+              },
+              "que_conserva": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Qué comportamiento del código se conserva."
+              }
+            }
+          },
+          "veredicto": {
+            "type": "object",
+            "description": "Resultado de la revisión de 3 criterios sin ejecución (RF-33).",
+            "required": ["cumple"],
+            "properties": {
+              "cumple": {
+                "type": "boolean",
+                "description": "Indica si la alternativa cumple los 3 criterios sin ejecutar."
+              },
+              "resumen": {
+                "type": "string",
+                "description": "Resumen textual del veredicto (ej. 'cumple 3 de 3')."
+              },
+              "revisiones": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Lista de revisiones realizadas."
+              },
+              "criterios": {
+                "type": "array",
+                "description": "Detalle de cada uno de los criterios evaluados.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "nombre",
+                    "cumple",
+                    "detalle"
+                  ],
+                  "properties": {
+                    "nombre": {
+                      "type": "string"
+                    },
+                    "cumple": {
+                      "type": "boolean"
+                    },
+                    "detalle": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "validacion": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Validación de comportamiento mediante ejecución en el entorno aislado (RF-23).",
+            "required": [
+              "estado",
+              "pasan_original",
+              "pasan_corregido",
+              "total",
+              "rotas",
+              "motivo"
+            ],
+            "properties": {
+              "estado": {
+                "type": "string",
+                "enum": [
+                  "conserva",
+                  "rompe",
+                  "no se pudo validar"
+                ],
+                "description": "Resultado de la validación con pruebas en el entorno aislado."
+              },
+              "pasan_original": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Número de pruebas que pasaron en el código original."
+              },
+              "pasan_corregido": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Número de pruebas que pasaron en el código corregido."
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Total de pruebas ejecutadas."
+              },
+              "rotas": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Nombres de las pruebas que fallaron en el código corregido."
+              },
+              "motivo": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Motivo cuando el estado es 'no se pudo validar' (ej. entorno aislado no disponible)."
+              }
+            }
+          },
+          "lineas_cambiadas": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Número de líneas modificadas en el diff."
+          },
+          "recomendada": {
+            "type": "boolean",
+            "description": "Indica si es la alternativa recomendada por cumplir revisión y conservar comportamiento con menor cambio."
+          },
+          "tiempos": {
+            "description": "Medición de ejecución antes y después en entorno aislado para hallazgos de optimización (RF-20, contrato v0.8); null si no aplica.",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "estado",
+                  "original_ms",
+                  "optimizada_ms",
+                  "mejora_pct",
+                  "corridas",
+                  "motivo"
+                ],
+                "properties": {
+                  "estado": {
+                    "type": "string",
+                    "enum": ["medido"]
+                  },
+                  "original_ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "optimizada_ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "mejora_pct": {
+                    "type": "number"
+                  },
+                  "corridas": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "motivo": {
+                    "type": ["string", "null"]
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "estado",
+                  "original_ms",
+                  "optimizada_ms",
+                  "mejora_pct",
+                  "corridas",
+                  "motivo"
+                ],
+                "properties": {
+                  "estado": {
+                    "type": "string",
+                    "enum": ["no medido"]
+                  },
+                  "original_ms": {
+                    "type": "null"
+                  },
+                  "optimizada_ms": {
+                    "type": "null"
+                  },
+                  "mejora_pct": {
+                    "type": "null"
+                  },
+                  "corridas": {
+                    "type": "null"
+                  },
+                  "motivo": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "descartadas": {
+      "type": "array",
+      "description": "Propuestas descartadas del modelo por estar incompletas, repetidas o por no aplicarse sobre el archivo (contrato v0.8).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "diff",
+          "motivo"
+        ],
+        "properties": {
+          "diff": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "motivo": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "razon_una_sola": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Explicación cuando el modelo determina que solo hay una alternativa razonable; null si hay varias."
+    },
+    "pruebas": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "description": "Origen y archivo de las pruebas ejecutadas en el entorno aislado.",
+      "required": [
+        "origen",
+        "archivo"
+      ],
+      "properties": {
+        "origen": {
+          "type": "string",
+          "enum": [
+            "proyecto",
+            "ia"
+          ],
+          "description": "Procedencia de las pruebas: del propio proyecto o generadas por IA."
+        },
+        "archivo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Nombre o contenido del archivo de pruebas ejecutado."
+        }
+      }
+    },
+    "modelo": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Nombre del modelo o proveedor que generó las alternativas."
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Versión del modelo o proveedor."
+    },
+    "tokens": {
+      "type": [
+        "object",
+        "integer"
+      ],
+      "description": "Tokens consumidos en la consulta reportados por el proveedor."
+    }
+  }
+}
