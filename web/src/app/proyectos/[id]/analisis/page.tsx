@@ -60,7 +60,11 @@ import { ResumenDiagnostico } from '@/components/sentinels/resumen-diagnostico';
 import { PaginaApp } from '@/components/sentinels/pagina-app';
 import { ListaDetalle } from '@/components/sentinels/lista-detalle';
 import { FiltrosTablero } from '@/components/sentinels/filtros-tablero';
-import { TablaHallazgos, TarjetasHallazgos } from '@/components/sentinels/hallazgos-tablero';
+import {
+  ListaVaciaTablero,
+  TablaHallazgos,
+  TarjetasHallazgos,
+} from '@/components/sentinels/hallazgos-tablero';
 
 export interface Analisis {
   analisis_id: string;
@@ -520,19 +524,10 @@ function ContenidoTableroAnalisisPage() {
               lista={
                 <div className={ocultarEnMovil}>
                   {visibles.length === 0 ? (
-                    <Alert estado="info">
-                      <AlertDescription className="gap-3">
-                        <p>Ningún hallazgo coincide con los filtros y la búsqueda.</p>
-                        <Button
-                          type="button"
-                          variant="secundario"
-                          size="sm"
-                          onClick={quitarFiltros}
-                        >
-                          Quitar filtros
-                        </Button>
-                      </AlertDescription>
-                    </Alert>
+                    <ListaVaciaTablero
+                      totalDelAnalisis={analisis.hallazgos.length}
+                      onQuitarFiltros={quitarFiltros}
+                    />
                   ) : (
                     <>
                       <TablaHallazgos
