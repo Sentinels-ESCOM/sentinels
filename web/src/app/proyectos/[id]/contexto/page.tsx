@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, CircleCheck, Info, Loader2 } from "lucide-react";
@@ -23,6 +23,12 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  BotonesAceptacionIa,
+  EstadoAceptacionIa,
+  type AccionAceptacion,
+  type CargaAceptacion,
+} from "@/components/sentinels/aceptacion-ia";
 import { ConsumoIa } from "@/components/sentinels/consumo-ia";
 import { PaginaApp } from "@/components/sentinels/pagina-app";
 
@@ -84,6 +90,9 @@ function ContextReviewContent() {
     uso_de_datos: null,
     otorgada_en: null,
   });
+  // S042-P3 (j): la consulta inicial y las dos acciones tienen su estado a la vista
+  const [cargaAceptacion, setCargaAceptacion] = useState<CargaAceptacion>("cargando");
+  const [accionAceptacion, setAccionAceptacion] = useState<AccionAceptacion>(null);
   const [processStatus, setProcessStatus] = useState<ProcessStatus>("idle");
   const [notice, setNotice] = useState<AvisoEstado | null>(null);
   const [elements, setElements] = useState<ReviewedElement[]>([]);
@@ -92,40 +101,48 @@ function ContextReviewContent() {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
 
   // --- Carga inicial de aceptación (GET /proyectos/{id}/aceptacion-ia) -------
+  const cargarAceptacion = useCallback(
+    async (sigueMontado: () => boolean = () => true) => {
+      setCargaAceptacion("cargando");
+      try {
+        const res = await apiFetch(`/proyectos/${projectId}/aceptacion-ia`);
+        if (!sigueMontado()) return;
+        if (res.ok) {
+          const data: AiConsent = await res.json();
+          if (!sigueMontado()) return;
+          setConsent(data);
+          setCargaAceptacion("lista");
+          return;
+        }
+        if (res.status === 404) {
+          setNotice({
+            mensaje: "Proyecto no encontrado o sin permisos.",
+            tipo: "error",
+          });
+        }
+        setCargaAceptacion("error");
+      } catch {
+        // Sin conexión o sin sesión: el error queda a la vista con «Reintentar»
+        if (sigueMontado()) setCargaAceptacion("error");
+      }
+    },
+    [projectId],
+  );
+
   useEffect(() => {
     if (!projectId) return;
     let isMounted = true;
-
-    async function cargarAceptacion() {
-      try {
-        const res = await apiFetch(`/proyectos/${projectId}/aceptacion-ia`);
-        if (res.ok) {
-          const data: AiConsent = await res.json();
-          if (isMounted) {
-            setConsent(data);
-          }
-        } else if (res.status === 404) {
-          if (isMounted) {
-            setNotice({
-              mensaje: "Proyecto no encontrado o sin permisos.",
-              tipo: "error",
-            });
-          }
-        }
-      } catch (err) {
-        console.error("[A09] Error al consultar aceptación de IA:", err);
-      }
-    }
-
-    cargarAceptacion();
+    void cargarAceptacion(() => isMounted);
     return () => {
       isMounted = false;
     };
-  }, [projectId]);
+  }, [projectId, cargarAceptacion]);
 
   // --- Aceptación (POST /proyectos/{id}/aceptacion-ia, RN-09) ----------------
   async function handleAcceptConsent() {
+    if (accionAceptacion) return;
     setNotice(null);
+    setAccionAceptacion("aceptando");
     try {
       const res = await apiFetch(`/proyectos/${projectId}/aceptacion-ia`, {
         method: "POST",
@@ -149,18 +166,21 @@ function ContextReviewContent() {
           tipo: "error",
         });
       }
-    } catch (err) {
-      console.error("[A09] Error al otorgar aceptación:", err);
+    } catch {
       setNotice({
         mensaje: "Error de conexión al otorgar la aceptación.",
         tipo: "error",
       });
+    } finally {
+      setAccionAceptacion(null);
     }
   }
 
   // --- Revocación (DELETE /proyectos/{id}/aceptacion-ia) --------------------
   async function handleRevokeConsent() {
+    if (accionAceptacion) return;
     setNotice(null);
+    setAccionAceptacion("revocando");
     try {
       const res = await apiFetch(`/proyectos/${projectId}/aceptacion-ia`, {
         method: "DELETE",
@@ -178,12 +198,13 @@ function ContextReviewContent() {
           tipo: "error",
         });
       }
-    } catch (err) {
-      console.error("[A09] Error al revocar aceptación:", err);
+    } catch {
       setNotice({
         mensaje: "Error de conexión al revocar la aceptación.",
         tipo: "error",
       });
+    } finally {
+      setAccionAceptacion(null);
     }
   }
 
@@ -256,8 +277,7 @@ function ContextReviewContent() {
           });
         }
       }
-    } catch (err) {
-      console.error("[A09] Error al procesar contexto con IA:", err);
+    } catch {
       setProcessStatus("error");
       setNotice({
         mensaje: "Error de conexión al procesar el contexto con IA.",
@@ -322,8 +342,7 @@ function ContextReviewContent() {
           tipo: "error",
         });
       }
-    } catch (err) {
-      console.error("[A09] Error al guardar elementos:", err);
+    } catch {
       setSaveStatus("idle");
       setNotice({
         mensaje: "Error de conexión al guardar la lista.",
@@ -372,23 +391,27 @@ function ContextReviewContent() {
           <CardHeader>
             <CardTitle id="consent-title">Aceptación para usar IA</CardTitle>
             <CardAction>
-              <Badge
-                variant={consent.vigente ? "marca" : "neutro"}
-                className="gap-1.5"
-              >
-                <span
-                  className={cn(
-                    "size-2 rounded-full",
-                    consent.vigente ? "bg-marca" : "bg-texto-terciario"
-                  )}
-                  aria-hidden="true"
-                />
-                {consent.vigente ? "Aceptación vigente" : "Sin aceptación"}
-              </Badge>
+              {/* Mientras no se lee la aceptación no se afirma «Sin aceptación» */}
+              {cargaAceptacion === "lista" ? (
+                <Badge
+                  variant={consent.vigente ? "marca" : "neutro"}
+                  className="gap-1.5"
+                >
+                  <span
+                    className={cn(
+                      "size-2 rounded-full",
+                      consent.vigente ? "bg-marca" : "bg-texto-terciario"
+                    )}
+                    aria-hidden="true"
+                  />
+                  {consent.vigente ? "Aceptación vigente" : "Sin aceptación"}
+                </Badge>
+              ) : null}
             </CardAction>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-cuerpo text-texto">{TEXTO_ACEPTACION_POR_PROYECTO}</p>
+            <EstadoAceptacionIa carga={cargaAceptacion} onReintentar={() => void cargarAceptacion()} />
             <dl className="grid gap-2 text-cuerpo">
               <div className="flex gap-2">
                 <dt className="text-texto-secundario">Proveedor:</dt>
@@ -406,24 +429,13 @@ function ContextReviewContent() {
             )}
           </CardContent>
           <CardFooter className="flex flex-wrap items-center gap-3">
-            <Button
-              id="btn-aceptar-ia"
-              type="button"
-              variant="primario"
-              onClick={handleAcceptConsent}
-              disabled={consent.vigente}
-            >
-              Aceptar
-            </Button>
-            <Button
-              id="btn-revocar-ia"
-              type="button"
-              variant="secundario"
-              onClick={handleRevokeConsent}
-              disabled={!consent.vigente}
-            >
-              Revocar
-            </Button>
+            <BotonesAceptacionIa
+              vigente={consent.vigente}
+              carga={cargaAceptacion}
+              enCurso={accionAceptacion}
+              onAceptar={handleAcceptConsent}
+              onRevocar={handleRevokeConsent}
+            />
             {consent.vigente && (
               <Button
                 id="btn-volver-origen"
