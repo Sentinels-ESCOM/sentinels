@@ -23,8 +23,12 @@ Solo las trayectorias que quedaron **Falla** o **Cambió la ficha**, corridas ot
 
 | Id | Fecha y hora | Resultado | Qué pasó (con la captura) |
 |---|---|---|---|
-|  |  |  |  |
+| T12.2 · Revisar y guardar | Fecha: 30/11/2026, Hora: 6:50 p.m. | Pasa | Aparace la lista de Elementos propuestos, con tipo, texto y frase de origen. Editar permite cambiar el texto; tambien se puede Borrar y Aceptar. Al pulsar Guardar lista, aparece la lista previamente guardada. Capturas: [T12reprueba.2.1.jpeg](capturas/flores/T12reprueba.2.1.jpeg), [T12reprueba.2.2.jpeg](capturas/flores/T12reprueba.2.2.jpeg), [T12reprueba.2.3.jpeg](capturas/flores/T12reprueba.2.3.jpeg), [T12reprueba.2.4.jpeg](capturas/flores/T12reprueba.2.4.jpeg), [T12reprueba.2.5.jpeg](capturas/flores/T12reprueba.2.5.jpeg) y [T12reprueba.2.6.jpeg](capturas/flores/T12reprueba.2.6.jpeg). |
+| T12.3 · Sin contexto | Fecha: 30/11/2026, Hora: 7:00 p.m. | Pasa | Sentinels permite analizar el proyecto incluso si no tiene un contexto del proyecto. Capturas: [T12reprueba.3.1.jpeg](capturas/flores/T12reprueba.3.1.jpeg), [T12reprueba.3.2.jpeg](capturas/flores/T12reprueba.3.2.jpeg) y [T12reprueba.3.3.jpeg](capturas/flores/T12reprueba.3.3.jpeg). |
+| T12.5 · Sin aceptación | Fecha: 30/11/2026, Hora: 7:10 p.m. | Pasa | Al no aceptar primero el uso de la IA, no se envia la consulta a la IA y aparece el aviso de «Para procesar el contexto primero acepta que se envíe al proveedor del modelo.». Captura: [T12reprueba.5.1.jpeg](capturas/flores/T12reprueba.5.1.jpeg). |
 
 ## Qué hice, con mis palabras
 
 Fui realizando cada trayectoria conformé al plan `santiago-illoldi-plan-funcionalidad-s9.md`, en cada uno tomaba captura de lo que sucedia, una vez terminada una trayectoria documentaba la parte de los resultados y lo que sucedia en cada una, tomé varias capturas en la mayoria de las trayectorias para que se viera claramente lo que sucedía. Tambien estuvé tomando como proyecto prueba el de Hotel. 
+
+Para las repruebas, se volvieron a ejecutar las trayectorias T12.2,T12.3 y T12.5, las cuales fueron modificadas previamente y en estas repruebas pasan.
