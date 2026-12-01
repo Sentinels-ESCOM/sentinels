@@ -33,3 +33,4 @@ Solo las trayectorias que quedaron **Falla** o **Cambió la ficha**, corridas ot
 
 ## Qué hice, con mis palabras
 
+Corregí algunas pruebas de funcionalidad, ya que la leyenda que desplegaba en web, no era la que la documentación solicitaba.s
