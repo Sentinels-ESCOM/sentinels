@@ -3,10 +3,13 @@ import re
 import math
 import hashlib
 import json
+import logging
 import os
 import subprocess
 import sys
 from typing import TypedDict
+
+registro_log = logging.getLogger(__name__)
 
 
 class Hallazgo(TypedDict):
@@ -34,7 +37,17 @@ REGLAS_EVALUADAS = (
     "regla propia anidamiento-excesivo",
     "regla propia codigo-muerto", "regla propia codigo-duplicado",
     "regla propia except-sin-tipo", "regla propia except-silencioso",
+    "regla propia eval-dato-externo", "regla propia exec-dato-externo",
+    "regla propia eval-valor-fijo",
+    "regla propia os-system-dato-externo", "regla propia subprocess-shell-dato-externo",
+    "regla propia sql-armado-execute",
+    "regla propia llave-aws", "regla propia token-github",
+    "regla propia password-literal", "regla propia cadena-al-azar",
+    "regla propia pickle-dato-externo", "regla propia yaml-load-sin-loader",
+    "regla propia hash-debil-contrasena", "regla propia random-para-token",
+    "regla propia dependencia-vulnerable",
     "regla propia concatenacion-en-bucle", "regla propia append-a-comprension",
+    "regla propia range-len", "regla propia in-lista-en-bucle",
 )
 
 # Umbrales en variables de entorno (A01.3)
@@ -77,24 +90,113 @@ def analizar(archivos: list[dict]) -> list[Hallazgo]:
     version_ruff = _version_ruff()
 
     # Para RF-11 (duplicados), necesitamos ver todo el proyecto junto
-    arboles = {}
+    arboles = _Arboles()
     for archivo in archivos:
+        ruta_norm = archivo["ruta"].replace("\\", "/").lower()
+        if not ruta_norm.endswith(".py"):
+            arboles[archivo["ruta"]] = None
+            continue
         try:
             arboles[archivo["ruta"]] = ast.parse(archivo["contenido"])
-        except SyntaxError:
+        except (SyntaxError, RecursionError, ValueError, MemoryError):
+            # S042-P2 (H7): código patológico (una expresión con miles de términos, bytes nulos)
+            # se trata igual que un error de sintaxis: ese archivo no se analiza con el árbol y
+            # los demás siguen. Antes un RecursionError tumbaba el análisis completo con un 500.
             arboles[archivo["ruta"]] = None
 
     for archivo in archivos:
         ruta = archivo["ruta"]
         contenido = archivo["contenido"]
+        nombre_base = ruta.replace("\\", "/").rsplit("/", 1)[-1].lower()
+
+        if nombre_base == "requirements.txt":
+            hallazgos.extend(_analizar_dependencias(ruta, contenido))
+            continue
+
+        if not nombre_base.endswith(".py"):
+            continue
 
         hallazgos.extend(_analizar_ruff(ruta, contenido, version_ruff))
-        hallazgos.extend(_analizar_ast(ruta, contenido, arboles))
-        hallazgos.extend(_analizar_secretos(ruta, contenido, arboles))
-        hallazgos.extend(_analizar_seguridad(ruta, contenido, arboles))
-        hallazgos.extend(_analizar_optimizacion(ruta, contenido, arboles))
+        try:
+            hallazgos.extend(_analizar_con_arbol(ruta, contenido, arboles))
+        except RecursionError:
+            # S042-P2 (H7): hay árboles que `ast.parse` sí lee pero que desbordan la pila de las
+            # reglas que los recorren (~1000 niveles). Ese archivo queda como uno que no se pudo
+            # leer: se descarta su árbol y se repite el paso sin él.
+            arboles[ruta] = None
+            arboles.nombres_usados = None  # el árbol descartado ya no cuenta como «uso»
+            hallazgos.extend(_analizar_con_arbol(ruta, contenido, arboles))
 
+    return _numerar_ids(hallazgos)
+
+
+def _id_hallazgo(archivo: str, linea: int, regla: str, ordinal: int) -> str:
+    """Identificador corto de un hallazgo: `h-` y 20 dígitos hexadecimales de un sha1.
+
+    S042-P2.1: antes era `h-{ruta}-{linea}-{regla}` recortado a 100 caracteres. Con una ruta larga
+    (las de un repositorio bajado de GitHub pasan fácil de 98) el recorte se comía la línea y la
+    regla: todos los hallazgos del archivo quedaban con el MISMO id, la base rechazaba el lote y
+    el análisis se guardaba sin hallazgos. El resumen usa la ruta completa, la línea, la regla y
+    el ordinal; mide 22 caracteres sin importar la ruta. Nadie debe interpretar su contenido.
+    """
+    datos = "\x00".join((archivo, str(linea), regla, str(ordinal)))
+    return "h-" + hashlib.sha1(datos.encode("utf-8"), usedforsecurity=False).hexdigest()[:20]
+
+
+def _numerar_ids(hallazgos: list[Hallazgo]) -> list[Hallazgo]:
+    """Pone el id definitivo: único dentro del análisis y el mismo entre corridas.
+
+    El ordinal cuenta los hallazgos con el mismo (archivo, línea, regla) en el orden en que salen
+    (dos `eval` en una línea son 0 y 1). El motor es determinista, así que el mismo proyecto da
+    los mismos ids.
+    """
+    vistos: dict[tuple[str, int, str], int] = {}
+    for h in hallazgos:
+        trio = (h["archivo"], h["linea"], h["regla"])
+        ordinal = vistos.get(trio, 0)
+        vistos[trio] = ordinal + 1
+        h["id"] = _id_hallazgo(h["archivo"], h["linea"], h["regla"], ordinal)
     return hallazgos
+
+
+class _Arboles(dict):
+    """Los árboles del proyecto (ruta → árbol o None) y lo que se calcula una sola vez sobre ellos."""
+
+    nombres_usados: set[str] | None = None
+
+
+def _nombres_usados(arboles: dict) -> set[str]:
+    """Nombres llamados o leídos como atributo en TODO el proyecto.
+
+    S042-P2 (H4): antes se recalculaba por cada archivo (cuadrático: 18,6 de 24,2 s en un
+    proyecto de 67 archivos). Con `_Arboles` se calcula una vez por análisis; con un `dict`
+    cualquiera se calcula en el momento, como siempre.
+    """
+    guardados = getattr(arboles, "nombres_usados", None)
+    if guardados is not None:
+        return guardados
+    usados: set[str] = set()
+    for otro_tree in arboles.values():
+        if otro_tree is None:
+            continue
+        for nodo in ast.walk(otro_tree):
+            if isinstance(nodo, ast.Call) and isinstance(nodo.func, ast.Name):
+                usados.add(nodo.func.id)
+            elif isinstance(nodo, ast.Attribute):
+                usados.add(nodo.attr)
+    if isinstance(arboles, _Arboles):
+        arboles.nombres_usados = usados
+    return usados
+
+
+def _analizar_con_arbol(ruta: str, contenido: str, arboles: dict) -> list[Hallazgo]:
+    """Las reglas que leen el árbol sintáctico de un archivo, en el orden de siempre."""
+    propios: list[Hallazgo] = []
+    propios.extend(_analizar_ast(ruta, contenido, arboles))
+    propios.extend(_analizar_secretos(ruta, contenido, arboles))
+    propios.extend(_analizar_seguridad(ruta, contenido, arboles))
+    propios.extend(_analizar_optimizacion(ruta, contenido, arboles))
+    return propios
 
 
 def _analizar_ruff(ruta: str, contenido: str, version: str) -> list[Hallazgo]:
@@ -104,7 +206,9 @@ def _analizar_ruff(ruta: str, contenido: str, version: str) -> list[Hallazgo]:
             [
                 *RUFF, "check", "--isolated", "--line-length", "99",
                 "--output-format", "json",
-                "--stdin-filename", ruta,
+                # S042-P2.1: pegado con «=» para que una ruta que empieza con «-» (`-x.py`) no se
+                # lea como una opción de ruff.
+                f"--stdin-filename={ruta}",
                 "-",
                 "--select", ",".join(r.split()[1] for r in REGLAS_EVALUADAS if r.startswith("ruff ")),
             ],
@@ -112,6 +216,19 @@ def _analizar_ruff(ruta: str, contenido: str, version: str) -> list[Hallazgo]:
             capture_output=True,
             timeout=10,
         )
+        # S042-P2.1: ruff sale con 0 (sin hallazgos) o 1 (con hallazgos). Cualquier otro código es
+        # un error suyo; antes, con la salida vacía, se tomaba como «sin hallazgos» (verde falso).
+        if result.returncode == 2:
+            raise MotorNoDisponible("ruff terminó con el código 2")
+        if result.returncode not in (0, 1):
+            # Ni 0, ni 1, ni 2: el proceso de ruff se cayó con ESTE archivo (pasa con expresiones
+            # de miles de términos, que le desbordan la pila). Igual que en S042-P2 (H7), el
+            # archivo queda como uno que no se pudo leer y el resto del proyecto se analiza.
+            registro_log.warning(
+                "ruff se cayó (código %s) con un archivo de %d bytes; queda sin hallazgos de ruff",
+                result.returncode, len(contenido),
+            )
+            return []
         data = json.loads(result.stdout) if result.stdout else []
     except (OSError, subprocess.SubprocessError, ValueError) as error:
         raise MotorNoDisponible("ruff no respondió") from error
@@ -131,7 +248,7 @@ def _analizar_ruff(ruta: str, contenido: str, version: str) -> list[Hallazgo]:
 
         fila = item.get("location", {}).get("row", 1)
         hallazgos.append({
-            "id": f"h-{ruta}-{fila}-{regla}-{len(hallazgos)}"[:100],
+            "id": _id_hallazgo(ruta, fila, f"ruff {regla}", 0),  # provisional: ver _numerar_ids
             "archivo": ruta,
             "linea": fila,
             "regla": f"ruff {regla}",
@@ -228,7 +345,7 @@ def _analizar_ast(ruta: str, contenido: str, arboles: dict) -> list[Hallazgo]:
 
 def _crear_hallazgo(ruta, linea, regla, rf, severidad, mensaje) -> Hallazgo:
     return {
-        "id": f"h-{ruta}-{linea}-{regla}"[:100],
+        "id": _id_hallazgo(ruta, linea, f"regla propia {regla}", 0),  # provisional: ver _numerar_ids
         "archivo": ruta,
         "linea": linea,
         "regla": f"regla propia {regla}",
@@ -271,25 +388,42 @@ def _es_except_pass(nodo: ast.ExceptHandler) -> bool:
     return tipo_generico and cuerpo_vacio
 
 
+def _es_archivo_o_funcion_de_prueba(ruta: str, nombre_funcion: str = "") -> bool:
+    """Identifica si una ruta o función corresponde a pruebas de pytest/unittest (PA-036.5)."""
+    ruta_norm = ruta.replace("\\", "/").lower()
+    nombre_archivo = ruta_norm.rsplit("/", 1)[-1]
+    es_archivo_test = (
+        "tests/" in ruta_norm
+        or ruta_norm.startswith("tests/")
+        or "/tests/" in ruta_norm
+        or nombre_archivo.startswith("test_")
+        or nombre_archivo.endswith("_test.py")
+    )
+    if es_archivo_test:
+        return True
+    if nombre_funcion and nombre_funcion.startswith("test_"):
+        return True
+    return False
+
+
 def _funciones_sin_uso(ruta: str, tree: ast.AST, arboles: dict) -> list[Hallazgo]:
     """Funciones definidas en este archivo que nadie llama en TODO el proyecto."""
+    if _es_archivo_o_funcion_de_prueba(ruta):
+        return []
+
     hallazgos = []
     definidas = {}
 
     for nodo in ast.walk(tree):
         if isinstance(nodo, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            if not nodo.name.startswith("_") and nodo.name not in ("analizar", "main"):
+            if (
+                not nodo.name.startswith("_")
+                and nodo.name not in ("analizar", "main")
+                and not _es_archivo_o_funcion_de_prueba(ruta, nodo.name)
+            ):
                 definidas[nodo.name] = nodo.lineno
 
-    llamadas = set()
-    for otro_tree in arboles.values():
-        if otro_tree is None:
-            continue
-        for nodo in ast.walk(otro_tree):
-            if isinstance(nodo, ast.Call) and isinstance(nodo.func, ast.Name):
-                llamadas.add(nodo.func.id)
-            elif isinstance(nodo, ast.Attribute):
-                llamadas.add(nodo.attr)
+    llamadas = _nombres_usados(arboles)
 
     hallazgos = []
     for nombre, linea in definidas.items():
@@ -446,9 +580,13 @@ def _hallazgos_seguridad(nodo, tainted):
     f = nodo.func
     args = nodo.args
     kw = {k.arg: k.value for k in nodo.keywords}
-    if isinstance(f, ast.Name) and f.id in ("eval", "exec") and args and _es_externo(args[0], tainted):
-        return [(nodo.lineno, f"{f.id}-dato-externo", "RF-13", "crítica",
-                 f"{f.id}() recibe un dato de afuera")]
+    if isinstance(f, ast.Name) and f.id in ("eval", "exec") and args:
+        if _es_externo(args[0], tainted):
+            return [(nodo.lineno, f"{f.id}-dato-externo", "RF-13", "crítica",
+                     f"{f.id}() recibe un dato de afuera")]
+        if f.id == "eval" and isinstance(args[0], ast.Constant) and isinstance(args[0].value, str):
+            return [(nodo.lineno, "eval-valor-fijo", "RF-13", "baja",
+                     "eval() sobre un valor fijo")]
     if not isinstance(f, ast.Attribute):
         return []
 
@@ -550,6 +688,106 @@ def _analizar_secretos(ruta: str, contenido: str, arboles: dict) -> list[Hallazg
                     agregar(nodo.lineno, "cadena-al-azar",
                             f"cadena de alta entropía asignada a {objetivo.id}: {_enmascarar(valor)}")
     return list(encontrados.values())
+
+
+# --- SP10-A01.4 · Dependencias con vulnerabilidades conocidas (RF-17) ---
+_DEPENDENCIAS_VULNERABLES: dict[str, list[tuple[tuple[str, ...], str, str, str]]] = {
+    "pyyaml": [
+        (
+            ("3.12", "3.13", "5.1", "5.1.1", "5.1.2", "5.2", "5.3", "5.3.1"),
+            "CVE-2020-14343",
+            "GHSA-8q59-q68h-6hv4",
+            "crítica",
+        ),
+    ],
+    "urllib3": [
+        (
+            ("1.24", "1.24.1", "1.24.2", "1.25", "1.25.1", "1.25.2", "1.25.3", "1.25.8", "1.26.4"),
+            "CVE-2021-33503",
+            "GHSA-q2q7-5pp4-w6pg",
+            "alta",
+        ),
+    ],
+    "requests": [
+        (
+            ("2.19.0", "2.19.1", "2.20.0", "2.25.0", "2.28.0", "2.30.0"),
+            "CVE-2023-32681",
+            "GHSA-j8r2-6x86-q33q",
+            "media",
+        ),
+    ],
+    "jinja2": [
+        (
+            ("2.10", "2.10.1", "2.11.0", "2.11.1", "2.11.2"),
+            "CVE-2020-28493",
+            "GHSA-g3rq-g295-4j3m",
+            "media",
+        ),
+    ],
+    "flask": [
+        (
+            ("0.12", "0.12.1", "0.12.2", "1.0", "2.2.0", "2.2.4"),
+            "CVE-2023-30861",
+            "GHSA-m2qf-hxjv-5gpq",
+            "alta",
+        ),
+    ],
+    "django": [
+        (
+            ("2.2", "2.2.1", "3.0", "3.1", "3.2.18"),
+            "CVE-2023-31047",
+            "GHSA-954w-2Fr3-9c2m",
+            "alta",
+        ),
+    ],
+    "cryptography": [
+        (
+            ("3.3.2", "38.0.0", "39.0.0"),
+            "CVE-2023-23931",
+            "GHSA-w7pp-m8wf-vj6r",
+            "alta",
+        ),
+    ],
+    "pillow": [
+        (
+            ("8.0.0", "8.1.0", "9.0.0", "9.4.0"),
+            "CVE-2023-44271",
+            "GHSA-j7hp-h8jx-5ppr",
+            "alta",
+        ),
+    ],
+}
+
+_RE_DEPENDENCIA = re.compile(r"^\s*([A-Za-z0-9_.\-]+)\s*(?:\[[^\]]*\])?\s*==\s*([A-Za-z0-9_.\-]+)")
+
+
+def _analizar_dependencias(ruta: str, contenido: str) -> list[Hallazgo]:
+    """RF-17: detecta dependencias con vulnerabilidades conocidas en requirements.txt."""
+    hallazgos: list[Hallazgo] = []
+    for num_linea, linea in enumerate(contenido.splitlines(), start=1):
+        limpia = linea.split("#", 1)[0].strip()
+        if not limpia:
+            continue
+        m = _RE_DEPENDENCIA.match(limpia)
+        if not m:
+            continue
+        paquete_orig, version = m.group(1), m.group(2)
+        paquete_norm = paquete_orig.lower().replace("_", "-")
+        avisos = _DEPENDENCIAS_VULNERABLES.get(paquete_norm, [])
+        for versiones_vuln, cve, ghsa, severidad in avisos:
+            if version in versiones_vuln:
+                h = _crear_hallazgo(
+                    ruta,
+                    num_linea,
+                    "dependencia-vulnerable",
+                    "RF-17",
+                    severidad,
+                    f"Dependencia vulnerable {paquete_orig}=={version} ({cve} / {ghsa})",
+                )
+                h["eje"] = "seguridad"
+                hallazgos.append(h)
+                break
+    return hallazgos
 
 
 # --- SP7-A01 · Detección de patrones ineficientes (RF-18) ---

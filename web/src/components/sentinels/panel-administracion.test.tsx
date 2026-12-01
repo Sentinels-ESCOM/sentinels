@@ -32,6 +32,15 @@ describe("PanelAdministracion (SP9-A04.3)", () => {
     expect(html).not.toContain("Guardar cambios");
   });
 
+  // S042-P3 (l): con la API dormida la pantalla avisa, en vez de quedarse en el esqueleto
+  it("si el servidor tarda, avisa que está despertando", () => {
+    const html = pintar({ tipo: "cargando", despertando: true });
+    expect(html).toContain(
+      "El servidor estaba en reposo y está despertando. Puede tardar hasta un minuto; no cierres la página.",
+    );
+    expect(pintar({ tipo: "cargando" })).not.toContain("está despertando");
+  });
+
   it("a una cuenta que no es administradora le dice «Sin permiso» y no muestra controles", () => {
     const html = pintar({
       tipo: "sin-permiso",

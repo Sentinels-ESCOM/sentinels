@@ -24,7 +24,11 @@ from .contracts import (
     ExplanationRequest,
     ResponseValidationError,
 )
-from .provider import ProviderUnavailableError
+from .provider import (
+    CODIGOS_CON_REINTENTO,
+    ProviderUnavailableError,
+    esperar_antes_de_reintentar,
+)
 
 Transport = Callable[[Request, float], Mapping[str, Any]]
 
@@ -387,6 +391,7 @@ class GeminiProvider:
             ],
             "generationConfig": {
                 "temperature": 0,
+                "seed": 42,
                 "maxOutputTokens": max_output_tokens,
                 "responseMimeType": "application/json",
                 "responseJsonSchema": RULE_MATCHES_SCHEMA,
@@ -486,15 +491,20 @@ class GeminiProvider:
 
     @staticmethod
     def _post_request(request: Request, timeout_seconds: float) -> Mapping[str, Any]:
-        try:
-            with urlopen(request, timeout=timeout_seconds) as response:  # nosec B310: URL fija del proveedor
-                return json.loads(response.read().decode("utf-8"))
-        except HTTPError as error:
-            raise ProviderUnavailableError(
-                f"Gemini rechazó la solicitud (HTTP {error.code}).", http_status=error.code
-            ) from None
-        except (URLError, TimeoutError, ValueError) as error:
-            raise ProviderUnavailableError(f"Gemini no respondió: {type(error).__name__}") from error
+        for intento in (1, 2):
+            try:
+                with urlopen(request, timeout=timeout_seconds) as response:  # nosec B310: URL fija del proveedor
+                    return json.loads(response.read().decode("utf-8"))
+            except HTTPError as error:
+                if intento == 1 and error.code in CODIGOS_CON_REINTENTO:
+                    esperar_antes_de_reintentar()  # S042-P2 (H6): un solo reintento
+                    continue
+                raise ProviderUnavailableError(
+                    f"Gemini rechazó la solicitud (HTTP {error.code}).", http_status=error.code
+                ) from None
+            except (URLError, TimeoutError, ValueError) as error:
+                raise ProviderUnavailableError(f"Gemini no respondió: {type(error).__name__}") from error
+        raise ProviderUnavailableError("Gemini no respondió.")  # inalcanzable: el 2.º intento sale arriba
 
     @staticmethod
     def _extract_json(response: Mapping[str, Any]) -> Mapping[str, Any]:

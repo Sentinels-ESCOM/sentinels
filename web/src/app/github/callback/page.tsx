@@ -14,17 +14,19 @@ import { Card, CardContent } from '@/components/ui/card';
 import {
   CLAVE_PROYECTO_RETORNO,
   conectarGithub,
-  leerParametrosRegreso,
+  leerRegreso,
   rutaRetorno,
+  rutaTrasGithub,
 } from '@/lib/github';
 
-function leerRetorno(): string {
+/** El proyecto desde el que se salió a GitHub (se lee una vez y se borra). */
+function leerProyectoGuardado(): string | null {
   try {
     const guardada = sessionStorage.getItem(CLAVE_PROYECTO_RETORNO);
     sessionStorage.removeItem(CLAVE_PROYECTO_RETORNO);
-    return rutaRetorno(guardada);
+    return guardada;
   } catch {
-    return '/proyectos';
+    return null;
   }
 }
 
@@ -40,15 +42,21 @@ function RegresoGithub() {
     if (enviado.current) return;
     enviado.current = true;
 
-    const destino = leerRetorno();
-    setRetorno(destino);
-    const parametros = leerParametrosRegreso(new URLSearchParams(params.toString()));
-    if (!parametros) {
+    const guardada = leerProyectoGuardado();
+    setRetorno(rutaRetorno(guardada));
+    const regreso = leerRegreso(new URLSearchParams(params.toString()));
+    if (regreso.tipo === 'incompleto') {
       setError('GitHub no completó la conexión (se canceló o faltan datos). Inténtalo de nuevo desde tu proyecto.');
       return;
     }
-    conectarGithub(parametros)
-      .then(() => router.replace(destino))
+    // S042-P3 (CU-03): la app ya estaba instalada; no hay nada que mandar a la API. Se vuelve al
+    // proyecto en la pestaña GitHub, que vuelve a leer los repositorios.
+    if (regreso.tipo === 'ya-instalada') {
+      router.replace(rutaTrasGithub(guardada, false));
+      return;
+    }
+    conectarGithub(regreso.parametros)
+      .then(() => router.replace(rutaTrasGithub(guardada, true)))
       .catch((err: unknown) => {
         setError(err instanceof Error ? err.message : 'No se pudo conectar GitHub.');
       });

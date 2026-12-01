@@ -1,4 +1,5 @@
 import { apiJson, ErrorApi } from "@/lib/api";
+import { esperarServidor } from "@/lib/servidor-dormido";
 
 // Administración (SP9-A04, RF-28): cuota de consultas de IA, reglas activas y proveedor del modelo.
 // La API (api/app/rutas/admin.py) responde 403 `sin_permiso` a quien no es administrador; lo que lo
@@ -24,7 +25,7 @@ export type EntradaConfiguracion = {
 };
 
 export type EstadoAdministracion =
-  | { tipo: "cargando" }
+  | { tipo: "cargando"; despertando?: boolean }
   | { tipo: "lista"; configuracion: ConfiguracionAdmin }
   | { tipo: "sin-permiso"; mensaje: string }
   | { tipo: "error"; mensaje: string };
@@ -87,6 +88,9 @@ export function alternarRegla(apagadas: string[], regla: string): string[] {
   return [...conjunto].sort();
 }
 
+export const ADVERTENCIA_CUOTA_CERO =
+  "Con 0, nadie podrá usar la IA hasta que vuelvas a subir la cuota.";
+
 /** Lo que cambia respecto a lo guardado, en frases para el diálogo de confirmación. */
 export function resumenCambios(antes: ConfiguracionAdmin, despues: EntradaConfiguracion): string[] {
   const cambios: string[] = [];
@@ -94,6 +98,8 @@ export function resumenCambios(antes: ConfiguracionAdmin, despues: EntradaConfig
     cambios.push(
       `Consultas de IA por día: ${antes.consultas_ia_por_dia} → ${despues.consultas_ia_por_dia}.`,
     );
+    // S042-P3 (T09.3): dejar la cuota en 0 apaga la IA para todas las cuentas; se advierte antes
+    if (despues.consultas_ia_por_dia === 0) cambios.push(ADVERTENCIA_CUOTA_CERO);
   }
   const apagadasAntes = new Set(antes.reglas_apagadas);
   const apagadasDespues = new Set(despues.reglas_apagadas);
@@ -120,9 +126,18 @@ function estadoDeError(error: unknown, mensajePorDefecto: string): EstadoAdminis
   return { tipo: "error", mensaje: mensajePorDefecto };
 }
 
-export async function leerConfiguracion(): Promise<EstadoAdministracion> {
+/**
+ * S042-P3 (l): si la API está dormida, a los 5 s se llama `alTardar` (la pantalla avisa que el
+ * servidor despierta) y a los 90 s se deja de esperar, con su mensaje y «Reintentar».
+ */
+export async function leerConfiguracion(
+  opciones: { alTardar?: () => void } = {},
+): Promise<EstadoAdministracion> {
   try {
-    const respuesta = await apiJson("/admin/configuracion");
+    const respuesta = await esperarServidor(
+      (signal) => apiJson("/admin/configuracion", { signal }),
+      opciones,
+    );
     if (esConfiguracionAdmin(respuesta)) return { tipo: "lista", configuracion: respuesta };
     return { tipo: "error", mensaje: MENSAJE_ERROR_LECTURA };
   } catch (error) {

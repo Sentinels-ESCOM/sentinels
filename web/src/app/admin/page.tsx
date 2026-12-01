@@ -18,7 +18,13 @@ export default function AdministracionPage() {
 
   const cargar = useCallback(() => {
     setEstado({ tipo: "cargando" });
-    void leerConfiguracion().then(setEstado);
+    // S042-P3 (l): si la API tarda más de 5 s, se avisa que el servidor está despertando
+    void leerConfiguracion({
+      alTardar: () =>
+        setEstado((actual) =>
+          actual.tipo === "cargando" ? { tipo: "cargando", despertando: true } : actual,
+        ),
+    }).then(setEstado);
   }, []);
 
   useEffect(() => {

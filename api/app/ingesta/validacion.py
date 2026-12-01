@@ -1,10 +1,15 @@
 from __future__ import annotations
 
 import io
+import logging
 import os
 import zipfile
 from dataclasses import dataclass
 from pathlib import PurePosixPath
+
+registro_log = logging.getLogger(__name__)
+
+MENSAJE_ZIP_ILEGIBLE = "No se pudo leer el archivo ZIP."
 
 
 @dataclass
@@ -89,6 +94,7 @@ def validar_zip(datos: bytes) -> ResultadoValidacion:
                     )
 
                 ext = os.path.splitext(info.filename)[1].lower()
+                nombre_base = os.path.basename(info.filename.replace("\\", "/")).lower()
                 if ext in {".exe", ".dll", ".so", ".pyc", ".bin"}:
                     return ResultadoValidacion(
                         aceptado=False,
@@ -131,7 +137,7 @@ def validar_zip(datos: bytes) -> ResultadoValidacion:
                     try:
                         texto = contenido.decode("utf-8")
                         lineas = len(texto.splitlines())
-                        if ext == ".py":
+                        if ext == ".py" or nombre_base == "requirements.txt":
                             analizable = True
                     except UnicodeDecodeError:
                         if ext == ".py":
@@ -153,5 +159,8 @@ def validar_zip(datos: bytes) -> ResultadoValidacion:
     except zipfile.BadZipFile:
         return ResultadoValidacion(aceptado=False, archivos=[], motivo="El archivo no es un ZIP válido.")
     except Exception as e:  # noqa: BLE001
-        return ResultadoValidacion(aceptado=False, archivos=[], motivo=f"Error al procesar zip: {e}")
+        # S042-P2.1: el detalle va al registro; al cliente, un texto fijo (antes salía el texto
+        # crudo de la excepción, por ejemplo con un zip marcado como cifrado).
+        registro_log.warning("No se pudo leer un ZIP: %s: %s", type(e).__name__, e)
+        return ResultadoValidacion(aceptado=False, archivos=[], motivo=MENSAJE_ZIP_ILEGIBLE)
 

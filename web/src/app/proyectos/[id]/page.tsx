@@ -16,6 +16,8 @@ import {
 import { accesoDesdeError, type AccesoProyecto } from '@/lib/acceso-proyecto';
 import { ProyectoNoDisponible } from '@/components/sentinels/proyecto-no-disponible';
 import { PanelGithub } from '@/components/sentinels/panel-github';
+import { leerLlegadaDeGithub, MENSAJE_GITHUB_CONECTADO } from '@/lib/github';
+import { AYUDA_ZIP } from '@/lib/carga';
 import { PaginaApp } from '@/components/sentinels/pagina-app';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -71,6 +73,17 @@ export default function DetalleProyectoPage() {
   const enviando = subida.tipo === 'en-curso';
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [mensajeExito, setMensajeExito] = useState<string | null>(null);
+  // S042-P3 (CU-03): al volver de GitHub se abre su pestaña y se avisa que quedó conectado
+  const [githubConectado, setGithubConectado] = useState(false);
+
+  useEffect(() => {
+    const llegada = leerLlegadaDeGithub(window.location.search);
+    if (!llegada.abrirGithub) return;
+    setPestanaActiva('github');
+    setGithubConectado(llegada.conectado);
+    // La señal se usa una vez: al recargar, la página abre como siempre.
+    window.history.replaceState(null, '', window.location.pathname);
+  }, []);
 
   const [archivos, setArchivos] = useState<ArchivoInfo[]>([]);
   const [errorArchivos, setErrorArchivos] = useState<string | null>(null);
@@ -468,7 +481,7 @@ export default function DetalleProyectoPage() {
                     </span>
                   </div>
                   <p id="ayuda-zip" className="text-meta text-texto-suave mt-2">
-                    Límite máximo 5 MB. Solo se analizan archivos .py; se rechazan binarios y rutas peligrosas (../).
+                    {AYUDA_ZIP}
                   </p>
                 </div>
                 <Button
@@ -485,6 +498,11 @@ export default function DetalleProyectoPage() {
 
             {pestanaActiva === 'github' && (
               <div className="space-y-6 pt-2">
+              {githubConectado ? (
+                <Alert estado="exito" role="status">
+                  <AlertDescription>{MENSAJE_GITHUB_CONECTADO}</AlertDescription>
+                </Alert>
+              ) : null}
               {/* GitHub con tu cuenta (SP5-A11) */}
               <PanelGithub
                 proyectoId={proyectoId}

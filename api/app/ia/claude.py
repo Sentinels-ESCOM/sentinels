@@ -24,7 +24,11 @@ from .contracts import (
     RuleCheckRequest,
     TestGenerationRequest,
 )
-from .provider import ProviderUnavailableError
+from .provider import (
+    CODIGOS_CON_REINTENTO,
+    ProviderUnavailableError,
+    esperar_antes_de_reintentar,
+)
 
 Transport = Callable[[Request, float], Mapping[str, Any]]
 
@@ -160,6 +164,7 @@ class ClaudeProvider:
     ) -> Request:
         body: dict[str, Any] = {
             "model": self.model,
+            "temperature": 0,
             "max_tokens": max(max_output_tokens, 1024),
             "system": system_instruction,
             "messages": [
@@ -370,21 +375,26 @@ class ClaudeProvider:
 
     @staticmethod
     def _post_request(request: Request, timeout_seconds: float) -> Mapping[str, Any]:
-        try:
-            with urlopen(request, timeout=timeout_seconds) as response:  # nosec B310: URL fija del proveedor
-                return json.loads(response.read().decode("utf-8"))
-        except HTTPError as error:
+        for intento in (1, 2):
             try:
-                body_err = error.read().decode("utf-8", errors="replace")
-                detalle = json.loads(body_err).get("error", {}).get("message", error.reason)
-            except Exception:
-                detalle = error.reason
-            raise ProviderUnavailableError(
-                f"Claude rechazó la solicitud (HTTP {error.code}): {detalle}",
-                http_status=error.code,
-            ) from None
-        except (URLError, TimeoutError, ValueError) as error:
-            raise ProviderUnavailableError(f"Claude no respondió: {type(error).__name__}") from error
+                with urlopen(request, timeout=timeout_seconds) as response:  # nosec B310: URL fija del proveedor
+                    return json.loads(response.read().decode("utf-8"))
+            except HTTPError as error:
+                if intento == 1 and error.code in CODIGOS_CON_REINTENTO:
+                    esperar_antes_de_reintentar()  # S042-P2 (H6): un solo reintento
+                    continue
+                try:
+                    body_err = error.read().decode("utf-8", errors="replace")
+                    detalle = json.loads(body_err).get("error", {}).get("message", error.reason)
+                except Exception:
+                    detalle = error.reason
+                raise ProviderUnavailableError(
+                    f"Claude rechazó la solicitud (HTTP {error.code}): {detalle}",
+                    http_status=error.code,
+                ) from None
+            except (URLError, TimeoutError, ValueError) as error:
+                raise ProviderUnavailableError(f"Claude no respondió: {type(error).__name__}") from error
+        raise ProviderUnavailableError("Claude no respondió.")  # inalcanzable: el 2.º intento sale arriba
 
     @staticmethod
     def _extract_json(response: Mapping[str, Any]) -> Mapping[str, Any]:

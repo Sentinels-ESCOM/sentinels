@@ -7,6 +7,7 @@ contrato v0.7 (`alternativas.schema.json`); si no lo cumple, se lanza `Alternati
 ruta responde 503 sin mostrar nada del proveedor.
 """
 
+import asyncio
 import logging
 import os
 import re
@@ -311,7 +312,10 @@ class AlternativesService:
                 continue
             if len(alternativas) == MAX_ALTERNATIVAS:
                 continue  # el modelo mandó más de 3 distintas: se quedan las primeras 3
-            veredicto = verificar_correccion(project_files, hallazgo_motor, diff)
+            # S042-P2 (H1): el motor corre en un hilo; en el event loop congelaba toda la API.
+            veredicto = await asyncio.to_thread(
+                verificar_correccion, project_files, hallazgo_motor, diff
+            )
             if not veredicto.criterios:
                 # Sin criterios = el diff no se pudo aplicar sobre el archivo: no es alternativa.
                 # Su llave no se registra: una copia igual que sí aplique (H1) no es «repetida» de ella.
@@ -319,13 +323,16 @@ class AlternativesService:
                 _registrar_descarte(numero, veredicto.resumen)
                 continue
             vistas.add(llave)
+            validacion = await asyncio.to_thread(
+                validar_alternativa, project_files, hallazgo_motor, diff
+            )
             alternativas.append(
                 {
                     "id": f"alt-{len(alternativas) + 1}",
                     "diff": diff,
                     "explicacion": partes,
                     "veredicto": veredicto.a_dict(),
-                    "validacion": validar_alternativa(project_files, hallazgo_motor, diff),
+                    "validacion": validacion,
                     # Contadas del diff por el código, nunca pedidas al modelo.
                     "lineas_cambiadas": contar_lineas_cambiadas(diff),
                     # Lo decide elegir_recomendada; cualquier «recomendada» del modelo se ignora.
@@ -334,7 +341,7 @@ class AlternativesService:
             )
 
         # RF-20 (SP8-A07.3): tiempos en el formato del contrato v0.8 en las de optimización.
-        tiempos = tiempos_de_alternativa(hallazgo_motor)
+        tiempos = await asyncio.to_thread(tiempos_de_alternativa, hallazgo_motor)
         if tiempos is not None:
             for alternativa in alternativas:
                 alternativa["tiempos"] = dict(tiempos)

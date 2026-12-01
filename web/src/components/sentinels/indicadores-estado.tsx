@@ -14,7 +14,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BadgeIa } from "@/components/sentinels/badge-ia";
-import { LIMITE_CONSULTAS_DIA } from "@/lib/cuota-ia";
+import { textoSinCuota, ultimaCuotaConocida } from "@/lib/cuota-ia";
 import { enlaceParaResolver, TEXTO_ACEPTACION_POR_PROYECTO } from "@/lib/explicaciones";
 import type { EstadoServicio } from "@/lib/estado-servicio";
 import { TEXTO_DESPERTANDO } from "@/lib/servidor-dormido";
@@ -61,7 +61,8 @@ const MENSAJES: Record<
     accion: "Revisar y aceptar",
   },
   sin_cuota: {
-    texto: `Usaste las ${LIMITE_CONSULTAS_DIA} consultas de IA de hoy. Mañana vuelves a tener ${LIMITE_CONSULTAS_DIA}. Lo que detectó el motor sigue disponible.`,
+    // El texto real sale de textoSinCuota() con el límite de GET /cuota (ver textoPara).
+    texto: textoSinCuota(),
     forma: "neutro",
   },
   ia_no_responde: {
@@ -95,6 +96,8 @@ function formaPara(codigo: CodigoEstadoResuelto): "aviso" | "error" | "neutro" {
 
 function textoPara(error: EstadoErrorResuelto): string {
   if (error.codigo === "sin_respuesta") return MENSAJE_SIN_RESPUESTA;
+  // S042-P3 (T09.7): el límite que ya leyó el encabezado; si no se conoce, el texto va sin número.
+  if (error.codigo === "sin_cuota") return textoSinCuota(ultimaCuotaConocida()?.limite);
   if (error.codigo === "entrada_invalida" && error.mensajeRespaldo) {
     return `Lo que enviaste no se puede analizar: ${error.mensajeRespaldo}`;
   }
