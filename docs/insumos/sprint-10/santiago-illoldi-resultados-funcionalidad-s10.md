@@ -130,19 +130,57 @@ Enviado a cada dueño el lunes 30 de noviembre de 2026  a las 11:28 por Whatsapp
 
 ## 4 · Después de la re-prueba (A09.4)
 
-**Pendiente hasta el lunes 30-nov.** La re-prueba es de 16:00 a 20:00 y esta sección se entrega a las 22:00. Lo que ya está:
+### Después de la re-prueba (la re-prueba reemplaza el resultado original)
 
-- **Antes** (para la comparación): 55 % de 13 casos de uso, control 46 ÷ 80 = 58 %, recomendaciones de la IA 3 ÷ 3.
-- **Qué se re-prueba:** las trayectorias de la tabla de fallas (sección 3.2), cada una en la hoja de quien la probó, en la tabla «Re-prueba del lunes 30-nov».
-- **Cómo se calcula:** con las hojas actualizadas, `python3 consolidar_resultados.py <carpeta> --final`. La fila de re-prueba reemplaza el resultado original (regla 7) y se pegan aquí la salida y la línea «Antes y después».
+| Caso de uso | Trayectorias | Probadas | Pasan | Fallan | Cambió la ficha | No se pudo | Nadie la corrió | % del caso de uso | ¿Provisional? |
+|---|---|---|---|---|---|---|---|---|---|
+| CU-01 | 8 | 8 | 8 | 0 | 0 | 0 | 0 | 100 % | no |
+| CU-02 | 8 | 8 | 8 | 0 | 0 | 0 | 0 | 100 % | no |
+| CU-03 | 13 | 13 | 13 | 0 | 0 | 0 | 0 | 100 % | no |
+| CU-04 | 8 | 7 | 6 | 1 | 0 | 1 | 0 | 86 % | no |
+| CU-05 | 7 | 7 | 6 | 1 | 0 | 0 | 0 | 86 % | no |
+| CU-06 | 11 | 11 | 11 | 0 | 0 | 0 | 0 | 100 % | no |
+| CU-07 | 6 | 6 | 5 | 0 | 1 | 0 | 0 | 83 % | no |
+| CU-08 | 4 | 4 | 4 | 0 | 0 | 0 | 0 | 100 % | no |
+| CU-09 | 9 | 8 | 6 | 2 | 0 | 1 | 0 | 75 % | no |
+| CU-10 | 3 | 3 | 0 | 0 | 3 | 0 | 0 | 0 % | no |
+| CU-12 | 6 | 6 | 6 | 0 | 0 | 0 | 0 | 100 % | no |
+| CU-13 | 5 | 0 | 0 | 0 | 0 | 0 | 5 | — | sí |
+| CU-14 | 7 | 7 | 7 | 0 | 0 | 0 | 0 | 100 % | no |
+| CU-15 | 2 | 1 | 1 | 0 | 0 | 1 | 0 | 100 % | sí |
+| CU-16 | 4 | 0 | 0 | 0 | 0 | 0 | 4 | — | sí |
+| CU-17 | 4 | 4 | 4 | 0 | 0 | 0 | 0 | 100 % | no |
 
-| | Calificación del proyecto | Control | Recomendaciones de la IA |
+**Calificación del proyecto (promedio simple de 14 casos de uso con al menos una trayectoria probada, de 16):** 88 %
+
+**Control, pasan ÷ probadas del proyecto:** 85 ÷ 93 = 91 %
+
+**Antes y después:** 62 % → 88 %
+
+### Recomendaciones de la IA
+
+| Trayectoria | Qué se evaluó | Resultado | Cuenta como |
 |---|---|---|---|
-| Antes (domingo 29-nov) | 55 % (13 de 16) | 46 ÷ 80 = 58 % | 3 ÷ 3 = 100 % |
-| Después (lunes 30-nov) | ______ | ______ | ______ |
+| T12.1 | clasificación (CU-12) | Pasa | correcta |
+| T13.1 | explicación (CU-13) | nadie la corrió | no evaluada |
+| T14.2 | alternativa (CU-14) | Pasa | correcta |
+| T17.2 | priorización (CU-17) | Pasa | correcta |
 
-(Pega aquí la salida con `--final` el lunes.)
+**Correctas ÷ evaluadas:** 3 ÷ 3 = 100 %
 
-## Qué hice, con mis palabras
+### Fallas, con su dueño
 
-(3 a 5 líneas escritas por ti, sin IA.)
+| Id | Resultado | Lo probó | Quién lo corrige |
+|---|---|---|---|
+| T04.6 | Falla | olivares | Plataforma (Jessica / Jorge) |
+| T05.3 | Falla | gonzalez | Plataforma (falta el aviso «sin contexto» en el tablero o el reporte); Luis decide si en vez de eso se corrige la ficha |
+| T07.6 | Cambió la ficha | martinez | Francisco (ficha de CU-07, A23.3) |
+| T09.1 | Falla | santiago-illoldi | Jorge (cuentas) · Diego (SP5-A27, lista de proyectos) |
+| T09.3 | Falla | santiago-illoldi | Luis Fernando lo asigna |
+| T10.1 | Cambió la ficha | martinez | Francisco (ficha de CU-10, A23.3) |
+| T10.2 | Cambió la ficha | martinez | Francisco (ficha de CU-10, A23.3) |
+| T10.3 | Cambió la ficha | martinez | Francisco (ficha de CU-10, A23.3) |
+
+### Trayectorias que nadie corrió (9)
+
+T13.1, T13.2, T13.3, T13.4, T13.5, T16.1, T16.2, T16.3, T16.4
