@@ -78,7 +78,9 @@ export function HistorialAnalisis({ proyectoId }: { proyectoId: string }) {
   const cargar = useCallback(async () => {
     setError(null);
     try {
-      setLista((await apiJson(`/proyectos/${proyectoId}/analisis`)) as AnalisisHistorial[]);
+      const datos = await apiJson(`/proyectos/${proyectoId}/analisis`);
+      if (!Array.isArray(datos)) throw new Error("Respuesta inesperada del historial.");
+      setLista(datos as AnalisisHistorial[]);
     } catch (e) {
       setLista(null);
       setError(e instanceof ErrorApi ? e.message : "No se pudo cargar el historial.");
