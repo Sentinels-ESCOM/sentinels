@@ -6,7 +6,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, CircleCheck, Info, Loader2 } from "lucide-react";
 
 import { apiFetch } from "@/lib/api";
-import { avisarConsultaIa, textoConsumoIa } from "@/lib/cuota-ia";
+import { avisarConsultaIa } from "@/lib/cuota-ia";
 import { TEXTO_ACEPTACION_POR_PROYECTO } from "@/lib/explicaciones";
 import { extraerMensajeError } from "@/lib/error-lector";
 import { cn } from "@/lib/utils";
@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import { ConsumoIa } from "@/components/sentinels/consumo-ia";
 import { PaginaApp } from "@/components/sentinels/pagina-app";
 
 // ---------------------------------------------------------------------------
@@ -451,7 +452,7 @@ function ContextReviewContent() {
             {isProcessing && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
             {isProcessing ? "Procesando con IA..." : "Procesar con IA"}
           </Button>
-          <p className="text-meta text-texto-secundario">{textoConsumoIa()}</p>
+          <ConsumoIa />
 
           {notice && (
             <Alert

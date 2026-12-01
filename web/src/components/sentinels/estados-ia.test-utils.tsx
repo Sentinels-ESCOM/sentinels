@@ -13,7 +13,7 @@ const TEXTO_POR_CODIGO: Record<CodigoErrorDePantalla, string> = {
   sin_aceptacion:
     "Para usar la IA en este proyecto, primero revisa qué se envía al proveedor y acéptalo. Sin eso, el tablero muestra solo lo que detectó el motor.",
   sin_cuota:
-    "Usaste las 20 consultas de IA de hoy. Mañana vuelves a tener 20. Lo que detectó el motor sigue disponible.",
+    "Usaste todas tus consultas de IA de hoy. Mañana vuelves a tenerlas. Lo que detectó el motor sigue disponible.",
   sin_respuesta:
     "No se pudo conectar con la API. Verifica que esté disponible e inténtalo de nuevo.",
   error_interno:
