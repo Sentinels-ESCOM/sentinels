@@ -13,7 +13,9 @@ import { ArbolArchivos } from "@/components/sentinels/arbol-archivos";
 import { BadgeSeveridad } from "@/components/sentinels/badge-severidad";
 import { Estado } from "@/components/sentinels/estado";
 import type { PosicionCursor } from "@/components/sentinels/editor-codemirror";
+import { EstadoServidorDespertando } from "@/components/sentinels/indicadores-estado";
 import { apiJson, ErrorApi } from "@/lib/api";
+import { esperarServidor } from "@/lib/servidor-dormido";
 import {
   armarArbol,
   compararConVigente,
@@ -55,6 +57,7 @@ export default function PaginaCodigo() {
   const id = encodeURIComponent(proyectoId);
 
   const [carga, setCarga] = useState<Carga>({ tipo: "cargando" });
+  const [despertando, setDespertando] = useState(false);
   const [nombre, setNombre] = useState("");
   const [archivos, setArchivos] = useState<ArchivoProyecto[]>([]);
   const [hallazgos, setHallazgos] = useState<Hallazgo[]>([]);
@@ -125,10 +128,15 @@ export default function PaginaCodigo() {
     let activo = true;
     (async () => {
       try {
-        const [proyecto, lista] = (await Promise.all([
-          apiJson(`/proyectos/${id}`),
-          apiJson(`/proyectos/${id}/archivos`),
-        ])) as [{ nombre?: string }, { archivos?: ArchivoProyecto[]; version?: number }];
+        // S042-P3 (l): a los 5 s avisa que el servidor despierta; a los 90 s queda el error
+        const [proyecto, lista] = (await esperarServidor(
+          (signal) =>
+            Promise.all([
+              apiJson(`/proyectos/${id}`, { signal }),
+              apiJson(`/proyectos/${id}/archivos`, { signal }),
+            ]),
+          { alTardar: () => activo && setDespertando(true) },
+        )) as [{ nombre?: string }, { archivos?: ArchivoProyecto[]; version?: number }];
         if (!activo) return;
         setNombre(proyecto?.nombre ?? "");
         const archivosLeidos = Array.isArray(lista?.archivos) ? lista.archivos : [];
@@ -252,6 +260,7 @@ export default function PaginaCodigo() {
     return (
       <main className="mx-auto w-full max-w-[1320px] space-y-4 px-4 py-4 sm:px-6" role="status" aria-live="polite">
         <span className="sr-only">Cargando el código del proyecto…</span>
+        {despertando ? <EstadoServidorDespertando /> : null}
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-[480px] w-full" />
       </main>

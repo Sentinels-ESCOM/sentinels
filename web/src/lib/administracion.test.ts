@@ -35,7 +35,8 @@ describe("leerConfiguracion", () => {
   it("con una cuenta administradora devuelve la configuración lista", async () => {
     vi.mocked(apiJson).mockResolvedValue(CONFIG);
     await expect(leerConfiguracion()).resolves.toEqual({ tipo: "lista", configuracion: CONFIG });
-    expect(apiJson).toHaveBeenCalledWith("/admin/configuracion");
+    // S042-P3 (l): la lectura va con la señal que la corta si el servidor no responde
+    expect(apiJson).toHaveBeenCalledWith("/admin/configuracion", { signal: expect.any(AbortSignal) });
   });
 
   it("con una cuenta que no es administradora (403) dice «sin permiso»", async () => {
