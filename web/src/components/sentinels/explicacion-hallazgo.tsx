@@ -13,7 +13,8 @@ import { BadgeIa } from "@/components/sentinels/badge-ia";
 import { EstadoConsultandoIa, EstadoError } from "@/components/sentinels/indicadores-estado";
 import { SelectorModeloIa } from "@/components/sentinels/selector-modelo-ia";
 import { ejecutarConsultaUnaVez } from "@/lib/consulta-ia-segura";
-import { avisarConsultaIa, textoConsumoIa } from "@/lib/cuota-ia";
+import { ConsumoIa } from "@/components/sentinels/consumo-ia";
+import { avisarConsultaIa } from "@/lib/cuota-ia";
 import { solicitarExplicacion } from "@/lib/explicaciones";
 import { rutaHallazgo } from "@/lib/navegacion";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
@@ -73,7 +74,7 @@ export function ExplicacionHallazgo({
           {estado.tipo === "cargando" ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : null}
           {estado.tipo === "cargando" ? "Consultando a la IA…" : "Explicar con IA"}
         </Button>
-        <p className="text-meta text-texto-secundario">{textoConsumoIa()}</p>
+        <ConsumoIa />
         {estado.tipo === "cargando" ? <EstadoConsultandoIa /> : null}
         {estado.tipo === "con-explicacion" ? (
           <div className="grid gap-3" aria-live="polite">
