@@ -519,15 +519,7 @@ function ContenidoTableroAnalisisPage() {
             <div className={cn('space-y-4', ocultarEnMovil)}>
               {sinContexto ? (
                 <Alert estado="info" role="status">
-                  <AlertDescription>
-                    <p>{AVISO_SIN_CONTEXTO}</p>
-                    <Link
-                      href={`/proyectos/${proyectoId}`}
-                      className="font-medium text-marca hover:text-marca-hover"
-                    >
-                      Agregar contexto
-                    </Link>
-                  </AlertDescription>
+                  <AlertDescription>{AVISO_SIN_CONTEXTO}</AlertDescription>
                 </Alert>
               ) : null}
               <ResumenDiagnostico
