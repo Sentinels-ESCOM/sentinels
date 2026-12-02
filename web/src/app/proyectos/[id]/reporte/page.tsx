@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { ChevronLeft, Download, Printer, ShieldCheck } from 'lucide-react';
 import { apiJson, ErrorApi } from '@/lib/api';
-import { fechaAnalisis } from '@/lib/tablero';
+import { fechaAnalisis, rutaVisible } from '@/lib/tablero';
 import { obtenerReporte, descargarReporteJson, type Reporte } from '@/lib/reporte';
 import { esperarServidor } from '@/lib/servidor-dormido';
 import { EstadoServidorDespertando } from '@/components/sentinels/indicadores-estado';
@@ -340,7 +340,7 @@ export function DocumentoReporte({ reporte }: { reporte: Reporte }) {
                       ) : null}
                     </TableCell>
                     <TableCell className="font-mono text-meta">
-                      <span className="text-texto">{h.archivo}</span>
+                      <span className="text-texto">{rutaVisible(h.archivo)}</span>
                       <span className="text-texto-terciario">:{h.linea}</span>
                     </TableCell>
                     <TableCell className="text-cuerpo text-texto">

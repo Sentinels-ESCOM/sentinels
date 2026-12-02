@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { BookOpen, Check, FolderPlus, History, ListChecks, Plus, TriangleAlert, Upload } from "lucide-react";
+import { BookOpen, Check, FolderPlus, Info, ListChecks, Plus, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/sentinels/empty";
 import { Estado } from "@/components/sentinels/estado";
@@ -246,13 +246,13 @@ function EstadoDelServicio({ servicio }: { servicio: EstadoServicio | null | "ca
               <span className="ml-auto text-meta text-texto-terciario">disponible</span>
             </li>
           ) : (
-            <li className="flex items-start gap-2 rounded-lg border border-aviso bg-aviso-suave p-2">
-              <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0 stroke-[1.75] text-aviso" />
+            <li className="flex items-start gap-2 rounded-lg border border-borde bg-superficie-suave p-2">
+              <Info aria-hidden className="mt-0.5 size-3.5 shrink-0 stroke-[1.75] text-texto-terciario" />
               <span>
-                <b className="font-medium">Entorno aislado no disponible.</b>
+                <b className="font-medium">Entorno aislado inactivo.</b>
                 <br />
                 <span className="text-meta text-texto-secundario">
-                  Las correcciones se proponen, pero no se pueden validar ni medir tiempos.
+                  Las correcciones se proponen y se revisan; la ejecución aislada no está activa en esta versión (ADR-0003).
                 </span>
               </span>
             </li>
@@ -284,12 +284,10 @@ function Accesos({ datos }: { datos: DatosInicio }) {
           <ListChecks aria-hidden /> Reglas de negocio
         </Proximamente>
       )}
-      <Proximamente className={fila}>
-        <BookOpen aria-hidden /> Cómo se usa Sentinels <span className="text-meta">(próximamente)</span>
-      </Proximamente>
-      <Proximamente className={fila}>
-        <History aria-hidden /> Historial de análisis <span className="text-meta">(próximamente)</span>
-      </Proximamente>
+      <Link href="/ayuda" className={cn(fila, "text-texto no-underline hover:bg-superficie-suave")}>
+        <BookOpen aria-hidden /> Cómo se usa Sentinels
+      </Link>
+      {/* «Historial de análisis» se oculta hasta que exista (S043-P2). */}
     </section>
   );
 }
