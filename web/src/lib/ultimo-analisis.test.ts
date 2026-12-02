@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ErrorApi } from "@/lib/api";
 import {
   cargarUltimosAnalisis,
+  resolverUltimosDeLista,
   type PedirApi,
   type UltimoAnalisis,
 } from "@/lib/ultimo-analisis";
@@ -132,5 +133,103 @@ describe("cargarUltimosAnalisis", () => {
       return {};
     });
     expect(llamadas).toBe(0);
+  });
+});
+
+// S043-P5: la lista de proyectos ya trae el último análisis; solo lo que falta se pide aparte.
+describe("resolverUltimosDeLista", () => {
+  const FECHA = "2026-12-02T18:00:00Z";
+
+  it("con el campo en toda la lista hace CERO peticiones (ni /inicio ni …/analisis/ultimo)", async () => {
+    const rutas: string[] = [];
+    const pedir: PedirApi = async (ruta) => {
+      rutas.push(ruta);
+      return {};
+    };
+    const resultado: Record<string, UltimoAnalisis> = {};
+
+    await resolverUltimosDeLista(
+      [
+        { id: "a", ultimo_analisis: { total: 16, creado_en: FECHA } },
+        { id: "b", ultimo_analisis: null },
+        { id: "c", ultimo_analisis: { total: 1, creado_en: FECHA } },
+      ],
+      pedir,
+      (id, u) => (resultado[id] = u),
+    );
+
+    expect(rutas).toEqual([]);
+    expect(resultado).toEqual({
+      a: { estado: "con-analisis", total: 16, creadoEn: FECHA },
+      b: { estado: "sin-analisis" },
+      c: { estado: "con-analisis", total: 1, creadoEn: FECHA },
+    });
+  });
+
+  it("32 proyectos con el campo: cero peticiones y los 32 resueltos", async () => {
+    const pedir = vi.fn<PedirApi>(async () => ({}));
+    const resultado: Record<string, UltimoAnalisis> = {};
+    const lista = Array.from({ length: 32 }, (_, i) => ({
+      id: `p${i}`,
+      ultimo_analisis: i % 4 === 0 ? null : { total: i, creado_en: FECHA },
+    }));
+
+    await resolverUltimosDeLista(lista, pedir, (id, u) => (resultado[id] = u));
+
+    expect(pedir).not.toHaveBeenCalled();
+    expect(Object.keys(resultado)).toHaveLength(32);
+  });
+
+  it("sin el campo (API vieja) sigue el camino de P2: /inicio y luego uno por uno", async () => {
+    const rutas: string[] = [];
+    const pedir: PedirApi = async (ruta) => {
+      rutas.push(ruta);
+      if (ruta === "/inicio") return inicioCon([{ id: "a", total: 5 }]);
+      return { total: 7, creado_en: FECHA };
+    };
+    const resultado: Record<string, UltimoAnalisis> = {};
+
+    await resolverUltimosDeLista([{ id: "a" }, { id: "b" }], pedir, (id, u) => (resultado[id] = u));
+
+    expect(rutas.sort()).toEqual(["/inicio", "/proyectos/b/analisis/ultimo"]);
+    expect(resultado.a).toMatchObject({ estado: "con-analisis", total: 5 });
+    expect(resultado.b).toEqual({ estado: "con-analisis", total: 7, creadoEn: FECHA });
+  });
+
+  it("mezcla: los que traen el campo no se piden; solo el que no lo trae", async () => {
+    const rutas: string[] = [];
+    const pedir: PedirApi = async (ruta) => {
+      rutas.push(ruta);
+      if (ruta === "/inicio") throw new ErrorApi("sin servicio", 503);
+      return { total: 2, creado_en: FECHA };
+    };
+    const resultado: Record<string, UltimoAnalisis> = {};
+
+    await resolverUltimosDeLista(
+      [{ id: "a", ultimo_analisis: null }, { id: "b" }, { id: "c", ultimo_analisis: { total: 9, creado_en: FECHA } }],
+      pedir,
+      (id, u) => (resultado[id] = u),
+    );
+
+    expect(rutas).toContain("/proyectos/b/analisis/ultimo");
+    expect(rutas.some((r) => r.includes("/a/") || r.includes("/c/"))).toBe(false);
+    expect(resultado.a).toEqual({ estado: "sin-analisis" });
+    expect(resultado.c).toMatchObject({ total: 9 });
+  });
+
+  it("un campo malformado no se cree: se pide aparte", async () => {
+    const pedir = vi.fn<PedirApi>(async (ruta) =>
+      ruta === "/inicio" ? inicioCon([]) : { total: 3, creado_en: FECHA },
+    );
+    const resultado: Record<string, UltimoAnalisis> = {};
+
+    await resolverUltimosDeLista(
+      [{ id: "a", ultimo_analisis: { total: "muchos", creado_en: 5 } as unknown as { total: number; creado_en: string } }],
+      pedir,
+      (id, u) => (resultado[id] = u),
+    );
+
+    expect(pedir).toHaveBeenCalledWith("/proyectos/a/analisis/ultimo", expect.anything());
+    expect(resultado.a).toMatchObject({ estado: "con-analisis", total: 3 });
   });
 });

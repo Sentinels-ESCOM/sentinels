@@ -66,6 +66,23 @@ class SupabaseFalso:
         mios = [f for f in self.filas if f["owner_id"] == dueno]
         return sorted(mios, key=lambda f: f["created_at"], reverse=True)
 
+    def listar_proyectos_con_ultimo(self, token):
+        """S043-P5: como la consulta incrustada de ClienteSupabase: UNA llamada, RLS por dueño."""
+        self.consultas_lista_con_ultimo = getattr(self, "consultas_lista_con_ultimo", 0) + 1
+        filas = []
+        for fila in self.listar_proyectos(token):
+            dueno = self.usuarios[token]["id"]
+            analisis = [
+                a for a in getattr(self, "analisis", [])
+                if a["proyecto_id"] == fila["id"] and a["owner_id"] == dueno
+            ]
+            analisis.sort(key=lambda a: a["created_at"], reverse=True)
+            ultimo = (
+                {"total": analisis[0]["total"], "creado_en": analisis[0]["created_at"]} if analisis else None
+            )
+            filas.append(dict(fila, ultimo_analisis=ultimo))
+        return filas
+
     # --- SP3-A08.3: aceptaciones_ia y consultas_llm, con la RLS de la migración de A08 ---------
 
     def _dueno(self, token):
