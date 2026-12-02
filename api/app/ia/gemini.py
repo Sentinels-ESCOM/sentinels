@@ -3,6 +3,7 @@
 import asyncio
 import json
 import re
+import time
 from collections.abc import Callable, Mapping
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -28,9 +29,21 @@ from .provider import (
     CODIGOS_CON_REINTENTO,
     ProviderUnavailableError,
     esperar_antes_de_reintentar,
+    registrar_fallo,
+    tipo_de_error_del_cuerpo,
 )
 
 Transport = Callable[[Request, float], Mapping[str, Any]]
+
+TOKENS_SONDA = 8  # S043-P1: tope de salida de la sonda de /health/ia
+
+_MODELO_EN_URL = re.compile(r"/models/([A-Za-z0-9.-]+):")
+
+
+def _modelo_de_la_solicitud(request: Request) -> str | None:
+    """El modelo va en la URL de Gemini (…/models/<modelo>:generateContent); para el log."""
+    coincidencia = _MODELO_EN_URL.search(getattr(request, "full_url", "") or "")
+    return coincidencia.group(1) if coincidencia else None
 
 
 class GeminiProvider:
@@ -115,6 +128,24 @@ class GeminiProvider:
             headers={"Content-Type": "application/json", "x-goog-api-key": self.api_key},
             method="POST",
         )
+
+    async def probar_conexion(self, timeout_seconds: float = 10.0) -> None:
+        """S043-P1, GET /health/ia: la llamada real más pequeña posible (8 tokens, sin código).
+
+        Lanza ProviderUnavailableError (con http_status y tipo) si el proveedor no contesta bien.
+        """
+        body = {
+            "contents": [{"role": "user", "parts": [{"text": "ping"}]}],
+            "generationConfig": {"maxOutputTokens": TOKENS_SONDA, "temperature": 0},
+        }
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
+        request = Request(
+            url,
+            data=json.dumps(body).encode("utf-8"),
+            headers={"Content-Type": "application/json", "x-goog-api-key": self.api_key},
+            method="POST",
+        )
+        await asyncio.to_thread(self._transport, request, min(self.timeout_seconds, timeout_seconds))
 
     async def generate_context_elements(
         self, context_text: str, max_output_tokens: int
@@ -491,6 +522,8 @@ class GeminiProvider:
 
     @staticmethod
     def _post_request(request: Request, timeout_seconds: float) -> Mapping[str, Any]:
+        modelo = _modelo_de_la_solicitud(request)
+        inicio = time.monotonic()
         for intento in (1, 2):
             try:
                 with urlopen(request, timeout=timeout_seconds) as response:  # nosec B310: URL fija del proveedor
@@ -499,11 +532,27 @@ class GeminiProvider:
                 if intento == 1 and error.code in CODIGOS_CON_REINTENTO:
                     esperar_antes_de_reintentar()  # S042-P2 (H6): un solo reintento
                     continue
+                try:
+                    tipo = tipo_de_error_del_cuerpo(error.read())
+                except Exception:
+                    tipo = None
+                # S043-P1: el fallo real al log (estado y tipo), sin cuerpo, prompt ni llave.
+                registrar_fallo(
+                    "gemini", modelo, http_status=error.code, tipo=tipo,
+                    duracion_s=time.monotonic() - inicio, intentos=intento,
+                )
                 raise ProviderUnavailableError(
-                    f"Gemini rechazó la solicitud (HTTP {error.code}).", http_status=error.code
+                    f"Gemini rechazó la solicitud (HTTP {error.code}, {tipo or 'sin tipo'}).",
+                    http_status=error.code,
+                    tipo=tipo,
                 ) from None
             except (URLError, TimeoutError, ValueError) as error:
-                raise ProviderUnavailableError(f"Gemini no respondió: {type(error).__name__}") from error
+                tipo = type(error).__name__
+                registrar_fallo(
+                    "gemini", modelo, http_status=None, tipo=tipo,
+                    duracion_s=time.monotonic() - inicio, intentos=intento,
+                )
+                raise ProviderUnavailableError(f"Gemini no respondió: {tipo}", tipo=tipo) from error
         raise ProviderUnavailableError("Gemini no respondió.")  # inalcanzable: el 2.º intento sale arriba
 
     @staticmethod

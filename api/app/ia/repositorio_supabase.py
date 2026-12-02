@@ -20,6 +20,7 @@ from app.ia.candado import (
     RegistroConsulta,
     proveedor_configurado,
 )
+from app.ia.respaldo import proveedores_de_aceptacion
 from app.supabase import ClienteSupabase, ReservaNegadaPorFallidas, get_supabase
 
 
@@ -33,13 +34,18 @@ def fecha(valor: str | None) -> datetime | None:
 def aceptacion_que_vale(
     fila: dict | None, usuario_id: str, proveedor: str
 ) -> Aceptacion | None:
-    """La aceptación solo vale si es del usuario, no está revocada y es para el proveedor vigente.
+    """La aceptación solo vale si es del usuario, no está revocada e incluye al proveedor vigente.
 
     RN-09 y CU-09 alterno C: si el proveedor configurado cambió, lo que se aceptó ya no aplica.
+    S043-P1: una aceptación compuesta («claude+gemini») vale para cualquiera de los dos; una
+    sencilla («claude») vale solo para ese. Qué proveedores puede usar la llamada lo decide el
+    candado con `proveedores_de_aceptacion` (app/ia/respaldo.py), no esta función.
     """
     if fila is None or fila.get("revocada_en") is not None:
         return None
-    if str(fila.get("owner_id")) != usuario_id or fila.get("proveedor") != proveedor:
+    if str(fila.get("owner_id")) != usuario_id:
+        return None
+    if proveedor not in proveedores_de_aceptacion(fila.get("proveedor")):
         return None
     return Aceptacion(
         proyecto_id=str(fila["proyecto_id"]),
