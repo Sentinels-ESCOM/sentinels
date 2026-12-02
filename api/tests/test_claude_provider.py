@@ -1,6 +1,5 @@
 import asyncio
 import json
-from urllib.error import HTTPError
 from urllib.request import Request
 
 import pytest
@@ -11,11 +10,11 @@ from app.ia.contracts import (
     CorrectionRequest,
     ExplanationRequest,
     ResponseValidationError,
-    TestGenerationRequest,
 )
 from app.ia.factory import provider_from_environment
 from app.ia.gemini import GeminiProvider
 from app.ia.provider import ProviderUnavailableError
+from app.ia.respaldo import ProveedorConRespaldo
 from app.ia.service_alternativas import _limpiar_mojibake
 
 
@@ -215,8 +214,12 @@ def test_override_permitido_si_esta_en_lista_blanca(monkeypatch):
     monkeypatch.setenv("LLM_PROVEEDORES_PERMITIDOS", "gemini,claude")
 
     provider = provider_from_environment(provider_override="claude")
-    assert isinstance(provider, ClaudeProvider)
-    assert provider.model == "claude-haiku-5-5"
+    # S043-P1 (R12): la cabecera ya no elige sola; el envoltorio usa Claude solo si la aceptación
+    # vigente del proyecto lo incluye (las pruebas de eso viven en test_respaldo_proveedor.py).
+    assert isinstance(provider, ProveedorConRespaldo)
+    assert isinstance(provider.preferido, ClaudeProvider)
+    assert provider.preferido.model == "claude-haiku-5-5"
+    assert isinstance(provider.principal, GeminiProvider)
 
 
 def test_generate_alternatives_tool_use_success():

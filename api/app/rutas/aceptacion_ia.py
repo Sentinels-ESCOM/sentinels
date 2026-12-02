@@ -12,8 +12,9 @@ from pydantic import BaseModel
 
 from app.auth import MENSAJE_SERVICIO_EXTERNO, Sesion, sesion_actual
 from app.errores import error_http
-from app.ia.candado import USO_DE_DATOS_POR_PROVEEDOR, proveedor_configurado
+from app.ia.candado import proveedor_configurado, proveedor_de_aceptacion, uso_de_datos_de
 from app.ia.repositorio_supabase import aceptacion_que_vale
+from app.ia.respaldo import proveedores_de_aceptacion
 from app.supabase import AceptacionDuplicadaError, ClienteSupabase, ErrorSupabase, get_supabase
 
 router = APIRouter(prefix="/proyectos", tags=["ia"])
@@ -42,14 +43,26 @@ def _validar_id(proyecto_id: str) -> str:
         raise error_http(404, "no_encontrado", MENSAJE_NO_ENCONTRADO) from None
 
 
-def _sin_aceptacion(proveedor: str) -> AceptacionIa:
-    """Lo que se mostraría al aceptar: el proveedor vigente y su uso de datos."""
+def _sin_aceptacion(oferta: str) -> AceptacionIa:
+    """Lo que se mostraría al aceptar: el proveedor vigente (o «principal+respaldo») y su uso de datos."""
     return AceptacionIa(
         vigente=False,
-        proveedor=proveedor,
-        uso_de_datos=USO_DE_DATOS_POR_PROVEEDOR.get(proveedor),
+        proveedor=oferta,
+        uso_de_datos=uso_de_datos_de(oferta),
         otorgada_en=None,
     )
+
+
+def _cubre_la_oferta(fila: dict | None, usuario_id: str, principal: str, oferta: str) -> bool:
+    """S043-P1: la aceptación vale para el principal Y nombra a todos los proveedores ofrecidos.
+
+    Una «claude» vigente cuando se ofrece «claude+gemini» sigue valiendo en el candado solo para
+    Claude, pero aquí se muestra como no vigente para que el usuario vea y acepte la compuesta
+    (mismo flujo que CU-09 C: se cierra la anterior y se crea la nueva).
+    """
+    if aceptacion_que_vale(fila, usuario_id, principal) is None:
+        return False
+    return proveedores_de_aceptacion(oferta) <= proveedores_de_aceptacion(fila.get("proveedor"))
 
 
 def _desde_fila(fila: dict) -> AceptacionIa:
@@ -68,16 +81,17 @@ def ver_aceptacion_ia(
     supabase: Annotated[ClienteSupabase, Depends(get_supabase)],
 ) -> AceptacionIa:
     proyecto_id = _validar_id(proyecto_id)
-    proveedor = proveedor_configurado()
+    principal = proveedor_configurado()
+    oferta = proveedor_de_aceptacion()
     try:
         fila = supabase.aceptacion_vigente(sesion.token, proyecto_id)
-        if aceptacion_que_vale(fila, sesion.usuario_id, proveedor) is not None:
+        if _cubre_la_oferta(fila, sesion.usuario_id, principal, oferta):
             return _desde_fila(fila)
         if not supabase.proyecto_visible(sesion.token, proyecto_id):
             raise error_http(404, "no_encontrado", MENSAJE_NO_ENCONTRADO)
     except ErrorSupabase as error:
         raise error_http(503, "error_interno", MENSAJE_SERVICIO_EXTERNO) from error
-    return _sin_aceptacion(proveedor)
+    return _sin_aceptacion(oferta)
 
 
 @router.post(
@@ -93,27 +107,28 @@ def otorgar_aceptacion_ia(
     supabase: Annotated[ClienteSupabase, Depends(get_supabase)],
 ) -> AceptacionIa:
     proyecto_id = _validar_id(proyecto_id)
-    proveedor = proveedor_configurado()
-    uso_de_datos = USO_DE_DATOS_POR_PROVEEDOR.get(proveedor)
+    principal = proveedor_configurado()
+    oferta = proveedor_de_aceptacion()
+    uso_de_datos = uso_de_datos_de(oferta)
     if uso_de_datos is None:
         raise error_http(503, "ia_no_responde", MENSAJE_PROVEEDOR_SIN_TEXTO)
     try:
         fila = supabase.aceptacion_vigente(sesion.token, proyecto_id)
-        if aceptacion_que_vale(fila, sesion.usuario_id, proveedor) is not None:
+        if _cubre_la_oferta(fila, sesion.usuario_id, principal, oferta):
             response.status_code = 200
             return _desde_fila(fila)
         if fila is not None:
-            # Vigente pero para otro proveedor (CU-09 C): se cierra antes de crear la nueva,
-            # porque la base admite una sola vigente por proyecto.
+            # Vigente pero para otro proveedor, o sin el respaldo que hoy se ofrece (CU-09 C,
+            # S043-P1): se cierra antes de crear la nueva, porque la base admite una sola vigente.
             supabase.revocar_aceptacion(sesion.token, proyecto_id)
         try:
             nueva = supabase.otorgar_aceptacion(
-                sesion.token, sesion.usuario_id, proyecto_id, proveedor, uso_de_datos
+                sesion.token, sesion.usuario_id, proyecto_id, oferta, uso_de_datos
             )
         except AceptacionDuplicadaError:
             # Otra petición la creó al mismo tiempo: se devuelve esa.
             otra = supabase.aceptacion_vigente(sesion.token, proyecto_id)
-            if aceptacion_que_vale(otra, sesion.usuario_id, proveedor) is None:
+            if not _cubre_la_oferta(otra, sesion.usuario_id, principal, oferta):
                 raise
             response.status_code = 200
             return _desde_fila(otra)
