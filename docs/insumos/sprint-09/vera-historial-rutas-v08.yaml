@@ -1,0 +1,47 @@
+# Propuesta para integrar en toribio-api-v0-8.yaml (SP9-A03). Revisar y pegar en la sección paths.
+  /proyectos/{id}/analisis:
+    get:
+      tags:
+      - historial
+      summary: Lista de análisis del proyecto, del más nuevo al más viejo
+      description: 'Devuelve cada análisis del proyecto con su fecha de creación (creado_en), total y
+        versiones del motor y del código. Otra cuenta recibe 404.'
+      operationId: listarAnalisis
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      responses:
+        '200':
+          description: Lista de análisis.
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+  /proyectos/{id}/analisis/comparar:
+    get:
+      tags:
+      - historial
+      summary: Compara dos análisis del proyecto por la clave del hallazgo
+      description: 'Devuelve los hallazgos nuevos (en b y no en a), resueltos (en a y no en b) y
+        persistentes (en los dos). Si a o b no son del proyecto, responde 404.'
+      operationId: compararAnalisis
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      - name: a
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: b
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Nuevos, resueltos y persistentes entre los dos análisis.
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'

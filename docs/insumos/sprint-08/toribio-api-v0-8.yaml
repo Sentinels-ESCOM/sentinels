@@ -947,6 +947,23 @@ paths:
           $ref: '#/components/responses/ErrorInterno'
         '504':
           $ref: '#/components/responses/TiempoAgotado'
+    get:
+      tags:
+      - historial
+      summary: Lista de análisis del proyecto, del más nuevo al más viejo
+      description: 'Devuelve cada análisis del proyecto con su fecha de creación (creado_en), total y versiones del motor y del código. Otra cuenta recibe 404.'
+      operationId: listarAnalisis
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      responses:
+        '200':
+          description: Lista de análisis.
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
   /proyectos/{id}/analisis/ultimo:
     get:
       tags:
@@ -1055,6 +1072,34 @@ paths:
           $ref: '#/components/responses/ErrorInterno'
         '504':
           $ref: '#/components/responses/TiempoAgotado'
+  /proyectos/{id}/analisis/comparar:
+    get:
+      tags:
+      - historial
+      summary: Compara dos análisis del proyecto por la clave del hallazgo
+      description: 'Devuelve los hallazgos nuevos, resueltos y persistentes entre dos análisis del proyecto. Si a o b no son del proyecto, responde 404.'
+      operationId: compararAnalisis
+      x-estado: implementado
+      parameters:
+      - $ref: '#/components/parameters/ProyectoId'
+      - name: a
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: b
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Nuevos, resueltos y persistentes entre los dos análisis.
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
   /proyectos/{id}/analisis/{aid}/resumen:
     post:
       tags:

@@ -330,6 +330,11 @@ class SupabaseFalso:
         self.analisis.append(fila)
         return {k: v for k, v in fila.items() if k != "hallazgos"}
 
+    def analisis_del_proyecto(self, token, proyecto_id):
+        """Análisis de UN proyecto, del más nuevo al más viejo (SP9-A03.1)."""
+        filas = [a for a in getattr(self, "analisis", []) if a["proyecto_id"] == proyecto_id]
+        return sorted(filas, key=lambda a: a["created_at"], reverse=True)
+
     def analisis_recientes(self, token, limite=1000):
         """S033-P3: como la consulta de ClienteSupabase; la RLS filtra por dueño."""
         dueno = self._dueno(token)
@@ -363,7 +368,7 @@ class SupabaseFalso:
         dueno = self._dueno(token)
         for a in getattr(self, "analisis", []):
             if a["owner_id"] == dueno and a["proyecto_id"] == proyecto_id and a["id"] == analisis_id:
-                return [{k: v for k, v in h.items() if k != "clave"} for h in a["hallazgos"]]
+                return [dict(h) for h in a["hallazgos"]]
         return None
 
     def obtener_analisis_reporte(self, token, proyecto_id, analisis_id):

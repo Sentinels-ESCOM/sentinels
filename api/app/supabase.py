@@ -780,6 +780,25 @@ class ClienteSupabase:
             raise
         return analisis
 
+    def analisis_del_proyecto(self, token: str, proyecto_id: str) -> list[dict]:
+        """Todos los análisis de UN proyecto, del más nuevo al más viejo (SP9-A03.1).
+
+        La RLS ya filtra por dueño; el filtro por proyecto_id deja solo los de ese proyecto.
+        """
+        r = self._peticion(
+            "GET",
+            "/rest/v1/analisis",
+            token,
+            params={
+                "select": "id,proyecto_id,total,por_severidad,version_motor,version_codigo,created_at",
+                "proyecto_id": f"eq.{proyecto_id}",
+                "order": "created_at.desc",
+            },
+        )
+        if r.status_code != 200:
+            raise self._fallo("leer los análisis del proyecto", r)
+        return r.json()
+
     def _descartar_analisis(self, token: str, analisis_id: str) -> None:
         """Borra un análisis que no se pudo guardar completo. Si tampoco se puede borrar, se anota."""
         try:
@@ -881,7 +900,7 @@ class ClienteSupabase:
             params={
                 "analisis_id": f"eq.{aid}",
                 "proyecto_id": f"eq.{pid}",
-                "select": "id,archivo,linea,regla,rf,severidad,mensaje",
+                "select": "id,clave,archivo,linea,regla,rf,severidad,mensaje",
                 "order": "archivo.asc,linea.asc",
             },
         )
