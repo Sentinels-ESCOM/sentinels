@@ -35,6 +35,7 @@ from app.rutas.inicio import router as inicio_router
 from app.rutas.proyectos import router as proyectos_router
 from app.rutas.reglas import router as reglas_router
 from app.rutas.resumen import router as resumen_router
+from app.rutas.salud_ia import router as salud_ia_router
 
 VERSION = "0.2.0"
 
@@ -96,6 +97,7 @@ app.include_router(reglas_router)
 app.include_router(inicio_router)
 app.include_router(editor_router)
 app.include_router(admin_router)
+app.include_router(salud_ia_router)
 registrar_manejadores_error(app)
 
 

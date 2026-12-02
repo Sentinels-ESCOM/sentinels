@@ -345,6 +345,8 @@ def test_paridad_completa_entre_rutas_fastapi_y_contrato_v08():
     """Todas las rutas montadas en FastAPI existen en toribio-api-v0-8.yaml y viceversa."""
     rutas_sp9 = {
         ("GET", "/proyectos/{id}/analisis/{aid}/reporte"),
+        # S043-P1 (ADR-0014): diagnóstico de proveedores, solo administradores; posterior a v0.8.
+        ("GET", "/health/ia"),
     }
     contrato = yaml.safe_load(CONTRATO_V8.read_text(encoding="utf-8"))
     ops_yaml = {(m.upper(), p) for p, mdict in contrato["paths"].items() for m in mdict}

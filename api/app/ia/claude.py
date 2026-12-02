@@ -3,6 +3,7 @@
 import asyncio
 import json
 import re
+import time
 from collections.abc import Callable, Mapping
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -28,11 +29,23 @@ from .provider import (
     CODIGOS_CON_REINTENTO,
     ProviderUnavailableError,
     esperar_antes_de_reintentar,
+    registrar_fallo,
+    tipo_de_error_del_cuerpo,
 )
 
 Transport = Callable[[Request, float], Mapping[str, Any]]
 
 DEFAULT_CLAUDE_MODEL = "claude-haiku-5-5"
+TOKENS_SONDA = 8  # S043-P1: tope de salida de la sonda de /health/ia
+
+
+def _modelo_de_la_solicitud(request: Request) -> str | None:
+    """El modelo que va en el cuerpo de la petición (para el log); None si no se puede leer."""
+    try:
+        modelo = json.loads(request.data or b"{}").get("model")
+    except (ValueError, TypeError, AttributeError):
+        return None
+    return modelo if isinstance(modelo, str) else None
 
 
 class ClaudeProvider:
@@ -138,6 +151,28 @@ class ClaudeProvider:
         response = await asyncio.to_thread(self._transport, payload, self.timeout_seconds)
         self._record_telemetry(response)
         return self._extract_json(response)
+
+    async def probar_conexion(self, timeout_seconds: float = 10.0) -> None:
+        """S043-P1, GET /health/ia: la llamada real más pequeña posible (max_tokens 8, sin código).
+
+        Lanza ProviderUnavailableError (con http_status y tipo) si el proveedor no contesta bien.
+        """
+        body = {
+            "model": self.model,
+            "max_tokens": TOKENS_SONDA,
+            "messages": [{"role": "user", "content": "ping"}],
+        }
+        request = Request(
+            "https://api.anthropic.com/v1/messages",
+            data=json.dumps(body).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "x-api-key": self.api_key,
+                "anthropic-version": "2023-06-01",
+            },
+            method="POST",
+        )
+        await asyncio.to_thread(self._transport, request, min(self.timeout_seconds, timeout_seconds))
 
     def _record_telemetry(self, response: Mapping[str, Any]) -> None:
         if isinstance(response, Mapping):
@@ -375,6 +410,8 @@ class ClaudeProvider:
 
     @staticmethod
     def _post_request(request: Request, timeout_seconds: float) -> Mapping[str, Any]:
+        modelo = _modelo_de_la_solicitud(request)
+        inicio = time.monotonic()
         for intento in (1, 2):
             try:
                 with urlopen(request, timeout=timeout_seconds) as response:  # nosec B310: URL fija del proveedor
@@ -384,16 +421,27 @@ class ClaudeProvider:
                     esperar_antes_de_reintentar()  # S042-P2 (H6): un solo reintento
                     continue
                 try:
-                    body_err = error.read().decode("utf-8", errors="replace")
-                    detalle = json.loads(body_err).get("error", {}).get("message", error.reason)
+                    tipo = tipo_de_error_del_cuerpo(error.read())
                 except Exception:
-                    detalle = error.reason
+                    tipo = None
+                # S043-P1: el fallo real va al log (estado y tipo); el mensaje del proveedor no se
+                # copia ni al log ni a la excepción, y la web solo ve el 503 «ia_no_responde».
+                registrar_fallo(
+                    "claude", modelo, http_status=error.code, tipo=tipo,
+                    duracion_s=time.monotonic() - inicio, intentos=intento,
+                )
                 raise ProviderUnavailableError(
-                    f"Claude rechazó la solicitud (HTTP {error.code}): {detalle}",
+                    f"Claude rechazó la solicitud (HTTP {error.code}, {tipo or 'sin tipo'}).",
                     http_status=error.code,
+                    tipo=tipo,
                 ) from None
             except (URLError, TimeoutError, ValueError) as error:
-                raise ProviderUnavailableError(f"Claude no respondió: {type(error).__name__}") from error
+                tipo = type(error).__name__
+                registrar_fallo(
+                    "claude", modelo, http_status=None, tipo=tipo,
+                    duracion_s=time.monotonic() - inicio, intentos=intento,
+                )
+                raise ProviderUnavailableError(f"Claude no respondió: {tipo}", tipo=tipo) from error
         raise ProviderUnavailableError("Claude no respondió.")  # inalcanzable: el 2.º intento sale arriba
 
     @staticmethod
