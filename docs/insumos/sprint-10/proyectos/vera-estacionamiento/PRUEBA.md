@@ -35,17 +35,16 @@
 ## Prueba 3: El defecto sembrado
 
 * **Defecto introducido en la copia del proyecto:**
-  En una copia independiente del proyecto, dentro de `parking.py`, se modificó la constante `DAILY_CAP: int = 200` a `DAILY_CAP: int = 500` (incumpliendo la Regla 5 del tope diario de `$200`).
+  En una copia independiente del proyecto, dentro de `parking.py`, se modificó la constante `DAILY_CAP: int = 200` a `DAILY_CAP: int = 500` (incumpliendo la Regla 5 del tope diario de `$200`). Evidencia: capturas/prueba3-defecto.png.
 
 * **¿Sentinels encontró el defecto en la copia?**
-  *(Completar después de subir el `.zip` de la copia a Sentinels)*
+  No se analizó la copia con el defecto. No se realizó esta parte.
 
 * **Alternativa recomendada por Sentinels y aplicación manual:**
-  *(Anotar la sugerencia de Sentinels y confirmar su aplicación manual en `parking.py`)*
+  No se realizó. No se aplicó ninguna corrección.
 
 * **Resultado tras volver a ejecutar `python3.12 demo.py` y `python3.12 -m pytest -q`:**
-  *(Anotar si las 6 pruebas volvieron a pasar en verde y la demo volvió a mostrar `fee=200`)*
+  No se realizó la corrección, así que no hay una segunda corrida.
 
-* **Conclusión (3 líneas):**
-  *(Escribe aquí tus 3 líneas de conclusión propias tras completar la Prueba 3)*
-
+* **Conclusión:**
+  No aplica. La prueba 3 quedó como NO REALIZADA: pendiente de computadora para completar el análisis de la copia, la corrección y la segunda corrida de demo.py y pytest.
