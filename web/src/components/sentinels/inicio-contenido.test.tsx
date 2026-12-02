@@ -89,14 +89,20 @@ describe("ContenidoInicio", () => {
     expect(markup).toContain("Una consulta que falla no se cuenta.");
     expect(markup).toContain("motor 0.1.0");
     expect(markup).toContain("gemini-3.5-flash-lite");
-    expect(markup).toContain("Entorno aislado no disponible.");
+    expect(markup).toContain(
+      "Las correcciones se proponen y se revisan; la ejecución aislada no está activa en esta versión (ADR-0003).",
+    );
+    expect(markup).not.toContain("Entorno aislado no disponible.");
+    // Informativo y neutro: ya no es el aviso naranja de alarma.
+    expect(markup).not.toContain("bg-aviso-suave");
   });
 
-  it("accesos: «Cómo se usa» e «Historial» deshabilitados con «Próximamente»", () => {
+  it("accesos: «Cómo se usa» abre /ayuda y «Historial» no se muestra", () => {
     const markup = pintar(CON_DATOS);
 
-    expect(markup).toMatch(/aria-disabled="true"[^>]*>[\s\S]*Cómo se usa Sentinels/);
-    expect(markup).toMatch(/aria-disabled="true"[^>]*>[\s\S]*Historial de análisis/);
+    expect(markup).toMatch(/<a\b[^>]*href="\/ayuda"[^>]*>[\s\S]*Cómo se usa Sentinels/);
+    expect(markup).not.toContain("Historial de análisis");
+    expect(markup.toLowerCase()).not.toContain("próximamente");
     expect(markup).toContain('href="/proyectos/p1/reglas"');
   });
 

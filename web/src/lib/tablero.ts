@@ -246,8 +246,17 @@ export function paginar<T>(lista: T[], numero: number, tamano = POR_PAGINA): Pag
 
 /** «a/b/c.py» → { dir: «a/b/», base: «c.py» }; la columna pinta la carpeta en gris. */
 export function partirRuta(archivo: string): { dir: string; base: string } {
-  const corte = archivo.lastIndexOf("/") + 1;
-  return { dir: archivo.slice(0, corte), base: archivo.slice(corte) };
+  const ruta = rutaVisible(archivo);
+  const corte = ruta.lastIndexOf("/") + 1;
+  return { dir: ruta.slice(0, corte), base: ruta.slice(corte) };
+}
+
+/**
+ * S043-P2: la ruta como se muestra, siempre con «/» («tests\test_pedidos.py» → «tests/test_pedidos.py»).
+ * Solo para mostrar: lo que se manda a la API sigue siendo la ruta tal como la guardó el análisis.
+ */
+export function rutaVisible(archivo: string): string {
+  return archivo.split("\\").join("/");
 }
 
 /** «26 oct 2026, 20:00»; `zona` solo para las pruebas (en la web manda la del navegador). */

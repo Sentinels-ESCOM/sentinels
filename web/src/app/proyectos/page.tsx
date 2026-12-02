@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
-import { apiJson, ErrorApi } from '@/lib/api';
+import { Plus } from 'lucide-react';
+import { apiJson } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,10 +11,20 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { BotonBorrarProyecto } from '@/components/boton-borrar-proyecto';
 import { PaginaApp } from '@/components/sentinels/pagina-app';
 import { EstadoServidorDespertando } from '@/components/sentinels/indicadores-estado';
 import { esperarServidor } from '@/lib/servidor-dormido';
+import { fechaRelativa } from '@/lib/inicio';
+import { cargarUltimosAnalisis, type UltimoAnalisis } from '@/lib/ultimo-analisis';
 
 interface Proyecto {
   id: string;
@@ -26,18 +37,6 @@ interface RespuestaProyectos {
   proyectos?: Proyecto[];
 }
 
-interface AnalisisUltimo {
-  total: number;
-  creado_en: string;
-}
-
-// Estado del último análisis de cada tarjeta (SP5-A27.3)
-type UltimoAnalisis =
-  | { estado: 'cargando' }
-  | { estado: 'con-analisis'; total: number; creadoEn: string }
-  | { estado: 'sin-analisis' }
-  | { estado: 'error'; mensaje: string };
-
 // Compara sin mayúsculas ni acentos: «analisis» encuentra «Análisis» (SP5-A27.2)
 const normalizar = (texto: string) =>
   texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -49,20 +48,25 @@ const formatearFecha = (iso: string) =>
     day: 'numeric',
   });
 
-async function leerUltimoAnalisis(proyectoId: string): Promise<UltimoAnalisis> {
-  try {
-    const data = (await apiJson(`/proyectos/${proyectoId}/analisis/ultimo`)) as AnalisisUltimo;
-    return { estado: 'con-analisis', total: data.total, creadoEn: data.creado_en };
-  } catch (err: unknown) {
-    // El proyecto es del usuario (salió de GET /proyectos): un 404 aquí es «sin análisis»
-    if (err instanceof ErrorApi && err.status === 404) {
-      return { estado: 'sin-analisis' };
-    }
-    return {
-      estado: 'error',
-      mensaje: err instanceof Error ? err.message : 'No se pudo leer el último análisis',
-    };
+// S043-P2: «Último análisis» de cada renglón. Ningún estado se queda para siempre (lib/ultimo-analisis).
+function CeldaUltimoAnalisis({ ultimo }: { ultimo: UltimoAnalisis }) {
+  if (ultimo.estado === 'cargando') {
+    return <Skeleton className="h-4 w-36" aria-label="Consultando el último análisis" />;
   }
+  if (ultimo.estado === 'con-analisis') {
+    return (
+      <span>
+        {fechaRelativa(ultimo.creadoEn)} ·{' '}
+        <span className="font-semibold text-texto">
+          {ultimo.total} {ultimo.total === 1 ? 'hallazgo' : 'hallazgos'}
+        </span>
+      </span>
+    );
+  }
+  if (ultimo.estado === 'sin-analisis') {
+    return <span className="text-texto-terciario">Aún sin analizar</span>;
+  }
+  return <span className="text-error">No se pudo consultar</span>;
 }
 
 export default function ProyectosPage() {
@@ -80,13 +84,20 @@ export default function ProyectosPage() {
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
 
-  // Cada tarjeta pide su último análisis por separado: si uno falla, los demás se muestran
+  // Cada recarga de la lista invalida las respuestas tardías de la anterior.
+  const generacion = useRef(0);
+
+  // S043-P2: una petición (/inicio) resuelve a los que trae; los demás de a pocos y con tope de tiempo.
   const cargarUltimos = useCallback((lista: Proyecto[]) => {
+    const mia = ++generacion.current;
     setUltimos(Object.fromEntries(lista.map((p) => [p.id, { estado: 'cargando' } as const])));
-    lista.forEach(async (p) => {
-      const ultimo = await leerUltimoAnalisis(p.id);
-      setUltimos((actuales) => ({ ...actuales, [p.id]: ultimo }));
-    });
+    void cargarUltimosAnalisis(
+      lista.map((p) => p.id),
+      (ruta, signal) => apiJson(ruta, { signal }),
+      (id, ultimo) => {
+        if (generacion.current === mia) setUltimos((actuales) => ({ ...actuales, [id]: ultimo }));
+      },
+    );
   }, []);
 
   const cargarProyectos = useCallback(async () => {
@@ -151,38 +162,34 @@ export default function ProyectosPage() {
     ? proyectos.filter((p) => normalizar(p.nombre).includes(textoBusqueda))
     : proyectos;
 
+  const abrirModal = () => {
+    setErrorModal(null);
+    setModalAbierto(true);
+  };
+
   return (
     <main className="min-h-screen bg-fondo text-texto font-sans">
-      <PaginaApp ancho="formulario">
-
-        {/* Encabezado */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-borde pb-5">
-          <div>
-            <h1 className="text-h1 font-bold tracking-tight text-marca">SENTINELS</h1>
-            <p className="text-cuerpo text-texto-suave">Gestión y diagnóstico de proyectos Python</p>
-          </div>
-          <Button
-            variant="primario"
-            onClick={() => {
-              setErrorModal(null);
-              setModalAbierto(true);
-            }}
-            className="bg-acento hover:bg-acento-hover text-texto-sobre-acento font-semibold"
-          >
-            + Nuevo proyecto
+      <PaginaApp ancho="tablero">
+        {/* Encabezado: el mismo sistema que Inicio (título, contador y una acción primaria) */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-3 border-b border-borde pb-4">
+          <h1 className="text-h1 font-semibold text-marca">Proyectos</h1>
+          {!cargando && !errorCarga ? (
+            <span className="text-cuerpo text-texto-terciario tabular-nums" aria-live="polite">
+              {proyectos.length} {proyectos.length === 1 ? 'proyecto' : 'proyectos'}
+            </span>
+          ) : null}
+          <Button variant="primario" onClick={abrirModal} className="ml-auto">
+            <Plus aria-hidden />
+            Nuevo proyecto
           </Button>
         </div>
 
         {/* Mensaje de error honesto con API apagada */}
         {errorCarga && (
-          <Alert className="bg-error-suave border-error text-error">
-            <AlertDescription className="flex justify-between items-center w-full text-cuerpo">
-              <span>⚠ {errorCarga}</span>
-              <Button
-                variant="secundario"
-                onClick={cargarProyectos}
-                className="border-error text-error hover:bg-error-suave ml-4"
-              >
+          <Alert estado="error">
+            <AlertDescription className="flex w-full items-center justify-between text-cuerpo">
+              <span>{errorCarga}</span>
+              <Button variant="secundario" onClick={cargarProyectos} className="ml-4">
                 Reintentar
               </Button>
             </AlertDescription>
@@ -191,41 +198,31 @@ export default function ProyectosPage() {
 
         {/* Listado de proyectos */}
         {cargando ? (
-          <div className="grid gap-4" role="status" aria-label="Cargando proyectos" aria-live="polite">
+          <div className="grid gap-3" role="status" aria-label="Cargando proyectos" aria-live="polite">
             {despertando ? <EstadoServidorDespertando /> : null}
-            {[1, 2, 3].map((i) => (
-              <Card
-                key={i}
-                className="bg-superficie border-borde shadow-sm"
-              >
-                <CardContent className="p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                  <div className="space-y-2 w-full sm:w-2/3">
-                    <Skeleton className="h-6 w-1/3" />
-                    <Skeleton className="h-4 w-3/4" />
-                    <Skeleton className="h-3 w-1/4 pt-1" />
-                  </div>
-                  <Skeleton className="h-10 w-44 rounded-md" />
-                </CardContent>
-              </Card>
-            ))}
+            <div className="rounded-xl border border-borde bg-superficie">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="flex items-center gap-4 border-b border-borde px-4 py-3 last:border-b-0">
+                  <Skeleton className="h-5 w-1/4" />
+                  <Skeleton className="h-4 w-1/6" />
+                  <Skeleton className="ml-auto h-8 w-40 rounded-md" />
+                </div>
+              ))}
+            </div>
           </div>
         ) : proyectos.length === 0 && !errorCarga ? (
           <Card className="bg-superficie border-borde text-center py-10">
             <CardContent className="space-y-4">
               <p className="text-texto-suave text-cuerpo">No tienes proyectos registrados aún.</p>
-              <Button
-                variant="secundario"
-                onClick={() => setModalAbierto(true)}
-                className="text-marca border-borde-control hover:bg-superficie-suave"
-              >
+              <Button variant="secundario" onClick={abrirModal}>
                 Crea tu primer proyecto para comenzar
               </Button>
             </CardContent>
           </Card>
         ) : proyectos.length === 0 ? null : (
           <div className="space-y-4 animar-aparicion">
-            {/* Búsqueda por nombre (SP5-A27.2, mockup 1) */}
-            <div className="space-y-1.5">
+            {/* Búsqueda por nombre (SP5-A27.2), arriba de la lista */}
+            <div className="max-w-md space-y-1.5">
               <Label htmlFor="buscar-proyecto" className="text-meta font-medium text-texto">
                 Buscar proyecto
               </Label>
@@ -235,7 +232,6 @@ export default function ProyectosPage() {
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
                 placeholder="Escribe parte del nombre…"
-                className="bg-fondo border-borde-control text-texto"
               />
               {textoBusqueda && (
                 <p className="text-meta text-texto-suave" aria-live="polite">
@@ -250,97 +246,95 @@ export default function ProyectosPage() {
                   <p className="text-texto-suave text-cuerpo">
                     Ningún proyecto coincide con «{busqueda.trim()}».
                   </p>
-                  <Button
-                    variant="secundario"
-                    onClick={() => setBusqueda('')}
-                    className="text-marca border-borde-control hover:bg-superficie-suave"
-                  >
+                  <Button variant="secundario" onClick={() => setBusqueda('')}>
                     Limpiar búsqueda
                   </Button>
                 </CardContent>
               </Card>
             ) : (
-          <div className="grid gap-4">
-            {proyectosFiltrados.map((proyecto) => {
-              const ultimo = ultimos[proyecto.id] ?? { estado: 'cargando' };
-              return (
-              <Card
-                key={proyecto.id}
-                className="bg-superficie border-borde shadow-sm hover:shadow transition-shadow"
-              >
-                <CardContent className="p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                  <div className="space-y-1">
-                    <h2 className="text-h3 font-semibold text-texto">{proyecto.nombre}</h2>
-                    <p className="text-cuerpo text-texto-secundario">
-                      {proyecto.descripcion || 'Sin descripción'}
-                    </p>
-                    <p className="text-meta text-texto-suave pt-1">
-                      Creado el:{' '}
-                      {proyecto.creado_en ? formatearFecha(proyecto.creado_en) : 'Reciente'}
-                    </p>
-                    {/* Último análisis (SP5-A27.3, mockup 1) */}
-                    <p className="text-meta text-texto-secundario" aria-live="polite">
-                      {ultimo.estado === 'cargando' && 'Consultando el último análisis…'}
-                      {ultimo.estado === 'con-analisis' && (
-                        <>
-                          Último análisis:{' '}
-                          {ultimo.creadoEn ? formatearFecha(ultimo.creadoEn) : 'sin fecha'} ·{' '}
-                          <span className="font-semibold text-texto">
-                            {ultimo.total} {ultimo.total === 1 ? 'hallazgo' : 'hallazgos'}
-                          </span>
-                        </>
-                      )}
-                      {ultimo.estado === 'sin-analisis' && 'Sin análisis'}
-                      {ultimo.estado === 'error' && (
-                        <span className="text-error">
-                          No se pudo leer el último análisis: {ultimo.mensaje}
-                        </span>
-                      )}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    {ultimo.estado === 'con-analisis' && (
-                      <Link
-                        href={`/proyectos/${proyecto.id}/analisis`}
-                        aria-label={`Ver reporte de «${proyecto.nombre}»`}
-                        className="no-underline bg-acento hover:bg-acento-hover text-texto-sobre-acento px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
-                      >
-                        Ver reporte
-                      </Link>
-                    )}
-                    {ultimo.estado === 'sin-analisis' && (
-                      <Link
-                        href={`/proyectos/${proyecto.id}/analisis`}
-                        aria-label={`Analizar código de «${proyecto.nombre}»`}
-                        className="no-underline bg-acento hover:bg-acento-hover text-texto-sobre-acento px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
-                      >
-                        Analizar código
-                      </Link>
-                    )}
-                    <Link
-                      href={`/proyectos/${proyecto.id}`}
-                      aria-label={`Cargar código / Configurar «${proyecto.nombre}»`}
-                      className="no-underline border border-borde-control text-marca hover:bg-superficie-suave px-4 py-2 rounded-md text-cuerpo font-semibold transition-colors"
-                    >
-                      Cargar código / Configurar ➔
-                    </Link>
-                    <BotonBorrarProyecto
-                      projectId={proyecto.id}
-                      projectName={proyecto.nombre}
-                      onDeleted={(deletedProjectId) =>
-                        setProyectos((actuales) =>
-                          actuales.filter(
-                            (actual) => actual.id !== deletedProjectId,
-                          ),
-                        )
-                      }
-                    />
-                  </div>
-                </CardContent>
-              </Card>
-              );
-            })}
-          </div>
+              <div className="overflow-hidden rounded-xl border border-borde bg-superficie">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-superficie-suave hover:bg-superficie-suave">
+                      <TableHead>Proyecto</TableHead>
+                      <TableHead>Creado</TableHead>
+                      <TableHead>Último análisis</TableHead>
+                      <TableHead>
+                        <span className="sr-only">Acciones</span>
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {proyectosFiltrados.map((proyecto) => {
+                      const ultimo = ultimos[proyecto.id] ?? { estado: 'cargando' };
+                      const id = encodeURIComponent(proyecto.id);
+                      return (
+                        <TableRow key={proyecto.id} className="h-12">
+                          <TableCell className="max-w-[28rem] whitespace-normal py-2">
+                            <Link
+                              href={`/proyectos/${id}`}
+                              className="font-medium text-texto no-underline hover:text-marca hover:underline"
+                            >
+                              {proyecto.nombre}
+                            </Link>
+                            {proyecto.descripcion ? (
+                              <p className="truncate text-meta text-texto-terciario">
+                                {proyecto.descripcion}
+                              </p>
+                            ) : null}
+                          </TableCell>
+                          <TableCell className="text-texto-secundario">
+                            {proyecto.creado_en ? formatearFecha(proyecto.creado_en) : 'Reciente'}
+                          </TableCell>
+                          <TableCell className="text-texto-secundario" aria-live="polite">
+                            <CeldaUltimoAnalisis ultimo={ultimo} />
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <span className="inline-flex items-center gap-1">
+                              {ultimo.estado === 'con-analisis' ? (
+                                <Button asChild variant="secundario" size="sm">
+                                  <Link
+                                    href={`/proyectos/${id}/analisis`}
+                                    aria-label={`Ver hallazgos de «${proyecto.nombre}»`}
+                                  >
+                                    Ver hallazgos
+                                  </Link>
+                                </Button>
+                              ) : (
+                                <Button asChild variant="secundario" size="sm">
+                                  <Link
+                                    href={`/proyectos/${id}/analisis`}
+                                    aria-label={`Analizar código de «${proyecto.nombre}»`}
+                                  >
+                                    Analizar código
+                                  </Link>
+                                </Button>
+                              )}
+                              <Button asChild variant="fantasma" size="sm">
+                                <Link
+                                  href={`/proyectos/${id}`}
+                                  aria-label={`Cargar código o configurar «${proyecto.nombre}»`}
+                                >
+                                  Configurar
+                                </Link>
+                              </Button>
+                              <BotonBorrarProyecto
+                                projectId={proyecto.id}
+                                projectName={proyecto.nombre}
+                                onDeleted={(deletedProjectId) =>
+                                  setProyectos((actuales) =>
+                                    actuales.filter((actual) => actual.id !== deletedProjectId),
+                                  )
+                                }
+                              />
+                            </span>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
             )}
           </div>
         )}
@@ -368,7 +362,7 @@ export default function ProyectosPage() {
                 </div>
 
                 {errorModal && (
-                  <Alert className="bg-error-suave border-error text-error">
+                  <Alert estado="error">
                     <AlertDescription className="text-meta font-medium">
                       {errorModal}
                     </AlertDescription>
@@ -387,7 +381,6 @@ export default function ProyectosPage() {
                       value={nombre}
                       onChange={(e) => setNombre(e.target.value)}
                       placeholder="ej. analizador-datos-python"
-                      className="bg-fondo border-borde-control text-texto"
                     />
                   </div>
 
@@ -401,7 +394,7 @@ export default function ProyectosPage() {
                       value={descripcion}
                       onChange={(e) => setDescripcion(e.target.value)}
                       placeholder="Breve resumen del propósito del proyecto..."
-                      className="bg-fondo border-borde-control text-texto resize-none"
+                      className="resize-none"
                     />
                   </div>
 
@@ -411,16 +404,10 @@ export default function ProyectosPage() {
                       variant="secundario"
                       onClick={() => setModalAbierto(false)}
                       disabled={guardando}
-                      className="border-borde-control text-texto-secundario hover:bg-superficie-suave"
                     >
                       Cancelar
                     </Button>
-                    <Button
-                      type="submit"
-                      variant="primario"
-                      disabled={guardando}
-                      className="bg-acento hover:bg-acento-hover text-texto-sobre-acento font-semibold"
-                    >
+                    <Button type="submit" variant="primario" disabled={guardando}>
                       {guardando ? 'Guardando...' : 'Crear proyecto'}
                     </Button>
                   </div>
@@ -429,7 +416,6 @@ export default function ProyectosPage() {
             </Card>
           </div>
         )}
-
       </PaginaApp>
     </main>
   );

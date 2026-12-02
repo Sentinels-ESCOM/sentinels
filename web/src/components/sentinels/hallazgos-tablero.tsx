@@ -15,7 +15,7 @@ import {
 import { BadgeSeveridad } from "@/components/sentinels/badge-severidad";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
 import { ETIQUETA_TIPO, nombreRf, tipoDe } from "@/lib/tipos-problema";
-import { A_SEVERIDAD, paginar, partirRuta, POR_PAGINA } from "@/lib/tablero";
+import { A_SEVERIDAD, paginar, partirRuta, POR_PAGINA, rutaVisible } from "@/lib/tablero";
 
 // Lista de hallazgos del tablero (SP6-A15). Laptop y tableta: tabla `table-fixed` con los anchos
 // del diseño (Severidad 96 px · Archivo:línea 30 % · Hallazgo el resto · Regla 76 px · Tipo
@@ -65,7 +65,7 @@ export function TablaHallazgos({
                 <TableCell>
                   <BadgeSeveridad nivel={A_SEVERIDAD[h.severidad]} />
                 </TableCell>
-                <TableCell truncado title={`${h.archivo}:${h.linea}`}>
+                <TableCell truncado title={`${rutaVisible(h.archivo)}:${h.linea}`}>
                   {/* El botón da el foco con teclado; el clic en el renglón hace lo mismo. */}
                   <button
                     type="button"
@@ -149,7 +149,7 @@ export function TarjetasHallazgos({
               </span>
               <span className="text-cuerpo [overflow-wrap:anywhere]">{h.mensaje}</span>
               <span className="font-mono text-meta text-marca [overflow-wrap:anywhere]">
-                {h.archivo}:{h.linea}
+                {rutaVisible(h.archivo)}:{h.linea}
               </span>
             </button>
           </li>
