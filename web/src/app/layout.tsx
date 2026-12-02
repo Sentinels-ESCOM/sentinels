@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import { ProveedorTema } from "@/components/sentinels/proveedor-tema";
 import { MarcoSesion, PieSesion } from "@/components/sentinels/marco-sesion";
+import { AvisoServidorDespertando } from "@/components/sentinels/aviso-servidor-despertando";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 import "./movimiento.css";
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <ProveedorTema>
           <MarcoSesion />
+          <AvisoServidorDespertando />
           {children}
           <PieSesion />
           <Toaster />
