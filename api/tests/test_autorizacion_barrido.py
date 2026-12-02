@@ -79,6 +79,8 @@ RUTAS_DE_PROYECTO = {
 RUTAS_DE_ADMINISTRACION = {
     ("GET", "/admin/configuracion"),
     ("PUT", "/admin/configuracion"),
+    # S043-P1: sondea a los proveedores de IA con una llamada real; solo administradores.
+    ("GET", "/health/ia"),
 }
 
 # /admin/sesion no da 403: responde {administrador: false} a quien no lo es (la web lo usa para
@@ -231,7 +233,7 @@ def test_cada_ruta_del_openapi_esta_clasificada():
     assert clasificadas - rutas_del_openapi() == set(), "ruta clasificada que ya no existe"
     assert sum(len(r) for r in CLASES.values()) == len(clasificadas)  # ninguna en dos clases
     assert (len(RUTAS_DE_PROYECTO), len(RUTAS_DE_ADMINISTRACION), len(RUTAS_DE_LA_CUENTA),
-            len(RUTAS_PUBLICAS)) == (26, 2, 9, 1)
+            len(RUTAS_PUBLICAS)) == (26, 3, 9, 1)
 
 
 def test_las_rutas_de_proyecto_son_las_que_reciben_un_proyecto():
