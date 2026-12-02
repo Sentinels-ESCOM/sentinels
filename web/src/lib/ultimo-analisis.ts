@@ -50,6 +50,41 @@ async function pedirUno(
   }
 }
 
+/** Un proyecto de GET /proyectos. S043-P5: `ultimo_analisis` viene en la lista (con valor, o null si nunca
+ *  se analizó); si la API es la vieja, no viene y `undefined` significa «no lo sé». */
+export type ProyectoDeLista = {
+  id: string;
+  ultimo_analisis?: { total: number; creado_en: string } | null;
+};
+
+function delaLista(valor: ProyectoDeLista["ultimo_analisis"]): UltimoAnalisis | null {
+  if (valor === null) return { estado: "sin-analisis" };
+  if (valor !== undefined && typeof valor.total === "number" && typeof valor.creado_en === "string") {
+    return { estado: "con-analisis", total: valor.total, creadoEn: valor.creado_en };
+  }
+  return null; // ausente o malformado: se pide aparte
+}
+
+/**
+ * S043-P5: lo que ya trae la lista se usa tal cual y NO se pide nada más; solo los proyectos cuya
+ * fila no trae `ultimo_analisis` (API vieja) siguen el camino de P2 (`cargarUltimosAnalisis`).
+ * Así el orden del deploy (API o web primero) no rompe nada.
+ */
+export async function resolverUltimosDeLista(
+  proyectos: ProyectoDeLista[],
+  pedir: PedirApi,
+  alResolver: (id: string, ultimo: UltimoAnalisis) => void,
+  opciones: { alALaVez?: number; maximoMs?: number } = {},
+): Promise<void> {
+  const faltan: string[] = [];
+  for (const proyecto of proyectos) {
+    const ultimo = delaLista(proyecto.ultimo_analisis);
+    if (ultimo) alResolver(proyecto.id, ultimo);
+    else faltan.push(proyecto.id);
+  }
+  await cargarUltimosAnalisis(faltan, pedir, alResolver, opciones);
+}
+
 /**
  * Resuelve el último análisis de cada proyecto y avisa con `alResolver` en cuanto sabe cada uno.
  * Termina cuando todos tienen estado final; nunca rechaza.

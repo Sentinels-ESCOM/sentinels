@@ -24,13 +24,15 @@ import { PaginaApp } from '@/components/sentinels/pagina-app';
 import { EstadoServidorDespertando } from '@/components/sentinels/indicadores-estado';
 import { esperarServidor } from '@/lib/servidor-dormido';
 import { fechaRelativa } from '@/lib/inicio';
-import { cargarUltimosAnalisis, type UltimoAnalisis } from '@/lib/ultimo-analisis';
+import { resolverUltimosDeLista, type UltimoAnalisis } from '@/lib/ultimo-analisis';
 
 interface Proyecto {
   id: string;
   nombre: string;
   descripcion?: string;
   creado_en?: string;
+  /** S043-P5: con valor, null (nunca analizado) o ausente (API vieja: se pide aparte). */
+  ultimo_analisis?: { total: number; creado_en: string } | null;
 }
 
 interface RespuestaProyectos {
@@ -87,12 +89,13 @@ export default function ProyectosPage() {
   // Cada recarga de la lista invalida las respuestas tardías de la anterior.
   const generacion = useRef(0);
 
-  // S043-P2: una petición (/inicio) resuelve a los que trae; los demás de a pocos y con tope de tiempo.
+  // S043-P5: la lista ya trae el último análisis de cada proyecto (0 peticiones más). Si la API es la
+  // vieja y no lo trae, S043-P2: una petición (/inicio) resuelve a los que trae; los demás de a pocos.
   const cargarUltimos = useCallback((lista: Proyecto[]) => {
     const mia = ++generacion.current;
     setUltimos(Object.fromEntries(lista.map((p) => [p.id, { estado: 'cargando' } as const])));
-    void cargarUltimosAnalisis(
-      lista.map((p) => p.id),
+    void resolverUltimosDeLista(
+      lista,
       (ruta, signal) => apiJson(ruta, { signal }),
       (id, ultimo) => {
         if (generacion.current === mia) setUltimos((actuales) => ({ ...actuales, [id]: ultimo }));

@@ -127,6 +127,48 @@ class ClienteSupabase:
         registro.warning("Supabase listar proyectos respondió %s: %s", r.status_code, r.text[:200])
         raise ErrorSupabase("No se pudo listar los proyectos")
 
+    def listar_proyectos_con_ultimo(self, token: str) -> list[dict]:
+        """S043-P5: los proyectos del usuario con su último análisis, en UNA consulta.
+
+        Pide a PostgREST los proyectos con el análisis incrustado (`analisis(total,created_at)`,
+        el más reciente de CADA proyecto: el límite de un recurso incrustado cuenta por fila padre).
+        Corre con el token del usuario, así que la RLS filtra proyectos y análisis a su dueño.
+        Cada fila trae `ultimo_analisis`: `{"total", "creado_en"}` o None si nunca se analizó.
+
+        Si PostgREST rechaza el incrustado (400/404/406: la relación no está disponible), cae a
+        `listar_proyectos` y las filas NO llevan la clave `ultimo_analisis`: quien las lee sabe que
+        no se pudo saber (distinto de «sin análisis», que es None).
+        """
+        r = self._peticion(
+            "GET",
+            "/rest/v1/proyectos",
+            token,
+            params={
+                "select": "*,analisis(total,created_at)",
+                "analisis.order": "created_at.desc",
+                "analisis.limit": "1",
+            },
+        )
+        if r.status_code in (400, 404, 406):
+            registro.warning(
+                "Supabase no dio el análisis incrustado (%s); la lista sale sin ultimo_analisis", r.status_code
+            )
+            return self.listar_proyectos(token)
+        if r.status_code != 200:
+            registro.warning("Supabase listar proyectos respondió %s: %s", r.status_code, r.text[:200])
+            raise ErrorSupabase("No se pudo listar los proyectos")
+        filas = []
+        for fila in r.json():
+            fila = dict(fila)
+            incrustado = fila.pop("analisis", None)
+            if isinstance(incrustado, list):
+                primero = incrustado[0] if incrustado else None
+                fila["ultimo_analisis"] = (
+                    {"total": primero.get("total"), "creado_en": primero.get("created_at")} if primero else None
+                )
+            filas.append(fila)
+        return sorted(filas, key=lambda f: f.get("created_at") or "", reverse=True)
+
     # --- Proyectos, archivos y contexto (SP3-A01 y SP3-A03) ---------------------------------
 
     def obtener_proyecto(self, token: str, proyecto_id: str) -> dict | None:
