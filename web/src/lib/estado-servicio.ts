@@ -1,3 +1,5 @@
+import { fetchConLimite } from "@/lib/limite-api";
+
 // Estado del servicio para el inicio y el pie (SP8-A31, S033-P3). Sale de GET /health de la API,
 // que es público, no toca Supabase ni el modelo y no trae ninguna llave. La versión del motor
 // nunca se teclea en la web: si la API no responde, no se muestra.
@@ -29,7 +31,8 @@ export async function consultarEstadoServicio(signal?: AbortSignal): Promise<Est
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
   if (!apiUrl) return null;
   try {
-    const respuesta = await fetch(new URL("/health", apiUrl), { signal });
+    // S043-P3: /health también tiene límite (20 s) y un reintento, y despierta el aviso global.
+    const respuesta = await fetchConLimite(new URL("/health", apiUrl), { signal });
     if (!respuesta.ok) return null;
     return leerEstadoServicio(await respuesta.json());
   } catch {

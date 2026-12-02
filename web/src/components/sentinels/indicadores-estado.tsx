@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -18,6 +19,7 @@ import { textoSinCuota, ultimaCuotaConocida } from "@/lib/cuota-ia";
 import { enlaceParaResolver, TEXTO_ACEPTACION_POR_PROYECTO } from "@/lib/explicaciones";
 import type { EstadoServicio } from "@/lib/estado-servicio";
 import { TEXTO_DESPERTANDO } from "@/lib/servidor-dormido";
+import { registrarAvisoDePantalla } from "@/lib/estado-despertando";
 import type { CodigoEstadoResuelto, EstadoErrorResuelto } from "@/lib/estado-api";
 
 const MENSAJE_SIN_RESPUESTA =
@@ -222,6 +224,8 @@ export function EstadoIntentandoConectar({
 }
 
 export function EstadoServidorDespertando() {
+  // S043-P3: esta pantalla ya avisa; el aviso global se calla para que no salgan dos.
+  useEffect(() => registrarAvisoDePantalla(), []);
   return (
     <Alert estado="aviso" role="status" aria-live="polite">
       <Moon aria-hidden />
