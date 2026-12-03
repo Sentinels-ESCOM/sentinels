@@ -26,6 +26,15 @@ export type TipoErrorRegla =
   | "no-encontrado"
   | "desconocido";
 
+/** S043-P8: cuando la API dice que la respuesta de la IA no se pudo validar, la IA SÍ contestó:
+ *  el título no puede decir «no respondió». */
+export const TITULO_RESPUESTA_NO_USABLE = "La IA contestó algo que no se pudo usar";
+
+/** ¿El cuerpo del 503 habla de una respuesta que llegó pero no se pudo validar/usar? */
+export function esRespuestaNoUsable(detalle: string | null | undefined): boolean {
+  return typeof detalle === "string" && /no se pudo validar|se descart[oó]/i.test(detalle);
+}
+
 export interface RespuestaReglaError {
   ok: false;
   status: number | null;
@@ -220,7 +229,7 @@ export async function probarReglaEnProyecto(
           status: 503,
           tipo: "servicio-ia",
           codigo: codigoResp || ESTADOS_DISEÑO["503"].codigo,
-          titulo: ESTADOS_DISEÑO["503"].titulo,
+          titulo: esRespuestaNoUsable(detalle) ? TITULO_RESPUESTA_NO_USABLE : ESTADOS_DISEÑO["503"].titulo,
           texto: detalle || ESTADOS_DISEÑO["503"].texto,
           boton: ESTADOS_DISEÑO["503"].boton,
         };
