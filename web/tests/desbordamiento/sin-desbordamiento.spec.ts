@@ -418,18 +418,18 @@ const MOTIVO_ENTRADA_INVALIDA =
               exact: true,
             }),
           ).toBeVisible();
-          await expect(page.getByText("Entorno aislado no disponible.", { exact: true })).toBeVisible();
+          await expect(page.getByText("Entorno aislado inactivo.", { exact: true })).toBeVisible();
           await expect(
             page.getByText(
-              "Las correcciones se proponen, pero no se pueden validar ni medir tiempos.",
+              "Las correcciones se proponen y se revisan; la ejecución aislada no está activa en esta versión (ADR-0003).",
               { exact: true },
             ),
           ).toBeVisible();
 
           for (const texto of [
             "Se reinician a las 00:00. Una consulta que falla no se cuenta.",
-            "Entorno aislado no disponible.",
-            "Las correcciones se proponen, pero no se pueden validar ni medir tiempos.",
+            "Entorno aislado inactivo.",
+            "Las correcciones se proponen y se revisan; la ejecución aislada no está activa en esta versión (ADR-0003).",
           ]) {
             await esperarTextoSinRecorte(page, texto);
           }
