@@ -59,6 +59,33 @@ def tipo_de_error_del_cuerpo(cuerpo: bytes | str | None) -> str | None:
     return None
 
 
+MAX_CARACTERES_MENSAJE_LOG = 200
+
+
+def mensaje_de_error_del_cuerpo(
+    cuerpo: bytes | str | None, llave: str | None = None
+) -> str | None:
+    """S043-P6: el `message` del error del proveedor, para el LOG del servidor y nada más.
+
+    Una sola línea (espacios colapsados), recortado a 200 caracteres y con la llave del proveedor
+    tachada si el mensaje la repitiera. Nunca va al cliente, a una excepción ni al prompt.
+    """
+    if not cuerpo:
+        return None
+    try:
+        texto = cuerpo.decode("utf-8", errors="replace") if isinstance(cuerpo, bytes) else cuerpo
+        error = json.loads(texto).get("error")
+    except (ValueError, TypeError, AttributeError):
+        return None
+    mensaje = error.get("message") if isinstance(error, Mapping) else None
+    if not isinstance(mensaje, str) or not mensaje.strip():
+        return None
+    mensaje = " ".join(mensaje.split())
+    if llave and llave.strip():
+        mensaje = mensaje.replace(llave.strip(), "[REDACTED]")
+    return mensaje[:MAX_CARACTERES_MENSAJE_LOG]
+
+
 def registrar_fallo(
     proveedor: str,
     modelo: str | None,
@@ -67,17 +94,22 @@ def registrar_fallo(
     tipo: str | None,
     duracion_s: float,
     intentos: int,
+    mensaje: str | None = None,
 ) -> None:
-    """UNA línea de log por fallo del proveedor (S043-P1): sin cuerpo, sin prompt y sin llave."""
+    """UNA línea de log por fallo del proveedor (S043-P1): sin prompt y sin llave.
+
+    S043-P6: con `mensaje` (el del proveedor, ya recortado a 200) el próximo 400 dice su causa.
+    """
     registro_log.warning(
         "Fallo del proveedor de IA: proveedor=%s modelo=%s http_status=%s tipo=%s "
-        "duracion_ms=%d intentos=%d",
+        "duracion_ms=%d intentos=%d mensaje=%s",
         proveedor,
         modelo or "desconocido",
         http_status if http_status is not None else "sin_respuesta",
         tipo or "desconocido",
         round(duracion_s * 1000),
         intentos,
+        mensaje or "sin_mensaje",
     )
 
 
