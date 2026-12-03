@@ -29,6 +29,7 @@ from .provider import (
     CODIGOS_CON_REINTENTO,
     ProviderUnavailableError,
     esperar_antes_de_reintentar,
+    mensaje_de_error_del_cuerpo,
     registrar_fallo,
     tipo_de_error_del_cuerpo,
 )
@@ -533,13 +534,15 @@ class GeminiProvider:
                     esperar_antes_de_reintentar()  # S042-P2 (H6): un solo reintento
                     continue
                 try:
-                    tipo = tipo_de_error_del_cuerpo(error.read())
+                    cuerpo = error.read()
                 except Exception:
-                    tipo = None
-                # S043-P1: el fallo real al log (estado y tipo), sin cuerpo, prompt ni llave.
+                    cuerpo = b""
+                tipo = tipo_de_error_del_cuerpo(cuerpo)
+                # S043-P1/P6: el fallo real al log (estado, tipo y mensaje recortado), sin prompt ni llave.
                 registrar_fallo(
                     "gemini", modelo, http_status=error.code, tipo=tipo,
                     duracion_s=time.monotonic() - inicio, intentos=intento,
+                    mensaje=mensaje_de_error_del_cuerpo(cuerpo, request.get_header("X-goog-api-key")),
                 )
                 raise ProviderUnavailableError(
                     f"Gemini rechazó la solicitud (HTTP {error.code}, {tipo or 'sin tipo'}).",

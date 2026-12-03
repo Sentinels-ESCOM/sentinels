@@ -175,8 +175,10 @@ def test_un_401_de_claude_deja_una_linea_con_estado_y_tipo_sin_la_llave(monkeypa
     assert "tipo=authentication_error" in texto
     assert "duracion_ms=" in texto
     assert sembrada not in caplog.text
-    assert "texto-crudo-del-proveedor" not in caplog.text  # el mensaje del proveedor no se copia
-    assert "eval(entrada)" not in caplog.text  # ni el prompt
+    # S043-P6: el mensaje del proveedor SÍ va al log del servidor (recortado), para saber la causa.
+    assert "mensaje=invalid x-api-key texto-crudo-del-proveedor" in texto
+    assert "eval(entrada)" not in caplog.text  # pero nunca el prompt
+    assert "texto-crudo-del-proveedor" not in str(atrapado.value)  # ni a la excepción
     assert atrapado.value.http_status == 401
     assert atrapado.value.tipo == "authentication_error"
     assert sembrada not in str(atrapado.value)
@@ -199,7 +201,7 @@ def test_un_403_de_gemini_deja_una_linea_con_su_status_sin_la_llave(monkeypatch,
     assert "http_status=403" in texto
     assert "tipo=PERMISSION_DENIED" in texto
     assert sembrada not in caplog.text
-    assert "texto-crudo" not in caplog.text
+    assert "mensaje=texto-crudo" in texto  # S043-P6: el mensaje del proveedor va al log
 
 
 def test_un_tiempo_agotado_deja_una_linea_sin_respuesta(monkeypatch, caplog):
@@ -598,10 +600,11 @@ def test_health_ia_dice_que_falla_claude_y_que_gemini_contesta(cliente, falso, m
     assert datos["en_cache"] is False
     assert LLAVE_CLAUDE not in r.text and LLAVE_GEMINI not in r.text
     assert "texto-crudo-del-proveedor" not in r.text
-    # La sonda es mínima: 8 tokens de salida y ningún código.
+    # S043-P6: la sonda de Claude tiene la forma de una petición real (system, herramienta, tool_choice)
+    # y ningún código de usuarios; el detalle está en test_claude_sin_temperatura.py.
     cuerpo_claude = json.loads(claude.peticiones[0].data)
-    assert cuerpo_claude["max_tokens"] == 8
     assert cuerpo_claude["messages"] == [{"role": "user", "content": "ping"}]
+    assert "tools" in cuerpo_claude and "tool_choice" in cuerpo_claude and "system" in cuerpo_claude
     assert json.loads(gemini.peticiones[0].data)["generationConfig"]["maxOutputTokens"] == 8
     # No consume cuota de nadie.
     assert falso.consultas == []
