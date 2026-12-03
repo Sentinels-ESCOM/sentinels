@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import logging
 import re
 import time
 from collections.abc import Callable, Mapping
@@ -29,14 +30,49 @@ from .provider import (
     CODIGOS_CON_REINTENTO,
     ProviderUnavailableError,
     esperar_antes_de_reintentar,
+    mensaje_de_error_del_cuerpo,
     registrar_fallo,
     tipo_de_error_del_cuerpo,
 )
 
 Transport = Callable[[Request, float], Mapping[str, Any]]
 
+registro_log = logging.getLogger("app.ia.proveedor")
+
 DEFAULT_CLAUDE_MODEL = "claude-haiku-5-5"
-TOKENS_SONDA = 8  # S043-P1: tope de salida de la sonda de /health/ia
+TOKENS_SONDA = 8  # S043-P1: lo que pide la sonda de /health/ia (el tope real sale de _build_request)
+
+# S043-P6: la herramienta mínima de la sonda de /health/ia (la misma forma que una petición real).
+ESQUEMA_SONDA = {
+    "type": "object",
+    "properties": {"ok": {"type": "boolean"}},
+    "required": ["ok"],
+    "additionalProperties": False,
+}
+
+
+def _tool_choice_a_auto(request: Request) -> Request | None:
+    """S043-P6: la misma petición con `tool_choice: auto` y la herramienta `strict`, o None.
+
+    Algunos modelos Claude 5.x rechazan (400) el `tool_choice` forzado. Solo se reescribe una petición
+    que lo trae forzado; el resto del cuerpo y los encabezados (la llave incluida) quedan igual.
+    """
+    try:
+        cuerpo = json.loads(request.data or b"{}")
+    except (ValueError, TypeError):
+        return None
+    eleccion = cuerpo.get("tool_choice")
+    if not isinstance(eleccion, dict) or eleccion.get("type") not in ("tool", "any"):
+        return None
+    cuerpo["tool_choice"] = {"type": "auto"}
+    for herramienta in cuerpo.get("tools") or []:
+        herramienta["strict"] = True
+    return Request(
+        request.full_url,
+        data=json.dumps(cuerpo, ensure_ascii=False).encode("utf-8"),
+        headers=dict(request.header_items()),
+        method="POST",
+    )
 
 
 def _modelo_de_la_solicitud(request: Request) -> str | None:
@@ -153,24 +189,19 @@ class ClaudeProvider:
         return self._extract_json(response)
 
     async def probar_conexion(self, timeout_seconds: float = 10.0) -> None:
-        """S043-P1, GET /health/ia: la llamada real más pequeña posible (max_tokens 8, sin código).
+        """GET /health/ia: una petición con la MISMA forma que las reales, sin código de usuarios.
 
+        S043-P6: antes mandaba solo model, max_tokens y messages y daba «ok» mientras las reales
+        recibían 400. Ahora sale de `_build_request` (system, una herramienta mínima, el mismo
+        tool_choice y el mismo cálculo de max_tokens), así que si la real falla, esta también.
         Lanza ProviderUnavailableError (con http_status y tipo) si el proveedor no contesta bien.
         """
-        body = {
-            "model": self.model,
-            "max_tokens": TOKENS_SONDA,
-            "messages": [{"role": "user", "content": "ping"}],
-        }
-        request = Request(
-            "https://api.anthropic.com/v1/messages",
-            data=json.dumps(body).encode("utf-8"),
-            headers={
-                "Content-Type": "application/json",
-                "x-api-key": self.api_key,
-                "anthropic-version": "2023-06-01",
-            },
-            method="POST",
+        request = self._build_request(
+            "Eres la sonda de salud de Sentinels. Responde llamando a la herramienta.",
+            "ping",
+            "sonda_de_salud",
+            ESQUEMA_SONDA,
+            TOKENS_SONDA,
         )
         await asyncio.to_thread(self._transport, request, min(self.timeout_seconds, timeout_seconds))
 
@@ -199,7 +230,7 @@ class ClaudeProvider:
     ) -> Request:
         body: dict[str, Any] = {
             "model": self.model,
-            "temperature": 0,
+            # S043-P6: sin `temperature` (ni top_p/top_k): los modelos Claude 5.x los rechazan con 400.
             "max_tokens": max(max_output_tokens, 1024),
             "system": system_instruction,
             "messages": [
@@ -410,8 +441,14 @@ class ClaudeProvider:
 
     @staticmethod
     def _post_request(request: Request, timeout_seconds: float) -> Mapping[str, Any]:
+        return ClaudeProvider._enviar(request, timeout_seconds, time.monotonic(), tolerante=False)
+
+    @staticmethod
+    def _enviar(
+        request: Request, timeout_seconds: float, inicio: float, *, tolerante: bool
+    ) -> Mapping[str, Any]:
         modelo = _modelo_de_la_solicitud(request)
-        inicio = time.monotonic()
+        llave = request.get_header("X-api-key")
         for intento in (1, 2):
             try:
                 with urlopen(request, timeout=timeout_seconds) as response:  # nosec B310: URL fija del proveedor
@@ -421,14 +458,26 @@ class ClaudeProvider:
                     esperar_antes_de_reintentar()  # S042-P2 (H6): un solo reintento
                     continue
                 try:
-                    tipo = tipo_de_error_del_cuerpo(error.read())
+                    cuerpo = error.read()
                 except Exception:
-                    tipo = None
-                # S043-P1: el fallo real va al log (estado y tipo); el mensaje del proveedor no se
-                # copia ni al log ni a la excepción, y la web solo ve el 503 «ia_no_responde».
+                    cuerpo = b""
+                tipo = tipo_de_error_del_cuerpo(cuerpo)
+                mensaje = mensaje_de_error_del_cuerpo(cuerpo, llave)
+                # S043-P6: un 400 que habla de tool_choice se reintenta UNA vez con `auto` + `strict`
+                # (misma consulta del candado: esto ocurre dentro del transporte).
+                if error.code == 400 and not tolerante and "tool_choice" in (mensaje or "").lower():
+                    suave = _tool_choice_a_auto(request)
+                    if suave is not None:
+                        registro_log.warning(
+                            "Claude rechazó el tool_choice forzado (%s); se reintenta con auto y strict",
+                            modelo or "desconocido",
+                        )
+                        return ClaudeProvider._enviar(suave, timeout_seconds, inicio, tolerante=True)
+                # S043-P1/P6: el fallo real va al log con estado, tipo y el mensaje recortado del
+                # proveedor; a la excepción y a la web NO llega (solo el 503 «ia_no_responde»).
                 registrar_fallo(
                     "claude", modelo, http_status=error.code, tipo=tipo,
-                    duracion_s=time.monotonic() - inicio, intentos=intento,
+                    duracion_s=time.monotonic() - inicio, intentos=intento, mensaje=mensaje,
                 )
                 raise ProviderUnavailableError(
                     f"Claude rechazó la solicitud (HTTP {error.code}, {tipo or 'sin tipo'}).",
