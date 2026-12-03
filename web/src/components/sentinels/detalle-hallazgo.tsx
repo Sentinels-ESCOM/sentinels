@@ -9,6 +9,7 @@ import { BadgeSeveridad, type Severidad } from "@/components/sentinels/badge-sev
 import { Procedencia } from "@/components/sentinels/procedencia";
 import { PropuestaCorreccion } from "@/components/sentinels/propuesta-correccion";
 import type { Hallazgo } from "@/lib/tipos-hallazgo";
+import { rutaVisible } from "@/lib/tablero";
 import { admiteAlternativas, nombreRf } from "@/lib/tipos-problema";
 
 const severidadBadge: Record<Hallazgo["severidad"], Severidad> = {
@@ -30,7 +31,7 @@ export function DetalleHallazgo({
       <CardHeader>
         <CardTitle>Detalle del hallazgo</CardTitle>
         <CardDescription>
-          <code>{hallazgo.archivo}:{hallazgo.linea}</code>
+          <code>{rutaVisible(hallazgo.archivo)}:{hallazgo.linea}</code>
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
@@ -68,7 +69,7 @@ export function DetalleHallazgo({
         ) : (
           <p className="border-t border-borde pt-4 text-meta text-texto-secundario">
             Las alternativas con IA solo se proponen para archivos de Python (.py). Este hallazgo
-            se corrige a mano en <code>{hallazgo.archivo}</code>.
+            se corrige a mano en <code>{rutaVisible(hallazgo.archivo)}</code>.
           </p>
         )}
       </CardContent>

@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { rutaVisible } from "@/lib/tablero";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Muescas, SEVERIDADES, type Severidad } from "@/components/sentinels/badge-severidad";
@@ -225,7 +226,7 @@ export function FiltrosTablero({
             <option value="">Todos los archivos</option>
             {opcionesArchivos.map((archivo) => (
               <option key={archivo} value={archivo}>
-                {archivo}
+                {rutaVisible(archivo)}
               </option>
             ))}
           </select>

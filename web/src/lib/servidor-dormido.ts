@@ -1,10 +1,12 @@
 import { ErrorApi } from "@/lib/api";
+import { ESPERA_AVISO_MS } from "@/lib/estado-despertando";
+
+// S043-P3: la cifra vive en estado-despertando.ts (la comparte el aviso global).
+export { ESPERA_AVISO_MS };
 
 // SP7-A21: la API está en el plan gratuito de Render, que se duerme tras 15 minutos sin uso y
 // tarda hasta un minuto en despertar. Mientras, el inicio no debe quedarse en un esqueleto mudo.
 
-/** A partir de aquí se avisa que el servidor está despertando. */
-export const ESPERA_AVISO_MS = 5_000;
 /** A partir de aquí se deja de esperar y se ofrece «Reintentar». */
 export const ESPERA_MAXIMA_MS = 90_000;
 
