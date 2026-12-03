@@ -25,6 +25,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ANCLA_EDITOR_CONTEXTO } from '@/lib/ruta-contexto';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   Table,
@@ -147,6 +148,13 @@ export default function DetalleProyectoPage() {
       setCargandoInicial(false);
     });
   }, [cargarArchivos, cargarContexto]);
+
+  // S043-P8: «Editar contexto» (desde Reglas) llega con #contexto-de-negocio, pero la sección aparece
+  // cuando termina la carga: el navegador ya no la encuentra, así que se baja a ella aquí.
+  useEffect(() => {
+    if (cargandoInicial || window.location.hash !== `#${ANCLA_EDITOR_CONTEXTO}`) return;
+    document.getElementById(ANCLA_EDITOR_CONTEXTO)?.scrollIntoView({ block: "start" });
+  }, [cargandoInicial]);
 
   // Zip, URL de GitHub y código pegado pasan por las mismas etapas (SP8-A18.1). Si algo falla,
   // la etapa donde se cortó se queda a la vista y «Reintentar» manda lo mismo otra vez (A18.2).
@@ -640,7 +648,7 @@ export default function DetalleProyectoPage() {
             </CardContent>
           </Card>
 
-          <Card className="bg-superficie border-borde shadow-sm flex flex-col justify-between">
+          <Card id={ANCLA_EDITOR_CONTEXTO} className="bg-superficie border-borde shadow-sm flex flex-col justify-between scroll-mt-20">
             <CardContent className="p-5 space-y-3 flex flex-col justify-between h-full">
               <div>
                 <div className="flex justify-between items-center mb-1">

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { rutaEditorDeContexto } from "@/lib/ruta-contexto";
 import { BadgeIa } from "@/components/sentinels/badge-ia";
 import { avisarConsultaIa, consultarCuotaIa, textoConsumoIa } from "@/lib/cuota-ia";
 import {
@@ -47,6 +48,75 @@ type EstadoResultado =
       boton?: string;
       es403?: boolean;
     };
+
+/** «Editar contexto»: lleva al editor del texto (S043-P8), no a /contexto (procesar). */
+export function EnlaceEditarContexto({ proyectoId }: { proyectoId: string }) {
+  return (
+    <Link href={rutaEditorDeContexto(proyectoId)} className="font-medium underline hover:text-texto">
+      «Editar contexto»
+    </Link>
+  );
+}
+
+type EstadoError = Extract<EstadoResultado, { tipo: "error" }>;
+
+/** La tarjeta de error de «Probar una regla». Aparte para probarla (S043-P8): el código de la API
+ *  (p. ej. ia_no_responde) NO se muestra; va en data-codigo para soporte. */
+export function TarjetaErrorRegla({
+  estado,
+  proyectoId,
+  onReintentar,
+}: {
+  estado: EstadoError;
+  proyectoId: string;
+  onReintentar: () => void;
+}) {
+  return (
+    <div
+      role="alert"
+      aria-live="assertive"
+      // S043-P8: el código (p. ej. ia_no_responde) no se muestra al usuario; queda aquí para soporte.
+      data-codigo={estado.codigo}
+      className="flex flex-col gap-2.5 rounded-xl border border-borde bg-superficie p-4"
+    >
+      <div className="flex items-center gap-2">
+        <h3 className="m-0 text-[15px] font-semibold leading-5 text-texto">
+          {estado.titulo}
+        </h3>
+      </div>
+      <p className="m-0 text-cuerpo text-texto-secundario">{estado.texto}</p>
+
+      {estado.es403 && (
+        <div>
+          <Button asChild variant="secundario" size="sm">
+            <Link
+              href={`/proyectos/${encodeURIComponent(
+                proyectoId
+              )}/contexto?volver=${encodeURIComponent(
+                `/proyectos/${proyectoId}/reglas`
+              )}`}
+            >
+              {estado.boton || "Revisar y aceptar"}
+            </Link>
+          </Button>
+        </div>
+      )}
+
+      {!estado.es403 && estado.boton && (
+        <div>
+          <Button
+            type="button"
+            variant="secundario"
+            size="sm"
+            onClick={onReintentar}
+          >
+            {estado.boton}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function ProbarReglaAhora({
   proyectoId,
@@ -230,12 +300,7 @@ export function ProbarReglaAhora({
 
           <p className="m-0 text-xs text-texto-terciario">
             Para conservar esta regla, agrégala a tu contexto con{" "}
-            <Link
-              href={`/proyectos/${encodeURIComponent(proyectoId)}/contexto`}
-              className="font-medium underline hover:text-texto"
-            >
-              «Editar contexto»
-            </Link>
+            <EnlaceEditarContexto proyectoId={proyectoId} />
             .
           </p>
         </div>
@@ -262,48 +327,7 @@ export function ProbarReglaAhora({
       )}
 
       {estado.tipo === "error" && (
-        <div
-          role="alert"
-          aria-live="assertive"
-          className="flex flex-col gap-2.5 rounded-xl border border-borde bg-superficie p-4"
-        >
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-xs text-texto-terciario">{estado.codigo}</span>
-            <h3 className="m-0 text-[15px] font-semibold leading-5 text-texto">
-              {estado.titulo}
-            </h3>
-          </div>
-          <p className="m-0 text-cuerpo text-texto-secundario">{estado.texto}</p>
-
-          {estado.es403 && (
-            <div>
-              <Button asChild variant="secundario" size="sm">
-                <Link
-                  href={`/proyectos/${encodeURIComponent(
-                    proyectoId
-                  )}/contexto?volver=${encodeURIComponent(
-                    `/proyectos/${proyectoId}/reglas`
-                  )}`}
-                >
-                  {estado.boton || "Revisar y aceptar"}
-                </Link>
-              </Button>
-            </div>
-          )}
-
-          {!estado.es403 && estado.boton && (
-            <div>
-              <Button
-                type="button"
-                variant="secundario"
-                size="sm"
-                onClick={ejecutarPrueba}
-              >
-                {estado.boton}
-              </Button>
-            </div>
-          )}
-        </div>
+        <TarjetaErrorRegla estado={estado} proyectoId={proyectoId} onReintentar={ejecutarPrueba} />
       )}
     </section>
   );

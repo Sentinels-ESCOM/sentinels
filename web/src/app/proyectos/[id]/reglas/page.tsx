@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Empty } from "@/components/sentinels/empty";
 import { EstadoServidorDespertando } from "@/components/sentinels/indicadores-estado";
 import { ProbarReglaAhora } from "@/components/sentinels/probar-regla-ahora";
+import { rutaEditorDeContexto } from "@/lib/ruta-contexto";
 import { ProyectoNoDisponible } from "@/components/sentinels/proyecto-no-disponible";
 
 interface ProyectoData {
@@ -113,7 +114,7 @@ export default function ReglasNegocioPage() {
             </div>
             <div>
               <Button asChild variant="secundario" size="md">
-                <Link href={rutaContexto}>Editar contexto</Link>
+                <Link href={rutaEditorDeContexto(proyectoId)}>Editar contexto</Link>
               </Button>
             </div>
           </div>
