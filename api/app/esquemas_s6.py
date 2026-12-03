@@ -52,6 +52,9 @@ def _crear_validador(ruta: Path) -> Draft202012Validator:
 
 _VALIDADOR_RESUMEN = _crear_validador(RUTA_ESQUEMA_RESUMEN)
 _VALIDADOR_REGLA_AHORA = _crear_validador(RUTA_ESQUEMA_REGLA_AHORA)
+# S043-P7: los esquemas, para podar lo que el modelo inventa antes de validar (app/ia/poda.py).
+ESQUEMA_RESUMEN = _VALIDADOR_RESUMEN.schema
+ESQUEMA_REGLA_AHORA = _VALIDADOR_REGLA_AHORA.schema
 
 
 def motivos_rechazo_resumen(datos: Any) -> list[str]:

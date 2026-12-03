@@ -23,10 +23,11 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from app.esquemas_s6 import motivos_rechazo_regla_ahora, validar_regla_ahora
+from app.esquemas_s6 import ESQUEMA_REGLA_AHORA, motivos_rechazo_regla_ahora, validar_regla_ahora
 
 from .contracts import RuleCheckRequest, RuleFile
 from .enmascarar import DetectorSecretos, detector_por_omision, enmascarar_conservando_lineas
+from .poda import podar_y_registrar
 from .provider import LlmProvider
 
 MAX_CARACTERES_REGLA = 300
@@ -178,6 +179,8 @@ async def probar_regla(
         "version": version,
         "tokens": tokens,
     }
+    # S043-P7: un campo que el modelo inventa (`retorno`) ya no tumba la respuesta entera.
+    candidato = podar_y_registrar(candidato, ESQUEMA_REGLA_AHORA, "probar una regla")
     motivos = motivos_rechazo_regla_ahora(candidato)
     if motivos:
         raise ReglaRechazada("; ".join(motivos))
