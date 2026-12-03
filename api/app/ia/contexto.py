@@ -18,6 +18,7 @@ from typing import Any
 import unicodedata
 
 from .contracts import ResponseValidationError
+from .poda import podar_y_registrar
 from .provider import LlmProvider, ProviderUnavailableError
 
 RUTA_ESQUEMA = Path(__file__).with_name("contexto.schema.json")
@@ -206,4 +207,6 @@ async def procesar_contexto(
         )
     except TimeoutError:
         raise ProviderUnavailableError("El proveedor de IA agotó el tiempo de espera") from None
+    # S043-P7: una llave de más del modelo se poda; lo obligatorio sigue obligatorio.
+    crudo = podar_y_registrar(crudo, esquema_contexto(), "contexto procesado")
     return RespuestaContexto.from_mapping(crudo)
