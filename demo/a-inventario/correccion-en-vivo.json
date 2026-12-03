@@ -1,0 +1,6 @@
+{
+  "archivo": "inventario/productos.py",
+  "buscar": "def resumen_por_categoria(productos):\n",
+  "reemplazar": "def resumen_por_categoria(productos):\n    \"\"\"Existencias sumadas por categoría.\"\"\"\n",
+  "desaparece": {"regla": "ruff D103", "linea": 27}
+}
