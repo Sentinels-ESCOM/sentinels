@@ -3,6 +3,7 @@
 import { LoaderCircle } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { Hallazgo } from '@/lib/tipos-hallazgo';
+import { rutaVisible } from '@/lib/tablero';
 import { prioridadesExistentes, solicitarResumen, type ResumenDiagnostico } from '@/lib/resumen';
 import { BadgeIa } from '@/components/sentinels/badge-ia';
 import { BadgeSeveridad, type Severidad } from '@/components/sentinels/badge-severidad';
@@ -173,7 +174,7 @@ export function ResumenDiagnostico({
                       <span className="flex flex-wrap items-center gap-2">
                         <BadgeSeveridad nivel={SEVERIDAD[hallazgo.severidad]} />
                         <span className="break-all font-mono text-meta text-marca">
-                          {hallazgo.archivo}:{hallazgo.linea}
+                          {rutaVisible(hallazgo.archivo)}:{hallazgo.linea}
                         </span>
                       </span>
                       <span className="block whitespace-normal break-words text-meta text-texto">{prioridad.razon}</span>

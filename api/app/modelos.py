@@ -29,8 +29,37 @@ class Proyecto(BaseModel):
         )
 
 
+class UltimoAnalisisProyecto(BaseModel):
+    """El análisis más reciente de un proyecto, resumido (S043-P5)."""
+
+    total: int
+    creado_en: str
+
+
+class ProyectoDeLista(Proyecto):
+    """Un proyecto de GET /proyectos. S043-P5: `ultimo_analisis` es opcional.
+
+    Con valor = su último análisis; `null` = nunca se analizó; **ausente** = no se pudo saber (la
+    respuesta se arma con `response_model_exclude_unset`): la web entonces lo pide aparte.
+    """
+
+    ultimo_analisis: UltimoAnalisisProyecto | None = None
+
+    @classmethod
+    def desde_fila(cls, fila: dict) -> "ProyectoDeLista":
+        base = dict(
+            id=str(fila["id"]),
+            nombre=fila["nombre"],
+            descripcion=fila.get("descripcion"),
+            creado_en=fila.get("created_at"),
+        )
+        if "ultimo_analisis" in fila:
+            return cls(**base, ultimo_analisis=fila["ultimo_analisis"])
+        return cls(**base)
+
+
 class ListaProyectos(BaseModel):
-    proyectos: list[Proyecto]
+    proyectos: list[ProyectoDeLista]
 
 
 class ArchivoInfo(BaseModel):

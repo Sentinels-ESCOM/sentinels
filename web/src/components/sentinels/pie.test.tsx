@@ -4,13 +4,23 @@ import { describe, expect, it } from "vitest";
 import { ContenidoPie } from "./pie";
 
 // S033-P5 (ajuste de la auditoría de P3): con sesión, «/» redirige al inicio, así que «Qué revisa»
-// queda deshabilitado «Próximamente»; sin sesión lleva a la sección de la portada.
+// no se muestra; sin sesión lleva a la sección de la portada. S043-P2: nada dice «próximamente».
 describe("ContenidoPie", () => {
-  it("con sesión, «Qué revisa» está deshabilitado con «Próximamente»", () => {
+  it("con sesión, «Qué revisa» no se muestra ni deshabilitado", () => {
     const markup = renderToStaticMarkup(<ContenidoPie motor="0.1.0" conSesion />);
 
-    expect(markup).toMatch(/<span aria-disabled="true" title="Próximamente"[^>]*>Qué revisa/);
+    expect(markup).not.toContain("Qué revisa");
     expect(markup).not.toContain('href="/#que-revisa"');
+  });
+
+  it("«Cómo se usa» lleva a /ayuda y no queda nada «Próximamente»", () => {
+    for (const conSesion of [true, false]) {
+      const markup = renderToStaticMarkup(<ContenidoPie motor="0.1.0" conSesion={conSesion} />);
+
+      expect(markup).toMatch(/<a\b[^>]*href="\/ayuda"[^>]*>Cómo se usa<\/a>/);
+      expect(markup.toLowerCase()).not.toContain("próximamente");
+      expect(markup).not.toContain("Privacidad");
+    }
   });
 
   it("sin sesión, «Qué revisa» lleva a la portada", () => {

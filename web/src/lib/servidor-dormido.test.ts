@@ -89,12 +89,15 @@ describe("esperarServidor con la API simulada (SP7-A21)", () => {
     expect(init.signal?.aborted).toBe(true);
   });
 
-  it("API apagada (sin conexión): el error de red llega de inmediato, sin esperar 90 s", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))));
+  it("API apagada (sin conexión): tras el único reintento (2 s) llega el error de red, sin esperar 90 s", async () => {
+    // S043-P3: una lectura se reintenta una vez tras 2 s si hubo fallo de red; antes llegaba de inmediato.
+    const falso = vi.fn(async () => Promise.reject(new TypeError("Failed to fetch")));
+    vi.stubGlobal("fetch", falso);
     const alTardar = vi.fn();
     const resultado = esperarServidor(pedirProyectos, { alTardar }).catch((e: unknown) => e);
 
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(falso).toHaveBeenCalledTimes(2);
     expect(await resultado).toEqual(
       new ErrorApi(
         "No se pudo conectar con la API. Verifica que esté disponible e inténtalo de nuevo.",

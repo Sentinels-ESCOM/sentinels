@@ -1,8 +1,11 @@
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { CLAVE_LOCAL_STORAGE_MODELO } from "@/lib/modelo-preferido";
+import { fetchConLimite, TiempoAgotadoError } from "@/lib/limite-api";
 
 export const MENSAJE_SIN_CONEXION =
   "No se pudo conectar con la API. Verifica que esté disponible e inténtalo de nuevo.";
+/** S043-P3: la API no contestó dentro del límite de la llamada (lib/limite-api.ts). */
+export const MENSAJE_TARDO_DEMASIADO = "La API tardó demasiado; intenta de nuevo.";
 
 /**
  * Cabeceras de una petición a la API. Si el cuerpo es texto (JSON.stringify) y nadie dijo el
@@ -122,10 +125,19 @@ export async function tokenDeSesion(): Promise<string> {
 export async function apiFetch(path: string, init: RequestInit = {}) {
   const url = urlApi(path);
   const token = await tokenDeSesion();
-  const respuesta = await fetch(url, {
-    ...init,
-    headers: prepararCabeceras(init, token),
-  });
+  // S043-P3: toda llamada tiene límite (20 s lecturas, 95 s lo demás) y las lecturas un reintento.
+  // Quien manda con su propia señal (esperarServidor, 90 s) conserva su límite: aquí no se acorta.
+  let respuesta: Response;
+  try {
+    respuesta = await fetchConLimite(
+      url,
+      { ...init, headers: prepararCabeceras(init, token) },
+      init.signal ? { limiteMs: null } : {},
+    );
+  } catch (error) {
+    if (error instanceof TiempoAgotadoError) throw new ErrorApi(MENSAJE_TARDO_DEMASIADO, null);
+    throw error;
+  }
   if (respuesta.status === 401) {
     // Se lee una copia: quien llamó sigue pudiendo leer el cuerpo.
     let payload: unknown = null;
