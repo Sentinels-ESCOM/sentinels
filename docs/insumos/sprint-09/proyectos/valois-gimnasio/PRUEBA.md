@@ -84,6 +84,48 @@ Defecto: contraseña escrita en el código (`contrasena_recepcion = "gym1234"`) 
   que da 21 passed (sección 0).
 
 
+## 3. Defecto sembrado: repetida en el Sprint 10 (SP10-A18.3)
+
+En el Sprint 9 el proveedor de IA no respondió y no hubo alternativa que aplicar. Aquí se repite
+igual: misma copia, mismo defecto.
+
+Copia: `docs/insumos/sprint-10/pruebas/datos-valois/gimnasio-copia.zip` (la arma
+`herramientas/sp10/datos_valois.py`): `contrasena_recepcion = "gym1234"` en `gimnasio/accesos.py`,
+línea 47.
+
+Web: `https://sentinels-web-phi.vercel.app` · Fecha y hora: 28-nov-2026, entre las 19:20 y las
+19:45 · Computadora: laptop de Juan José (Windows 11) · Proveedor y modelo: Claude,
+`claude-haiku-5-5` (lo dice la ventana de «Correcciones propuestas»)
+
+Antes de esta corrida, la cuota global de IA estaba en 0 (ver `valois-admin-s10.md`). Con la cuota
+en 20 el modelo sí respondió.
+
+- **Hallazgo:** el proyecto **Demo Gimnasio copia** quedó analizado con «0 crít. · 1 alta» (captura
+  `docs/insumos/sprint-10/capturas-demo/a05-2-cuenta-lista.jpg`). El único Alta del Sprint 9 era la
+  contraseña sembrada; esta corrida no tiene captura del hallazgo abierto.
+- **Alternativas:** «Proponer alternativas» se pidió sobre el hallazgo `regla propia codigo-muerto`
+  («La funcion 'test_r2_membresia_vencida_no_entra' no se llama en ningun lugar del proyecto»), no
+  sobre la contraseña. La IA propuso **1** alternativa para `tests/test_accesos.py`:
+  - **Revisión sin ejecutar:** sintaxis bien y sin hallazgos nuevos, pero **regla resuelta: no**
+    («codigo-muerto sigue en tests\test_accesos.py: 6 antes, 6 después»).
+  - **Pruebas en el entorno aislado:** «No se pudo validar» (no hay entorno aislado en el servidor).
+  - **Resultado:** «Ninguna alternativa se puede recomendar».
+  - Captura: [`a18-alternativa-gim.jpg`](../../../sprint-10/capturas-valois-a18/a18-alternativa-gim.jpg).
+- **Aplicada a mano** en una carpeta aparte (descomprimir `gimnasio-copia.zip` fuera del
+  repositorio y cambiar solo lo que dice la alternativa recomendada):
+  - La copia se abrió en `Downloads\gimnasio-copia` (fuera del repositorio), con la función
+    `test_r2_membresia_vencida_no_entra` (líneas 20 a 25) de `tests/test_accesos.py`.
+  - `python demo.py`: la captura muestra la sección «4. Vencimiento y renovación», igual que el
+    original (S001 no entra con la membresía vencida y renueva con cobro de $450 y de $750).
+  - `python -m pytest -q`: **no aparece en la captura**.
+  - Captura: [`a18-alternativa-codigo.jpg`](../../../sprint-10/capturas-valois-a18/a18-alternativa-codigo.jpg).
+
+**Conclusión (tres líneas):**
+
+1. El defecto que el motor debe detectar con regla es la contraseña sembrada, pero la alternativa se pidió sobre otro hallazgo: código muerto en una función de prueba, que es el falso positivo conocido del motor (PA-036.5, SP10-A01.1).
+2. La IA no inventó un cambio: dijo que no había una corrección clara y la revisión de Sentinels lo confirmó (6 antes, 6 después). Por eso no se recomendó.
+3. La demostración sigue igual en la sección capturada; la corrida de `pytest` no quedó en la captura.
+
 
 ## Qué hice, con mis palabras
 
