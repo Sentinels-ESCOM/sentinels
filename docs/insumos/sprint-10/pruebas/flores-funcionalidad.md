@@ -6,16 +6,16 @@ Los datos de prueba y el **resultado esperado** de cada trayectoria están en el
 
 | Id | Trayectoria | Fecha y hora | Computadora | Resultado | Qué pasó (con la captura) | Quién lo corrige |
 |---|---|---|---|---|---|---|
-| T12.1 | P · Procesar el contexto (criterio de «la IA clasificó bien») |  |  |  |  |  |
-| T12.2 | P · Revisar y guardar |  |  |  |  |  |
-| T12.3 | A · Sin contexto |  |  |  |  |  |
-| T12.4 | B · Elementos sin respaldo |  |  |  |  |  |
-| T12.5 | E1 · Sin aceptación |  |  |  |  |  |
-| T12.6 | E2 · Consultas agotadas |  |  |  |  |  |
-| T17.1 | P · Resumen y prioridades |  |  |  |  |  |
-| T17.2 | P · Criterio de «la priorización es correcta» |  |  |  |  |  |
-| T17.3 | A · Lista vacía |  |  |  |  |  |
-| T17.4 | B · Sin aceptación o cuota |  |  |  |  |  |
+| T12.1 | P · Procesar el contexto (criterio de «la IA clasificó bien») | Fecha: 27/11/2026, Hora: 12:33 p.m. | Computradora Mariana, Edge | Pasa | Se proceso correctamente el contexto de acuerdo al archivo DOCUMENTACION.md del proyecto y al archivo ESPERADO.md, Sentinels detecto las reglas de negocio citando la frase original, Bien ÷ mostrados = 19 ÷ 19 = 100 % · Esperados encontrados ÷ esperados = 10 ÷ 10 = 100 %. Capturas: [T12.1.1.jpeg](capturas/flores/T12.1.1.jpeg), [T12.1.2.jpeg](capturas/flores/T12.1.2.jpeg). | - |
+| T12.2 | P · Revisar y guardar | Fecha: 27/11/2026, Hora: 12:41 p.m. | Computradora Mariana, Edge | Cambió la ficha | La opción para cambiar el tipo de elemento todavía no está implementada, ahorita solo esta la etiqueta fija; el botón edital solo permiete cambiar el texto del elementos, se borro la opción E2 y se guardo, al recargar la página se conservo la lista guarda con 18 consulta. Capturas: [T12.2.1.jpeg](capturas/flores/T12.2.1.jpeg), [T12.2.2.jpeg](capturas/flores/T12.2.2.jpeg), [T12.2.3.jpeg](capturas/flores/T12.2.3.jpeg), [T12.2.4.jpeg](capturas/flores/T12.2.4.jpeg). | Mau — pantalla de revisión del contexto; Luis confirma si se añade el cambio de tipo o se corrige la ficha |
+| T12.3 | A · Sin contexto | Fecha: 27/11/2026, Hora: 12:57 p.m. | Computradora Mariana, Edge | Cambió la ficha | Con el contexto vacío, al pulsar Procesar con IA apareció “Primero guarda el contexto del proyecto”, distinto del mensaje esperado en SP9-A32, sin embargo, si deja analizar el proyecto sin contexto. Capturas: [T12.3.1.jpeg](capturas/flores/T12.3.1.jpeg), [T12.3.2.jpeg](capturas/flores/T12.3.2.jpeg). | Luis: decidir si actualiza la ficha; Sergio: mensaje de la API si se conserva el texto esperado |
+| T12.4 | B · Elementos sin respaldo | Fecha: 27/11/2026, Hora: 12:35 p.m. | Computradora Mariana, Edge | Pasa | Sentinels cito correctamente todas las frases de origen en T12.1, no se descarto ningun elemento, 0 frases inventadas y 0 elementos descartados. Capturas: [T12.4.1.jpeg](capturas/flores/T12.4.1.jpeg), [T12.4.2.jpeg](capturas/flores/T12.4.2.jpeg). | - |
+| T12.5 | E1 · Sin aceptación | Fecha: 27/11/2026, Hora: 01:00 p.m. | Computradora Mariana, Edge | Cambió la ficha | Sin aceptación, no se envió la consulta a la IA y apareció «Para procesar el contexto primero acepta que se envíe al proveedor del modelo.»; el plan SP9-A32 espera «Para usar la IA primero acepta el envío al proveedor. La aceptación es por proyecto: la das una vez en este proyecto y en cada proyecto nuevo se vuelve a pedir.». La pantalla explica por separado que la aceptación es por proyecto. Captura: [T12.5.jpeg](capturas/flores/T12.5.jpeg). | Luis: decidir si actualiza la ficha; Mau: ajustar el aviso de la pantalla si se conserva el texto esperado |
+| T12.6 | E2 · Consultas agotadas | Fecha: 28/11/2026, Hora: 07:00 p.m. | Computradora Mariana, Edge | Pasa | Al llegar al limite de consultas, Sentinels avisá justamente que el limite fue alcanzado y se podrá intentar hasta el dia siguiente, se probó con Procesar contexto, Generar resumen, explicación con IA y Proponer alternativa; en las 4 Sentinels avisó del limite. Capturas: [T12.6.1.jpeg](capturas/flores/T12.6.1.jpeg), [T12.6.2.jpeg](capturas/flores/T12.6.2.jpeg), [T12.6.3.jpeg](capturas/flores/T12.6.3.jpeg), [T12.6.4.jpeg](capturas/flores/T12.6.4.jpeg). | - |
+| T17.1 | P · Resumen y prioridades | Fecha: 27/11/2026, Hora: 01:58 p.m. | Computradora Mariana, Edge | Pasa | Mientras se genera el resumen aparece la leyenda "Puede tardar hasta un minuto.Mientras tanto puedes seguir revusando lo que detectó el motor", el resumen del proyecto presenta todas las especificaciones, (5 prioridades con sus IDs de hallazgos, la terjeta con el modelo, versión consumo de tokens, y la cantidad de hallazgos). Capturas: [T17.1.1.jpeg](capturas/flores/T17.1.1.jpeg), [T17.1.2.jpeg](capturas/flores/T17.1.2.jpeg). | - |
+| T17.2 | P · Criterio de «la priorización es correcta» | Fecha: 27/11/2026, Hora: 02:02 p.m. | Computradora Mariana, Edge | Pasa | Al igual que el análisis; en el resumen aparecen de mayor a menor prioridad, en el caso del proyecto había 3 medios y los demas son de prioridad baja. Captura: [T17.2.jpeg](capturas/flores/T17.2.jpeg). | - |
+| T17.3 | A · Lista vacía | Fecha: 27/11/2026, Hora: 02:04 p.m. | Computradora Mariana, Edge | Pasa | El resultado del resumen corresponde a lo analizado, no inventa defectos, cita las líneas de los hallazgos. Capturas: [T17.3.1.jpeg](capturas/flores/T17.3.1.jpeg), [T17.3.2.jpeg](capturas/flores/T17.3.2.jpeg). | - |
+| T17.4 | B · Sin aceptación o cuota | Fecha: 27/11/2026, Hora: 02:57 p.m. | Computradora Mariana, Edge | Pasa | En un proyecto sin aceptación de IA, arroja el aviso de "Para usar la IA en este proyecto, primero revisa qué se envía al proveedor y acéptalo. Sin eso, el tablero muestra solo lo que detectó el motor. La aceptación es por proyecto: la das una vez en este proyecto y en cada proyecto nuevo se vuelve a pedir". Captura: [T17.4.jpeg](capturas/flores/T17.4.jpeg). | - |
 
 ## Re-prueba del lunes 30-nov (16:00 a 20:00)
 
@@ -23,8 +23,12 @@ Solo las trayectorias que quedaron **Falla** o **Cambió la ficha**, corridas ot
 
 | Id | Fecha y hora | Resultado | Qué pasó (con la captura) |
 |---|---|---|---|
-|  |  |  |  |
+| T12.2 · Revisar y guardar | Fecha: 30/11/2026, Hora: 6:50 p.m. | Pasa | Aparace la lista de Elementos propuestos, con tipo, texto y frase de origen. Editar permite cambiar el texto; tambien se puede Borrar y Aceptar. Al pulsar Guardar lista, aparece la lista previamente guardada. Capturas: [T12reprueba.2.1.jpeg](capturas/flores/T12reprueba.2.1.jpeg), [T12reprueba.2.2.jpeg](capturas/flores/T12reprueba.2.2.jpeg), [T12reprueba.2.3.jpeg](capturas/flores/T12reprueba.2.3.jpeg), [T12reprueba.2.4.jpeg](capturas/flores/T12reprueba.2.4.jpeg), [T12reprueba.2.5.jpeg](capturas/flores/T12reprueba.2.5.jpeg) y [T12reprueba.2.6.jpeg](capturas/flores/T12reprueba.2.6.jpeg). |
+| T12.3 · Sin contexto | Fecha: 30/11/2026, Hora: 7:00 p.m. | Pasa | Sentinels permite analizar el proyecto incluso si no tiene un contexto del proyecto. Capturas: [T12reprueba.3.1.jpeg](capturas/flores/T12reprueba.3.1.jpeg), [T12reprueba.3.2.jpeg](capturas/flores/T12reprueba.3.2.jpeg) y [T12reprueba.3.3.jpeg](capturas/flores/T12reprueba.3.3.jpeg). |
+| T12.5 · Sin aceptación | Fecha: 30/11/2026, Hora: 7:10 p.m. | Pasa | Al no aceptar primero el uso de la IA, no se envia la consulta a la IA y aparece el aviso de «Para procesar el contexto primero acepta que se envíe al proveedor del modelo.». Captura: [T12reprueba.5.1.jpeg](capturas/flores/T12reprueba.5.1.jpeg). |
 
 ## Qué hice, con mis palabras
 
-(3 a 5 líneas tuyas)
+Fui realizando cada trayectoria conformé al plan `santiago-illoldi-plan-funcionalidad-s9.md`, en cada uno tomaba captura de lo que sucedia, una vez terminada una trayectoria documentaba la parte de los resultados y lo que sucedia en cada una, tomé varias capturas en la mayoria de las trayectorias para que se viera claramente lo que sucedía. Tambien estuvé tomando como proyecto prueba el de Hotel. 
+
+Para las repruebas, se volvieron a ejecutar las trayectorias T12.2,T12.3 y T12.5, las cuales fueron modificadas previamente y en estas repruebas pasan.
