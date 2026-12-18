@@ -135,73 +135,111 @@ Se implementaron 8 pruebas en Vitest que verifican:
 
 ## 3. Ejemplo de reporte de un análisis real (SP9-A02.4)
 
-A continuación se muestra el JSON generado por el endpoint `GET /proyectos/{id}/analisis/{aid}/reporte` sobre un análisis con hallazgos de seguridad y buenas prácticas:
+A continuación se muestra el reporte real obtenido directamente de la plataforma desplegada en Vercel sobre el proyecto **«Cajero de banco»**, correspondiente al análisis `a5e8eb65-ec03-45cd-bb15-009651680c6e`.
+
+Los archivos completos generados por la plataforma se encuentran adjuntos en el repositorio:
+- **JSON descargado:** [`sentinels-cajero-de-banco-2026-11-24.json`](sentinels-cajero-de-banco-2026-11-24.json)
+- **PDF exportado:** [`sentinels-cajero-de-banco-2026-11-24.pdf`](sentinels-cajero-de-banco-2026-11-24.pdf)
+
+Extracto del JSON devuelto por `GET /proyectos/{id}/analisis/{aid}/reporte` con identificadores reales:
 
 ```json
 {
+  "analisis_id": "a5e8eb65-ec03-45cd-bb15-009651680c6e",
   "proyecto": {
-    "id": "00000000-0000-0000-0000-000000000001",
-    "nombre": "Cajero Automático ESCOM"
+    "id": "96624b60-f96c-4fc1-b2ab-686cccb89780",
+    "nombre": "Cajero de banco",
+    "descripcion": ""
   },
-  "fecha": "2026-11-17T20:00:00Z",
-  "version_motor": "0.9.0",
+  "fecha": "2026-11-24T03:10:30.880382+00:00",
+  "version_motor": "0.1.0",
   "reglas_evaluadas": [
-    "RF-08",
-    "RF-14",
-    "RF-15",
-    "SEC-01",
-    "PEP-8"
+    "ruff N801",
+    "ruff N802",
+    "ruff N803",
+    "ruff N806",
+    "ruff N815",
+    "ruff N816",
+    "ruff D100",
+    "ruff D101",
+    "ruff D102",
+    "ruff D103",
+    "ruff E501",
+    "ruff F401",
+    "ruff F841",
+    "regla propia constante-minuscula",
+    "regla propia complejidad-ciclomatica",
+    "regla propia funcion-larga",
+    "regla propia anidamiento-excesivo",
+    "regla propia codigo-muerto",
+    "regla propia codigo-duplicado",
+    "regla propia except-sin-tipo",
+    "regla propia except-silencioso",
+    "regla propia concatenacion-en-bucle",
+    "regla propia append-a-comprension"
   ],
   "conteos": {
-    "total": 3,
+    "total": 54,
     "por_severidad": {
-      "crítica": 1,
-      "alta": 1,
-      "media": 1,
-      "baja": 0
+      "crítica": 0,
+      "alta": 0,
+      "media": 22,
+      "baja": 32
     },
     "por_regla": {
-      "RF-15": 1,
-      "SEC-01": 1,
-      "PEP-8": 1
+      "ruff D101": 3,
+      "ruff D103": 21,
+      "ruff E501": 6,
+      "ruff F401": 2,
+      "regla propia codigo-muerto": 20,
+      "regla propia funcion-larga": 2
     }
   },
   "hallazgos": [
     {
-      "id": "h-cajero-01",
-      "archivo": "src/cajero.py",
-      "linea": 42,
-      "regla": "RF-15",
-      "rf": "RF-15",
-      "severidad": "crítica",
-      "mensaje": "Clave PIN o secreto expuesto en texto plano",
-      "instrumento": "regla",
-      "estado": "nuevo",
-      "version_motor": "0.9.0"
-    },
-    {
-      "id": "h-cajero-02",
-      "archivo": "src/cuenta.py",
-      "linea": 15,
-      "regla": "SEC-01",
-      "rf": "RF-14",
-      "severidad": "alta",
-      "mensaje": "Falta validación de límite diario en retiro de efectivo",
-      "instrumento": "regla",
-      "estado": "nuevo",
-      "version_motor": "0.9.0"
-    },
-    {
-      "id": "h-cajero-03",
-      "archivo": "src/utils.py",
+      "id": "92ce163d-396b-47b4-9f20-e8a6cf6bda7a",
+      "archivo": "toribio-cajero/cajero/cuenta.py",
       "linea": 8,
-      "regla": "PEP-8",
+      "regla": "ruff D101",
       "rf": "RF-08",
-      "severidad": "media",
-      "mensaje": "Línea que excede los 79 caracteres recomendados por PEP 8",
-      "instrumento": "linter",
-      "estado": "nuevo",
-      "version_motor": "0.9.0"
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public class",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "87376ec5-3881-4ea2-9bbd-4ed4be7045df",
+      "archivo": "toribio-cajero/cajero/cuenta.py",
+      "linea": 14,
+      "regla": "ruff D101",
+      "rf": "RF-08",
+      "severidad": "baja",
+      "mensaje": "Missing docstring in public class",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
+    },
+    {
+      "id": "4b0fb863-71b7-4502-a1b2-ee7ee5a43caa",
+      "archivo": "toribio-cajero/cajero/cuenta.py",
+      "linea": 39,
+      "regla": "ruff E501",
+      "rf": "RF-09",
+      "severidad": "baja",
+      "mensaje": "Line too long (104 > 99)",
+      "instrumento": {
+        "nombre": "ruff",
+        "version": "0.15.1"
+      },
+      "estado": "detectado por regla",
+      "version_motor": "0.1.0"
     }
   ]
 }
@@ -211,14 +249,14 @@ A continuación se muestra el JSON generado por el endpoint `GET /proyectos/{id}
 
 | Dato | Valor en Pantalla (`/analisis`) | Valor en Vista Impresa (`/reporte`) | Valor en JSON (`.json`) | ¿Coincide? |
 |---|---|---|---|---|
-| **Total hallazgos** | 3 | 3 | 3 | **Sí** |
-| **Crítica** | 1 | 1 | 1 | **Sí** |
-| **Alta** | 1 | 1 | 1 | **Sí** |
-| **Media** | 1 | 1 | 1 | **Sí** |
-| **Baja** | 0 | 0 | 0 | **Sí** |
-| **Identificadores** | `h-cajero-01`, `h-cajero-02`, `h-cajero-03` | `h-cajero-01`, `h-cajero-02`, `h-cajero-03` | `h-cajero-01`, `h-cajero-02`, `h-cajero-03` | **Sí** |
-| **Reglas evaluadas** | 5 reglas | 5 reglas | 5 reglas | **Sí** |
-| **Versión del motor** | 0.9.0 | 0.9.0 | 0.9.0 | **Sí** |
+| **Total hallazgos** | 54 | 54 | 54 | **Sí** |
+| **Crítica** | 0 | 0 | 0 | **Sí** |
+| **Alta** | 0 | 0 | 0 | **Sí** |
+| **Media** | 22 | 22 | 22 | **Sí** |
+| **Baja** | 32 | 32 | 32 | **Sí** |
+| **Identificadores** | UUIDs reales de Supabase (`92ce163d-...`) | UUIDs reales de Supabase (`92ce163d-...`) | UUIDs reales de Supabase (`92ce163d-...`) | **Sí** |
+| **Reglas evaluadas** | 23 reglas activas | 23 reglas activas | 23 reglas activas | **Sí** |
+| **Versión del motor** | 0.1.0 | 0.1.0 | 0.1.0 | **Sí** |
 
 ---
 
