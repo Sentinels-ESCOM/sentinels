@@ -45,7 +45,7 @@ py -3.12 --version
 Clona el repositorio y entra a su carpeta. No cambies de rama como parte de esta guía.
 
 ```bash
-git clone https://github.com/luisfernandomtzg/sentinels.git
+git clone https://github.com/Sentinels-ESCOM/sentinels.git
 cd sentinels
 ```
 
@@ -222,4 +222,4 @@ pytest también lo excluye.
 El despliegue actual usa Vercel para `web/` y Render para `api/`, según
 [docs/entornos.md](docs/entornos.md). Este repositorio no contiene comandos ni un procedimiento
 verificado para publicar esos servicios; consulta a sus responsables para cualquier cambio de
-despliegue. SP10-A02 no incluye desplegar.
+despliegue.
