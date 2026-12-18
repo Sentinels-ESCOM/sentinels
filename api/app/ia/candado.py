@@ -27,6 +27,8 @@ from datetime import time as hora_del_dia
 from typing import Generic, Protocol, TypeVar
 from zoneinfo import ZoneInfo
 
+from .respaldo import con_proveedores_aceptados, proveedores_de_aceptacion
+
 ZONA_HORARIA_CUOTA = ZoneInfo("America/Mexico_City")
 VARIABLE_CUOTA = "LLM_CUOTA_DIARIA_POR_USUARIO"
 CUOTA_DIARIA_POR_DEFECTO = 20
@@ -74,6 +76,55 @@ USO_DE_DATOS_POR_PROVEEDOR = {
         "No envíes datos personales ni secretos."
     ),
 }
+
+# S043-P1 (ADR-0014): cuando hay proveedor de respaldo, la aceptación nombra a los dos y dice qué
+# hace cada uno con los datos. Gemini en capa gratuita puede usar el código para mejorar sus modelos.
+DESCRIPCION_PARA_ACEPTACION_COMPUESTA = {
+    "claude": (
+        "Anthropic Claude",
+        "capa comercial: según los términos de uso de la API comercial de Anthropic, los datos de "
+        "entrada y salida no se utilizan para entrenar modelos",
+    ),
+    "gemini": (
+        "Google Gemini",
+        "capa gratuita: según los términos de Google para servicios sin pago, el código enviado "
+        "puede usarse para mejorar sus productos y sus modelos, y puede ser revisado por personas",
+    ),
+}
+
+
+def uso_de_datos_de(clave: str) -> str | None:
+    """El texto que el usuario ve al aceptar «claude» o «claude+gemini»; None si no hay texto.
+
+    Un proveedor sin texto no se puede aceptar (SP3-A08.3), tampoco dentro de una compuesta.
+    """
+    if clave in USO_DE_DATOS_POR_PROVEEDOR:
+        return USO_DE_DATOS_POR_PROVEEDOR[clave]
+    from .respaldo import SEPARADOR_ACEPTACION
+
+    partes = [p.strip().lower() for p in clave.split(SEPARADOR_ACEPTACION)]
+    if len(partes) != 2 or partes[0] == partes[1]:
+        return None
+    principal = DESCRIPCION_PARA_ACEPTACION_COMPUESTA.get(partes[0])
+    respaldo = DESCRIPCION_PARA_ACEPTACION_COMPUESTA.get(partes[1])
+    if principal is None or respaldo is None:
+        return None
+    return (
+        f"Principal: {principal[0]}, {principal[1]}. "
+        f"Respaldo: si {principal[0]} no responde, la misma consulta se envía una sola vez a "
+        f"{respaldo[0]}, {respaldo[1]}. "
+        "No envíes datos personales ni secretos."
+    )
+
+
+def proveedor_de_aceptacion() -> str:
+    """Lo que hoy se ofrece aceptar: el principal, o «principal+respaldo» si hay respaldo."""
+    from .factory import proveedor_base, proveedor_respaldo_configurado
+    from .respaldo import clave_de_aceptacion
+
+    principal = proveedor_base()
+    return clave_de_aceptacion(principal, proveedor_respaldo_configurado(principal))
+
 
 T = TypeVar("T")
 
@@ -496,7 +547,8 @@ class CandadoConsultas:
         llamada lanza una excepción, la reserva se cierra como «error: <Tipo>» (no cuenta contra la
         cuota) o «cancelada» (sí cuenta) y la excepción sigue.
         """
-        if await self.repositorio.aceptacion_vigente(usuario_id, proyecto_id) is None:
+        aceptacion = await self.repositorio.aceptacion_vigente(usuario_id, proyecto_id)
+        if aceptacion is None:
             return ResultadoCandado(verificacion=_SIN_ACEPTACION)
 
         instante = self.reloj()
@@ -524,7 +576,9 @@ class CandadoConsultas:
 
         inicio = self.cronometro()
         try:
-            valor = await llamada()
+            # S043-P1: el envoltorio de respaldo solo usa los proveedores que esta aceptación incluye.
+            with con_proveedores_aceptados(proveedores_de_aceptacion(aceptacion.proveedor)):
+                valor = await llamada()
         except BaseException as error:
             resultado = (
                 "cancelada" if isinstance(error, asyncio.CancelledError)

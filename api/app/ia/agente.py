@@ -24,10 +24,11 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any
 
-from app.esquemas_s6 import ResumenInvalido, validar_resumen
+from app.esquemas_s6 import ESQUEMA_RESUMEN, ResumenInvalido, validar_resumen
 
 from .contracts import AgentStepRequest, ContextItem, contexto_para_el_paso
 from .enmascarar import DetectorSecretos, detector_por_omision, enmascarar
+from .poda import podar_y_registrar
 from .provider import LlmProvider
 
 registro_log = logging.getLogger(__name__)
@@ -273,6 +274,8 @@ class AgenteDiagnostico:
             "version": version,
             "tokens": tokens,
         }
+        # S043-P7: una llave de más en `prioridad` ya no tumba el resumen entero.
+        candidato = podar_y_registrar(candidato, ESQUEMA_RESUMEN, "resumen")
         try:
             validar_resumen(candidato)
         except ResumenInvalido as error:

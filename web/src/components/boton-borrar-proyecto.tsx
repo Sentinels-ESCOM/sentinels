@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Trash2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -82,12 +83,17 @@ export function BotonBorrarProyecto({
       }}
     >
       <AlertDialogTrigger asChild>
+        {/* S043-P2: acción secundaria (fantasma); lo destructivo queda en el diálogo de confirmación. */}
         <Button
           type="button"
-          variant="destructivo"
+          variant="fantasma"
+          size="sm"
+          className="text-error hover:text-error"
+          aria-label={`Borrar proyecto «${projectName}»`}
           onClick={() => setError("")}
         >
-          Borrar proyecto
+          <Trash2 aria-hidden />
+          Borrar
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>

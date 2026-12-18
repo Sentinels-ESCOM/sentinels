@@ -12,6 +12,7 @@ from app.modelos import (
     ListaElementos,
     ListaProyectos,
     Proyecto,
+    ProyectoDeLista,
     ProyectoNuevo,
 )
 from app.supabase import ClienteSupabase, ErrorSupabase, get_supabase
@@ -34,16 +35,17 @@ def crear_proyecto(
     return Proyecto.desde_fila(fila)
 
 
-@router.get("", response_model=ListaProyectos)
+@router.get("", response_model=ListaProyectos, response_model_exclude_unset=True)
 def listar_proyectos(
     sesion: Annotated[Sesion, Depends(sesion_actual)],
     supabase: Annotated[ClienteSupabase, Depends(get_supabase)],
 ) -> ListaProyectos:
     try:
-        filas = supabase.listar_proyectos(sesion.token)
+        # S043-P5: una sola consulta trae los proyectos y el último análisis de cada uno.
+        filas = supabase.listar_proyectos_con_ultimo(sesion.token)
     except ErrorSupabase as error:
         raise HTTPException(503, MENSAJE_SERVICIO_EXTERNO) from error
-    return ListaProyectos(proyectos=[Proyecto.desde_fila(f) for f in filas])
+    return ListaProyectos(proyectos=[ProyectoDeLista.desde_fila(f) for f in filas])
 
 
 @router.get("/{id}", response_model=Proyecto)
