@@ -6,31 +6,71 @@
 
 ## A02.2 — Primera instalación limpia
 
-Se registran únicamente las observaciones compartidas de la primera corrida. No se proporcionaron
-duraciones ni salidas completas; por eso los tiempos quedan como PENDIENTE.
+Las corridas las realizó una persona externa al equipo que programa, siguiendo el README.
+Ambas se hicieron clonando `docs/plataforma/readme-final`, porque el README aún no estaba integrado en `develop`.
 
-| Paso | Comando o acción observada | Tiempo | ¿Funcionó? / resultado observado | Corrección que hizo falta |
+| Paso | Comando / Acción | Tiempo | ¿Funcionó? | Qué falló / qué dijo |
 |---|---|---|---|---|
-| 1. Clonar el repositorio | `git clone https://github.com/luisfernandomtzg/sentinels.git`; el README indicaba después `git switch develop`. | PENDIENTE | No: el cambio a `develop` sacó a la persona de la rama del README. | Quitar `git switch develop`; conservar la rama clonada. |
-| 2. Instalar dependencias web y seguir con API | `cd web && npm ci`; después se intentó `cd api`. | PENDIENTE | `cd api` falló porque la terminal seguía dentro de `web/`. No se proporcionó la salida de `npm ci`. | Ejecutar la instalación web en subshell: `(cd web && npm ci)`. Indicar que los pasos parten de la raíz. |
-| 3. Preparar Python para API | El README pedía `python3.12`, pero no lo declaraba antes como requisito. | PENDIENTE | No se proporcionó la salida de verificación de Python. | Añadir Python 3.12 a Requisitos y sus comandos de verificación. |
-| 4. Preparar variables de entorno | Se intentó configurar la web/API siguiendo la lista de variables del README anterior. | PENDIENTE | No quedaba claro dónde copiar `.env.example`, cuáles variables eran mínimas ni cómo proceder sin acceso a Supabase. | Añadir comandos para crear `api/.env` y `web/.env.local`, limitar la tabla a variables necesarias y explicar la dependencia de Supabase. |
-| 5. Iniciar la API y comprobar salud | Se creó `.env`, se inició Uvicorn y se consultó `/health`. | PENDIENTE | `/health` respondió; Uvicorn no había cargado las variables del archivo. | Iniciar Uvicorn con `--env-file` y verificar el soporte de `python-dotenv`. |
-| 6. Iniciar y usar la web | Se inició el servidor web local. | PENDIENTE | El servidor arrancó, pero la aplicación no se pudo usar sin configuración y acceso a Supabase. | Explicar qué puede comprobarse sin Supabase y qué funciones requieren un proyecto autorizado. |
+| 1. Obtener proyecto (rama clonada: `docs/plataforma/readme-final`) | `git clone -b docs/plataforma/readme-final <repo>`; `cd sentinels`; `git switch develop` | 1 min | No (contradicción) | El README pide `git switch develop` y eso saca a la persona de la rama donde está el README actualizado. |
+| 2. Instalar Web | `cd web`; `npm ci` | 2 min | Sí | Instaló bien, pero deja dentro de `web/` sin indicar regresar a la raíz. |
+| 3. Instalar API | `cd api`; `python3.12 -m venv .venv`; `source .venv/bin/activate`; `pip install -r requirements.txt` | 2 min | Falló | Venía dentro de `web/` y `cd api` falló (`No such file or directory`); tuvo que volver manualmente a la raíz. Además exige `python3.12`. |
+| 4. Variables de entorno | Configurar `.env` y `web/.env.local` | +5 min (atorado) | Falló (bloqueo) | No indica dónde está `.env.example` ni da comando para copiarlo; lista más de 25 variables sin valores por defecto para local ni indica qué va en `LLM_PROVEEDOR`; pide llaves de Supabase sin acceso ni instrucciones para generar un proyecto local. |
+| 5. Iniciar API | `uvicorn app.main:app --reload --port 8000` | 1 min | A medias | Arranca, pero Uvicorn no leyó las variables: el README advertía que `api/` no carga `.env` automáticamente y dejaba el método por confirmar. |
+| 6. Verificar API | `curl http://localhost:8000/health` | 10 seg | Sí | Respondió porque `/health` no necesita Supabase. |
+| 7. Iniciar Web | `cd web`; `npm run dev` | 1 min | No funcional | Levantó en `localhost:3000`, pero no se pudo probar el flujo completo sin llaves válidas de Supabase en `web/.env.local`. |
 
-### Captura de la primera instalación
+### Capturas de la primera corrida
 
-**Captura de la primera corrida:** PENDIENTE — insertar la evidencia real, si se tomó.
+Sin captura. Solo se tomó una captura, de la segunda corrida.
 
 ## A02.3 — Correcciones y segunda instalación limpia
 
-- **Tiempo de la segunda corrida:** PENDIENTE.
-- **Resultado de cada paso de la segunda corrida:** PENDIENTE.
-- **Correcciones adicionales que hizo falta aplicar:** PENDIENTE.
-- **PR y estado de CI:** PENDIENTE.
-- **Captura de la segunda corrida:** PENDIENTE — insertar la evidencia real.
+### Correcciones aplicadas al README entre la primera y la segunda corrida
+
+- Se quitó `git switch develop`.
+- Los comandos que cambian de directorio usan subshell o rutas desde la raíz, para evitar quedarse dentro de `web/`.
+- Se añadieron Node y Python 3.12 a los requisitos.
+- Se añadió la copia de `.env.example` a `api/.env` y el filtro de variables `NEXT_PUBLIC_` para `web/.env.local`.
+- Se añadió `--env-file` al comando de Uvicorn.
+
+### Segunda corrida
+
+| Paso | Comando / Acción | Tiempo est. (aprox.) | ¿Funcionó? | Qué falló / qué dijo |
+|---|---|---|---|---|
+| 1. Verificar requisitos | `node --version`; `npm --version`; `python3.12 --version`; `python3.12 -m pip --version` | 30 seg aprox. | Sí | El texto decía «desde la raíz del repositorio» aunque el clonado viene después. Con Python 3.11 o 3.13 sin `python3.12`, el comando falla. |
+| 2. Obtener proyecto | `git clone https://github.com/luisfernandomtzg/sentinels.git`; `cd sentinels` | 1 min aprox. | Sí (con salvedad) | Ya no está `git switch develop`. Si se clona `main` por defecto no se ve esta versión del README salvo que se use `-b docs/plataforma/readme-final`. |
+| 3. Instalar Web | `(cd web && npm ci)` | 2 min aprox. | Sí | Los paréntesis resuelven el fallo anterior: instala y vuelve a la raíz. |
+| 4. Instalar API | `python3.12 -m venv api/.venv`; `api/.venv/bin/python -m pip install -r api/requirements.txt` | 2 min aprox. | Sí | Crea el entorno en `api/.venv` e instala por ruta directa, sin problemas de activación. |
+| 5. Variables de entorno | `cp .env.example api/.env`; `awk -F= '/^NEXT_PUBLIC_/ && !seen[$1]++' .env.example > web/.env.local` | 3 min aprox. | Parcial (bloqueo externo) | Los comandos funcionan y `web/.env.local` queda solo con las variables `NEXT_PUBLIC_`. La tabla no escribía el valor local de `NEXT_PUBLIC_API_URL`; el flujo de autenticación y datos sigue bloqueado sin credenciales de Supabase ni instrucciones para una instancia local. |
+| 6. Iniciar API | `api/.venv/bin/python -m uvicorn app.main:app --app-dir api --reload --env-file api/.env --port 8000` | 30 seg aprox. | Sí | Con `--app-dir api` y `--env-file api/.env` arranca desde la raíz y carga las variables. |
+| 7. Verificar API | `curl http://localhost:8000/health` | 10 seg aprox. | Sí | `200 OK` sin credenciales de Supabase ni de IA (proveedor simulado por defecto). |
+| 8. Iniciar Web | `(cd web && npm run dev)` | 1 min aprox. | Sí (modo limitado) | Levanta en `localhost:3000` y las vistas públicas cargan sin errores; el login y las rutas protegidas no funcionan sin valores válidos de Supabase. |
+
+### Límite de la corrida sin Supabase
+
+Sin credenciales válidas de Supabase no hay login ni acceso a rutas protegidas. En la corrida se
+pudieron comprobar `/health` y las páginas públicas; autenticación y datos siguen requiriendo un
+proyecto Supabase autorizado.
+
+### Capturas de la segunda corrida
+
+**Segunda corrida:**
+
+![Captura de la segunda corrida: página pública de Sentinels en localhost](./capturas-mendoza-a02/instalacion-2-health-y-web.png)
+
+**Qué muestra:** La página pública de Sentinels cargada en `localhost`; el endpoint `/health` no aparece en la captura.
+
+### Cambios aplicados después de la segunda corrida — no re-verificados
+
+- **A.** Se movió la comprobación de herramientas antes de clonar.
+- **B.** Se añadieron instrucciones de instalación de Python 3.12 para macOS y Windows.
+- **C.** Se aclaró cómo clonar la rama de esta versión del README; la documentación no declara una rama por defecto.
+- **D.** Se añadió `http://localhost:8000` como valor local de `NEXT_PUBLIC_API_URL`.
+
+- **PR:** #391, integrado a develop.
+- **CI:** verde
 
 ## Qué hice, con mis palabras
 
-
+Solicité a un amigo que me ayudara a realizar una prueba de instalación, le dije que clonara mi proyecto y siguiera al pie de la letra lo que decía el README, no intervine en ningún momento, más que para medir tiempos y anotar qué hallazgos o áreas de mejora había. Después de la primera instalación hubo varios hallazgos que se corrigieron para que en una segunda instalación se pudiera clonar y correr el proyecto en local; quedó como límite que sin credenciales de Supabase no hay login ni rutas protegidas
 
